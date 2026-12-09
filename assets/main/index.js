@@ -1,11 +1,13 @@
-System.register("chunks:///_virtual/audio-settings.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, cclegacy;
+System.register("chunks:///_virtual/audio-settings.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, t;
   return {
     setters: [function (module) {
       _extends = module.extends;
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
     }, function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      t = module.t;
     }],
     execute: function () {
       exports({
@@ -19,12 +21,10 @@ System.register("chunks:///_virtual/audio-settings.ts", ['./rollupPluginModLoBab
         soundLabel: soundLabel,
         volumeAtFraction: volumeAtFraction
       });
-      cclegacy._RF.push({}, "060c9MgoJ5LF4l5B3Vsw1QB", "audio-settings", undefined); // The sound list and the sound settings without the engine (tested by games/karaya/tests/audio.test.ts):
-      // which files make each sound, how loud each is, the voice cap, the saved volume and mute switch.
-      // platform/audio.ts plays them; pages/fight/fight-sounds.ts says which sound goes with which fight event.
-      // Every file is CC0 (see assets/resources/audio/CREDITS.md and games/karaya/docs/components/audio/USE.md).
-      // All numbers here are an agent's choices (guesses), made without hearing the sounds.
+      cclegacy._RF.push({}, "060c9MgoJ5LF4l5B3Vsw1QB", "audio-settings", undefined);
+
       /** Every sound the game can play. A name, not a file: one sound may have several files (variants). */
+
       var SOUNDS = exports('SOUNDS', {
         slash: {
           files: ['slash_1', 'slash_2'],
@@ -138,7 +138,9 @@ System.register("chunks:///_virtual/audio-settings.ts", ['./rollupPluginModLoBab
 
       /** "Sound: on · 80%" / "Sound: off". */
       function soundLabel(s) {
-        return s.muted ? 'Sound: off' : 'Sound: on · ' + Math.round(s.volume * 100) + '%';
+        return s.muted ? t('sound.off') : t('sound.on', {
+          pct: Math.round(s.volume * 100)
+        });
       }
 
       /** Saved settings on top of the defaults; broken JSON, wrong types and out-of-range values are ignored. */
@@ -1049,8 +1051,8 @@ System.register("chunks:///_virtual/blacksmith-model.ts", ['./rollupPluginModLoB
   };
 });
 
-System.register("chunks:///_virtual/blacksmith-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './rarity-color.ts', './ui-page.ts', './blacksmith-model.ts', './blacksmith-text.ts'], function (exports) {
-  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressUpgrade, blacksmithPiece, blacksmithList, BLACKSMITH_TEXT;
+System.register("chunks:///_virtual/blacksmith-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './rarity-color.ts', './ui-page.ts', './blacksmith-model.ts', './blacksmith-text.ts', './i18n.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressUpgrade, blacksmithPiece, blacksmithList, BLACKSMITH_TEXT, t;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -1071,6 +1073,8 @@ System.register("chunks:///_virtual/blacksmith-page.ts", ['./rollupPluginModLoBa
       blacksmithList = module.blacksmithList;
     }, function (module) {
       BLACKSMITH_TEXT = module.BLACKSMITH_TEXT;
+    }, function (module) {
+      t = module.t;
     }],
     execute: function () {
       cclegacy._RF.push({}, "c58c5vnQMhLK4bQe8IIHSp2", "blacksmith-page", undefined); // The blacksmith: every piece with the price of its next +1 (paged); tap one to see its numbers now and after,
@@ -1101,7 +1105,7 @@ System.register("chunks:///_virtual/blacksmith-page.ts", ['./rollupPluginModLoBa
           var r = pressUpgrade(this.c, this.selected);
           if (!r.ok) return false;
           this.c = r.value;
-          this.notice = this.on.changed(this.c) ? '' : 'Could not save on this device.';
+          this.notice = this.on.changed(this.c) ? '' : t('common.saveFailed');
           this.refresh();
           return true;
         };
@@ -1202,57 +1206,103 @@ System.register("chunks:///_virtual/blacksmith-page.ts", ['./rollupPluginModLoBa
   };
 });
 
-System.register("chunks:///_virtual/blacksmith-text.ts", ['cc'], function (exports) {
-  var cclegacy;
+System.register("chunks:///_virtual/blacksmith-text.ts", ['cc', './i18n.ts'], function (exports) {
+  var cclegacy, t;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      t = module.t;
     }],
     execute: function () {
       cclegacy._RF.push({}, "eb2c8j4+cpD95NwPH287DX6", "blacksmith-text", undefined);
-      // Every player-facing string of the blacksmith page (blacksmith-model.ts), in one place so a language file can replace it.
-
       var BLACKSMITH_TEXT = exports('BLACKSMITH_TEXT', {
-        title: 'Blacksmith',
-        sub: function sub(gold, ore) {
-          return 'Gold ' + gold + ' · Ore ' + ore;
+        get title() {
+          return t('blacksmith.title');
         },
-        intro: 'Each upgrade adds 10% to every number on the piece, up to +10. Pay in gold and ore from the Abyss.',
-        empty: 'You have no gear yet. Pieces drop in the Abyss; the merchant sells basic ones.',
+        sub: function sub(gold, ore) {
+          return t('blacksmith.sub', {
+            gold: gold,
+            ore: ore
+          });
+        },
+        get intro() {
+          return t('blacksmith.intro');
+        },
+        get empty() {
+          return t('blacksmith.empty');
+        },
         row: function row(piece, cost) {
-          return piece + ' · ' + cost;
+          return t('blacksmith.row', {
+            piece: piece,
+            cost: cost
+          });
         },
         cost: function cost(gold, ore) {
-          return gold + ' gold, ' + ore + ' ore';
+          return t('blacksmith.cost', {
+            gold: gold,
+            ore: ore
+          });
         },
-        max: 'at the top (+10)',
-        worn: ' (worn)',
+        get max() {
+          return t('blacksmith.max');
+        },
+        get worn() {
+          return t('blacksmith.worn');
+        },
         page: function page(n, of) {
-          return 'Page ' + n + ' / ' + of;
+          return t('common.page', {
+            n: n,
+            of: of
+          });
         },
-        back: 'Back to town',
-        backToList: 'Back',
-        now: 'Now',
+        get back() {
+          return t('common.backToTown');
+        },
+        get backToList() {
+          return t('common.back');
+        },
+        get now() {
+          return t('blacksmith.now');
+        },
         after: function after(n) {
-          return 'After +' + n;
+          return t('blacksmith.after', {
+            n: n
+          });
         },
         costLine: function costLine(cost) {
-          return 'Costs ' + cost;
+          return t('blacksmith.costLine', {
+            cost: cost
+          });
         },
         have: function have(gold, ore) {
-          return 'You have ' + gold + ' gold, ' + ore + ' ore';
+          return t('blacksmith.have', {
+            gold: gold,
+            ore: ore
+          });
         },
-        changesTitle: 'Your fight numbers would change:',
-        bagPieceNote: 'This piece is in the bag: wear it to feel the upgrade.',
+        get changesTitle() {
+          return t('inventory.changesTitle');
+        },
+        get bagPieceNote() {
+          return t('blacksmith.bagPieceNote');
+        },
         upgrade: function upgrade(n) {
-          return 'Upgrade to +' + n;
+          return t('blacksmith.upgrade', {
+            n: n
+          });
         },
-        topped: 'This piece is at +10',
+        get topped() {
+          return t('blacksmith.topped');
+        },
+        /** The button when gold or ore is short. */
         "short": function short(what) {
-          return 'Not enough ' + what;
+          return t(what === 'gold' ? 'blacksmith.shortGold' : 'blacksmith.shortOre');
         },
         done: function done(name) {
-          return 'Done: ' + name;
+          return t('blacksmith.done', {
+            name: name
+          });
         }
       });
       cclegacy._RF.pop();
@@ -1375,7 +1425,7 @@ System.register("chunks:///_virtual/boot.ts", ['cc', './upright-cover.ts'], func
 });
 
 System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './monster.ts', './bots2.ts', './combat.ts', './skills.ts', './rng.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, cclegacy, createFight, nextTimerMs, step, comboWindowMs, skillUsable, currentStage, attackHoldMs, attackById, fightPerfectMs, botProfile, BOT_HUMAN, COMBAT, SKILLS, seedRng, nextRandom;
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, chainOpen, chainStrikesLeft, createFight, nextTimerMs, step, skillUsable, currentStage, attackHoldMs, attackById, fightPerfectMs, botProfile, BOT_HUMAN, COMBAT, SKILLS, seedRng, nextRandom;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -1383,10 +1433,11 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
     }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
+      chainOpen = module.chainOpen;
+      chainStrikesLeft = module.chainStrikesLeft;
       createFight = module.createFight;
       nextTimerMs = module.nextTimerMs;
       step = module.step;
-      comboWindowMs = module.comboWindowMs;
       skillUsable = module.skillUsable;
     }, function (module) {
       currentStage = module.currentStage;
@@ -1450,7 +1501,6 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           plan: null,
           releasePending: false,
           combo: [],
-          comboStartedAtMs: 0,
           log: [],
           mistakes: {
             wrongDir: 0,
@@ -1627,6 +1677,8 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
             dodgeReadyAtMs: p.dodgeReadyAtMs,
             dodgeCost: p.mods.staminaCostScale === 1 ? f.tuning.dodgeStaminaCost : Math.round(f.tuning.dodgeStaminaCost * p.mods.staminaCostScale),
             busyUntilMs: p.busyUntilMs,
+            chainOpen: chainOpen(f),
+            chainLeft: chainStrikesLeft(f),
             stunUntilMs: p.stunUntilMs,
             offBalanceUntilMs: p.offBalanceUntilMs,
             combo: p.combo.map(function (c) {
@@ -1789,7 +1841,8 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         return true;
       }
 
-      /** Maybe starts a skill: only skills the fighter knows and can use now, picked by the profile's weights. */
+      /** Maybe starts a skill: only skills the fighter knows and can use now, picked by the profile's weights. 'save' = it
+       * wants one it cannot pay for yet (stamina above its reserve) and the profile saves up for skills: no plain chain now. */
       function chooseSkill(b, v, f) {
         var prof = b.profile;
         var p = prof.skills.useWhenStaggered;
@@ -1799,17 +1852,21 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         var options = [];
         var weights = [];
         var total = 0;
+        var _short = false;
         for (var _iterator2 = _createForOfIteratorHelperLoose(SKILLS), _step2; !(_step2 = _iterator2()).done;) {
           var s = _step2.value;
           var w = prof.skills.weights[s.id] || 0;
           if (!(w > 0) || !skillUsable(f, s)) continue;
-          if (comboCost(s) > budget) continue;
           if (prof.skills.checksGuard && !sensible(s, v, f)) continue;
+          if (comboCost(s) > budget) {
+            _short = true;
+            continue;
+          }
           options.push(s);
           weights.push(w);
           total += w;
         }
-        if (options.length === 0) return null;
+        if (options.length === 0) return _short && prof.skills.savesStamina ? 'save' : null;
         if (options.length === 1) return options[0];
         var r = nextRandom(b) * total;
         for (var i = 0; i < options.length; i++) if ((r -= weights[i]) < 0) return options[i];
@@ -1849,11 +1906,8 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         var now = v.timeMs;
         if (v.player.dodging) return wait(now + BOT_HUMAN.recheckMs);
         if (now < v.player.busyUntilMs) return wait(v.player.busyUntilMs);
-        if (b.combo.length > 0) {
-          // The game's combo is the last inputs it accepted; drop ours if it no longer matches or is too late.
-          var late = now - b.comboStartedAtMs > comboWindowMs(f) - BOT_HUMAN.comboSafetyMs;
-          if (late) b.combo = [];
-        }
+        // A skill's inputs are one chain's strikes: when the chain broke off (too slow, or spent), the combo is gone.
+        if (b.combo.length > 0 && !v.player.chainOpen) b.combo = [];
         if (b.combo.length > 0) {
           var next = b.combo[0];
           var cost = b.combo.length === 1 ? 0 : plainCost(next); // last input: skill cost already budgeted
@@ -1868,10 +1922,11 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           }
           b.combo = [];
         }
-        var s = chooseSkill(b, v, f);
+        // A skill starts a fresh chain (a chain already begun is finished with plain strikes).
+        var s = v.player.chainOpen ? null : chooseSkill(b, v, f);
+        if (s === 'save') return wait(now + BOT_HUMAN.recheckMs);
         if (s) {
           b.combo = s.combo.slice(1);
-          b.comboStartedAtMs = now;
           return {
             command: inputCommand(s.combo[0]),
             why: 'combo',
@@ -2043,8 +2098,6 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
         minReactionMs: 150,
         /** No two gestures closer than this. */
         minGestureGapMs: 100,
-        /** A combo is dropped if its next input would come this close to the end of the combo window. */
-        comboSafetyMs: 100,
         /** A bot waiting for stamina or a free moment looks again after this long. */
         recheckMs: 50,
         /** A fight still running after this long ends as a timeout (counted, not a win). */
@@ -2103,7 +2156,8 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
               executioner: 0.1,
               abyssBreaker: 0.2
             },
-            checksGuard: false
+            checksGuard: false,
+            savesStamina: false
           }
         },
         average: {
@@ -2158,7 +2212,8 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
               executioner: 0.3,
               abyssBreaker: 0.5
             },
-            checksGuard: false
+            checksGuard: false,
+            savesStamina: false
           }
         },
         expert: {
@@ -2214,7 +2269,8 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
               executioner: 6,
               abyssBreaker: 6
             },
-            checksGuard: true
+            checksGuard: true,
+            savesStamina: true
           }
         }
       });
@@ -2317,71 +2373,102 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       cclegacy._RF.push({}, "27a81XVQOlNlo9uDOw0hrJo", "changes", undefined); // What changed for the player, newest first. The build stamp on every page and the "What's new" panel read
       // this list and nothing else. Rule: every change a player can notice adds one entry at the TOP of this list in
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
-      // plain player words (no code names). See games/karaya/docs/components/whatsnew/USE.md.
+      // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [{
+        build: 19,
+        date: '2026-12-09 00:58',
+        text: 'Strike in chains: three quick strikes, then a short rest (0.7 s). Pips on your sword show the strikes left. A skill is one chain of three swipes. Counters still work while you rest.',
+        zh: '连击：可以快速连砍三下，然后歇一下（0.7 秒）。剑上的小灯显示还能砍几下。技能就是一组三连击。歇着的时候照样可以反击。'
+      }, {
+        build: 18,
+        date: '2026-12-09 00:58',
+        text: 'Karaya speaks Chinese: every page, the fight lines, the tutorial, monsters, skills and gear. It starts in Chinese on a Chinese phone; switch with the 中文 / English buttons on the home page.',
+        zh: 'Karaya 有中文了：所有页面、战斗提示、新手教程、怪物、技能和装备都是中文。中文手机上默认中文；在首页用“中文 / English”按钮切换。'
+      }, {
+        build: 17,
+        date: '2026-12-09 00:58',
+        text: 'The character page has three tabs (Stats, Perks, Skills); long skill lists get pages, so nothing runs off the screen. In the tutorial, the lesson text and arrows no longer cover Tune, Pause or What\'s new.',
+        zh: '角色页分成三个标签（属性、天赋、技能）；技能多了会分页，不会再超出屏幕。教程里，课的说明和箭头不再挡住“调节”“暂停”和“更新内容”。'
+      }, {
         build: 16,
         date: '2026-12-08 23:56',
-        text: 'Abyss fights use the normal rules: Tune sliders under "Practice only" work in Practice and the tutorial. Your sword dims after a strike and flashes when ready. Brighter lines; controls help on a "?" button.'
+        text: 'Abyss fights use the normal rules: Tune sliders under "Practice only" work in Practice and the tutorial. Your sword dims after a strike and flashes when ready. Brighter lines; controls help on a "?" button.',
+        zh: '深渊战斗用正常规则：调节面板“仅练习”下的滑块只在练习和教程里有效。出刀后剑会变暗，准备好时闪光。方向线更亮；操作提示在“?”按钮里。'
       }, {
         build: 15,
         date: '2026-12-08 22:51',
-        text: 'Counter: while the red line lights up, swipe along it. Just as it turns gold = PERFECT: it is stunned. Parry is gone. Slower monsters (floor 1: one attack every 2.5 s); the game starts at 1x again.'
+        text: 'Counter: while the red line lights up, swipe along it. Just as it turns gold = PERFECT: it is stunned. Parry is gone. Slower monsters (floor 1: one attack every 2.5 s); the game starts at 1x again.',
+        zh: '反击：红线亮起时顺着它划。刚变金色时划 = 完美反击：怪物被晕住。招架取消了。怪物变慢（第 1 层每 2.5 秒一招）；游戏默认回到 1 倍速。'
       }, {
         build: 14,
         date: '2026-12-08 22:51',
-        text: 'Karaya is a town now: enter the Abyss from a checkpoint, 3 to 5 duels a floor, HP carries over. Leave at a checkpoint to keep your loot; die and lose half. Gear drops; blacksmith, merchant, inventory.'
+        text: 'Karaya is a town now: enter the Abyss from a checkpoint, 3 to 5 duels a floor, HP carries over. Leave at a checkpoint to keep your loot; die and lose half. Gear drops; blacksmith, merchant, inventory.',
+        zh: 'Karaya 现在是一座城镇：从存档点进入深渊，每层 3 到 5 场，生命会带到下一场。在存档点离开就保留战利品；死了丢一半。会掉装备；有铁匠、商人、背包。'
       }, {
         build: 13,
         date: '2026-12-08 22:03',
-        text: 'New view from behind you: the monster stands on the cave floor at eye level, bigger. Its claws and weapons fly at you; your slashes fly at it. Dodging steps you across the screen.'
+        text: 'New view from behind you: the monster stands on the cave floor at eye level, bigger. Its claws and weapons fly at you; your slashes fly at it. Dodging steps you across the screen.',
+        zh: '新视角在你身后：怪物站在洞穴地面上，和你平视，也更大。它的爪子和武器朝你飞来，你的斩击朝它飞去。闪避时你会横跨屏幕。'
       }, {
         build: 12,
         date: '2026-12-08 22:03',
-        text: 'Dodge buttons in the bottom corners. Dodge away from the strike: from the right, dodge left. Wide sweeps cannot be dodged. Dodge just as it strikes for a perfect dodge and a counter. Training teaches it.'
+        text: 'Dodge buttons in the bottom corners. Dodge away from the strike: from the right, dodge left. Wide sweeps cannot be dodged. Dodge just as it strikes for a perfect dodge and a counter. Training teaches it.',
+        zh: '闪避按钮在下面两个角。往远离攻击的方向闪：攻击从右边来就往左闪。大横扫闪不开。在出手那一刻闪是完美闪避，可以接反击。训练里会教。'
       }, {
         build: 11,
         date: '2026-12-08 21:24',
-        text: 'New players get a short training duel (also How to play on the home page). Pause in fights: Resume or Give up. The first tap after typing your name works. Tips after 3 losses on a floor.'
+        text: 'New players get a short training duel (also How to play on the home page). Pause in fights: Resume or Give up. The first tap after typing your name works. Tips after 3 losses on a floor.',
+        zh: '新玩家有一段简短的训练（首页“怎么玩”也能看）。战斗可以暂停：继续或放弃。输入名字后的第一次点击有效了。同一层输 3 次会有提示。'
       }, {
         build: 10,
         date: '2026-12-08 21:24',
-        text: 'Sound: swings, hits, blocks, parries, dodges, the guard breaking, a warning sound before purple and white attacks, the boss roar, win and lose. Sound on/off and volume on the home page and in Tune.'
+        text: 'Sound: swings, hits, blocks, parries, dodges, the guard breaking, a warning sound before purple and white attacks, the boss roar, win and lose. Sound on/off and volume on the home page and in Tune.',
+        zh: '声音：挥砍、命中、格挡、招架、闪避、破防，紫色和白色攻击前有提示音，首领吼叫，胜负音乐。首页和调节面板里可以开关声音、调音量。'
       }, {
         build: 9,
         date: '2026-12-08 21:24',
-        text: 'Hits feel heavier: hit pause, shake, sparks, the monster reels. Blocks clang, parries flash in slow motion, dodges slide far. Bleed, Iron Wall and stripped guards show. Tune: Screen shake, Hit pause.'
+        text: 'Hits feel heavier: hit pause, shake, sparks, the monster reels. Blocks clang, parries flash in slow motion, dodges slide far. Bleed, Iron Wall and stripped guards show. Tune: Screen shake, Hit pause.',
+        zh: '打击更有分量：命中停顿、震动、火花、怪物被打退。格挡“锵”一声，招架有慢动作闪光，闪避滑得更远。流血、铁壁、被拿掉的防守都会显示。调节：屏幕震动、打击停顿。'
       }, {
         build: 8,
         date: '2026-12-08 20:45',
-        text: 'All ten skills work in fights now: Shield Breaker opens the guard, Whirlwind hits all sides, Bleeding Edge bleeds, Iron Wall blocks all for 3 s, and more. Every learned skill can be upgraded.'
+        text: 'All ten skills work in fights now: Shield Breaker opens the guard, Whirlwind hits all sides, Bleeding Edge bleeds, Iron Wall blocks all for 3 s, and more. Every learned skill can be upgraded.',
+        zh: '十个技能现在都能在战斗里用：盾破破开防守，旋风斩打全部方向，流血之刃让怪物流血，铁壁 3 秒全挡，还有更多。学会的技能都能升级。'
       }, {
         build: 7,
         date: '2026-12-08 20:45',
-        text: 'A real start: make your character (5 races), climb the Abyss floor by floor, earn EXP and gold, level up, spend points, learn skills. Lose and retry the floor with your EXP. Your game is saved.'
+        text: 'A real start: make your character (5 races), climb the Abyss floor by floor, earn EXP and gold, level up, spend points, learn skills. Lose and retry the floor with your EXP. Your game is saved.',
+        zh: '正式开局：创建角色（5 个种族），一层层下潜深渊，赚经验和金币，升级，加点，学技能。输了带着经验重打这一层。游戏会自动存档。'
       }, {
         build: 6,
         date: '2026-12-08 20:45',
-        text: 'Thin lines with arrows replace the circles; the attack line flashes red. Monsters swing claws, wings or weapons from the attack side. You are at the bottom with a sword that swings, blocks and flinches.'
+        text: 'Thin lines with arrows replace the circles; the attack line flashes red. Monsters swing claws, wings or weapons from the attack side. You are at the bottom with a sword that swings, blocks and flinches.',
+        zh: '带箭头的细线代替了圆点；攻击线闪红。怪物从攻击的那边挥动爪子、翅膀或武器。你在屏幕下方，剑会挥砍、格挡，被打时会抖动。'
       }, {
         build: 5,
         date: '2026-12-08 20:05',
-        text: 'Ten monsters, one per floor, the tenth a two-stage boss: pick any after a fight. Monsters hold a pose, then strike. Purple attacks must be dodged, white ones parried; blocks cost health and can break; feints.'
+        text: 'Ten monsters, one per floor, the tenth a two-stage boss: pick any after a fight. Monsters hold a pose, then strike. Purple attacks must be dodged, white ones parried; blocks cost health and can break; feints.',
+        zh: '十只怪物，每层一只，第十只是两阶段首领：打完一场可以任选。怪物先摆姿势再出手。紫色攻击要闪，白色要招架；格挡会掉血也会被打破；有假动作。'
       }, {
         build: 4,
         date: '2026-12-08 19:40',
-        text: "The build number and this What's new list are at the bottom of the fight screen. Copy in the Tune panel now works in WeChat too, and the Tune panel fully hides the fight behind it."
+        text: "The build number and this What's new list are at the bottom of the fight screen. Copy in the Tune panel now works in WeChat too, and the Tune panel fully hides the fight behind it.",
+        zh: '版本号和这份更新内容在战斗画面底部。调节面板里的“复制”在微信里也能用了，调节面板会完全盖住后面的战斗。'
       }, {
         build: 3,
         date: '2026-12-08 19:31',
-        text: 'New Tune button at the top left: ten sliders change how the fight feels (speed, wind-up time, parry window, damage and more). Your changes stay on this phone; Copy puts the list on the clipboard.'
+        text: 'New Tune button at the top left: ten sliders change how the fight feels (speed, wind-up time, parry window, damage and more). Your changes stay on this phone; Copy puts the list on the clipboard.',
+        zh: '左上角新增“调节”按钮：十个滑块改变战斗手感（速度、蓄力时间、招架窗口、伤害等）。改动保存在这台手机上；“复制”把清单放到剪贴板。'
       }, {
         build: 2,
         date: '2026-12-08 15:44',
-        text: 'Speed buttons at the top right: play at 0.25x, 0.5x or 1x. Fights start at 0.5x. The small debug box that covered your bars is gone.'
+        text: 'Speed buttons at the top right: play at 0.25x, 0.5x or 1x. Fights start at 0.5x. The small debug box that covered your bars is gone.',
+        zh: '右上角有速度按钮：0.25 倍、0.5 倍或 1 倍速。战斗默认 0.5 倍速。挡住血条的调试小框去掉了。'
       }, {
         build: 1,
         date: '2026-12-08 15:30',
-        text: 'First playable duel: swipe to slash, tap the monster to stab, hold on a side to block (just before the hit to parry), flick at a screen edge to dodge. After each fight, fight again or pick one of three monsters.'
+        text: 'First playable duel: swipe to slash, tap the monster to stab, hold on a side to block (just before the hit to parry), flick at a screen edge to dodge. After each fight, fight again or pick one of three monsters.',
+        zh: '第一个可以玩的对决：滑动挥砍，点怪物刺击，按住一边格挡（命中前一刻按下就是招架），在屏幕边缘快速一划闪避。每场结束可以再打一场，或从三只怪物里选一只。'
       }]);
       cclegacy._RF.pop();
     }
@@ -2389,7 +2476,7 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
 });
 
 System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './character2.ts', './combat.ts', './skills.ts', './tuning.ts', './gear.ts', './run-state.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, cclegacy, playerStrikeGapMs, CHARACTER, GENDERS, RACES, PERK_COST_PER_RANK, STAT_IDS, SKILL_UNLOCKS, PERKS, COMBAT, SKILLS, DEFAULT_TUNING, copyInventory, emptyInventory, gearFightBonuses, gearTotals, copyRun;
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, playerChainPauseMs, CHARACTER, GENDERS, RACES, PERK_COST_PER_RANK, STAT_IDS, SKILL_UNLOCKS, PERKS, COMBAT, SKILLS, DEFAULT_TUNING, copyInventory, emptyInventory, gearFightBonuses, gearTotals, copyRun;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -2397,7 +2484,7 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
     }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
-      playerStrikeGapMs = module.playerStrikeGapMs;
+      playerChainPauseMs = module.playerChainPauseMs;
     }, function (module) {
       CHARACTER = module.CHARACTER;
       GENDERS = module.GENDERS;
@@ -2700,7 +2787,7 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
       // ---- what a fight needs ----
 
       /** Everything about the character that a fight uses; createFight reads every key (poisonImmune has no
-       * monster to act against yet; strikeGapMs is for display). */
+       * monster to act against yet; chainPauseMs is for display). */
       /** Turns a character (stats, race, perks, skills and worn gear) into the inputs of createFight; pass with
        * `{ seed, monsterId, ...toFightOptions(c) }`. */
       function toFightOptions(c) {
@@ -2723,7 +2810,7 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
         return {
           skillRanks: skillRanks,
           perkRanks: perkRanks,
-          strikeGapMs: playerStrikeGapMs(DEFAULT_TUNING, perkRanks),
+          chainPauseMs: playerChainPauseMs(DEFAULT_TUNING, perkRanks),
           maxHp: Math.round((COMBAT.player.maxHp + above('vit') * per.vitMaxHp + gear.maxHpAdd) * race.maxHpScale),
           maxStamina: COMBAT.player.maxStamina + above('end') * per.endMaxStamina + gear.maxStaminaAdd,
           slashDamageScale: 1 + above('str') * per.strSlashDamage + gear.slashAdd,
@@ -2745,18 +2832,18 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc'], function (exports) {
-  var _extends, cclegacy;
+System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './skills.ts'], function (exports) {
+  var _extends, cclegacy, SKILLS;
   return {
     setters: [function (module) {
       _extends = module.extends;
     }, function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      SKILLS = module.SKILLS;
     }],
     execute: function () {
-      cclegacy._RF.push({}, "ddfb5IYDe9HiKTBuLEuvQqX", "character", undefined); // Character numbers: creation choices, races, stats, leveling, perks. "outline" = Eric's Karaya outline
-      // v0.1 (sections 2, 3.3, 4.3, 5); "Eric" = his words in docs/owner-words.md; everything else is an agent's
-      // guess (listed in games/karaya/docs/guesses.md, section 七) and only a starting value.
+      cclegacy._RF.push({}, "ddfb5IYDe9HiKTBuLEuvQqX", "character", undefined);
       var GENDERS = exports('GENDERS', ['male', 'female']); // outline: looks only, no stat difference
       var STAT_IDS = exports('STAT_IDS', ['str', 'agi', 'vit', 'end', 'int']); // outline: the 5 base stats
 
@@ -2779,19 +2866,11 @@ System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHe
       var RACES = exports('RACES', {
         human: _extends({}, PLAIN, {
           id: 'human',
-          name: 'Human',
-          perkText: '+10% EXP and gold from all sources',
-          weaknessText: 'No special resistances',
-          styleText: 'All-rounder, best for beginners',
           xpScale: 1.1,
           goldScale: 1.1
         }),
         orc: _extends({}, PLAIN, {
           id: 'orc',
-          name: 'Orc',
-          perkText: '+15% max HP; "Rage": +damage when below 30% HP',
-          weaknessText: '-10% stamina regen',
-          styleText: 'Heavy hitter, tanky',
           maxHpScale: 1.15,
           rageBelowHpShare: 0.3,
           rageDamageBonus: 0.2 /* agent */,
@@ -2799,20 +2878,12 @@ System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHe
         }),
         elf: _extends({}, PLAIN, {
           id: 'elf',
-          name: 'Elf',
-          perkText: '+10% dodge window; faster magic recharge',
-          weaknessText: '-10% max HP',
-          styleText: 'Fast, precise, magic',
           dodgeScale: 1.1,
           magicRechargeScale: 0.9 /* agent */,
           maxHpScale: 0.9
         }),
         lizardfolk: _extends({}, PLAIN, {
           id: 'lizardfolk',
-          name: 'Lizardfolk',
-          perkText: 'Immune to poison; slow HP regen in combat',
-          weaknessText: 'Takes more damage on cold floors',
-          styleText: 'Survivor, long runs',
           poisonImmune: true,
           combatHpRegenPerSec: 0.5 /* agent */,
           coldDamageTakenScale: 1.15 /* agent */
@@ -2820,10 +2891,6 @@ System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHe
 
         dwarf: _extends({}, PLAIN, {
           id: 'dwarf',
-          name: 'Dwarf',
-          perkText: '+15% armor; +20% treasure/material find',
-          weaknessText: 'Slower dodge',
-          styleText: 'Defensive, treasure hunter',
           armorScale: 1.15,
           findScale: 1.2,
           dodgeScale: 0.9 /* agent */
@@ -2884,79 +2951,15 @@ System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHe
         goldMax: 999999999
       });
 
-      /** outline section 3.3: each skill, the level it unlocks at (rank 1, free), and the table's words for the
-       * character page. Ids of the first three match data/skills.ts (the only ones a fight knows yet). */
-      var SKILL_UNLOCKS = exports('SKILL_UNLOCKS', [{
-        id: 'crossCut',
-        level: 3,
-        name: 'Cross Cut',
-        combo: '← → ↓',
-        effect: 'Heavy slash, ignores 1 guard direction',
-        upgrade: '+15% damage/rank'
-      }, {
-        id: 'piercingThrust',
-        level: 5,
-        name: 'Piercing Thrust',
-        combo: '● ● ●',
-        effect: '3 fast stabs, high crit',
-        upgrade: '+5% crit/rank'
-      }, {
-        id: 'risingMoon',
-        level: 8,
-        name: 'Rising Moon',
-        combo: '↙ ↘ ↑',
-        effect: 'Launch strike, stuns 1 s',
-        upgrade: '+0.3 s stun/rank'
-      }, {
-        id: 'shieldBreaker',
-        level: 12,
-        name: 'Shield Breaker',
-        combo: '↑ ↑ ↓',
-        effect: 'Removes 2 guard directions for 3 s',
-        upgrade: '+1 s/rank'
-      }, {
-        id: 'whirlwind',
-        level: 18,
-        name: 'Whirlwind',
-        combo: '← ↑ →',
-        effect: 'Hits all 8 sides at once',
-        upgrade: '+10% damage/rank'
-      }, {
-        id: 'bleedingEdge',
-        level: 25,
-        name: 'Bleeding Edge',
-        combo: '↗ ↙ ●',
-        effect: 'Bleed damage over 5 s',
-        upgrade: '+bleed/rank'
-      }, {
-        id: 'ironWall',
-        level: 30,
-        name: 'Iron Wall',
-        combo: '↓ ↓ ●',
-        effect: '3 s perfect block on all sides',
-        upgrade: '+0.5 s/rank'
-      }, {
-        id: 'arcaneBlade',
-        level: 40,
-        name: 'Arcane Blade',
-        combo: '↖ ↗ ●',
-        effect: 'Magic damage (scales with INT)',
-        upgrade: '+INT scaling'
-      }, {
-        id: 'executioner',
-        level: 60,
-        name: 'Executioner',
-        combo: '↓ ● ↑',
-        effect: 'Huge damage to enemies below 25% HP',
-        upgrade: '+threshold'
-      }, {
-        id: 'abyssBreaker',
-        level: 90,
-        name: 'Abyss Breaker',
-        combo: '← → ●',
-        effect: 'Ultimate: big damage, 1 per fight',
-        upgrade: '+damage'
-      }]);
+      /** outline section 3.3: the level each skill unlocks at (rank 1, free), in the outline's order. The one source of
+       * the skills is data/skills.ts (combo, numbers, `unlockLevel`); this list is made from it. Names, effect and
+       * upgrade words are texts by id (skill.<id>.name, .effect, .upgrade; core/names.ts). */
+      var SKILL_UNLOCKS = exports('SKILL_UNLOCKS', SKILLS.map(function (k) {
+        return {
+          id: k.id,
+          level: k.unlockLevel
+        };
+      }));
 
       /**
        * Perks are bought with perk points (the same points that raise skill ranks, outline 3.3). What each perk
@@ -2973,8 +2976,8 @@ System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './combat2.ts', './character2.ts', './combat.ts', './skills.ts', './tuning.ts', './gear-view.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, toFightOptions, PERK_IDS, spendStat, buyPerk, upgradeSkill, playerStrikeGapMs, STAT_IDS, PERK_COST_PER_RANK, CHARACTER, SKILL_UNLOCKS, PERKS, SKILLS, DEFAULT_TUNING, fightNumbers;
+System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './combat2.ts', './character2.ts', './combat.ts', './skills.ts', './tuning.ts', './i18n.ts', './names.ts', './gear-view.ts', './hit.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, toFightOptions, PERK_IDS, spendStat, buyPerk, upgradeSkill, playerChainPauseMs, STAT_IDS, PERK_COST_PER_RANK, CHARACTER, SKILL_UNLOCKS, PERKS, SKILLS, DEFAULT_TUNING, t, tn, language, statShort, perkName, skillName, skillCombo, skillEffect, skillUpgrade, fightNumbers, textUnits, wrapText;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -2987,7 +2990,7 @@ System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBa
       buyPerk = module.buyPerk;
       upgradeSkill = module.upgradeSkill;
     }, function (module) {
-      playerStrikeGapMs = module.playerStrikeGapMs;
+      playerChainPauseMs = module.playerChainPauseMs;
     }, function (module) {
       STAT_IDS = module.STAT_IDS;
       PERK_COST_PER_RANK = module.PERK_COST_PER_RANK;
@@ -3000,13 +3003,29 @@ System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBa
     }, function (module) {
       DEFAULT_TUNING = module.DEFAULT_TUNING;
     }, function (module) {
+      t = module.t;
+      tn = module.tn;
+      language = module.language;
+    }, function (module) {
+      statShort = module.statShort;
+      perkName = module.perkName;
+      skillName = module.skillName;
+      skillCombo = module.skillCombo;
+      skillEffect = module.skillEffect;
+      skillUpgrade = module.skillUpgrade;
+    }, function (module) {
       fightNumbers = module.fightNumbers;
+    }, function (module) {
+      textUnits = module.textUnits;
+      wrapText = module.wrapText;
     }],
     execute: function () {
       exports({
         applySheetAction: applySheetAction,
         fitDetail: fitDetail,
-        sheet: sheet
+        sheet: sheet,
+        sheetDetailFont: sheetDetailFont,
+        sheetTab: sheetTab
       });
       cclegacy._RF.push({}, "4d812XoUJ9I3ItyOHfR+KRQ", "charsheet-model", undefined);
       var pct = function pct(x) {
@@ -3016,15 +3035,26 @@ System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBa
         var p = CHARACTER.perStat;
         switch (stat) {
           case 'str':
-            return 'Slash damage: +' + pct(p.strSlashDamage) + ' per point';
+            return t('sheet.stat.str', {
+              pct: pct(p.strSlashDamage)
+            });
           case 'agi':
-            return 'Stab damage +' + pct(p.agiStabDamage) + ', crit chance +' + pct(p.agiCritChance) + ' per point';
+            return t('sheet.stat.agi', {
+              pct: pct(p.agiStabDamage),
+              crit: pct(p.agiCritChance)
+            });
           case 'vit':
-            return 'Max HP: +' + p.vitMaxHp + ' per point';
+            return t('sheet.stat.vit', {
+              n: p.vitMaxHp
+            });
           case 'end':
-            return 'Stamina: +' + p.endMaxStamina + ' per point';
+            return t('sheet.stat.end', {
+              n: p.endMaxStamina
+            });
           case 'int':
-            return 'Skill damage: +' + pct(p.intSkillDamage) + ' per point';
+            return t('sheet.stat.int', {
+              pct: pct(p.intSkillDamage)
+            });
         }
       }
 
@@ -3042,27 +3072,38 @@ System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBa
               kind: 'stat',
               stat: stat
             },
-            title: stat.toUpperCase() + ' ' + c.stats[stat],
+            title: t('sheet.statTitle', {
+              stat: statShort(stat),
+              n: c.stats[stat]
+            }),
             detail: statDetail(stat),
             button: '+1',
             enabled: c.statPoints > 0
           };
         });
         var perks = PERK_IDS.map(function (perk) {
-          var _playerStrikeGapMs, _playerStrikeGapMs2;
+          var _playerChainPauseMs, _playerChainPauseMs2;
           var def = PERKS[perk];
           var rank = c.perks[perk];
-          var now = playerStrikeGapMs(DEFAULT_TUNING, (_playerStrikeGapMs = {}, _playerStrikeGapMs[perk] = rank, _playerStrikeGapMs));
-          var next = playerStrikeGapMs(DEFAULT_TUNING, (_playerStrikeGapMs2 = {}, _playerStrikeGapMs2[perk] = Math.min(def.maxRank, rank + 1), _playerStrikeGapMs2));
+          var now = playerChainPauseMs(DEFAULT_TUNING, (_playerChainPauseMs = {}, _playerChainPauseMs[perk] = rank, _playerChainPauseMs));
+          var next = playerChainPauseMs(DEFAULT_TUNING, (_playerChainPauseMs2 = {}, _playerChainPauseMs2[perk] = Math.min(def.maxRank, rank + 1), _playerChainPauseMs2));
           var max = rank >= def.maxRank;
           return {
             action: {
               kind: 'perk',
               perk: perk
             },
-            title: def.name + ' ' + rank + ' / ' + def.maxRank,
-            detail: 'Strike gap ' + (now / 1000).toFixed(2) + ' s' + (max ? ' (max)' : ' -> ' + (next / 1000).toFixed(2) + ' s next rank') + ' · ' + PERK_COST_PER_RANK + ' perk point',
-            button: max ? 'Max' : 'Buy',
+            title: t('sheet.perkTitle', {
+              name: perkName(perk),
+              rank: rank,
+              max: def.maxRank
+            }),
+            detail: t(max ? 'sheet.perkDetailMax' : 'sheet.perkDetail', {
+              now: (now / 1000).toFixed(2),
+              next: (next / 1000).toFixed(2),
+              cost: tn('town.perkPoints', PERK_COST_PER_RANK)
+            }),
+            button: t(max ? 'sheet.max' : 'sheet.buy'),
             enabled: !max && c.perkPoints >= PERK_COST_PER_RANK
           };
         });
@@ -3078,17 +3119,29 @@ System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBa
                 kind: 'skill',
                 id: u.id
               },
-              title: u.name + ' ' + u.combo + '  rank ' + rank + ' / ' + CHARACTER.skillMaxRank,
-              detail: u.effect + ' · upgrade: ' + u.upgrade + (fight ? '' : ' (not in fights yet)'),
-              button: max ? 'Max' : fight ? 'Upgrade' : '',
+              title: t('sheet.skillTitle', {
+                name: skillName(u.id),
+                combo: skillCombo(u.id),
+                rank: rank,
+                max: CHARACTER.skillMaxRank
+              }),
+              detail: t(fight ? 'sheet.skillDetail' : 'sheet.skillDetailNotInFights', {
+                effect: skillEffect(u.id),
+                upgrade: skillUpgrade(u.id)
+              }),
+              button: max ? t('sheet.max') : fight ? t('sheet.upgrade') : '',
               enabled: fight && !max && c.perkPoints >= 1
             });
           } else {
             // Only the next locked skill is listed, so the page stays one screen.
             skills.push({
               action: null,
-              title: u.name + ' ' + u.combo + '  unlocks at level ' + u.level,
-              detail: u.effect,
+              title: t('sheet.skillLocked', {
+                name: skillName(u.id),
+                combo: skillCombo(u.id),
+                level: u.level
+              }),
+              detail: skillEffect(u.id),
               button: '',
               enabled: false
             });
@@ -3102,12 +3155,116 @@ System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBa
           }).text;
         };
         return {
-          header: c.name + ' · level ' + c.level + ' · HP ' + fo.maxHp + ' · Stamina ' + fo.maxStamina,
-          numbersLine: 'Slash ' + num('slash') + ' · Stab ' + num('stab') + ' · Skills ' + num('skill') + ' · Crit ' + num('crit') + ' · Damage taken ' + num('armor'),
-          pointsLine: c.statPoints + ' stat point' + (c.statPoints === 1 ? '' : 's') + ' · ' + c.perkPoints + ' perk point' + (c.perkPoints === 1 ? '' : 's'),
+          header: t('sheet.header', {
+            name: c.name,
+            level: c.level,
+            hp: fo.maxHp,
+            stamina: fo.maxStamina
+          }),
+          numbersLine: t('sheet.numbers', {
+            slash: num('slash'),
+            stab: num('stab'),
+            skill: num('skill'),
+            crit: num('crit'),
+            taken: num('armor')
+          }),
+          pointsLine: t('sheet.points', {
+            stat: tn('town.statPoints', c.statPoints),
+            perk: tn('town.perkPoints', c.perkPoints)
+          }),
+          statPoints: c.statPoints,
+          perkPoints: c.perkPoints,
           stats: stats,
           perks: perks,
           skills: skills
+        };
+      }
+
+      // ---- sections and pages (the page ran off the screen from about level 18: 7+ skill rows) ----
+
+      var SHEET_TABS = exports('SHEET_TABS', ['stats', 'perks', 'skills']);
+
+      /** The sections' words, in the game's language (core/i18n.ts, keys sheet.*). */
+      var SHEET_TEXT = exports('SHEET_TEXT', {
+        tab: function tab(_tab) {
+          return t('sheet.tab.' + _tab);
+        },
+        /** A tab where a point can be spent now shows how many: "Stats (3)". */
+        tabWithPoints: function tabWithPoints(name, n) {
+          return t('sheet.tabWithPoints', {
+            name: name,
+            n: n
+          });
+        },
+        heading: function heading(tab) {
+          return t('sheet.heading.' + tab);
+        },
+        page: function page(n, of) {
+          return t('common.page', {
+            n: n,
+            of: of
+          });
+        },
+        get back() {
+          return t('common.back');
+        }
+      });
+
+      /** Rows one section page shows at most (fits between the tabs and the page buttons at 750 x 1334, the design
+       * size every phone shows in full; agent's layout). A longer section is split into equal pages. */
+      var SHEET_ROWS_PER_PAGE = exports('SHEET_ROWS_PER_PAGE', 8);
+
+      /** The page's layout in design units (750 x 1334, shown whole on every phone; y up, 0 = the middle): the tabs,
+       * the rows of one section page (a row: title at y + 12, up to two detail lines down to y - 54), the page
+       * buttons, the save notice and Back, all clear of each other and of the build stamp strip (y -614 to -662).
+       * Checked in tests/pages.test.ts. */
+      var SHEET_LAYOUT = exports('SHEET_LAYOUT', {
+        tabsY: 488,
+        headingY: 418,
+        rowsTop: 360,
+        row: 92,
+        rowBottom: 54,
+        pagerY: -392,
+        pagerH: 64,
+        noticeY: -462,
+        backY: -545,
+        backH: 80,
+        stampTop: -614
+      });
+      /** One section of the sheet and one page of it. Pages are equal in size (10 skills: two pages of 5). */
+      function sheetTab(s, tab, page) {
+        if (page === void 0) {
+          page = 0;
+        }
+        var rowsOf = function rowsOf(t) {
+          return t === 'stats' ? s.stats : t === 'perks' ? s.perks : s.skills;
+        };
+        var usable = function usable(t) {
+          return rowsOf(t).filter(function (r) {
+            return r.enabled;
+          }).length > 0;
+        };
+        var points = function points(t) {
+          return t === 'stats' ? s.statPoints : s.perkPoints;
+        };
+        var tabs = SHEET_TABS.map(function (id) {
+          return {
+            id: id,
+            label: usable(id) ? SHEET_TEXT.tabWithPoints(SHEET_TEXT.tab(id), points(id)) : SHEET_TEXT.tab(id),
+            selected: id === tab
+          };
+        });
+        var all = rowsOf(tab);
+        var pages = Math.max(1, Math.ceil(all.length / SHEET_ROWS_PER_PAGE));
+        var per = Math.max(1, Math.ceil(all.length / pages));
+        var p = Math.max(0, Math.min(pages - 1, Math.floor(Number.isFinite(page) ? page : 0)));
+        return {
+          tabs: tabs,
+          heading: SHEET_TEXT.heading(tab),
+          rows: all.slice(p * per, p * per + per),
+          page: p,
+          pages: pages,
+          pageLine: pages > 1 ? SHEET_TEXT.page(p + 1, pages) : ''
         };
       }
 
@@ -3122,42 +3279,41 @@ System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBa
         return upgradeSkill(c, a.id);
       }
 
-      /** Characters of a row's detail line that fit beside its button (font 18, from x -350 to the button), and
-       * without a button (to the right edge). Measured at 390 wide (review 2: a long skill line ran under Upgrade). */
+      /** Width of a row's detail line that fits beside its button (font 18, from x -350 to the button), and without a
+       * button (to the right edge), in textUnits (a Chinese character counts 2). Measured at 390 wide (review 2: a long
+       * skill line ran under Upgrade). Chinese is drawn at 20 (SHEET_DETAIL_FONT), so its widths are 18/20 of these. */
       var SHEET_DETAIL_CHARS = exports('SHEET_DETAIL_CHARS', {
         withButton: 54,
         withoutButton: 72
       });
+      /** The detail lines' font: Chinese stays at 20 or larger (smaller Chinese is hard to read on a phone). */
+      function sheetDetailFont() {
+        return language() === 'zh' ? 20 : 18;
+      }
 
       /**
        * A row's detail fitted to its width: one line when it fits, else broken after " · " (what it does / what an
        * upgrade adds), else word-wrapped. At most two lines for the rows the page draws.
        */
       function fitDetail(detail, hasButton) {
-        var max = hasButton ? SHEET_DETAIL_CHARS.withButton : SHEET_DETAIL_CHARS.withoutButton;
-        if (detail.length <= max) return [detail];
-        var cut = detail.lastIndexOf(' · ', max);
-        if (cut > 0 && detail.length - cut - 3 <= max) return [detail.slice(0, cut), detail.slice(cut + 3)];
-        var words = detail.split(' ');
-        var out = [];
-        var line = '';
-        for (var _iterator2 = _createForOfIteratorHelperLoose(words), _step2; !(_step2 = _iterator2()).done;) {
-          var w = _step2.value;
-          if (line && line.length + 1 + w.length > max) {
-            out.push(line);
-            line = w;
-          } else line = line ? line + ' ' + w : w;
+        var full = hasButton ? SHEET_DETAIL_CHARS.withButton : SHEET_DETAIL_CHARS.withoutButton;
+        var max = Math.floor(full * 18 / sheetDetailFont());
+        if (textUnits(detail) <= max) return [detail];
+        for (var cut = detail.lastIndexOf(' · '); cut > 0; cut = detail.lastIndexOf(' · ', cut - 1)) {
+          var a = detail.slice(0, cut),
+            b = detail.slice(cut + 3);
+          if (textUnits(a) <= max && textUnits(b) <= max) return [a, b];
+          if (textUnits(a) <= max) break;
         }
-        if (line) out.push(line);
-        return out;
+        return wrapText(detail, max).split('\n');
       }
       cclegacy._RF.pop();
     }
   };
 });
 
-System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './ui-page.ts', './charsheet-model.ts'], function (exports) {
-  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, UI, UiPage, applySheetAction, sheet, fitDetail;
+System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './ui-page.ts', './charsheet-model.ts', './i18n.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, UI, UiPage, applySheetAction, sheet, sheetTab, SHEET_TEXT, fitDetail, sheetDetailFont, SHEET_LAYOUT, t, language;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -3173,11 +3329,17 @@ System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBab
     }, function (module) {
       applySheetAction = module.applySheetAction;
       sheet = module.sheet;
+      sheetTab = module.sheetTab;
+      SHEET_TEXT = module.SHEET_TEXT;
       fitDetail = module.fitDetail;
+      sheetDetailFont = module.sheetDetailFont;
+      SHEET_LAYOUT = module.SHEET_LAYOUT;
+    }, function (module) {
+      t = module.t;
+      language = module.language;
     }],
     execute: function () {
       cclegacy._RF.push({}, "2871d20p3xG2pWSJSbOtOzD", "charsheet-page", undefined); // The character page: spend stat points on the five stats, perk points on Quick Hands and skill ranks; each
-      var ROW = 78;
       var CharSheetPage = exports('CharSheetPage', /*#__PURE__*/function (_UiPage) {
         _inheritsLoose(CharSheetPage, _UiPage);
         function CharSheetPage(c, on, notice) {
@@ -3186,54 +3348,69 @@ System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBab
             notice = '';
           }
           _this = _UiPage.call(this) || this;
+          _this.tab = 'stats';
+          _this.page = 0;
           _this.c = c;
           _this.on = on;
           _this.notice = notice;
           return _this;
         }
-
-        /** Debug handle for browser checks. */
         var _proto = CharSheetPage.prototype;
+        _proto.showTab = function showTab(t, page) {
+          if (page === void 0) {
+            page = 0;
+          }
+          this.tab = t;
+          this.page = page;
+          this.refresh();
+        };
         _proto.press = function press(a) {
           var r = applySheetAction(this.c, a);
           if (!r.ok) return false;
           this.c = r.value;
-          this.notice = this.on.changed(this.c) ? '' : 'Could not save on this device.';
+          this.notice = this.on.changed(this.c) ? '' : t('common.saveFailed');
           this.refresh();
           return true;
         };
         _proto.build = function build() {
           var _this2 = this;
           var s = sheet(this.c);
+          var L = SHEET_LAYOUT;
           this.label(s.header, 26, 0, 622, UI.text);
-          this.label(s.numbersLine, 18, 0, 590, UI.dim);
+          this.label(s.numbersLine, language() === 'zh' ? 20 : 18, 0, 590, UI.dim); // Chinese stays at 20 or larger
           this.label(s.pointsLine, 26, 0, 556, UI.gold);
-          var y = 515;
-          this.leftLabel('Stats (1 stat point each)', 24, -350, y, UI.dim);
-          y -= 50;
-          for (var _iterator = _createForOfIteratorHelperLoose(s.stats), _step; !(_step = _iterator()).done;) {
+          var v = sheetTab(s, this.tab, this.page);
+          this.page = v.page;
+          v.tabs.forEach(function (t, i) {
+            return _this2.button((i - 1) * 236, L.tabsY, 220, 66, t.label, function () {
+              return _this2.showTab(t.id);
+            }, {
+              selected: t.selected,
+              size: 26
+            });
+          });
+          this.leftLabel(v.heading, 24, -350, L.headingY, UI.dim);
+          var y = L.rowsTop;
+          for (var _iterator = _createForOfIteratorHelperLoose(v.rows), _step; !(_step = _iterator()).done;) {
             var r = _step.value;
             this.row(r, y);
-            y -= ROW;
+            y -= L.row;
           }
-          y += 18;
-          this.leftLabel('Perks', 24, -350, y, UI.dim);
-          y -= 50;
-          for (var _iterator2 = _createForOfIteratorHelperLoose(s.perks), _step2; !(_step2 = _iterator2()).done;) {
-            var _r = _step2.value;
-            this.row(_r, y);
-            y -= ROW;
+          if (v.pages > 1) {
+            this.button(-220, L.pagerY, 120, 64, '<', function () {
+              return _this2.showTab(_this2.tab, _this2.page - 1);
+            }, {
+              enabled: v.page > 0
+            });
+            this.label(v.pageLine, 24, 0, L.pagerY, UI.text);
+            this.button(220, L.pagerY, 120, 64, '>', function () {
+              return _this2.showTab(_this2.tab, _this2.page + 1);
+            }, {
+              enabled: v.page < v.pages - 1
+            });
           }
-          y += 18;
-          this.leftLabel('Skills (unlock by level; 1 perk point per rank)', 24, -350, y, UI.dim);
-          y -= 50;
-          for (var _iterator3 = _createForOfIteratorHelperLoose(s.skills), _step3; !(_step3 = _iterator3()).done;) {
-            var _r2 = _step3.value;
-            this.row(_r2, y);
-            y -= ROW;
-          }
-          if (this.notice) this.label(wrapText(this.notice, 52), 22, 0, -470, UI.red);
-          this.button(0, -545, 300, 80, 'Back', function () {
+          if (this.notice) this.label(wrapText(this.notice, 52), 22, 0, L.noticeY, UI.red);
+          this.button(0, L.backY, 300, 80, SHEET_TEXT.back, function () {
             return _this2.on.back();
           }, {
             primary: true
@@ -3244,7 +3421,7 @@ System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBab
           this.leftLabel(r.title, 26, -350, y + 12, UI.text);
           // A detail too long for one line beside the button gets two smaller lines (fitDetail; review 2).
           var lines = fitDetail(r.detail, !!r.button);
-          if (lines.length === 1) this.leftLabel(lines[0], 18, -350, y - 18, UI.dim);else this.leftLabel(lines.slice(0, 2).join('\n'), 16, -350, y - 28, UI.dim);
+          if (lines.length === 1) this.leftLabel(lines[0], sheetDetailFont(), -350, y - 20, UI.dim);else this.leftLabel(lines.slice(0, 2).join('\n'), sheetDetailFont(), -350, y - 30, UI.dim);
           if (r.button && r.action) {
             var a = r.action;
             this.button(290, y, 130, 58, r.button, function () {
@@ -3257,8 +3434,14 @@ System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBab
         };
         _createClass(CharSheetPage, [{
           key: "character",
-          get: function get() {
+          get: /** Debug handle for browser checks. */
+          function get() {
             return this.c;
+          }
+        }, {
+          key: "view",
+          get: function get() {
+            return sheetTab(sheet(this.c), this.tab, this.page);
           }
         }]);
         return CharSheetPage;
@@ -3309,15 +3492,24 @@ System.register("chunks:///_virtual/climb.ts", ['cc'], function (exports) {
         /** Drinks a potion before a duel when HP is under this share of max. */
         drinkBelowHpShare: 0.4,
         /** After this many deaths in a row from the deepest checkpoint, one run from the checkpoint before it. */
-        dropBackAfterDeaths: 3
+        dropBackAfterDeaths: 3,
+        /** What-if option (a) only (leaving after any floor with part of the loot; not in the game): after a floor's last
+         * duel the bot leaves when its HP is under this share of max after a potion, or when the next floor is the one
+         * its last run died on (beforeDeathFloor), or (afterNewFloor, off by default: it made experts bank after every
+         * new floor and fall 28 floors behind) when this run cleared a floor never cleared before. */
+        leaveEarly: {
+          belowHpShare: 0.5,
+          beforeDeathFloor: true,
+          afterNewFloor: false
+        }
       });
       cclegacy._RF.pop();
     }
   };
 });
 
-System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './bots.ts', './character.ts', './climb.ts', './combat.ts', './floors2.ts', './rng.ts', './gear2.ts', './gear.ts', './run.ts', './town.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, runBotFight, spendStat, statPointsSpent, buyPerk, upgradeSkill, createCharacter, toFightOptions, CLIMB, PERKS, nextFloor, floorFightOptions, applyFloorResult, seedRng, nextInt, SLOT_IDS, pieceStats, upgradeCost, checkpointFloors, startRun, nextDuel, leaveRun, maxHpOf, drinkPotion, duelFightOptions, loseDuel, winDuel, equip, sellPiece, buyPotion, merchantOffers, buyPiece, upgradePiece;
+System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './bots.ts', './character.ts', './climb.ts', './character2.ts', './floors.ts', './gear2.ts', './run2.ts', './combat.ts', './floors2.ts', './rng.ts', './gear.ts', './run.ts', './town.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, runBotFight, spendStat, statPointsSpent, buyPerk, upgradeSkill, createCharacter, toFightOptions, CLIMB, CHARACTER, ZONES, MERCHANT, SLOT_IDS, RUN, PERKS, nextFloor, floorFightOptions, applyFloorResult, seedRng, nextInt, pieceStats, upgradeCost, nextDuel, leaveRun, maxHpOf, drinkPotion, duelFightOptions, loseDuel, winDuel, giveUpRun, isCheckpointFloor, startRun, makePlan, checkpointFloors, equip, sellPiece, merchantOffers, buyPotion, buyPiece, upgradePiece;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -3336,6 +3528,15 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
     }, function (module) {
       CLIMB = module.CLIMB;
     }, function (module) {
+      CHARACTER = module.CHARACTER;
+    }, function (module) {
+      ZONES = module.ZONES;
+    }, function (module) {
+      MERCHANT = module.MERCHANT;
+      SLOT_IDS = module.SLOT_IDS;
+    }, function (module) {
+      RUN = module.RUN;
+    }, function (module) {
       PERKS = module.PERKS;
     }, function (module) {
       nextFloor = module.nextFloor;
@@ -3345,13 +3546,9 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
       seedRng = module.seedRng;
       nextInt = module.nextInt;
     }, function (module) {
-      SLOT_IDS = module.SLOT_IDS;
-    }, function (module) {
       pieceStats = module.pieceStats;
       upgradeCost = module.upgradeCost;
     }, function (module) {
-      checkpointFloors = module.checkpointFloors;
-      startRun = module.startRun;
       nextDuel = module.nextDuel;
       leaveRun = module.leaveRun;
       maxHpOf = module.maxHpOf;
@@ -3359,11 +3556,16 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
       duelFightOptions = module.duelFightOptions;
       loseDuel = module.loseDuel;
       winDuel = module.winDuel;
+      giveUpRun = module.giveUpRun;
+      isCheckpointFloor = module.isCheckpointFloor;
+      startRun = module.startRun;
+      makePlan = module.makePlan;
+      checkpointFloors = module.checkpointFloors;
     }, function (module) {
       equip = module.equip;
       sellPiece = module.sellPiece;
-      buyPotion = module.buyPotion;
       merchantOffers = module.merchantOffers;
+      buyPotion = module.buyPotion;
       buyPiece = module.buyPiece;
       upgradePiece = module.upgradePiece;
     }],
@@ -3491,6 +3693,11 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
 
       // ---- runs with gear: a simulated player in town and in the Abyss (outline 4.1, 5, 7) ----
 
+      /**
+       * What-if run rules for measuring designer options (design-notes/first-hours.md). None of them is in the game:
+       * the climb plays them itself on top of core/run.ts. Each applies only where it says.
+       */
+      /** How a run ended. */
       /** A bot's worth of a piece: its lines x CLIMB.gearWeights. */
       function gearScore(p) {
         var s = 0;
@@ -3520,8 +3727,8 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
           var _slot = _step3.value;
           var worn = c.inventory.equipped[_slot];
           var best = null;
-          for (var _iterator7 = _createForOfIteratorHelperLoose(c.inventory.bag), _step7; !(_step7 = _iterator7()).done;) {
-            var _p = _step7.value;
+          for (var _iterator9 = _createForOfIteratorHelperLoose(c.inventory.bag), _step9; !(_step9 = _iterator9()).done;) {
+            var _p = _step9.value;
             if (_p.slot === _slot && (!best || gearScore(_p) > gearScore(best))) best = _p;
           }
           if (best && (!worn || gearScore(best) > gearScore(worn))) {
@@ -3538,16 +3745,31 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
             sold += _r5.value.gold;
           }
         }
+        var couldAfford = {
+          upgrade: false,
+          gear: false,
+          potion: c.inventory.potions < CLIMB.potionsWanted && c.gold >= MERCHANT.potionPrice
+        };
+        for (var _iterator5 = _createForOfIteratorHelperLoose(SLOT_IDS), _step5; !(_step5 = _iterator5()).done;) {
+          var _slot2 = _step5.value;
+          var _p3 = c.inventory.equipped[_slot2];
+          var _cost = _p3 ? upgradeCost(_p3) : null;
+          if (_cost && _cost.gold <= c.gold && _cost.ore <= c.inventory.ore) couldAfford.upgrade = true;
+        }
+        for (var _iterator6 = _createForOfIteratorHelperLoose(merchantOffers(c)), _step6; !(_step6 = _iterator6()).done;) {
+          var o = _step6.value;
+          if (!c.inventory.equipped[o.piece.slot] && o.price <= c.gold) couldAfford.gear = true;
+        }
         for (var i = 0; c.inventory.potions < CLIMB.potionsWanted && i < 10; i++) {
           var r = buyPotion(c);
           if (!r.ok) break;
           spent.potions += c.gold - r.value.gold;
           c = r.value;
         }
-        for (var _iterator5 = _createForOfIteratorHelperLoose(merchantOffers(c)), _step5; !(_step5 = _iterator5()).done;) {
-          var o = _step5.value;
-          if (c.inventory.equipped[o.piece.slot]) continue;
-          var _r6 = buyPiece(c, o.piece.slot);
+        for (var _iterator7 = _createForOfIteratorHelperLoose(merchantOffers(c)), _step7; !(_step7 = _iterator7()).done;) {
+          var _o = _step7.value;
+          if (c.inventory.equipped[_o.piece.slot]) continue;
+          var _r6 = buyPiece(c, _o.piece.slot);
           if (!_r6.ok) continue;
           spent.gear += c.gold - _r6.value.character.gold;
           c = _r6.value.character;
@@ -3558,8 +3780,8 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
         var shortOfOre = false;
         for (var guard = 0; guard < 200; guard++) {
           var pick = null;
-          for (var _iterator6 = _createForOfIteratorHelperLoose(SLOT_IDS), _step6; !(_step6 = _iterator6()).done;) {
-            var slot = _step6.value;
+          for (var _iterator8 = _createForOfIteratorHelperLoose(SLOT_IDS), _step8; !(_step8 = _iterator8()).done;) {
+            var slot = _step8.value;
             var p = c.inventory.equipped[slot];
             var cost = p ? upgradeCost(p) : null;
             if (p && cost && (!pick || cost.gold < pick.gold)) pick = _extends({
@@ -3585,8 +3807,35 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
           spent: spent,
           sold: sold,
           shortOfGold: shortOfGold,
-          shortOfOre: shortOfOre
+          shortOfOre: shortOfOre,
+          couldAfford: couldAfford
         };
+      }
+      var inZone1 = function inZone1(floor) {
+        return floor <= ZONES[0].toFloor;
+      };
+
+      /** Starts a run; with a camp (what-if b) a run may start on the floor after it: entered at floor 1, then moved. */
+      function startAt(c, floor, seed) {
+        if (isCheckpointFloor(floor)) {
+          var _s = startRun(c, floor, seed);
+          if (!_s.ok) throw new Error(_s.reason);
+          return _s.value;
+        }
+        var s = startRun(c, 1, seed);
+        if (!s.ok) throw new Error(s.reason);
+        var out = s.value;
+        var rng = {
+          rng: seedRng(seed ^ 0x5bd1e995)
+        };
+        out.run = _extends({}, out.run, {
+          startFloor: floor,
+          floor: floor,
+          duel: 0,
+          plan: makePlan(floor, rng),
+          rng: rng.rng
+        });
+        return out;
       }
 
       /** A fresh character plays runs with gear for a number of fights. Deterministic from the seed. */
@@ -3598,6 +3847,7 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
         });
         if (!made.ok) throw new Error(made.reason);
         var c = made.value;
+        var w = opts.whatIf || {};
         var budget = opts.fights || CLIMB.gearFights;
         var rng = {
           rng: seedRng(opts.seed)
@@ -3610,6 +3860,7 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
           runs: 0,
           deaths: 0,
           deathsByFloor: {},
+          deathsByPlace: {},
           reachedAt: [],
           gold: {
             banked: 0,
@@ -3623,12 +3874,15 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
           },
           ore: {
             banked: 0,
+            lostOnDeath: 0,
             spent: 0,
             left: 0
           },
           shortOfGold: 0,
           shortOfOre: 0,
           townVisits: 0,
+          affordNoGear: 0,
+          affordNothing: 0,
           piecesFound: {
             common: 0,
             rare: 0,
@@ -3639,9 +3893,34 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
           upgrades: 0,
           potionsDrunk: 0,
           worn: [],
+          runLines: [],
+          boss10: {
+            fought: 0,
+            won: 0
+          },
+          firstBank: {
+            fights: -1,
+            fightMs: -1
+          },
+          boss10Cleared: {
+            fights: -1,
+            fightMs: -1
+          },
+          fightMs: 0,
           character: c
         };
+        var camp = w.campAfterFloor && inZone1(w.campAfterFloor) ? w.campAfterFloor : 0;
+        /** Floors a run may start on: the checkpoints, and the floor after the camp once it is reached. */
+        var starts = function starts(ch) {
+          var cps = checkpointFloors(ch);
+          if (camp && ch.highestFloorCleared >= camp) cps.push(camp + 1);
+          return cps.sort(function (a, b) {
+            return a - b;
+          });
+        };
         var deathsInRow = 0;
+        /** The floor the last run died on (0 = the last run did not die). */
+        var lastDeathFloor = 0;
         while (res.fights < budget) {
           // Town.
           var oreBefore = c.inventory.ore;
@@ -3655,21 +3934,33 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
           res.gold.sold += shop.sold;
           if (shop.shortOfGold) res.shortOfGold++;
           if (shop.shortOfOre) res.shortOfOre++;
-          // Into the Abyss: the deepest checkpoint, or the one before after repeated deaths.
-          var cps = checkpointFloors(c);
-          var start = deathsInRow >= CLIMB.dropBackAfterDeaths && cps.length > 1 ? cps[cps.length - 2] : cps[cps.length - 1];
+          if (!shop.couldAfford.upgrade && !shop.couldAfford.gear) {
+            res.affordNoGear++;
+            if (!shop.couldAfford.potion) res.affordNothing++;
+          }
+          // Into the Abyss: the deepest start, or the one before after repeated deaths.
+          var cps = starts(c);
+          var deepest = cps[cps.length - 1];
+          var start = deathsInRow >= CLIMB.dropBackAfterDeaths && cps.length > 1 ? cps[cps.length - 2] : deepest;
           if (deathsInRow >= CLIMB.dropBackAfterDeaths) deathsInRow = 0;
-          if (res.fights >= budget) break;
-          var s = startRun(c, start, nextInt(rng, 1, 0x7ffffffe));
-          if (!s.ok) throw new Error(s.reason);
-          c = s.value;
+          c = startAt(c, start, nextInt(rng, 1, 0x7ffffffe));
           res.runs++;
+          var deepestBefore = c.highestFloorCleared;
+          var line = {
+            startFloor: start,
+            floor: start,
+            end: 'cut',
+            duels: 0,
+            fightMs: 0,
+            firstCheckpoint: false
+          };
           var end = null;
           while (c.run) {
             if (res.fights >= budget) break; // out of fights: the run's loot stays unbanked (reported apart)
             var d = nextDuel(c);
             if (!d) {
               end = leaveRun(c);
+              line.end = 'banked';
               break;
             }
             if (c.run.hp < maxHpOf(c) * CLIMB.drinkBelowHpShare) {
@@ -3691,42 +3982,97 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
               extra: extra
             });
             res.fights++;
+            res.fightMs += r.timeMs;
+            line.duels++;
+            line.fightMs += r.timeMs;
+            line.floor = d.floor;
             if (res.fights % 50 === 0) res.reachedAt.push(c.highestFloorCleared);
+            var boss10 = d.floor === CHARACTER.bossEvery && d.spec.kind !== 'normal';
+            if (boss10) res.boss10.fought++;
             if (r.winner !== 'player') {
               res.deaths++;
               res.deathsByFloor[d.floor] = (res.deathsByFloor[d.floor] || 0) + 1;
-              deathsInRow = start === cps[cps.length - 1] ? deathsInRow + 1 : 0;
-              end = loseDuel(c);
+              var _place = d.floor + ':' + (d.index + 1) + '/' + d.count;
+              res.deathsByPlace[_place] = (res.deathsByPlace[_place] || 0) + 1;
+              deathsInRow = start === deepest ? deathsInRow + 1 : 0;
+              end = loseDuel(c, w.zone1DeathLoss !== undefined && inZone1(d.floor) ? w.zone1DeathLoss : RUN.deathLossShare);
+              line.end = 'died';
               break;
             }
-            var w = winDuel(c, r.fight.player.hp);
-            if (!w.ok) throw new Error(w.reason);
-            c = spendSensibly(w.value.character);
-            if (w.value.piece) res.piecesFound[w.value.piece.rarity]++;
-            // Bank at every checkpoint reached (a new one opens the next start).
-            if (w.value.checkpoint) {
+            if (boss10) res.boss10.won++;
+            var won = winDuel(c, r.fight.player.hp);
+            if (!won.ok) throw new Error(won.reason);
+            c = spendSensibly(won.value.character);
+            if (w.zone1HpBack !== undefined && inZone1(d.floor) && c.run) {
+              // (d): replace the game's HP back with the what-if share (from the HP the duel left).
+              var max = maxHpOf(c);
+              var left = Math.max(1, Math.min(max, Math.floor(r.fight.player.hp)));
+              c.run.hp = Math.min(max, left + Math.round(max * w.zone1HpBack));
+            }
+            if (boss10 && res.boss10Cleared.fights < 0) res.boss10Cleared = {
+              fights: res.fights,
+              fightMs: res.fightMs
+            };
+            if (won.value.piece) res.piecesFound[won.value.piece.rarity]++;
+            if (won.value.floorCleared === CHARACTER.bossEvery) line.firstCheckpoint = true;
+            // Bank at every checkpoint reached (a new one opens the next start), and at the camp.
+            if (won.value.checkpoint) {
               end = leaveRun(c);
+              line.end = 'banked';
               deathsInRow = 0;
               break;
             }
+            var cleared = won.value.floorCleared;
+            if (cleared !== null && camp && cleared === camp) {
+              end = giveUpRun(c, 0);
+              line.end = 'banked';
+              deathsInRow = 0;
+              break;
+            }
+            if (cleared !== null && w.leaveAfterFloorKeep !== undefined && c.run) {
+              // (a): leave early after a floor when HP is low (after a potion) or this run opened a new floor.
+              if (c.run.hp < maxHpOf(c) * CLIMB.leaveEarly.belowHpShare) {
+                var _p4 = drinkPotion(c);
+                if (_p4.ok) {
+                  c = _p4.value;
+                  res.potionsDrunk++;
+                }
+              }
+              var lowHp = c.run.hp < maxHpOf(c) * CLIMB.leaveEarly.belowHpShare;
+              var newFloor = CLIMB.leaveEarly.afterNewFloor && cleared > deepestBefore;
+              var deathAhead = CLIMB.leaveEarly.beforeDeathFloor && lastDeathFloor === cleared + 1;
+              if (lowHp || newFloor || deathAhead) {
+                end = giveUpRun(c, 1 - w.leaveAfterFloorKeep);
+                line.end = 'bankedEarly';
+                deathsInRow = 0;
+                break;
+              }
+            }
           }
+          res.runLines.push(line);
+          lastDeathFloor = line.end === 'died' ? line.floor : 0;
           if (end) {
             if (!end.ok) throw new Error(end.reason);
             c = end.value.character;
             res.gold.banked += end.value.banked.gold;
             res.gold.lostOnDeath += end.value.lost.gold;
             res.ore.banked += end.value.banked.ore;
+            res.ore.lostOnDeath += end.value.lost.ore;
+            if (res.firstBank.fights < 0 && (line.end === 'banked' || line.end === 'bankedEarly')) res.firstBank = {
+              fights: res.fights,
+              fightMs: res.fightMs
+            };
           }
         }
-        for (var _iterator8 = _createForOfIteratorHelperLoose(SLOT_IDS), _step8; !(_step8 = _iterator8()).done;) {
-          var slot = _step8.value;
-          var _p3 = c.inventory.equipped[slot];
-          res.worn.push(_p3 ? _p3.rarity + ' ' + _p3.slot + ' +' + _p3.upgrade + ' (item level ' + _p3.level + ')' : '');
+        for (var _iterator10 = _createForOfIteratorHelperLoose(SLOT_IDS), _step10; !(_step10 = _iterator10()).done;) {
+          var slot = _step10.value;
+          var _p5 = c.inventory.equipped[slot];
+          res.worn.push(_p5 ? _p5.rarity + ' ' + _p5.slot + ' +' + _p5.upgrade + ' (item level ' + _p5.level + ')' : '');
         }
         res.upgrades = 0;
-        for (var _iterator9 = _createForOfIteratorHelperLoose(SLOT_IDS), _step9; !(_step9 = _iterator9()).done;) {
-          var _slot2 = _step9.value;
-          res.upgrades += c.inventory.equipped[_slot2] ? c.inventory.equipped[_slot2].upgrade : 0;
+        for (var _iterator11 = _createForOfIteratorHelperLoose(SLOT_IDS), _step11; !(_step11 = _iterator11()).done;) {
+          var _slot3 = _step11.value;
+          res.upgrades += c.inventory.equipped[_slot3] ? c.inventory.equipped[_slot3].upgrade : 0;
         }
         res.reached = c.highestFloorCleared;
         res.level = c.level;
@@ -3869,8 +4215,8 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
           // agent: a perfect counter's slash x this (the "extra damage")
           staggerMs: 1500,
           // agent: a perfect counter stuns (staggers) the monster this long x its stage's staggerScale (the old parry's)
-          /** true: a counter is accepted even while the player's strike gap after his last slash or stab runs (the gap
-           * only holds back plain attacks). Measured: with false, a player who attacked just before the pose was locked
+          /** true: a counter is accepted even inside the chain's gap or its pause (PLAYER_TIMING; they only hold back
+           * plain strikes), and it is not a chain strike: it uses no place in the chain and does not end it. Measured: with false, a player who attacked just before the pose was locked
            * out of the whole 0.7 s hold and blocked a white attack into a guard break (bots, 2026-12-08). What keeps the
            * counter from being free is "one try per attack" (combat.ts counterable): any other strike during the wind-up,
            * also a swing at a feint's fake side, uses it up. */
@@ -3904,13 +4250,9 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
           exposedMs: 700,
           // agent: a perfect dodge leaves the monster open (staggered) this long; a counter gives 1500
           recoveryMs: 250 // agent: after a dodge ends, no new dodge for this long (no dodge spam)
-        },
-
-        comboWindowMs: 1500,
-        // outline: "three inputs in a row (within 1.5 s)"
-        /** The window grows with a longer strike gap (outline 3.4: "if the gap is longer, the combo window must grow
-         * with it"): window = max(comboWindowMs, 2 gaps + this). 100 = the room Eric's numbers leave (1.5 - 2 x 0.7 s). */
-        comboGapRoomMs: 100 // agent
+        }
+        /** The outline's "three inputs in a row (within 1.5 s)" is now met by the chain (PLAYER_TIMING): a skill's three
+         * inputs are the strikes of one chain, at most 2 x chainKeepMs (1.0 s) apart from first to last. */
       });
 
       /**
@@ -4019,21 +4361,31 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
       });
 
       /**
-       * Eric 2026-12-08: "When player is moving finger for strike, there should also be a strike gap. For example
-       * lv 1 player the strike gap is (0.7s per strike) as player levels up( he can upgrade his perks ...".
+       * The player's rhythm: chains of strikes. Eric 2026-12-09 (R-20261209-0026): "please make the player's attack
+       * interval as three strikes and then pause(0.7s). By doing this I believe the combat will feel more smooth as
+       * player can better perform skills." It replaced his 0.7 s gap after every strike (2026-12-08).
+       * A chain: up to chainSize slashes or stabs, each at least chainGapMs after the one before; after the last one no
+       * strike for chainPauseMs. A chain that stops early (no strike for more than chainKeepMs) starts over, with no
+       * pause owed. Counters, blocks and dodges are not chain strikes. Rules in combat.ts (strikeChain).
        */
       var PLAYER_TIMING = exports('PLAYER_TIMING', {
-        strikeGapMs: 700 // Eric 2026-12-08 (level 1)
+        chainSize: 3,
+        // Eric R-20261209-0026: "three strikes"
+        chainPauseMs: 700,
+        // Eric R-20261209-0026: "then pause(0.7s)" (level 1, before Quick Hands)
+        chainGapMs: 200,
+        // guess: the shortest time between two strikes of a chain ("Too fast" inside it)
+        chainKeepMs: 500 // guess: a chain with no strike for longer than this starts over (no pause owed)
       });
 
       /** Perks that change combat. Ranks come from the character (later item); createFight takes them. */
       var PERKS = exports('PERKS', {
-        /** Reading of Eric's "upgrade his perks": a shorter strike gap. Name, -50 ms per rank, 0.25 s floor and
-         * 10 ranks (1 rank per 5 levels, his assistant's chart) are guesses. */
+        /** Reading of Eric's "upgrade his perks" (2026-12-08): since his three-strike chain (R-20261209-0026) it shortens
+         * the pause after a chain. Name, -50 ms per rank, 0.25 s floor and 10 ranks (1 rank per 5 levels, his
+         * assistant's chart) are guesses. */
         quickHands: {
-          name: 'Quick Hands',
-          gapPerRankMs: 50,
-          minGapMs: 250,
+          pausePerRankMs: 50,
+          minPauseMs: 250,
           maxRank: 10
         }
       });
@@ -4063,13 +4415,14 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
 });
 
 System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat.ts', './skills.ts', './tuning.ts', './monster.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, COMBAT, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, monsterType, startGap, checkStage, onPlayerStrike, attackById, currentStage, attackHoldMs, fightPerfectMs, restoreGuardAfterAttack, setGuard, feintSwitch, gapEnd, gapMiddle, afterAttack, naturalGuard, seedRng, nextRandom;
+  var _createForOfIteratorHelperLoose, cclegacy, PLAYER_TIMING, COMBAT, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, monsterType, startGap, checkStage, onPlayerStrike, attackById, currentStage, attackHoldMs, fightPerfectMs, restoreGuardAfterAttack, setGuard, feintSwitch, gapEnd, gapMiddle, afterAttack, naturalGuard, seedRng, nextRandom;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
     }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
+      PLAYER_TIMING = module.PLAYER_TIMING;
       COMBAT = module.COMBAT;
       PERKS = module.PERKS;
     }, function (module) {
@@ -4099,10 +4452,11 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
     }],
     execute: function () {
       exports({
-        comboWindowMs: comboWindowMs,
+        chainOpen: chainOpen,
+        chainStrikesLeft: chainStrikesLeft,
         createFight: createFight,
         nextTimerMs: nextTimerMs,
-        playerStrikeGapMs: playerStrikeGapMs,
+        playerChainPauseMs: playerChainPauseMs,
         replayFight: replayFight,
         skillUsable: skillUsable,
         step: step
@@ -4148,13 +4502,28 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         return s === 1 ? base : Math.round(base * s);
       }
 
-      /** The player's strike gap: the tuning's level-1 gap, shortened by Quick Hands ranks, never under its floor. */
-      function playerStrikeGapMs(tuning, perkRanks) {
+      /** The pause after a chain of strikes: the tuning's level-1 pause, shortened by Quick Hands ranks, never under
+       * its floor (a tuned pause already under the floor stays as it is). */
+      function playerChainPauseMs(tuning, perkRanks) {
         var q = PERKS.quickHands;
         var rank = Math.max(0, Math.min(q.maxRank, perkRanks.quickHands || 0));
-        var base = tuning.playerStrikeGapMs;
+        var base = tuning.playerChainPauseMs;
         if (rank === 0) return base;
-        return Math.max(Math.min(q.minGapMs, base), base - rank * q.gapPerRankMs);
+        return Math.max(Math.min(q.minPauseMs, base), base - rank * q.pausePerRankMs);
+      }
+
+      /** True if a strike now would continue the current chain (it has begun, is not spent, and has not stopped for
+       * longer than its keep time). */
+      function chainOpen(f) {
+        var p = f.player;
+        return p.chainUsed > 0 && p.chainUsed < PLAYER_TIMING.chainSize && f.timeMs <= p.chainUntilMs;
+      }
+
+      /** Strikes left in the chain now: the full chain when none is running, 0 during the pause after a spent one. */
+      function chainStrikesLeft(f) {
+        var p = f.player;
+        if (chainOpen(f)) return PLAYER_TIMING.chainSize - p.chainUsed;
+        return f.timeMs < p.pauseUntilMs ? 0 : PLAYER_TIMING.chainSize;
       }
 
       /** A new fight at time 0, both sides full. */
@@ -4191,11 +4560,15 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             dodge: null,
             dodgeReadyAtMs: 0,
             busyUntilMs: 0,
+            chainUsed: 0,
+            chainUntilMs: 0,
+            pauseUntilMs: 0,
             lastActionAtMs: 0,
             combo: [],
             skillRanks: skillRanks,
             perkRanks: perkRanks,
-            strikeGapMs: playerStrikeGapMs(tuning, perkRanks),
+            chainGapMs: Math.max(1, Math.round(tuning.playerChainGapMs)),
+            chainPauseMs: playerChainPauseMs(tuning, perkRanks),
             stunUntilMs: 0,
             mods: playerMods(opts, tuning),
             hpTick: hpTick(opts),
@@ -4322,9 +4695,14 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             {
               if (p.dodge) return refuse(f, events, c.kind, 'dodging');
               var counters = c.kind === 'slash' && counterable(f, c.dir);
-              if (now < p.busyUntilMs && !(counters && COMBAT.counter.duringStrikeGap)) return refuse(f, events, c.kind, 'busy');
+              if (now < p.busyUntilMs && !(counters && COMBAT.counter.duringStrikeGap)) return refuse(f, events, c.kind, now < p.pauseUntilMs ? 'resting' : 'busy');
               if (counters) return counter(f, c.dir, events);
               var input = c.kind === 'slash' ? c.dir : 'C';
+              // A spent chain, or one that stopped early, is over: this strike begins a new one (its combo starts empty).
+              if (!chainOpen(f)) {
+                p.chainUsed = 0;
+                p.combo = [];
+              }
               var skill = matchSkill(f, input);
               if (skill) {
                 spendCounter(f, input, events);
@@ -4339,14 +4717,13 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
               endBlock(f, events, 'attack');
               p.stamina -= price;
               p.lastActionAtMs = now;
-              p.busyUntilMs = now + p.strikeGapMs;
               p.combo.push({
                 input: input,
                 atMs: now
               });
-              trimCombo(f);
               var intoGuard = guardedFor(f, input, false);
               strike(f, c.kind, input, 1, 0, false, null, events);
+              if (!f.winner) chainStrike(f, 0, false, events);
               if (!f.winner) onPlayerStrike(f, input, intoGuard, events);
               if (!f.winner) checkStage(f, events);
               return;
@@ -4450,8 +4827,9 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
       }
 
       /**
-       * The counter (Eric, R-20261208-2216 and 2227). Costs a slash's stamina and starts the strike gap; the slash
-       * counts as a combo input; the monster does not read it as a repeat and cannot riposte it.
+       * The counter (Eric, R-20261208-2216 and 2227). Costs a slash's stamina; it is not a chain strike (it uses no place in
+       * the chain, starts no gap or pause and is not a combo input); the monster does not read it as a repeat and cannot
+       * riposte it.
        * - Perfect (in the last fightPerfectMs of the hold): the attack is broken off (no hit, its string ends), the
        *   slash lands through the guard x counterPerfectDamageMult, and the monster is stunned for counterStaggerMs x
        *   its stage's staggerScale.
@@ -4470,12 +4848,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         endBlock(f, events, 'attack');
         p.stamina -= price;
         p.lastActionAtMs = now;
-        p.busyUntilMs = now + p.strikeGapMs;
-        p.combo.push({
-          input: dir,
-          atMs: now
-        });
-        trimCombo(f);
+        // Not a chain strike (R-20261209-0026, agent's reading): no place in the chain, no gap or pause, not a combo input.
         w.counterSpent = true;
         if (perfect) m.windup = null;else w.countered = true;
         events.push({
@@ -4497,33 +4870,26 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
 
       // ---------------- skills ----------------
 
-      function longestCombo() {
-        var n = 0;
-        for (var _iterator5 = _createForOfIteratorHelperLoose(SKILLS), _step5; !(_step5 = _iterator5()).done;) {
-          var s = _step5.value;
-          if (s.combo.length > n) n = s.combo.length;
-        }
-        return n;
-      }
-
       /**
-       * The combo window of this fight for a combo of `length` inputs: the outline's 1.5 s, grown when the strike
-       * gap is longer so the inputs always fit with COMBAT.comboGapRoomMs to spare (outline 3.4). The first input
-       * may come at most this long before the last.
+       * One accepted chain strike (Eric R-20261209-0026: "three strikes and then pause(0.7s)"). The chain goes on while
+       * the next strike comes within its keep time; its last strike, or a skill (`ends`), spends it: no plain strike
+       * for the pause (a skill: at least its recovery). Otherwise the next one waits the chain's gap.
        */
-      function comboWindowMs(f, length) {
-        if (length === void 0) {
-          length = longestCombo();
-        }
-        var need = Math.max(0, length - 1) * f.player.strikeGapMs + COMBAT.comboGapRoomMs;
-        return need > COMBAT.comboWindowMs ? need : COMBAT.comboWindowMs;
-      }
-
-      /** Keeps only the inputs that could still start a combo. */
-      function trimCombo(f) {
-        var keep = longestCombo();
-        var c = f.player.combo;
-        while (c.length > keep) c.shift();
+      function chainStrike(f, recoveryMs, ends, events) {
+        var p = f.player;
+        var now = f.timeMs;
+        var size = PLAYER_TIMING.chainSize;
+        p.chainUsed = ends ? size : Math.min(size, p.chainUsed + 1);
+        p.chainUntilMs = now + Math.max(PLAYER_TIMING.chainKeepMs, p.chainGapMs);
+        if (p.chainUsed >= size) {
+          p.pauseUntilMs = now + Math.max(p.chainPauseMs, recoveryMs);
+          p.busyUntilMs = p.pauseUntilMs;
+          events.push({
+            type: 'chainPause',
+            atMs: now,
+            untilMs: p.pauseUntilMs
+          });
+        } else p.busyUntilMs = now + p.chainGapMs;
       }
       function skillRank(f, s) {
         var r = f.player.skillRanks[s.id] || 0;
@@ -4539,17 +4905,16 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
       }
 
       /**
-       * The skill this input would complete now: the recent inputs plus this one end with its combo, the first of
-       * them within the combo window, and it is usable. Several can match only if one combo ends another (a
-       * longer one ending with a shorter one): the longest usable match wins, then the first in SKILLS. A fired
-       * skill clears the inputs, so they never count toward the next skill.
+       * The skill this input would complete now: this chain's earlier strikes plus this one end with its combo, and it
+       * is usable. Inputs of two chains never combine (a new chain starts with an empty combo). Several can match only
+       * if one combo ends another (a longer one ending with a shorter one): the longest usable match wins, then the
+       * first in SKILLS. A fired skill clears the inputs, so they never count toward the next skill.
        */
       function matchSkill(f, input) {
         var p = f.player;
-        var now = f.timeMs;
         var best = null;
-        for (var _iterator6 = _createForOfIteratorHelperLoose(SKILLS), _step6; !(_step6 = _iterator6()).done;) {
-          var s = _step6.value;
+        for (var _iterator5 = _createForOfIteratorHelperLoose(SKILLS), _step5; !(_step5 = _iterator5()).done;) {
+          var s = _step5.value;
           var n = s.combo.length;
           if (best && n <= best.combo.length) continue;
           if (p.combo.length < n - 1) continue;
@@ -4557,8 +4922,6 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           var same = s.combo[n - 1] === input;
           for (var i = 0; same && i < n - 1; i++) same = prev[i].input === s.combo[i];
           if (!same) continue;
-          var firstAt = n > 1 ? prev[0].atMs : now;
-          if (now - firstAt > comboWindowMs(f, n)) continue;
           if (!skillUsable(f, s)) continue;
           best = s;
         }
@@ -4579,7 +4942,6 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         var up = rank - 1;
         p.stamina -= cost(f, s.staminaCost);
         p.lastActionAtMs = now;
-        p.busyUntilMs = now + Math.max(p.strikeGapMs, s.recoveryMs);
         p.combo = [];
         p.skillUses[s.id] = (p.skillUses[s.id] || 0) + 1;
         events.push({
@@ -4588,6 +4950,8 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           skillId: s.id,
           rank: rank
         });
+        // The skill's last input ends the chain: the pause (or its recovery, if longer) follows.
+        chainStrike(f, s.recoveryMs, true, events);
 
         // The guard strip comes before the hits, so it can open the side the skill strikes.
         if (fx.guardStrip) {
@@ -4620,8 +4984,8 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         var skillScale = 1 + (p.mods.skillDamageScale - 1) * ((k.intWeight === undefined ? 1 : k.intWeight) + (k.intWeightPerRank || 0) * up);
         var sides = k.allSides ? ALL_DIRS : [input];
         var landedOpen = false;
-        for (var _iterator7 = _createForOfIteratorHelperLoose(sides), _step7; !(_step7 = _iterator7()).done;) {
-          var side = _step7.value;
+        for (var _iterator6 = _createForOfIteratorHelperLoose(sides), _step6; !(_step6 = _iterator6()).done;) {
+          var side = _step6.value;
           for (var i = 0; i < k.hits && !f.winner; i++) {
             if (strike(f, k.attack, side, mult, critBonus, k.ignoresGuardOnHitSide, s.id, events, skillScale)) landedOpen = true;
           }
@@ -5380,10 +5744,14 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         /** Guard broken: the sword drops to point down-right (kept above the HP bar). */
         stunAngle: -0.3,
         /**
-         * Strike readiness (outline 3.4 "show when the next strike is ready (sword glows)"; review 2). During your strike
-         * gap the sword at rest is lowered by up to gapDroop radians and dimmed to gapBladeAlpha, rising as the gap runs
-         * out; when the gap ends it flashes bright for readyFlashMs (fight time). Agent's choices.
+         * The chain on the sword (Eric R-20261209-0026: three strikes, then a pause; outline 3.4 "show when the next
+         * strike is ready (sword glows)"). Pips on the blade at these shares of its length (hand to tip), radius pipR:
+         * lit = a strike left in the chain, dark = used. During the pause after a chain the sword at rest is lowered by
+         * up to gapDroop radians and dimmed to gapBladeAlpha, and a light fill climbs the blade from the hand as the
+         * pause runs out; when it ends the sword flashes bright for readyFlashMs (fight time). Agent's choices.
          */
+        pipAt: [0.42, 0.62, 0.82],
+        pipR: 9,
         gapDroop: 0.45,
         gapBladeAlpha: 120,
         readyFlashMs: 240
@@ -5604,16 +5972,20 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
   };
 });
 
-System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestures.ts'], function (exports) {
-  var cclegacy, FIGHT_INPUT, FIGHT_FEEL, gestureSliderFloors;
+System.register("chunks:///_virtual/config2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './gestures.ts', './i18n.ts'], function (exports) {
+  var _extends, cclegacy, FIGHT_INPUT, FIGHT_FEEL, gestureSliderFloors, t;
   return {
     setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       FIGHT_INPUT = module.FIGHT_INPUT;
       FIGHT_FEEL = module.FIGHT_FEEL;
     }, function (module) {
       gestureSliderFloors = module.gestureSliderFloors;
+    }, function (module) {
+      t = module.t;
     }],
     execute: function () {
       cclegacy._RF.push({}, "ff1d9mlrK1A2be1fItKAyIh", "config", undefined);
@@ -5634,9 +6006,8 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
        * an accessibility setting (owner, 2026-12-08: "can you do 0.25x, 0.5x speed? really hard to react").
        */
 
-      var TUNE_SLIDERS = exports('TUNE_SLIDERS', [{
+      var SLIDERS = [{
         key: 'gameSpeed',
-        name: 'Game speed',
         target: 'page',
         group: 'comfort',
         min: 0.1,
@@ -5645,7 +6016,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         unit: 'x'
       }, {
         key: 'monsterWindupScale',
-        name: 'Monster wind-up (tell) time',
         target: 'core',
         group: 'rules',
         min: 0.25,
@@ -5656,7 +6026,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
       // Hold and gap of a level-1 monster (R-20261208-2216); deeper monsters follow the level tables in proportion.
       {
         key: 'monsterHoldLv1Ms',
-        name: 'Monster pose hold, level 1 (counter time)',
         target: 'core',
         group: 'rules',
         min: 100,
@@ -5665,7 +6034,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         unit: 'ms'
       }, {
         key: 'monsterStrikeMs',
-        name: 'Monster strike',
         target: 'core',
         group: 'rules',
         min: 50,
@@ -5674,25 +6042,33 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         unit: 'ms'
       }, {
         key: 'monsterGapLv1Ms',
-        name: 'Monster gap between attacks, level 1',
         target: 'core',
         group: 'rules',
         min: 100,
         max: 5000,
         step: 50,
         unit: 'ms'
-      }, {
-        key: 'playerStrikeGapMs',
-        name: 'Your gap between strikes',
+      },
+      // The player's chain (Eric R-20261209-0026: three strikes, then a 0.7 s pause). The chain's size (3) is his
+      // number and has no slider; the gap stays under the chain's 500 ms keep time so a chain can always go on.
+      {
+        key: 'playerChainGapMs',
         target: 'core',
         group: 'rules',
         min: 100,
-        max: 1500,
+        max: 450,
+        step: 10,
+        unit: 'ms'
+      }, {
+        key: 'playerChainPauseMs',
+        target: 'core',
+        group: 'rules',
+        min: 100,
+        max: 2000,
         step: 10,
         unit: 'ms'
       }, {
         key: 'blockStaminaCost',
-        name: 'Block stamina cost per hit',
         target: 'core',
         group: 'rules',
         min: 0,
@@ -5701,7 +6077,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         unit: ''
       }, {
         key: 'playerDamageScale',
-        name: 'Your damage',
         target: 'core',
         group: 'rules',
         min: 0.25,
@@ -5710,7 +6085,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         unit: 'x'
       }, {
         key: 'monsterDamageScale',
-        name: 'Monster damage',
         target: 'core',
         group: 'rules',
         min: 0,
@@ -5721,7 +6095,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
       // The counter's two kinds (R-20261208-2227): the perfect window (last part of the hold) and its bonus.
       {
         key: 'counterPerfectLv1Ms',
-        name: 'Perfect counter window, level 1',
         target: 'core',
         group: 'rules',
         min: 0,
@@ -5730,7 +6103,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         unit: 'ms'
       }, {
         key: 'counterPerfectDamageMult',
-        name: 'Perfect counter damage',
         target: 'core',
         group: 'rules',
         min: 1,
@@ -5739,7 +6111,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         unit: 'x'
       }, {
         key: 'counterStaggerMs',
-        name: 'Monster stun after a perfect counter',
         target: 'core',
         group: 'rules',
         min: 200,
@@ -5748,7 +6119,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         unit: 'ms'
       }, {
         key: 'staminaRegenScale',
-        name: 'Stamina regen',
         target: 'core',
         group: 'rules',
         min: 0.25,
@@ -5759,7 +6129,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
       // The dodge system (Eric, R-20261208-2120): numbers are guesses, so each has a slider.
       {
         key: 'dodgeWindowMs',
-        name: 'Dodge time',
         target: 'core',
         group: 'rules',
         min: 100,
@@ -5768,7 +6137,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         unit: 'ms'
       }, {
         key: 'perfectDodgeWindowMs',
-        name: 'Perfect dodge window',
         target: 'core',
         group: 'rules',
         min: 0,
@@ -5777,7 +6145,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         unit: 'ms'
       }, {
         key: 'dodgeExposedMs',
-        name: 'Monster open after a perfect dodge',
         target: 'core',
         group: 'rules',
         min: 0,
@@ -5786,7 +6153,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         unit: 'ms'
       }, {
         key: 'dodgeStaminaCost',
-        name: 'Dodge stamina cost',
         target: 'core',
         group: 'rules',
         min: 0,
@@ -5795,7 +6161,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         unit: ''
       }, {
         key: 'swipeMinDist',
-        name: 'Swipe length for a slash',
         target: 'page',
         group: 'comfort',
         min: FLOORS.swipeMinDist,
@@ -5804,7 +6169,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         unit: 'px'
       }, {
         key: 'holdMs',
-        name: 'Hold time for a block',
         target: 'page',
         group: 'comfort',
         min: FLOORS.holdMs,
@@ -5815,7 +6179,6 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
       // Hit feel (R-20261208-2044): x the FIGHT_FEEL numbers; 0 = off (some players get dizzy from shake).
       {
         key: 'screenShake',
-        name: 'Screen shake',
         target: 'page',
         group: 'comfort',
         min: 0,
@@ -5824,22 +6187,41 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         unit: 'x'
       }, {
         key: 'hitPause',
-        name: 'Hit pause',
         target: 'page',
         group: 'comfort',
         min: 0,
         max: FIGHT_FEEL.sliderMax,
         step: 0.05,
         unit: 'x'
-      }]);
+      }];
 
-      /** The panel's words about the two groups (a language file can replace them). */
+      /** The sliders, each with its name in the game's language. */
+      // defineProperty, not a getter in a spread literal: the build turns `{ ...s, get name() {} }` into an
+      // Object.assign that reads the getter once, at load, in English.
+      var TUNE_SLIDERS = exports('TUNE_SLIDERS', SLIDERS.map(function (s) {
+        return Object.defineProperty(_extends({}, s), 'name', {
+          get: function get() {
+            return t('tune.slider.' + s.key);
+          },
+          enumerable: true
+        });
+      }));
+
+      /** The panel's words about the two groups, in the game's language (keys tune.*). */
       var TUNE_TEXT = exports('TUNE_TEXT', {
-        rulesHeading: 'Practice only',
-        rulesNote: 'Practice and the tutorial use these; Abyss fights keep the normal rules.',
-        rulesLocked: 'Greyed: this fight gives rewards, so it keeps the normal rules.',
+        get rulesHeading() {
+          return t('tune.rulesHeading');
+        },
+        get rulesNote() {
+          return t('tune.rulesNote');
+        },
+        get rulesLocked() {
+          return t('tune.rulesLocked');
+        },
         more: function more(n) {
-          return '... and ' + n + ' more (Copy copies all)';
+          return t('tune.more', {
+            n: n
+          });
         }
       });
 
@@ -5854,11 +6236,11 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         buttonW: 116,
         buttonH: 48,
         titleY: 615,
-        /** First slider row (its name line), and the distance between rows (42: twenty-one sliders, the sound row and
+        /** First slider row (its name line), and the distance between rows (40: twenty-two sliders, the sound row and
          * the "Practice only" heading fit above the change list). Rows: the comfort sliders, the sound row, the
          * heading, the rule sliders (tune-values.ts tuneRows). */
         firstRowY: 556,
-        rowGap: 42,
+        rowGap: 40,
         /** Height of the "Practice only" heading (a title line and one line saying where the values apply). */
         headingH: 56,
         /** The track sits this far under the row's name line; touches within trackHitH/2 of it grab the slider. */
@@ -5897,8 +6279,8 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
   };
 });
 
-System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts'], function (exports) {
-  var _extends, cclegacy, APPEARANCE_KEYS, createCharacter, GENDERS, RACE_IDS, CHARACTER, RACES;
+System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './i18n.ts', './names.ts'], function (exports) {
+  var _extends, cclegacy, APPEARANCE_KEYS, createCharacter, GENDERS, RACE_IDS, CHARACTER, t, raceName, racePerk, raceWeakness, raceStyle;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -5911,7 +6293,13 @@ System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabel
       GENDERS = module.GENDERS;
       RACE_IDS = module.RACE_IDS;
       CHARACTER = module.CHARACTER;
-      RACES = module.RACES;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      raceName = module.raceName;
+      racePerk = module.racePerk;
+      raceWeakness = module.raceWeakness;
+      raceStyle = module.raceStyle;
     }],
     execute: function () {
       exports({
@@ -5929,7 +6317,7 @@ System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabel
       /** The prototype's starting name (Eric's prototype: "Adventurer"); Human first, like the outline's table. */
       function defaultDraft() {
         return {
-          name: 'Adventurer',
+          name: t('create.defaultName'),
           gender: GENDERS[0],
           race: RACE_IDS[0],
           appearance: {
@@ -5973,10 +6361,14 @@ System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabel
           appearance: appearance
         });
       }
+
+      /** The appearance parts in order; each label is the text create.part.<key> (in the game's language). */
       var APPEARANCE_PARTS = exports('APPEARANCE_PARTS', APPEARANCE_KEYS.map(function (key) {
         return {
           key: key,
-          label: key === 'skin' ? 'Skin / scales' : key === 'outfit' ? 'Outfit' : key === 'face' ? 'Face' : 'Hair'
+          get label() {
+            return t('create.part.' + key);
+          }
         };
       }));
 
@@ -5985,13 +6377,12 @@ System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabel
         return d.appearance[key] + 1 + ' / ' + CHARACTER.appearanceCounts[key];
       }
       function raceCard(race) {
-        var r = RACES[race];
         return {
           id: race,
-          name: r.name,
-          perk: r.perkText,
-          weakness: r.weaknessText,
-          style: r.styleText
+          name: raceName(race),
+          perk: racePerk(race),
+          weakness: raceWeakness(race),
+          style: raceStyle(race)
         };
       }
 
@@ -6009,11 +6400,15 @@ System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabel
         };
         if (r.reason.startsWith('name')) return {
           ok: false,
-          message: 'Name: 1 to ' + CHARACTER.nameMaxLength + ' letters, at least one you can see'
+          message: t('create.badName', {
+            max: CHARACTER.nameMaxLength
+          })
         };
         return {
           ok: false,
-          message: 'Cannot create this character (' + r.reason + ')'
+          message: t('create.cannot', {
+            reason: r.reason
+          })
         };
       }
       cclegacy._RF.pop();
@@ -6021,8 +6416,8 @@ System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabel
   };
 });
 
-System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './portrait.ts', './ui-page.ts', './create-model.ts'], function (exports) {
-  var _inheritsLoose, _createClass, cclegacy, Node, Layers, UITransform, EditBox, HorizontalTextAlignment, VerticalTextAlignment, Label, GENDERS, RACES, CHARACTER, drawPortrait, UI, rgba, UiPage, withName, withGender, selectableRaces, withRace, raceCard, APPEARANCE_PARTS, cycleAppearance, appearanceText, checkDraft, defaultDraft;
+System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './i18n.ts', './names.ts', './portrait.ts', './ui-page.ts', './create-model.ts'], function (exports) {
+  var _inheritsLoose, _createClass, cclegacy, Node, Layers, UITransform, EditBox, HorizontalTextAlignment, VerticalTextAlignment, Label, GENDERS, CHARACTER, t, genderName, raceName, drawPortrait, UI, rgba, UiPage, withName, withGender, selectableRaces, withRace, raceCard, APPEARANCE_PARTS, cycleAppearance, appearanceText, checkDraft, defaultDraft;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -6038,8 +6433,12 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
       Label = module.Label;
     }, function (module) {
       GENDERS = module.GENDERS;
-      RACES = module.RACES;
       CHARACTER = module.CHARACTER;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      genderName = module.genderName;
+      raceName = module.raceName;
     }, function (module) {
       drawPortrait = module.drawPortrait;
     }, function (module) {
@@ -6083,11 +6482,11 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
         };
         _proto.build = function build() {
           var _this2 = this;
-          this.label('Create your character', 40, 0, 600, UI.gold);
-          this.label('Name', 24, 0, NAME_Y + 56, UI.dim);
+          this.label(t('create.title'), 40, 0, 600, UI.gold);
+          this.label(t('create.name'), 24, 0, NAME_Y + 56, UI.dim);
           this.makeNameBox();
           GENDERS.forEach(function (gender, i) {
-            _this2.button(i === 0 ? -125 : 125, 380, 230, 66, gender === 'male' ? 'Male' : 'Female', function () {
+            _this2.button(i === 0 ? -125 : 125, 380, 230, 66, genderName(gender), function () {
               _this2.draft = withGender(_this2.draft, gender);
               _this2.refresh();
             }, {
@@ -6097,7 +6496,7 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
           selectableRaces().forEach(function (race, i) {
             var row = i < 3 ? 0 : 1;
             var x = row === 0 ? (i - 1) * 235 : (i - 3.5) * 235;
-            _this2.button(x, 290 - row * 82, 220, 68, RACES[race].name, function () {
+            _this2.button(x, 290 - row * 82, 220, 68, raceName(race), function () {
               _this2.draft = withRace(_this2.draft, race);
               _this2.refresh();
             }, {
@@ -6105,9 +6504,16 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
             });
           });
           var card = raceCard(this.draft.race);
-          this.label(card.name + ' · ' + card.style, 28, 0, 140, UI.gold);
-          this.label('Perk: ' + card.perk, 22, 0, 100, UI.green);
-          this.label('Weakness: ' + card.weakness, 22, 0, 66, UI.red);
+          this.label(t('create.cardTitle', {
+            name: card.name,
+            style: card.style
+          }), 28, 0, 140, UI.gold);
+          this.label(t('create.perk', {
+            perk: card.perk
+          }), 22, 0, 100, UI.green);
+          this.label(t('create.weakness', {
+            weakness: card.weakness
+          }), 22, 0, 66, UI.red);
           APPEARANCE_PARTS.forEach(function (p, i) {
             var y = -10 - i * 86;
             // Label in the gap above its row (it touched the buttons at 24 px with 56 px buttons).
@@ -6123,12 +6529,12 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
             });
           });
           if (this.message) this.label(this.message, 22, 0, -365, UI.red);
-          this.button(0, -450, 480, 100, 'Enter the Abyss', function () {
+          this.button(0, -450, 480, 100, t('create.enter'), function () {
             return _this2.create();
           }, {
             primary: true
           });
-          this.button(-250, -560, 180, 60, 'Back', function () {
+          this.button(-250, -560, 180, 60, t('common.back'), function () {
             return _this2.on.back();
           }, {
             size: 24
@@ -6160,7 +6566,7 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
           box.inputMode = EditBox.InputMode.SINGLE_LINE;
           box.returnType = EditBox.KeyboardReturnType.DONE;
           box.maxLength = CHARACTER.nameMaxLength;
-          box.placeholder = 'Your name';
+          box.placeholder = t('create.placeholder');
           box.string = this.draft.name;
           this.content.addChild(n);
           // Labels made by EditBox in code are centre-anchored; it places them as if top-left anchored (as in its
@@ -6168,9 +6574,9 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
           for (var _i = 0, _arr = [box.textLabel, box.placeholderLabel]; _i < _arr.length; _i++) {
             var l = _arr[_i];
             if (!l) continue;
-            var t = l.node.getComponent(UITransform);
-            t.setAnchorPoint(0, 1);
-            t.setContentSize(460, 64);
+            var _t = l.node.getComponent(UITransform);
+            _t.setAnchorPoint(0, 1);
+            _t.setContentSize(460, 64);
             l.node.setPosition(-230, 32, 0);
             l.horizontalAlign = HorizontalTextAlignment.CENTER;
             l.verticalAlign = VerticalTextAlignment.CENTER;
@@ -6214,8 +6620,8 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
   };
 });
 
-System.register("chunks:///_virtual/dodge-buttons-view.ts", ['cc', './boot.ts', './dodge-buttons.ts'], function (exports) {
-  var cclegacy, Node, Layers, UITransform, Graphics, Color, makeLabel, dodgeButtonRect, DODGE_UI, dodgeButtonAt, dodgeButtonState;
+System.register("chunks:///_virtual/dodge-buttons-view.ts", ['cc', './boot.ts', './dodge-buttons.ts', './i18n.ts'], function (exports) {
+  var cclegacy, Node, Layers, UITransform, Graphics, Color, makeLabel, dodgeButtonRect, DODGE_UI, dodgeButtonAt, dodgeButtonState, t;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -6231,6 +6637,8 @@ System.register("chunks:///_virtual/dodge-buttons-view.ts", ['cc', './boot.ts', 
       DODGE_UI = module.DODGE_UI;
       dodgeButtonAt = module.dodgeButtonAt;
       dodgeButtonState = module.dodgeButtonState;
+    }, function (module) {
+      t = module.t;
     }],
     execute: function () {
       cclegacy._RF.push({}, "2553f7XZkJFD6TlnH+X9ptR", "dodge-buttons-view", undefined);
@@ -6260,7 +6668,7 @@ System.register("chunks:///_virtual/dodge-buttons-view.ts", ['cc', './boot.ts', 
             var side = _SIDES[_i];
             var r = dodgeButtonRect(side, this.frame);
             this.arrows.push(makeLabel(this.node, side === 'left' ? '←' : '→', 58, r.x, r.y + 10, col(DODGE_UI.arrow)));
-            this.words.push(makeLabel(this.node, 'dodge', 20, r.x, r.y - r.h / 2 + 20, col(DODGE_UI.arrow, 0.8)));
+            this.words.push(makeLabel(this.node, t('fight.dodgeButton'), 20, r.x, r.y - r.h / 2 + 20, col(DODGE_UI.arrow, 0.8)));
           }
         }
 
@@ -7166,8 +7574,8 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './skills.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, comboWindowMs, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_MONSTERS, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonRect, runFightFrame, speedButtonAt, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, FIGHT_HINT, hintAlpha;
+System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './skills.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './i18n.ts', './names.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_MONSTERS, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonRect, runFightFrame, speedButtonAt, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textUnits, wrapText, FIGHT_HINT, hintAlpha, t, monsterName, skillName, stageName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -7186,7 +7594,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       makeLabel = module.makeLabel;
     }, function (module) {
       createFight = module.createFight;
-      comboWindowMs = module.comboWindowMs;
+      chainOpen = module.chainOpen;
     }, function (module) {
       COMBAT = module.COMBAT;
     }, function (module) {
@@ -7247,9 +7655,18 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       fightTuning = module.fightTuning;
     }, function (module) {
       inside = module.inside;
+      textUnits = module.textUnits;
+      wrapText = module.wrapText;
     }, function (module) {
       FIGHT_HINT = module.FIGHT_HINT;
       hintAlpha = module.hintAlpha;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      monsterName = module.monsterName;
+      skillName = module.skillName;
+      stageName = module.stageName;
+      monsterDescription = module.monsterDescription;
     }],
     execute: function () {
       cclegacy._RF.push({}, "b8aefOA/D9OG5NKsVJASLM1", "fight-page", undefined);
@@ -7287,20 +7704,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       var C_PURPLE = rgba(185, 90, 255);
       var C_ORANGE = rgba(255, 160, 60);
 
-      /** Splits text into lines of at most `max` characters (labels here have no width limit). */
-      function wrap(text, max) {
-        var out = [];
-        var line = '';
-        for (var _iterator = _createForOfIteratorHelperLoose(text.split(' ')), _step; !(_step = _iterator()).done;) {
-          var w = _step.value;
-          if (line && line.length + 1 + w.length > max) {
-            out.push(line);
-            line = w;
-          } else line = line ? line + ' ' + w : w;
-        }
-        if (line) out.push(line);
-        return out.join('\n');
-      }
+      /** Splits text into lines at most `max` units wide (Latin letter = 1, Chinese character = 2: pages/common/hit.ts). */
+      var wrap = wrapText;
 
       /** How a fight ends for the page that started it (campaign mode). */
 
@@ -7452,16 +7857,19 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.resultTitle = makeLabel(this.overlay, '', 70, 0, P.titleY, C_TEXT);
           this.resultInfo = makeLabel(this.overlay, '', P.infoFont, 0, P.infoY, C_DIM);
           if (!this.opts.onEnd) {
-            this.buttons.push(this.makeButton(0, P.againY, 380, 90, 'Fight again', function () {
+            this.buttons.push(this.makeButton(0, P.againY, 380, 90, t('fight.again'), function () {
               return _this.startFight(_this.monsterId);
             }));
-            makeLabel(this.overlay, 'or pick a monster (floor 1 to 10):', 26, 0, P.pickTitleY, C_DIM);
+            makeLabel(this.overlay, t('fight.pickTitle'), 26, 0, P.pickTitleY, C_DIM);
             FIGHT_MONSTERS.forEach(function (id, i) {
               var col = i % P.columns,
                 row = Math.floor(i / P.columns);
               var x = (col - (P.columns - 1) / 2) * (P.buttonW + P.gapX);
               var y = P.firstRowY - row * (P.buttonH + P.gapY);
-              var b = _this.makeButton(x, y, P.buttonW, P.buttonH, MONSTERS[id].floor + '. ' + MONSTERS[id].name, function () {
+              var b = _this.makeButton(x, y, P.buttonW, P.buttonH, t('fight.pickButton', {
+                floor: MONSTERS[id].floor,
+                name: monsterName(id)
+              }), function () {
                 return _this.startFight(id);
               });
               b.monsterId = id;
@@ -7470,7 +7878,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             var back = this.opts.onBack;
             if (back) {
               var _y = P.firstRowY - Math.ceil(FIGHT_MONSTERS.length / P.columns) * (P.buttonH + P.gapY) - 10;
-              this.buttons.push(this.makeButton(0, _y, 380, 80, 'Back to town', function () {
+              this.buttons.push(this.makeButton(0, _y, 380, 80, t('common.backToTown'), function () {
                 return back();
               }));
             }
@@ -7581,17 +7989,22 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           var known = SKILLS.filter(function (k) {
             return (_this2.fight.player.skillRanks[k.id] || 0) > 0;
           }).map(function (k) {
-            return k.name + ' ' + k.combo.map(function (i) {
-              return ARROW[i];
-            }).join('');
+            return t('fight.skillListItem', {
+              name: skillName(k.id),
+              combo: k.combo.map(function (i) {
+                return ARROW[i];
+              }).join('')
+            });
           });
           var rows = [];
           for (var i = 0; i < known.length; i += 3) rows.push(known.slice(i, i + 3).join('   '));
-          this.skillsLabel.string = known.length ? rows.slice(0, 2).join('\n') + (rows.length > 2 ? '   …' : '') : 'No skills yet (first one at level 3)';
+          this.skillsLabel.string = known.length ? rows.slice(0, 2).join('\n') + (rows.length > 2 ? '   …' : '') : t('fight.noSkills', {
+            level: SKILLS[0].unlockLevel
+          });
           this.endSent = false;
           this.eventLines = [];
-          for (var _iterator2 = _createForOfIteratorHelperLoose(this.popups), _step2; !(_step2 = _iterator2()).done;) {
-            var p = _step2.value;
+          for (var _iterator = _createForOfIteratorHelperLoose(this.popups), _step; !(_step = _iterator()).done;) {
+            var p = _step.value;
             p.label.node.destroy();
           }
           this.popups = [];
@@ -7628,8 +8041,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.frameStrikes = 0;
           if (!this.fight.winner && !this.tune.isOpen && !this.news.isOpen && !this.pause.isOpen && !sideways) {
             var _events = runFightFrame(this.fight, this.gestures, this.pending, this.log, this.clockMs, dt * 1000, tv.gameSpeed * this.feel.timeScale(this.clockMs), FIGHT_LAYOUT.maxFrameMs);
-            for (var _iterator3 = _createForOfIteratorHelperLoose(_events), _step3; !(_step3 = _iterator3()).done;) {
-              var e = _step3.value;
+            for (var _iterator2 = _createForOfIteratorHelperLoose(_events), _step2; !(_step2 = _iterator2()).done;) {
+              var e = _step2.value;
               this.onEvent(e);
             }
             if (this.opts.onEvents && _events.length) this.opts.onEvents(_events);
@@ -7767,8 +8180,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               if (this.skipArmed) this.finishEnding();
               return;
             }
-            for (var _iterator4 = _createForOfIteratorHelperLoose(this.buttons), _step4; !(_step4 = _iterator4()).done;) {
-              var b = _step4.value;
+            for (var _iterator3 = _createForOfIteratorHelperLoose(this.buttons), _step3; !(_step3 = _iterator3()).done;) {
+              var b = _step3.value;
               if (Math.abs(p.x - b.x) <= b.w / 2 && Math.abs(p.y - b.y) <= b.h / 2) {
                 b.action();
                 return;
@@ -7779,8 +8192,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.queue(this.gestures.up(this.touchId(e), p.x, p.y, this.clockMs));
         };
         _proto.queue = function queue(cs) {
-          for (var _iterator5 = _createForOfIteratorHelperLoose(cs), _step5; !(_step5 = _iterator5()).done;) {
-            var c = _step5.value;
+          for (var _iterator4 = _createForOfIteratorHelperLoose(cs), _step4; !(_step4 = _iterator4()).done;) {
+            var c = _step4.value;
             this.pending.push(c);
           }
         }
@@ -7809,97 +8222,107 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
                 var fan = [0, -70, 70][n % 3],
                   rise = n % 3 * 30;
                 this.popup(e.crit ? e.damage + '!' : String(e.damage), at.x + fan, at.y + 20 + rise, color, size, tier === 'guarded' ? 1.2 : N.popScale);
-                if (e.blocked && !e.skillId) this.say('Guarded', C_DIM);else if (e.crit && !e.skillId) this.say('Critical!', C_GOLD);
+                if (e.blocked && !e.skillId) this.say(t('fight.ev.guarded'), C_DIM);else if (e.crit && !e.skillId) this.say(t('fight.ev.critical'), C_GOLD);
                 break;
               }
             case 'skillFired':
               {
-                var s = SKILLS.find(function (k) {
-                  return k.id === e.skillId;
-                });
-                this.say((s ? s.name : e.skillId) + '!', C_GOLD);
+                this.say(t('fight.ev.skill', {
+                  name: skillName(e.skillId)
+                }), C_GOLD);
                 break;
               }
             case 'countered':
-              this.say(e.perfect ? 'PERFECT counter!' : 'Countered!', e.perfect ? C_GOLD : C_CYAN);
+              this.say(t(e.perfect ? 'fight.ev.perfectCounter' : 'fight.ev.countered'), e.perfect ? C_GOLD : C_CYAN);
               break;
             case 'counterMiss':
-              this.say(e.reason === 'feint' ? 'Fake! It switched sides' : e.reason === 'late' ? 'Too late to counter' : 'Wrong line', C_DIM);
+              this.say(t(e.reason === 'feint' ? 'fight.ev.counterFeint' : e.reason === 'late' ? 'fight.ev.counterLate' : 'fight.ev.counterWrong'), C_DIM);
               break;
             case 'blocked':
-              if (!e.countered) this.say(e.wall ? 'Wall' : 'Blocked  (-' + e.staminaCost + ' stamina)', C_CYAN);
+              if (!e.countered) this.say(e.wall ? t('fight.ev.wall') : t('fight.ev.blocked', {
+                n: e.staminaCost
+              }), C_CYAN);
               break;
             case 'bleedHit':
               this.popup('-' + e.damage, FIGHT_LAYOUT.monsterX + 70, FIGHT_LAYOUT.monsterY - 40, rgba(220, 40, 50), FIGHT_FEEL.numbers.bleedSize, 1.3);
               break;
             case 'skillImmune':
-              this.say('Immune', C_DIM);
-              this.popup('Immune', FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY + 110, C_DIM, 34, 1.2);
+              this.say(t('fight.ev.immune'), C_DIM);
+              this.popup(t('fight.ev.immune'), FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY + 110, C_DIM, 34, 1.2);
               break;
             case 'skillEffect':
-              if (e.effect === 'bleed') this.say('Bleeding', rgba(230, 60, 70));else if (e.effect === 'guardStrip') this.say('Guard stripped', C_GOLD);else this.say('Iron Wall', C_CYAN);
+              if (e.effect === 'bleed') this.say(t('fight.ev.bleeding'), rgba(230, 60, 70));else if (e.effect === 'guardStrip') this.say(t('fight.ev.guardStripped'), C_GOLD);else this.say(t('fight.ev.ironWall'), C_CYAN);
               break;
             case 'skillEffectEnd':
-              if (e.effect === 'wall') this.say('Wall down', C_DIM);else if (e.effect === 'guardStrip') this.say('Guard back', C_DIM);
+              if (e.effect === 'wall') this.say(t('fight.ev.wallDown'), C_DIM);else if (e.effect === 'guardStrip') this.say(t('fight.ev.guardBack'), C_DIM);
               break;
             case 'dodged':
-              this.say(e.perfect ? 'Perfect dodge!' : 'Dodged', e.perfect ? C_GOLD : C_CYAN);
+              this.say(t(e.perfect ? 'fight.ev.perfectDodge' : 'fight.ev.dodged'), e.perfect ? C_GOLD : C_CYAN);
               break;
             case 'monsterHit':
-              this.say((e.dodgeMiss === 'wrongSide' ? 'Wrong way: dodge away from it  -' : e.dodgeMiss === 'undodgeable' && e.kind === 'normal' ? 'No dodge: block that  -' : e.guardIgnored ? e.kind === 'unblockable' ? "Can't block that  -" : 'Only a counter stops that  -' : 'Hit  -') + e.damage, C_RED);
+              this.say(t(e.dodgeMiss === 'wrongSide' ? 'fight.ev.hitWrongWay' : e.dodgeMiss === 'undodgeable' && e.kind === 'normal' ? 'fight.ev.hitNoDodge' : e.guardIgnored ? e.kind === 'unblockable' ? 'fight.ev.hitUnblockable' : 'fight.ev.hitCounterOnly' : 'fight.ev.hit', {
+                n: e.damage
+              }), C_RED);
               this.hurtPopup(e.dir, e.damage, 44);
               break;
             case 'refused':
-              if (e.reason === 'noStamina') this.say('No stamina', C_RED);else if (e.reason === 'stunned') this.say('Stunned...', C_DIM);else if (e.reason === 'busy') this.say('Too fast', C_DIM);else if (e.reason === 'dodging') this.say('Dodging...', C_DIM);else if (e.reason === 'recovering') this.say('Dodge not ready', C_DIM);
+              if (e.reason === 'noStamina') this.say(t('fight.ev.noStamina'), C_RED);else if (e.reason === 'stunned') this.say(t('fight.ev.stunnedSelf'), C_DIM);else if (e.reason === 'busy') this.say(t('fight.ev.tooFast'), C_DIM);else if (e.reason === 'resting') this.say(t('fight.ev.resting'), C_DIM);else if (e.reason === 'dodging') this.say(t('fight.ev.dodging'), C_DIM);else if (e.reason === 'recovering') this.say(t('fight.ev.dodgeNotReady'), C_DIM);
               break;
             // notBlocking: a release after the core already ended the block; nothing to show
             case 'blockEnd':
-              if (e.reason === 'noStamina' && this.fight.player.stunUntilMs === 0) this.say('Block dropped: no stamina', C_RED);
+              if (e.reason === 'noStamina' && this.fight.player.stunUntilMs === 0) this.say(t('fight.ev.blockDropped'), C_RED);
               break;
             case 'guardBreak':
-              this.say('Guard broken!  -' + e.damage, C_RED);
+              this.say(t('fight.ev.guardBroken', {
+                n: e.damage
+              }), C_RED);
               this.hurtPopup(e.dir, e.damage, 48);
               break;
             case 'guardBreakEnd':
-              this.say('Guard back', C_CYAN);
+              this.say(t('fight.ev.standBack'), C_CYAN);
               break;
             case 'windupStart':
-              if (e.riposte) this.say('Riposte!', C_ORANGE);else if (e.kind === 'unblockable') this.say("Purple: can't be blocked: counter or dodge!", C_PURPLE);else if (e.kind === 'counterOnly') this.say('White: only a counter stops it', rgba(255, 250, 225));
+              if (e.riposte) this.say(t('fight.ev.riposte'), C_ORANGE);else if (e.kind === 'unblockable') this.say(t('fight.ev.purple'), C_PURPLE);else if (e.kind === 'counterOnly') this.say(t('fight.ev.white'), rgba(255, 250, 225));
               break;
             case 'windupFeint':
-              this.say('Feint!', C_ORANGE);
+              this.say(t('fight.ev.feint'), C_ORANGE);
               break;
             case 'guardChange':
-              if (e.reason === 'read') this.say('It reads you: guard moved', C_DIM);
+              if (e.reason === 'read') this.say(t('fight.ev.reads'), C_DIM);
               break;
             case 'stageChange':
               this.stageAtMs = e.atMs;
-              this.say(e.name + '!', C_RED);
+              this.say(t('fight.ev.stage', {
+                name: stageName(this.monsterId, e.stage)
+              }), C_RED);
               this.flashScreen(C_RED);
-              this.setMonsterName(this.displayName() + ' · ' + e.name);
+              this.setMonsterName(t('fight.nameWithStage', {
+                name: this.displayName(),
+                stage: stageName(this.monsterId, e.stage)
+              }));
               break;
             case 'staggerStart':
-              this.say(e.reason === 'counter' ? 'Staggered! Strike now' : e.reason === 'dodge' ? 'Open! Strike now' : 'Stunned!', C_GOLD);
+              this.say(t(e.reason === 'counter' ? 'fight.ev.staggered' : e.reason === 'dodge' ? 'fight.ev.open' : 'fight.ev.stunned'), C_GOLD);
               break;
             case 'fightOver':
               // The death or victory moment plays first (FIGHT_FEEL.endingMs; a tap skips it), then the result.
               this.gestures.reset();
               this.endWon = e.winner === 'player';
               this.endingUntilMs = this.clockMs + FIGHT_FEEL.endingMs;
-              this.say(this.endWon ? 'Victory!' : 'Defeated', this.endWon ? C_GOLD : C_RED);
+              this.say(t(this.endWon ? 'fight.ev.victory' : 'fight.ev.defeated'), this.endWon ? C_GOLD : C_RED);
               break;
           }
         }
 
         /** The opener's title for its own monster, else the monster's name. */;
         _proto.displayName = function displayName() {
-          return this.opts.title && this.monsterId === this.opts.monsterId ? this.opts.title : MONSTERS[this.monsterId].name;
+          return this.opts.title && this.monsterId === this.opts.monsterId ? this.opts.title : monsterName(this.monsterId);
         }
 
         /** The name between the Tune button and the speed row: smaller type for long names so it never overlaps them. */;
         _proto.setMonsterName = function setMonsterName(text) {
           this.monsterName.string = text;
-          this.monsterName.fontSize = Math.min(34, Math.floor(FIGHT_LAYOUT.nameMaxWidth / (0.56 * text.length)));
+          this.monsterName.fontSize = Math.min(34, Math.floor(FIGHT_LAYOUT.nameMaxWidth / (0.56 * textUnits(text)))); // a Chinese character counts 2
           this.monsterName.lineHeight = Math.round(this.monsterName.fontSize * 1.25);
         };
         _proto.say = function say(text, color) {
@@ -7940,10 +8363,14 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         _proto.showResult = function showResult(won) {
           this.gestures.reset();
           this.overlay.active = true;
-          this.resultTitle.string = won ? 'You win' : 'You died';
+          this.resultTitle.string = t(won ? 'fight.youWin' : 'fight.youDied');
           this.resultTitle.color = won ? C_GOLD : C_RED;
-          var t = MONSTERS[this.monsterId];
-          this.resultInfo.string = wrap(t.name + ' (floor ' + t.floor + '): ' + t.description.join(' '), FIGHT_PICKER.infoChars);
+          var mt = MONSTERS[this.monsterId];
+          this.resultInfo.string = wrap(t('fight.resultInfo', {
+            name: monsterName(mt.id),
+            floor: mt.floor,
+            desc: monsterDescription(mt.id).join(t('common.sentenceJoin'))
+          }), FIGHT_PICKER.infoChars);
           var onEnd = this.opts.onEnd;
           if (onEnd && !this.endSent) {
             // A floor fight: no end-screen buttons; the opener shows the result page a moment later.
@@ -8048,13 +8475,20 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.drawBar(g, 0, FIGHT_LAYOUT.playerHpY, FIGHT_LAYOUT.barWidth, 34, p.hp / p.maxHp, rgba(80, 200, 110));
           var lowSta = p.stamina < COMBAT.staminaCost.slash;
           this.drawBar(g, 0, FIGHT_LAYOUT.playerStaminaY, FIGHT_LAYOUT.barWidth, 26, p.stamina / p.maxStamina, lowSta ? rgba(200, 120, 40) : rgba(230, 200, 70));
-          this.hpText.string = 'HP ' + Math.ceil(p.hp) + ' / ' + p.maxHp;
-          this.staminaText.string = 'Stamina ' + Math.floor(p.stamina);
+          this.hpText.string = t('fight.hp', {
+            hp: Math.ceil(p.hp),
+            max: p.maxHp
+          });
+          this.staminaText.string = t('fight.stamina', {
+            n: Math.floor(p.stamina)
+          });
         };
         _proto.drawTexts = function drawTexts(f) {
           var m = f.monster;
           var roaring = this.isRoaring(f);
-          this.monsterState.string = m.phase === 'staggered' ? m.staggerReason === 'dodge' ? 'OPEN' : 'STAGGERED' : roaring ? MONSTERS[m.typeId].stages[m.stage].name.toUpperCase() + '!' : '';
+          this.monsterState.string = m.phase === 'staggered' ? t(m.staggerReason === 'dodge' ? 'fight.state.open' : 'fight.state.staggered') : roaring ? t('fight.state.roar', {
+            name: stageName(m.typeId, m.stage).toUpperCase()
+          }) : '';
           this.monsterState.color = roaring ? C_RED : C_GOLD;
           for (var i = 0; i < this.eventLabels.length; i++) {
             var line = this.eventLines[i];
@@ -8066,12 +8500,16 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.comboLabel.string = combo.length ? combo.map(function (c) {
             return ARROW[c.input];
           }).join('  ') : ' ';
-          var fresh = combo.length > 0 && f.timeMs - combo[0].atMs <= comboWindowMs(f);
+          var fresh = combo.length > 0 && chainOpen(f);
           this.comboLabel.color = fresh ? C_TEXT : C_DIM;
           var b = f.player.block,
             d = f.player.dodge;
           var stunned = f.player.stunUntilMs > f.timeMs;
-          this.statusLabel.string = stunned ? 'GUARD BROKEN' : d ? 'Dodging ' + (d.side === 'left' ? '←' : '→') : b ? 'Blocking ' + ARROW[b.dir] : ' ';
+          this.statusLabel.string = stunned ? t('fight.status.guardBroken') : d ? t('fight.status.dodging', {
+            arrow: d.side === 'left' ? '←' : '→'
+          }) : b ? t('fight.status.blocking', {
+            arrow: ARROW[b.dir]
+          }) : ' ';
           this.statusLabel.color = stunned ? C_RED : C_CYAN;
           var fade = this.hintFromMs === null || this.overlay.active || this.covered ? 0 : hintAlpha(this.clockMs - this.hintFromMs);
           this.hintLabel.node.active = fade > 0;
@@ -8144,11 +8582,11 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           g.fillColor = rgba(10, 10, 16, 242);
           g.rect(-FIGHT_LAYOUT.halfW, -FIGHT_LAYOUT.halfH, FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
           g.fill();
-          for (var _iterator6 = _createForOfIteratorHelperLoose(this.buttons), _step6; !(_step6 = _iterator6()).done;) {
-            var b = _step6.value;
+          for (var _iterator5 = _createForOfIteratorHelperLoose(this.buttons), _step5; !(_step5 = _iterator5()).done;) {
+            var b = _step5.value;
             var current = b.monsterId === this.monsterId;
             g.fillColor = current ? rgba(70, 90, 140) : rgba(50, 50, 66);
-            g.strokeColor = b.label.string === 'Fight again' ? C_GOLD : rgba(150, 150, 170);
+            g.strokeColor = b.label.string === t('fight.again') ? C_GOLD : rgba(150, 150, 170);
             g.lineWidth = 4;
             g.roundRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 16);
             g.fill();
@@ -8177,6 +8615,14 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           key: "state",
           get: function get() {
             return this.fight;
+          }
+
+          /** The panel open over the fight (Tune, What's new, Pause), or null. An opener drawing over the fight (the
+           * tutorial) hides its own marks while one is open, so they never cover the panel. */
+        }, {
+          key: "openPanel",
+          get: function get() {
+            return this.tune.isOpen ? 'tune' : this.news.isOpen ? 'news' : this.pause.isOpen ? 'pause' : null;
           }
 
           /** The game speed (fight clock = speed x real time). */
@@ -8345,17 +8791,13 @@ System.register("chunks:///_virtual/floors.ts", ['cc'], function (exports) {
 
       var ZONES = exports('ZONES', [{
         id: 1,
-        name: 'Mossy Entrance',
         fromFloor: 1,
         toFloor: 25,
-        debuff: 'none (tutorial)',
         environment: {}
       }, {
         id: 2,
-        name: 'Fungal Caverns',
         fromFloor: 26,
         toFloor: 50,
-        debuff: 'Spore mist: -10% stamina regen',
         environment: {
           staminaRegenScale: 0.9
         }
@@ -8363,19 +8805,15 @@ System.register("chunks:///_virtual/floors.ts", ['cc'], function (exports) {
       // "slower dodge" read as a 10% shorter dodge, like the Dwarf's weakness (agent).
       {
         id: 3,
-        name: 'Drowned Halls',
         fromFloor: 51,
         toFloor: 75,
-        debuff: 'Wet: slower dodge',
         environment: {
           dodgeScale: 0.9
         }
       }, {
         id: 4,
-        name: 'Frost Depths',
         fromFloor: 76,
         toFloor: 100,
-        debuff: 'Cold: stamina cost +15%',
         environment: {
           staminaCostScale: 1.15,
           cold: true
@@ -8384,47 +8822,35 @@ System.register("chunks:///_virtual/floors.ts", ['cc'], function (exports) {
       // "lose small HP over time": 0.5 HP per second (agent).
       {
         id: 5,
-        name: 'Burning Forge',
         fromFloor: 101,
         toFloor: 125,
-        debuff: 'Heat: lose small HP over time',
         environment: {
           hpLossPerSec: 0.5
         }
       }, {
         id: 6,
-        name: 'Poison Marsh',
         fromFloor: 126,
         toFloor: 150,
-        debuff: 'Poison each hit received',
         environment: null
       }, {
         id: 7,
-        name: 'Shadow Labyrinth',
         fromFloor: 151,
         toFloor: 175,
-        debuff: 'Darkness: wind-up flashes shorter',
         environment: null
       }, {
         id: 8,
-        name: 'Crystal Spires',
         fromFloor: 176,
         toFloor: 200,
-        debuff: 'Reflected magic damage',
         environment: null
       }, {
         id: 9,
-        name: 'Bone Kingdom',
         fromFloor: 201,
         toFloor: 225,
-        debuff: 'Enemies revive once at 20% HP',
         environment: null
       }, {
         id: 10,
-        name: 'Heart of the Abyss',
         fromFloor: 226,
         toFloor: 250,
-        debuff: 'All of the above, mixed',
         environment: null
       }]);
       cclegacy._RF.pop();
@@ -8432,8 +8858,8 @@ System.register("chunks:///_virtual/floors.ts", ['cc'], function (exports) {
   };
 });
 
-System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './floors.ts', './monsters.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, monsterLevelForFloor, isBossFloor, copyCharacter, addWin, addGold, markFloorCleared, CHARACTER, RACES, ZONES, FLOORS, MONSTER_ORDER, MONSTERS;
+System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './floors.ts', './monsters.ts', './names.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, monsterLevelForFloor, isBossFloor, copyCharacter, addWin, addGold, markFloorCleared, CHARACTER, RACES, ZONES, FLOORS, MONSTER_ORDER, MONSTERS, tieredMonsterName, monsterDescription;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -8456,6 +8882,10 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
     }, function (module) {
       MONSTER_ORDER = module.MONSTER_ORDER;
       MONSTERS = module.MONSTERS;
+    }, function (module) {
+      tieredMonsterName = module.tieredMonsterName;
+      monsterDescription = module.monsterDescription;
+      exports('roman', module.roman);
     }],
     execute: function () {
       exports({
@@ -8465,7 +8895,6 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
         floorInfo: floorInfo,
         goldForWin: goldForWin,
         nextFloor: nextFloor,
-        roman: roman,
         validFloor: validFloor,
         zoneOf: zoneOf
       });
@@ -8480,22 +8909,6 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
           if (floor >= z.fromFloor && floor <= z.toFloor) return z;
         }
         return ZONES[ZONES.length - 1];
-      }
-      var ROMAN = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
-      /** 1..39 as Roman numerals (tiers go to 25). */
-      function roman(n) {
-        var out = '';
-        var left = Math.max(1, Math.floor(n));
-        for (var _iterator2 = _createForOfIteratorHelperLoose(ROMAN), _step2; !(_step2 = _iterator2()).done;) {
-          var _step2$value = _step2.value,
-            v = _step2$value[0],
-            s = _step2$value[1];
-          while (left >= v) {
-            out += s;
-            left -= v;
-          }
-        }
-        return out;
       }
 
       /** Everything about floor n. Throws on a floor outside 1..floorCount (callers check validFloor). */
@@ -8512,7 +8925,7 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
           floor: floor,
           monsterId: monsterId,
           tier: tier,
-          name: tier > 1 ? type.name + ' ' + roman(tier) : type.name,
+          name: tieredMonsterName(monsterId, tier),
           level: tier > 1 ? monsterLevelForFloor(floor) : type.level,
           boss: isBossFloor(floor),
           zoneBoss: floor % FLOORS.zoneBossEvery === 0,
@@ -8520,7 +8933,7 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
           damageScale: damageScale,
           maxHp: Math.max(1, Math.round(type.maxHp * hpScale)),
           zone: zoneOf(floor),
-          description: type.description.slice()
+          description: monsterDescription(monsterId)
         };
       }
 
@@ -8613,13 +9026,15 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
   };
 });
 
-System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './run-model.ts', './town-page.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
-  var cclegacy, showPage, startRun, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, winDuel, loseDuel, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, HomePage, InventoryPage, MerchantPage, SAVE_FAILED_TEXT, ResultPage, RunPage, duelFightTexts, TownPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
+System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './run-model.ts', './town-page.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
+  var cclegacy, showPage, t, startRun, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, winDuel, loseDuel, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, HomePage, InventoryPage, MerchantPage, saveFailedText, ResultPage, RunPage, duelFightTexts, TownPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       showPage = module.showPage;
+    }, function (module) {
+      t = module.t;
     }, function (module) {
       startRun = module.startRun;
       leaveRun = module.leaveRun;
@@ -8648,7 +9063,7 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', '.
     }, function (module) {
       MerchantPage = module.MerchantPage;
     }, function (module) {
-      SAVE_FAILED_TEXT = module.SAVE_FAILED_TEXT;
+      saveFailedText = module.saveFailedText;
     }, function (module) {
       ResultPage = module.ResultPage;
     }, function (module) {
@@ -8686,7 +9101,7 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', '.
       function save(c) {
         character = c;
         var ok = saveCharacter(c);
-        saveNotice = ok ? '' : SAVE_FAILED_TEXT;
+        saveNotice = ok ? '' : saveFailedText();
         return ok;
       }
 
@@ -8699,7 +9114,7 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', '.
           var loaded = loadCharacter();
           character = loaded.character;
           lastDuel = null;
-          var note = loaded.source !== 'backup' ? '' : loaded.unreadable === 'newer' ? 'Your save is from a newer version of the game: the one before it was loaded.' : 'Your last save was damaged: the one before it was loaded.';
+          var note = loaded.source !== 'backup' ? '' : loaded.unreadable === 'newer' ? t('home.loadedBackupNewer') : t('home.loadedBackupDamaged');
           // A save that cannot be read at all: the page says what it found and New game asks first (save-slot.ts keeps
           // the unreadable text under its own key before the new character replaces it).
           return new HomePage(character, {
@@ -8713,6 +9128,9 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', '.
               return flow.tutorial(function () {
                 return flow.home();
               }, 'home');
+            },
+            languageChanged: function languageChanged() {
+              return flow.home();
             }
           }, note, loaded.source === 'none' ? loaded.unreadable : null);
         },
@@ -8839,8 +9257,8 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', '.
               return r.won ? flow.duelWon(r.fight.player.hp) : flow.duelLost();
             },
             leave: {
-              label: 'Give up',
-              note: 'Giving up ends the run:\nyou keep your EXP but lose\nhalf of the run\'s loot.',
+              label: t('fight.pause.giveUp'),
+              note: t('fight.pause.giveUpNote'),
               action: function action() {
                 return flow.duelLost();
               }
@@ -8941,7 +9359,7 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', '.
               return flow.town();
             },
             leave: {
-              label: 'Back to town',
+              label: t('common.backToTown'),
               action: function action() {
                 return flow.town();
               }
@@ -9033,8 +9451,8 @@ System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers
   };
 });
 
-System.register("chunks:///_virtual/gate-model.ts", ['cc', './character2.ts', './run2.ts', './floors2.ts', './run.ts', './gate-text.ts'], function (exports) {
-  var cclegacy, CHARACTER, RUN, zoneOf, checkpointFloors, GATE_TEXT;
+System.register("chunks:///_virtual/gate-model.ts", ['cc', './character2.ts', './run2.ts', './floors2.ts', './run.ts', './names.ts', './gate-text.ts'], function (exports) {
+  var cclegacy, CHARACTER, RUN, zoneOf, checkpointFloors, zoneName, zoneDebuff, GATE_TEXT;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -9046,6 +9464,9 @@ System.register("chunks:///_virtual/gate-model.ts", ['cc', './character2.ts', '.
       zoneOf = module.zoneOf;
     }, function (module) {
       checkpointFloors = module.checkpointFloors;
+    }, function (module) {
+      zoneName = module.zoneName;
+      zoneDebuff = module.zoneDebuff;
     }, function (module) {
       GATE_TEXT = module.GATE_TEXT;
     }],
@@ -9078,7 +9499,7 @@ System.register("chunks:///_virtual/gate-model.ts", ['cc', './character2.ts', '.
           floor: floor,
           title: GATE_TEXT.title,
           startLine: GATE_TEXT.startAt(floor),
-          zoneLine: GATE_TEXT.zone(z.name, z.debuff),
+          zoneLine: GATE_TEXT.zone(zoneName(z.id), zoneDebuff(z.id)),
           floorsLine: GATE_TEXT.floors(floor, to, to),
           note: GATE_TEXT.checkpointNote,
           rules: GATE_TEXT.rules(Math.round(RUN.hpBackAfterWin * 100), Math.round(RUN.deathLossShare * 100)),
@@ -9186,110 +9607,141 @@ System.register("chunks:///_virtual/gate-page.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/gate-text.ts", ['cc'], function (exports) {
-  var cclegacy;
+System.register("chunks:///_virtual/gate-text.ts", ['cc', './i18n.ts'], function (exports) {
+  var cclegacy, t, tn;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      t = module.t;
+      tn = module.tn;
     }],
     execute: function () {
       cclegacy._RF.push({}, "798b2kVxNBPFIpFQ9K5E331", "gate-text", undefined);
-      // Every player-facing string of the Abyss gate page (gate-model.ts), in one place so a language file can replace it.
-
       var GATE_TEXT = exports('GATE_TEXT', {
-        title: 'The Abyss gate',
-        startAt: function startAt(floor) {
-          return 'Start at floor ' + floor;
+        get title() {
+          return t('gate.title');
         },
-        checkpointNote: 'Runs start on floor 1 and on the floor after every boss you have beaten.',
+        startAt: function startAt(floor) {
+          return t('gate.startAt', {
+            floor: floor
+          });
+        },
+        get checkpointNote() {
+          return t('gate.checkpointNote');
+        },
         zone: function zone(name, debuff) {
-          return name + ' · zone effect: ' + debuff;
+          return t('gate.zone', {
+            name: name,
+            debuff: debuff
+          });
         },
         floors: function floors(from, to, boss) {
-          return 'Floors ' + from + ' to ' + to + ': 3 to 5 duels a floor, the boss on floor ' + boss + '.';
+          return t('gate.floors', {
+            from: from,
+            to: to,
+            boss: boss
+          });
         },
         rules: function rules(hpBackPct, lossPct) {
-          return ['HP carries over from duel to duel; a won duel gives back ' + hpBackPct + '% of your max HP.', 'Gold, ore and gear wait in the run until you leave at a checkpoint (floor 1, 11, 21 ...): then you keep everything.', 'Die (or give up) and you keep your EXP but lose ' + lossPct + '% of the run\'s gold, ore and gear.'];
+          return [t('gate.ruleHp', {
+            pct: hpBackPct
+          }), t('gate.ruleBank'), t('gate.ruleDeath', {
+            pct: lossPct
+          })];
         },
         potions: function potions(n) {
-          return n > 0 ? 'You carry ' + n + ' healing potion' + (n === 1 ? '' : 's') + '.' : 'You carry no healing potions (the merchant sells them).';
+          return n > 0 ? tn('gate.potions', n) : t('gate.noPotions');
         },
         enter: function enter(floor) {
-          return 'Enter at floor ' + floor;
+          return t('gate.enter', {
+            floor: floor
+          });
         },
-        back: 'Back to town'
+        get back() {
+          return t('common.backToTown');
+        }
       });
       cclegacy._RF.pop();
     }
   };
 });
 
-System.register("chunks:///_virtual/gear-text.ts", ['cc'], function (exports) {
-  var cclegacy;
+System.register("chunks:///_virtual/gear-text.ts", ['cc', './i18n.ts', './names.ts'], function (exports) {
+  var cclegacy, t, slotName;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      slotName = module.slotName;
     }],
     execute: function () {
       cclegacy._RF.push({}, "7e73dn1vApDy73ItEFKBhgp", "gear-text", undefined);
-      // Every player-facing string of the shared gear lines (pages/common/gear-view.ts), in one place so a language
-      // file can replace it later. Stat names come from core/data/gear.ts (GEAR_STATS), piece names from core/gear.ts.
-
       var GEAR_TEXT = exports('GEAR_TEXT', {
-        slot: {
-          weapon: 'Weapon',
-          armor: 'Armor',
-          helmet: 'Helmet',
-          gloves: 'Gloves',
-          boots: 'Boots',
-          ring: 'Ring'
+        slot: function slot(_slot) {
+          return slotName(_slot);
         },
-        empty: '(empty)',
+        get empty() {
+          return t('gear.empty');
+        },
         itemLevel: function itemLevel(level) {
-          return 'item level ' + level;
+          return t('gear.itemLevel', {
+            level: level
+          });
         },
         /** "Rare · item level 4" */
         rarityLine: function rarityLine(rarity, level) {
-          return rarity + ' · item level ' + level;
+          return t('gear.rarityLine', {
+            rarity: rarity,
+            level: level
+          });
         },
-        /** The fight numbers a page shows (labels of gear-view.ts fightNumbers). */
-        number: {
-          maxHp: 'Max HP',
-          maxStamina: 'Max stamina',
-          slash: 'Slash damage',
-          stab: 'Stab damage',
-          skill: 'Skill damage',
-          crit: 'Crit chance bonus',
-          armor: 'Damage taken',
-          regen: 'Stamina regen',
-          dodge: 'Dodge time'
+        /** The fight numbers a page shows (labels of gear-view.ts fightNumbers): maxHp, maxStamina, slash, stab, skill,
+         * crit, armor, regen, dodge. */
+        number: function number(key) {
+          return t('gear.number.' + key);
         },
         /** "Max HP 120 -> 135 (+15)" */
         change: function change(label, before, after, diff) {
-          return label + ' ' + before + ' -> ' + after + ' (' + diff + ')';
+          return t('gear.change', {
+            label: label,
+            before: before,
+            after: after,
+            diff: diff
+          });
         },
-        noChange: 'No change to your fight numbers.',
-        wornNow: 'Worn now',
-        inBag: 'In the bag'
+        get noChange() {
+          return t('gear.noChange');
+        },
+        get wornNow() {
+          return t('gear.wornNow');
+        },
+        get inBag() {
+          return t('gear.inBag');
+        }
       });
       cclegacy._RF.pop();
     }
   };
 });
 
-System.register("chunks:///_virtual/gear-view.ts", ['cc', './character.ts', './gear2.ts', './gear.ts', './gear-text.ts'], function (exports) {
-  var cclegacy, toFightOptions, RARITIES, pieceName, pieceStats, statText, GEAR_TEXT;
+System.register("chunks:///_virtual/gear-view.ts", ['cc', './character.ts', './gear.ts', './i18n.ts', './names.ts', './gear-text.ts'], function (exports) {
+  var cclegacy, toFightOptions, pieceName, pieceStats, statText, t, rarityName, GEAR_TEXT;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       toFightOptions = module.toFightOptions;
     }, function (module) {
-      RARITIES = module.RARITIES;
-    }, function (module) {
       pieceName = module.pieceName;
       pieceStats = module.pieceStats;
       statText = module.statText;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      rarityName = module.rarityName;
     }, function (module) {
       GEAR_TEXT = module.GEAR_TEXT;
     }],
@@ -9306,7 +9758,7 @@ System.register("chunks:///_virtual/gear-view.ts", ['cc', './character.ts', './g
         return {
           name: pieceName(p),
           rarity: p.rarity,
-          rarityLine: GEAR_TEXT.rarityLine(RARITIES[p.rarity].name, p.level),
+          rarityLine: GEAR_TEXT.rarityLine(rarityName(p.rarity), p.level),
           lines: pieceStats(p).map(function (l) {
             return statText(l.stat, l.value);
           })
@@ -9315,7 +9767,10 @@ System.register("chunks:///_virtual/gear-view.ts", ['cc', './character.ts', './g
 
       /** "Rare Rusty Sword +2" in one line (lists). */
       function pieceShort(p) {
-        return RARITIES[p.rarity].name + ' ' + pieceName(p);
+        return t('gear.short', {
+          rarity: rarityName(p.rarity),
+          name: pieceName(p)
+        });
       }
       var pctText = function pctText(x, sign) {
         if (sign === void 0) {
@@ -9331,7 +9786,7 @@ System.register("chunks:///_virtual/gear-view.ts", ['cc', './character.ts', './g
         var n = function n(key, value, text) {
           return {
             key: key,
-            label: GEAR_TEXT.number[key],
+            label: GEAR_TEXT.number(key),
             value: value,
             text: text
           };
@@ -9377,8 +9832,8 @@ System.register("chunks:///_virtual/gear-view.ts", ['cc', './character.ts', './g
   };
 });
 
-System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './gear2.ts', './rng.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, cclegacy, SLOTS, RARITIES, GEAR, GEAR_STATS, MATERIAL_WORDS, SLOT_IDS, MERCHANT, RARITY_IDS, GEAR_STAT_IDS, nextInt, nextRandom;
+System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './gear2.ts', './i18n.ts', './names.ts', './rng.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, SLOTS, RARITIES, GEAR, GEAR_STATS, SLOT_IDS, MERCHANT, RARITY_IDS, GEAR_STAT_IDS, t, itemName, gearStatName, nextInt, nextRandom;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -9390,11 +9845,15 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
       RARITIES = module.RARITIES;
       GEAR = module.GEAR;
       GEAR_STATS = module.GEAR_STATS;
-      MATERIAL_WORDS = module.MATERIAL_WORDS;
       SLOT_IDS = module.SLOT_IDS;
       MERCHANT = module.MERCHANT;
       RARITY_IDS = module.RARITY_IDS;
       GEAR_STAT_IDS = module.GEAR_STAT_IDS;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      itemName = module.itemName;
+      gearStatName = module.gearStatName;
     }, function (module) {
       nextInt = module.nextInt;
       nextRandom = module.nextRandom;
@@ -9504,14 +9963,16 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
 
       /** "Rusty Sword +2" (the rarity is shown apart, in its colour). */
       function pieceName(p) {
-        var zone = Math.min(MATERIAL_WORDS.length - 1, Math.floor((Math.max(1, p.level) - 1) / 25));
-        return MATERIAL_WORDS[zone] + ' ' + SLOTS[p.slot].name + (p.upgrade > 0 ? ' +' + p.upgrade : '');
+        return itemName(p.slot, p.level, p.upgrade);
       }
 
       /** "+12 Max HP", "+5.5% Slash damage". */
       function statText(stat, value) {
         var d = GEAR_STATS[stat];
-        return (value >= 0 ? '+' : '') + value + (d.percent ? '%' : '') + ' ' + d.name;
+        return t(d.percent ? 'gear.statPct' : 'gear.statFlat', {
+          value: (value >= 0 ? '+' : '') + value,
+          stat: gearStatName(stat)
+        });
       }
       function zeroTotals() {
         var t = {};
@@ -9819,9 +10280,13 @@ System.register("chunks:///_virtual/gear2.ts", ['cc'], function (exports) {
       /** outline 5: Common -> Rare -> Epic -> Legendary -> Abyssal. */
       var RARITY_IDS = exports('RARITY_IDS', ['common', 'rare', 'epic', 'legendary', 'abyssal']);
       var GEAR_STAT_IDS = exports('GEAR_STAT_IDS', ['hp', 'stamina', 'slash', 'stab', 'skill', 'crit', 'armor', 'regen', 'dodge']);
+
+      /** Rarity names, stat names, slot names, the slot's item word and the material words are texts by id:
+       * gear.rarity.<id>, gear.stat.<id>, gear.slot.<slot>, gear.item.<slot>, gear.material.<zone index 0..9>
+       * (core/data/text-en.ts, text-zh.ts; core/names.ts). */
+
       var RARITIES = exports('RARITIES', {
         common: {
-          name: 'Common',
           power: 1,
           extraLines: 0,
           weight: 70,
@@ -9830,7 +10295,6 @@ System.register("chunks:///_virtual/gear2.ts", ['cc'], function (exports) {
           oreMult: 1
         },
         rare: {
-          name: 'Rare',
           power: 1.5,
           extraLines: 1,
           weight: 24,
@@ -9839,7 +10303,6 @@ System.register("chunks:///_virtual/gear2.ts", ['cc'], function (exports) {
           oreMult: 1
         },
         epic: {
-          name: 'Epic',
           power: 2.2,
           extraLines: 2,
           weight: 5,
@@ -9848,7 +10311,6 @@ System.register("chunks:///_virtual/gear2.ts", ['cc'], function (exports) {
           oreMult: 2
         },
         legendary: {
-          name: 'Legendary',
           power: 3.2,
           extraLines: 3,
           weight: 0.9,
@@ -9857,7 +10319,6 @@ System.register("chunks:///_virtual/gear2.ts", ['cc'], function (exports) {
           oreMult: 3
         },
         abyssal: {
-          name: 'Abyssal',
           power: 4.5,
           extraLines: 3,
           weight: 0.1,
@@ -9869,63 +10330,54 @@ System.register("chunks:///_virtual/gear2.ts", ['cc'], function (exports) {
       /** What each stat does in a fight is in core/gear.ts gearFightBonuses. */
       var GEAR_STATS = exports('GEAR_STATS', {
         hp: {
-          name: 'Max HP',
           percent: false,
           unit: 10,
           perLevel: 0.05,
           cap: 100000
         },
         stamina: {
-          name: 'Max stamina',
           percent: false,
           unit: 6,
           perLevel: 0.02,
           cap: 300
         },
         slash: {
-          name: 'Slash damage',
           percent: true,
           unit: 5,
           perLevel: 0.02,
           cap: 200
         },
         stab: {
-          name: 'Stab damage',
           percent: true,
           unit: 5,
           perLevel: 0.02,
           cap: 200
         },
         skill: {
-          name: 'Skill damage',
           percent: true,
           unit: 5,
           perLevel: 0.02,
           cap: 200
         },
         crit: {
-          name: 'Crit chance',
           percent: true,
           unit: 2,
           perLevel: 0.01,
           cap: 40
         },
         armor: {
-          name: 'Armor',
           percent: true,
           unit: 3,
           perLevel: 0.015,
           cap: 60
         },
         regen: {
-          name: 'Stamina regen',
           percent: true,
           unit: 6,
           perLevel: 0.01,
           cap: 150
         },
         dodge: {
-          name: 'Dodge time',
           percent: true,
           unit: 5,
           perLevel: 0.01,
@@ -9934,39 +10386,35 @@ System.register("chunks:///_virtual/gear2.ts", ['cc'], function (exports) {
       });
       var SLOTS = exports('SLOTS', {
         weapon: {
-          name: 'Sword',
           main: 'slash',
           extras: ['stab', 'crit', 'skill']
         },
         armor: {
-          name: 'Mail',
           main: 'armor',
           extras: ['hp', 'regen', 'stamina']
         },
         helmet: {
-          name: 'Helm',
           main: 'hp',
           extras: ['armor', 'skill', 'stamina']
         },
         gloves: {
-          name: 'Gloves',
           main: 'stab',
           extras: ['crit', 'slash', 'stamina']
         },
         boots: {
-          name: 'Boots',
           main: 'dodge',
           extras: ['stamina', 'regen', 'hp']
         },
         ring: {
-          name: 'Ring',
           main: 'crit',
           extras: ['skill', 'regen', 'hp', 'slash']
         }
       });
 
-      /** The word before the slot name by item level: one per zone of 25 floors (outline 4.2's zones). */
-      var MATERIAL_WORDS = exports('MATERIAL_WORDS', ['Rusty', 'Fungal', 'Drowned', 'Frost', 'Forged', 'Marsh', 'Shadow', 'Crystal', 'Bone', 'Heartstone']);
+      /** The word before the slot's item word by item level: one per zone of 25 floors (outline 4.2's zones); the
+       * words are texts gear.material.0 .. gear.material.<MATERIAL_COUNT - 1>. */
+      var MATERIAL_COUNT = exports('MATERIAL_COUNT', 10);
+      var MATERIAL_FLOORS = exports('MATERIAL_FLOORS', 25);
       var GEAR = exports('GEAR', {
         /** Item level = the floor it dropped on (or the merchant's floor): 1..250. */
         maxItemLevel: 250,
@@ -10208,13 +10656,15 @@ System.register("chunks:///_virtual/gestures.ts", ['cc'], function (exports) {
   };
 });
 
-System.register("chunks:///_virtual/hint-model.ts", ['cc', './config.ts'], function (exports) {
-  var cclegacy, FIGHT_LAYOUT;
+System.register("chunks:///_virtual/hint-model.ts", ['cc', './config.ts', './i18n.ts'], function (exports) {
+  var cclegacy, FIGHT_LAYOUT, t;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
+    }, function (module) {
+      t = module.t;
     }],
     execute: function () {
       exports('hintAlpha', hintAlpha);
@@ -10223,7 +10673,10 @@ System.register("chunks:///_virtual/hint-model.ts", ['cc', './config.ts'], funct
       /** 'start' = from the start of the page's first fight; 'button' = on the "?" button only; 'none' = never. */
 
       var FIGHT_HINT = exports('FIGHT_HINT', {
-        text: 'Swipe = slash   ·   Tap the monster = stab\nRed line: swipe along it = COUNTER (gold = PERFECT)\nHold a side = block · Dodge: corner buttons, away from the hit\nPurple = no block · White = only a counter · no dodge = block',
+        /** The four lines (text fight.hint in the game's language). */
+        get text() {
+          return t('fight.hint');
+        },
         /** The "?" button, right under Pause (pause-menu.ts PAUSE_LAYOUT.button: x -305, y 548, 116 x 48). Agent's layout. */
         button: {
           x: -305,
@@ -10255,6 +10708,9 @@ System.register("chunks:///_virtual/hit.ts", ['./rollupPluginModLoBabelHelpers.j
       exports({
         hitIndex: hitIndex,
         inside: inside,
+        isWide: isWide,
+        textUnits: textUnits,
+        textWidthUnits: textWidthUnits,
         wrapText: wrapText
       });
       cclegacy._RF.push({}, "14ff0OWYVpLHIRCRl4rquqP", "hit", undefined); // Button hit tests without the engine (tested by games/karaya/tests/pages.test.ts). Coordinates are design
@@ -10269,32 +10725,86 @@ System.register("chunks:///_virtual/hit.ts", ['./rollupPluginModLoBabelHelpers.j
         return -1;
       }
 
-      /** Wraps text into lines of at most `max` characters (labels here have no width limit). */
-      function wrapText(text, max) {
-        var out = [];
-        var line = '';
-        for (var _iterator = _createForOfIteratorHelperLoose(text.split(' ')), _step; !(_step = _iterator()).done;) {
-          var w = _step.value;
-          if (line && line.length + 1 + w.length > max) {
-            out.push(line);
-            line = w;
-          } else line = line ? line + ' ' + w : w;
+      /** True for a character about one em wide: Chinese, Japanese and Korean characters and full-width signs. */
+      function isWide(ch) {
+        var c = ch.codePointAt(0) || 0;
+        return c >= 0x2e80 && c <= 0x9fff || c >= 0xac00 && c <= 0xd7af || c >= 0xf900 && c <= 0xfaff || c >= 0xfe30 && c <= 0xfe4f || c >= 0xff00 && c <= 0xff60 || c >= 0xffe0 && c <= 0xffe6 || c >= 0x20000;
+      }
+
+      /** Width of a line in Latin-letter units: a wide (CJK) character counts 2, anything else 1. Every "chars" limit
+       * of the pages is in these units, so one limit fits English and Chinese (a CJK character is about one em, a
+       * Latin letter about half of one). */
+      function textUnits(line) {
+        var n = 0;
+        for (var _i = 0, _Array$from = Array.from(line); _i < _Array$from.length; _i++) {
+          var ch = _Array$from[_i];
+          n += isWide(ch) ? 2 : 1;
         }
-        if (line) out.push(line);
-        return out.join('\n');
+        return n;
+      }
+
+      /** The widest line of a text, in textUnits. */
+      function textWidthUnits(text) {
+        return Math.max.apply(Math, [0].concat(text.split('\n').map(textUnits)));
+      }
+
+      /** Marks a line may not start with, and marks a line may not end with (Chinese line-breaking rules). */
+      var NO_BREAK_BEFORE = '，。、：；！？）》」』”’…·%,.:;!?)';
+      var NO_BREAK_AFTER = '（《「『“‘(';
+
+      /** Pieces of a paragraph between the places a line may break: after a space between two Latin words, and
+       * between two characters when one of them is wide (Chinese has no spaces), never before a closing mark nor after an opening one. */
+      function breakPieces(par) {
+        var cs = Array.from(par);
+        var out = [];
+        var cur = '';
+        for (var i = 0; i < cs.length; i++) {
+          var c = cs[i];
+          var p = i > 0 ? cs[i - 1] : '';
+          // A space next to a Chinese character ("第 10 层") glues a number to its word: no break there.
+          var afterSpace = p === ' ' && c !== ' ' && !isWide(c) && !(i > 1 && isWide(cs[i - 2]));
+          var betweenWide = c !== ' ' && p !== '' && p !== ' ' && (isWide(c) || isWide(p)) && NO_BREAK_BEFORE.indexOf(c) < 0 && NO_BREAK_AFTER.indexOf(p) < 0;
+          if ((afterSpace || betweenWide) && cur) {
+            out.push(cur);
+            cur = '';
+          }
+          cur += c;
+        }
+        if (cur) out.push(cur);
+        return out;
+      }
+
+      /** Wraps text into lines at most `max` units wide (textUnits; labels here have no width limit). Line breaks
+       * already in the text are kept. A single piece wider than `max` stays on a line of its own. */
+      function wrapText(text, max) {
+        return text.split('\n').map(function (par) {
+          var lines = [];
+          var line = '';
+          for (var _iterator = _createForOfIteratorHelperLoose(breakPieces(par)), _step; !(_step = _iterator()).done;) {
+            var piece = _step.value;
+            if (line && textUnits((line + piece).replace(/ +$/, '')) > max) {
+              lines.push(line.replace(/ +$/, ''));
+              line = piece.replace(/^ +/, '');
+            } else line += piece;
+          }
+          if (line) lines.push(line.replace(/ +$/, ''));
+          return lines.join('\n');
+        }).join('\n');
       }
       cclegacy._RF.pop();
     }
   };
 });
 
-System.register("chunks:///_virtual/home-model.ts", ['cc', './character2.ts', './audio-settings.ts'], function (exports) {
-  var cclegacy, RACES, volumeAtFraction;
+System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names.ts', './audio-settings.ts'], function (exports) {
+  var cclegacy, t, raceName, volumeAtFraction;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
-      RACES = module.RACES;
+      t = module.t;
+    }, function (module) {
+      raceName = module.raceName;
     }, function (module) {
       volumeAtFraction = module.volumeAtFraction;
     }],
@@ -10307,9 +10817,15 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './character2.ts', '.
       cclegacy._RF.push({}, "e336aqu2kFCXrizKAdgir16", "home-model", undefined); // The home page's choices without the engine. Tested by games/karaya/tests/pages.test.ts.
       /** What the home page says about a save it cannot read (review 2: it used to show only "New game"). */
       var HOME_UNREADABLE = exports('HOME_UNREADABLE', {
-        newer: 'A save from a newer version of the game is on this device.\nThis version cannot open it.',
-        damaged: 'The save on this device is damaged\nand cannot be opened.',
-        question: 'Start a new game?\nThe save this version cannot open will be set aside\n(kept on this device) and replaced.'
+        get newer() {
+          return t('home.unreadable.newer');
+        },
+        get damaged() {
+          return t('home.unreadable.damaged');
+        },
+        get question() {
+          return t('home.unreadable.question');
+        }
       });
 
       /**
@@ -10321,30 +10837,38 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './character2.ts', '.
         if (unreadable === void 0) {
           unreadable = null;
         }
-        var saveLine = saved ? saved.name + ' · ' + RACES[saved.race].name + ' · level ' + saved.level + ' · deepest floor ' + saved.highestFloorCleared : '';
+        var saveLine = saved ? t('home.saveLine', {
+          name: saved.name,
+          race: raceName(saved.race),
+          level: saved.level,
+          floor: saved.highestFloorCleared
+        }) : '';
         var warning = !saved && unreadable ? HOME_UNREADABLE[unreadable] : '';
         if (confirming && (saved || warning)) {
           return {
             saveLine: saveLine,
             warning: warning,
-            question: saved ? 'Start a new game?\nYour character ' + saved.name + ' (level ' + saved.level + ') will be replaced\nwhen the new one is created.' : HOME_UNREADABLE.question,
+            question: saved ? t('home.replaceQuestion', {
+              name: saved.name,
+              level: saved.level
+            }) : HOME_UNREADABLE.question,
             buttons: [{
               id: 'confirmNew',
-              label: 'Yes, new game'
+              label: t('home.confirmNew')
             }, {
               id: 'cancelNew',
-              label: saved ? 'No, keep it' : 'No, wait'
+              label: saved ? t('home.keepIt') : t('home.wait')
             }]
           };
         }
         var buttons = [];
         if (saved) buttons.push({
           id: 'continue',
-          label: 'Continue'
+          label: t('home.continue')
         });
         buttons.push({
           id: 'new',
-          label: 'New game'
+          label: t('home.new')
         });
         return {
           saveLine: saveLine,
@@ -10376,6 +10900,22 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './character2.ts', '.
         knobRadius: 17
       });
 
+      /** The language buttons (中文 / English, each written in its own language) under the notice line; the chosen one
+       * is drawn selected (agent's layout). */
+      var HOME_LANG = exports('HOME_LANG', {
+        y: -505,
+        w: 200,
+        h: 64,
+        gap: 24,
+        font: 26
+      });
+      /** The buttons' words: each language's own name, never translated. */
+      var LANG_LABELS = exports('LANG_LABELS', {
+        zh: '中文',
+        en: 'English'
+      });
+      var LANG_ORDER = exports('LANG_ORDER', ['zh', 'en']);
+
       /** The volume for a touch at x on the track, or null when (x, y) is not on it. */
       function homeVolumeAt(x, y) {
         var H = HOME_SOUND;
@@ -10387,8 +10927,8 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './character2.ts', '.
   };
 });
 
-System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './audio.ts', './audio-settings.ts', './ui-page.ts', './home-model.ts'], function (exports) {
-  var _inheritsLoose, cclegacy, input, Input, preloadSounds, audioSettings, toggleMuted, playSound, setVolume, soundLabel, UI, rgba, UiPage, homeView, homeVolumeAt, onNewGame, HOME_SOUND;
+System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './lang.ts', './audio.ts', './audio-settings.ts', './ui-page.ts', './home-model.ts'], function (exports) {
+  var _inheritsLoose, cclegacy, input, Input, t, language, chooseLanguage, preloadSounds, audioSettings, playSound, toggleMuted, setVolume, soundLabel, UI, rgba, UiPage, homeView, LANG_ORDER, LANG_LABELS, homeVolumeAt, onNewGame, HOME_SOUND, HOME_LANG;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -10397,10 +10937,15 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
       input = module.input;
       Input = module.Input;
     }, function (module) {
+      t = module.t;
+      language = module.language;
+    }, function (module) {
+      chooseLanguage = module.chooseLanguage;
+    }, function (module) {
       preloadSounds = module.preloadSounds;
       audioSettings = module.audioSettings;
-      toggleMuted = module.toggleMuted;
       playSound = module.playSound;
+      toggleMuted = module.toggleMuted;
       setVolume = module.setVolume;
     }, function (module) {
       soundLabel = module.soundLabel;
@@ -10410,9 +10955,12 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
       UiPage = module.UiPage;
     }, function (module) {
       homeView = module.homeView;
+      LANG_ORDER = module.LANG_ORDER;
+      LANG_LABELS = module.LANG_LABELS;
       homeVolumeAt = module.homeVolumeAt;
       onNewGame = module.onNewGame;
       HOME_SOUND = module.HOME_SOUND;
+      HOME_LANG = module.HOME_LANG;
     }],
     execute: function () {
       cclegacy._RF.push({}, "1185bfX3HRK16zGIBrt9JwB", "home-page", undefined);
@@ -10460,7 +11008,7 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
           var _this2 = this;
           var v = homeView(this.saved, this.confirming, this.unreadable);
           this.label('KARAYA', 110, 0, 420, UI.gold);
-          this.label('Floors of the Abyss', 32, 0, 320, UI.dim);
+          this.label(t('home.subtitle'), 32, 0, 320, UI.dim);
           if (v.saveLine) this.label(v.saveLine, 26, 0, 210, UI.text);
           if (v.warning) this.label(v.warning, 22, 0, v.question ? 235 : 200, UI.red);
           if (v.question) this.label(v.question, 28, 0, 110, UI.text);
@@ -10473,7 +11021,7 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
             });
           });
           // The tutorial (pages/tutorial) again, any time; not while asking about a new game.
-          if (!v.question) this.button(0, HOW_TO_PLAY_Y, 420, 70, 'How to play', function () {
+          if (!v.question) this.button(0, HOW_TO_PLAY_Y, 420, 70, t('home.howToPlay'), function () {
             return _this2.on.howToPlay();
           }, {
             size: 28
@@ -10485,6 +11033,22 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
             size: 28
           });
           if (this.notice) this.label(this.notice, 22, 0, -420, UI.red);
+          var L = HOME_LANG;
+          LANG_ORDER.forEach(function (l, i) {
+            var x = (i - (LANG_ORDER.length - 1) / 2) * (L.w + L.gap);
+            _this2.button(x, L.y, L.w, L.h, LANG_LABELS[l], function () {
+              return _this2.pickLanguage(l);
+            }, {
+              size: L.font,
+              selected: language() === l
+            });
+          });
+        };
+        _proto.pickLanguage = function pickLanguage(l) {
+          playSound('tap');
+          if (l === language()) return;
+          chooseLanguage(l);
+          this.on.languageChanged();
         }
 
         /** The volume track under the sound button (dimmed while sound is off). */;
@@ -10567,6 +11131,187 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
+System.register("chunks:///_virtual/i18n.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './text-en.ts', './text-zh.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, TEXT_EN, TEXT_ZH;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      TEXT_EN = module.TEXT_EN;
+    }, function (module) {
+      TEXT_ZH = module.TEXT_ZH;
+    }],
+    execute: function () {
+      exports({
+        clearMissingAsked: clearMissingAsked,
+        extraKeys: extraKeys,
+        hasText: hasText,
+        isEnglishOnlyKey: isEnglishOnlyKey,
+        isLang: isLang,
+        language: language,
+        missingAskedKeys: missingAskedKeys,
+        missingKeys: missingKeys,
+        onLanguageChange: onLanguageChange,
+        placeholderMismatches: placeholderMismatches,
+        placeholders: placeholders,
+        setLanguage: setLanguage,
+        t: t,
+        tLines: tLines,
+        textTable: textTable,
+        tn: tn
+      });
+      cclegacy._RF.push({}, "91e53ikw0pDiJANOjpQrHof", "i18n", undefined);
+      var LANGS = exports('LANGS', ['en', 'zh']);
+      var TABLES = {
+        en: TEXT_EN,
+        zh: TEXT_ZH
+      };
+
+      /** English until the platform side says otherwise (node tests and the balance tools stay English). */
+      var current = 'en';
+      var listeners = [];
+      /** Keys asked for at run time that the English table does not have (a bug: the key is shown). */
+      var missingAsked = {};
+      function language() {
+        return current;
+      }
+
+      /** True for a known language id ('en', 'zh'). */
+      function isLang(v) {
+        return v === 'en' || v === 'zh';
+      }
+
+      /** Switches the language; listeners (pages that rebuild) are told when it changes. */
+      function setLanguage(l) {
+        if (!isLang(l) || l === current) return;
+        current = l;
+        for (var _iterator = _createForOfIteratorHelperLoose(listeners.slice()), _step; !(_step = _iterator()).done;) {
+          var f = _step.value;
+          f(l);
+        }
+      }
+
+      /** Calls `f` after each language change; returns a function that stops it. */
+      function onLanguageChange(f) {
+        listeners.push(f);
+        return function () {
+          var i = listeners.indexOf(f);
+          if (i >= 0) listeners.splice(i, 1);
+        };
+      }
+      function fill(template, params) {
+        if (!params) return template;
+        return template.replace(/\{(\w+)\}/g, function (all, name) {
+          return Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : all;
+        });
+      }
+      function raw(key, lang) {
+        var own = TABLES[lang][key];
+        if (own !== undefined) return own;
+        return lang === 'en' ? undefined : TEXT_EN[key];
+      }
+
+      /** The text of `key` in the current language with its `{name}` placeholders filled. */
+      function t(key, params) {
+        var s = raw(key, current);
+        if (s === undefined) {
+          missingAsked[key] = true;
+          return key;
+        }
+        return fill(s, params);
+      }
+
+      /**
+       * A text with a count: `{n}` is filled with n. English may have a singular form under `<key>.one` (used when
+       * n is 1); Chinese has no plural, so it only has `<key>`.
+       */
+      function tn(key, n, params) {
+        var p = _extends({}, params || {}, {
+          n: n
+        });
+        if (n === 1 && TABLES[current][key + '.one'] !== undefined) return t(key + '.one', p);
+        return t(key, p);
+      }
+
+      /** True if the key exists in English (the table every key must be in). */
+      function hasText(key) {
+        return TEXT_EN[key] !== undefined;
+      }
+
+      /** A text kept as several lines (a monster's description): the key's text split at line breaks. */
+      function tLines(key) {
+        return t(key).split('\n');
+      }
+
+      // ---------------- test hooks ----------------
+
+      /** English-only keys: the singular forms used by tn() (Chinese has no plural). */
+      function isEnglishOnlyKey(key) {
+        return /\.one$/.test(key);
+      }
+
+      /** Keys of the English table that `lang` does not have (English-only plural forms excluded). */
+      function missingKeys(lang) {
+        return Object.keys(TEXT_EN).filter(function (k) {
+          return !isEnglishOnlyKey(k) && TABLES[lang][k] === undefined;
+        });
+      }
+
+      /** Keys `lang` has that English does not (stale entries). */
+      function extraKeys(lang) {
+        return Object.keys(TABLES[lang]).filter(function (k) {
+          return TEXT_EN[k] === undefined;
+        });
+      }
+
+      /** The placeholder names of a template, sorted and without repeats. */
+      function placeholders(template) {
+        var out = {};
+        template.replace(/\{(\w+)\}/g, function (_all, name) {
+          out[name] = true;
+          return '';
+        });
+        return Object.keys(out).sort();
+      }
+
+      /** Keys whose placeholders differ between English and `lang` ("key: {a} vs {b}"). A `.one` form is checked
+       * against its plain key's English (it may drop `{n}`). */
+      function placeholderMismatches(lang) {
+        var out = [];
+        for (var _i = 0, _Object$keys = Object.keys(TABLES[lang]); _i < _Object$keys.length; _i++) {
+          var k = _Object$keys[_i];
+          var en = TEXT_EN[k];
+          if (en === undefined) continue;
+          var a = placeholders(en).join(','),
+            b = placeholders(TABLES[lang][k]).join(',');
+          if (a !== b) out.push(k + ': {' + a + '} vs {' + b + '}');
+        }
+        return out;
+      }
+
+      /** Keys asked for with t() that English does not have, since the start or the last clear. */
+      function missingAskedKeys() {
+        return Object.keys(missingAsked).sort();
+      }
+      function clearMissingAsked() {
+        for (var _i2 = 0, _Object$keys2 = Object.keys(missingAsked); _i2 < _Object$keys2.length; _i2++) {
+          var k = _Object$keys2[_i2];
+          delete missingAsked[k];
+        }
+      }
+
+      /** The tables, read-only, for the tests. */
+      function textTable(lang) {
+        return TABLES[lang];
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/inventory-model.ts", ['cc', './gear2.ts', './gear.ts', './town.ts', './gear-text.ts', './gear-view.ts', './inventory-text.ts'], function (exports) {
   var cclegacy, GEAR, SLOT_IDS, findPiece, unequip, equip, GEAR_TEXT, pageOf, pieceShort, numberChanges, pieceView, INVENTORY_TEXT;
   return {
@@ -10608,7 +11353,7 @@ System.register("chunks:///_virtual/inventory-model.ts", ['cc', './gear2.ts', '.
             var p = c.inventory.equipped[s];
             return {
               id: p ? p.id : null,
-              text: INVENTORY_TEXT.slotRow(GEAR_TEXT.slot[s], p ? pieceShort(p) : GEAR_TEXT.empty),
+              text: INVENTORY_TEXT.slotRow(GEAR_TEXT.slot(s), p ? pieceShort(p) : GEAR_TEXT.empty),
               rarity: p ? p.rarity : null
             };
           }),
@@ -10664,8 +11409,8 @@ System.register("chunks:///_virtual/inventory-model.ts", ['cc', './gear2.ts', '.
   };
 });
 
-System.register("chunks:///_virtual/inventory-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './rarity-color.ts', './ui-page.ts', './inventory-model.ts', './inventory-text.ts'], function (exports) {
-  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressPiece, inventoryPiece, inventoryList, INVENTORY_TEXT;
+System.register("chunks:///_virtual/inventory-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './rarity-color.ts', './ui-page.ts', './inventory-model.ts', './inventory-text.ts', './i18n.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressPiece, inventoryPiece, inventoryList, INVENTORY_TEXT, t;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -10686,6 +11431,8 @@ System.register("chunks:///_virtual/inventory-page.ts", ['./rollupPluginModLoBab
       inventoryList = module.inventoryList;
     }, function (module) {
       INVENTORY_TEXT = module.INVENTORY_TEXT;
+    }, function (module) {
+      t = module.t;
     }],
     execute: function () {
       cclegacy._RF.push({}, "3336bEHesxMhYKEvN9Qhkpi", "inventory-page", undefined); // The inventory: worn pieces and the bag (paged); tap a piece to see it compared with the worn one and what
@@ -10717,7 +11464,7 @@ System.register("chunks:///_virtual/inventory-page.ts", ['./rollupPluginModLoBab
           var r = pressPiece(this.c, this.selected);
           if (!r.ok) return false;
           this.c = r.value;
-          this.notice = this.on.changed(this.c) ? '' : 'Could not save on this device.';
+          this.notice = this.on.changed(this.c) ? '' : t('common.saveFailed');
           this.refresh();
           return true;
         };
@@ -10824,42 +11571,161 @@ System.register("chunks:///_virtual/inventory-page.ts", ['./rollupPluginModLoBab
   };
 });
 
-System.register("chunks:///_virtual/inventory-text.ts", ['cc'], function (exports) {
-  var cclegacy;
+System.register("chunks:///_virtual/inventory-text.ts", ['cc', './i18n.ts'], function (exports) {
+  var cclegacy, t;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      t = module.t;
     }],
     execute: function () {
       cclegacy._RF.push({}, "ae999TeYmJM04Jg1/mEflh6", "inventory-text", undefined);
-      // Every player-facing string of the inventory page (inventory-model.ts), in one place so a language file can replace it.
-
       var INVENTORY_TEXT = exports('INVENTORY_TEXT', {
-        title: 'Inventory',
-        sub: function sub(bag, size, gold) {
-          return 'Bag ' + bag + ' / ' + size + ' · Gold ' + gold;
+        get title() {
+          return t('inventory.title');
         },
-        worn: 'Worn (tap one to see it)',
-        bag: 'Bag (tap one to compare and wear it)',
-        bagEmpty: 'The bag is empty. Gear drops in the Abyss; the merchant sells basic pieces.',
+        sub: function sub(bag, size, gold) {
+          return t('inventory.sub', {
+            bag: bag,
+            size: size,
+            gold: gold
+          });
+        },
+        get worn() {
+          return t('inventory.worn');
+        },
+        get bag() {
+          return t('inventory.bag');
+        },
+        get bagEmpty() {
+          return t('inventory.bagEmpty');
+        },
         slotRow: function slotRow(slot, piece) {
-          return slot + ': ' + piece;
+          return t('inventory.slotRow', {
+            slot: slot,
+            piece: piece
+          });
         },
         page: function page(n, of) {
-          return 'Page ' + n + ' / ' + of;
+          return t('common.page', {
+            n: n,
+            of: of
+          });
         },
-        back: 'Back to town',
-        backToList: 'Back',
-        equip: 'Wear it',
-        unequip: 'Take it off',
+        get back() {
+          return t('common.backToTown');
+        },
+        get backToList() {
+          return t('common.back');
+        },
+        get equip() {
+          return t('inventory.equip');
+        },
+        get unequip() {
+          return t('inventory.unequip');
+        },
         compareWith: function compareWith(worn) {
-          return 'Instead of: ' + worn;
+          return t('inventory.compareWith', {
+            worn: worn
+          });
         },
-        compareEmpty: 'Nothing worn there now.',
-        changesTitle: 'Your fight numbers would change:',
-        offChangesTitle: 'Taking it off would change:',
-        bagFull: 'The bag is full: sell something at the merchant first.'
+        get compareEmpty() {
+          return t('inventory.compareEmpty');
+        },
+        get changesTitle() {
+          return t('inventory.changesTitle');
+        },
+        get offChangesTitle() {
+          return t('inventory.offChangesTitle');
+        },
+        get bagFull() {
+          return t('inventory.bagFull');
+        }
       });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/lang.ts", ['cc', './i18n.ts', './storage.ts'], function (exports) {
+  var cclegacy, isLang, setLanguage, storage;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      isLang = module.isLang;
+      setLanguage = module.setLanguage;
+    }, function (module) {
+      storage = module;
+    }],
+    execute: function () {
+      exports({
+        chooseLanguage: chooseLanguage,
+        defaultLanguage: defaultLanguage,
+        initLanguage: initLanguage,
+        loadLanguage: loadLanguage,
+        systemLanguage: systemLanguage
+      });
+      cclegacy._RF.push({}, "dde49T27V1EKYYYC9f2XBd0", "lang", undefined);
+      var LANG_KEY = exports('LANG_KEY', 'karaya.lang.v1');
+
+      /** The platform's language tag ('' if unknown). */
+      function systemLanguage() {
+        try {
+          if (typeof wx !== 'undefined' && wx) {
+            if (typeof wx.getAppBaseInfo === 'function') {
+              var l = wx.getAppBaseInfo().language;
+              if (typeof l === 'string') return l;
+            }
+            if (typeof wx.getSystemInfoSync === 'function') {
+              var _l = wx.getSystemInfoSync().language;
+              if (typeof _l === 'string') return _l;
+            }
+          }
+          var nav = globalThis.navigator;
+          if (nav && typeof nav.language === 'string') return nav.language;
+        } catch (_unused) {
+          // unknown
+        }
+        return '';
+      }
+
+      /** The language for a platform tag when the player has not chosen one: Chinese for "zh...", else English. */
+      function defaultLanguage(tag) {
+        return /^zh/i.test(tag) ? 'zh' : 'en';
+      }
+
+      /** The saved choice, else the platform's default. */
+      function loadLanguage(store, tag) {
+        if (store === void 0) {
+          store = storage;
+        }
+        if (tag === void 0) {
+          tag = systemLanguage();
+        }
+        var saved = store.get(LANG_KEY);
+        return isLang(saved) ? saved : defaultLanguage(tag);
+      }
+
+      /** At start (main.ts): the core takes the saved or default language. */
+      function initLanguage(store) {
+        if (store === void 0) {
+          store = storage;
+        }
+        var l = loadLanguage(store);
+        setLanguage(l);
+        return l;
+      }
+
+      /** The player picked a language: applied at once and saved (false if this device did not keep it). */
+      function chooseLanguage(l, store) {
+        if (store === void 0) {
+          store = storage;
+        }
+        setLanguage(l);
+        return store.set(LANG_KEY, l) !== false;
+      }
       cclegacy._RF.pop();
     }
   };
@@ -11112,8 +11978,8 @@ System.register("chunks:///_virtual/limb-pose.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './config.ts', './dodge-buttons.ts'], function (exports) {
-  var cclegacy, naturalGuard, currentStage, fightPerfectMs, attackHoldMs, attackById, FIGHT_LINES, DODGE_UI;
+System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './config.ts', './dodge-buttons.ts', './i18n.ts', './hit.ts'], function (exports) {
+  var cclegacy, naturalGuard, currentStage, fightPerfectMs, attackHoldMs, attackById, FIGHT_LINES, DODGE_UI, t, isWide;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -11127,6 +11993,10 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
       FIGHT_LINES = module.FIGHT_LINES;
     }, function (module) {
       DODGE_UI = module.DODGE_UI;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      isWide = module.isWide;
     }],
     execute: function () {
       exports({
@@ -11248,7 +12118,7 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
 
       /** The dodge tag's words: "← dodge" (dodge to the left), "dodge →", "← dodge →" (either side), "no dodge". */
       function dodgeTagText(d) {
-        return d === 'left' ? '← dodge' : d === 'right' ? 'dodge →' : d === 'both' ? '← dodge →' : 'no dodge';
+        return t(d === 'left' ? 'fight.tag.dodgeLeft' : d === 'right' ? 'fight.tag.dodgeRight' : d === 'both' ? 'fight.tag.dodgeBoth' : 'fight.tag.noDodge');
       }
       var C = FIGHT_LINES.colors;
       var withAlpha = function withAlpha(c, a) {
@@ -11264,7 +12134,9 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
       /** The word on an attack line: where to swipe while it can be countered ("COUNTER →", the arrow pointing along
        * the line, the way to swipe), "COUNTER!" on a white (counter-only) line, DODGE on purple in the strike. */
       function counterWord(dir) {
-        return 'COUNTER ' + ARROWS[dir];
+        return t('fight.tag.counter', {
+          arrow: ARROWS[dir]
+        });
       }
       var ARROWS = {
         N: '↑',
@@ -11330,16 +12202,18 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
             width = L.holdMaxWidth + 2;
           }
           if (a.perfectNow) {
-            word = 'PERFECT ' + ARROWS[s.dir];
+            word = t('fight.tag.perfect', {
+              arrow: ARROWS[s.dir]
+            });
             wordColor = C.perfectNow;
           } else if (a.counterNow) {
             word = counterWord(s.dir) + (a.kind === 'counterOnly' ? '!' : '');
             wordColor = a.kind === 'counterOnly' ? C.counterOnly : C.counterNow;
           } else if (a.kind === 'unblockable') {
-            word = 'DODGE';
+            word = t('fight.tag.dodge');
             wordColor = C.unblockable;
           } else if (a.riposte) {
-            word = 'RIPOSTE';
+            word = t('fight.tag.riposte');
             wordColor = C.riposte;
           }
         }
@@ -11396,9 +12270,12 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
         return Math.max(-lim, Math.min(lim, x));
       }
 
-      /** A safe guess of a tag's half width before the engine has measured it (bold capitals, arrows). */
+      /** A safe guess of a tag's half width before the engine has measured it (bold capitals, arrows: 0.72 em; a
+       * Chinese character: 1.05 em). */
       function tagHalfWidthGuess(text, font) {
-        return text.length * font * 0.72 / 2;
+        var chars = Array.from(text);
+        var wide = chars.filter(isWide).length;
+        return ((chars.length - wide) * 0.72 + wide * 1.05) * font / 2;
       }
       cclegacy._RF.pop();
     }
@@ -11675,15 +12552,15 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './climb2.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './monsters.ts', './run2.ts', './skills.ts', './targets.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './monster.ts', './rng.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './hint-model.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-view.ts', './pause-menu.ts', './player-pose.ts', './player-view.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './home-model.ts', './home-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './climb2.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './monsters.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './hint-model.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-view.ts', './pause-menu.ts', './player-pose.ts', './player-view.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './home-model.ts', './home-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
 
-System.register("chunks:///_virtual/main.ts", ['cc', './boot.ts', './flow.ts'], function () {
-  var cclegacy, startGame, flow;
+System.register("chunks:///_virtual/main.ts", ['cc', './boot.ts', './flow.ts', './lang.ts'], function () {
+  var cclegacy, startGame, flow, initLanguage;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -11691,11 +12568,15 @@ System.register("chunks:///_virtual/main.ts", ['cc', './boot.ts', './flow.ts'], 
       startGame = module.startGame;
     }, function (module) {
       flow = module.flow;
+    }, function (module) {
+      initLanguage = module.initLanguage;
     }],
     execute: function () {
       cclegacy._RF.push({}, "0d607+5Cx1NBL6dz373YQcb", "main", undefined);
 
-      // The game opens on the home page (Continue / New game); flow.ts moves between the pages.
+      // The language first (saved choice, else the phone's), then the home page (Continue / New game); flow.ts moves
+      // between the pages.
+      initLanguage();
       startGame(function () {
         return flow.homePage();
       });
@@ -11856,8 +12737,8 @@ System.register("chunks:///_virtual/merchant-model.ts", ['./rollupPluginModLoBab
   };
 });
 
-System.register("chunks:///_virtual/merchant-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './rarity-color.ts', './ui-page.ts', './merchant-model.ts', './merchant-text.ts'], function (exports) {
-  var _inheritsLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressMerchant, merchantView, MERCHANT_TEXT;
+System.register("chunks:///_virtual/merchant-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './rarity-color.ts', './ui-page.ts', './merchant-model.ts', './merchant-text.ts', './i18n.ts'], function (exports) {
+  var _inheritsLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressMerchant, merchantView, MERCHANT_TEXT, t, language;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -11876,6 +12757,9 @@ System.register("chunks:///_virtual/merchant-page.ts", ['./rollupPluginModLoBabe
       merchantView = module.merchantView;
     }, function (module) {
       MERCHANT_TEXT = module.MERCHANT_TEXT;
+    }, function (module) {
+      t = module.t;
+      language = module.language;
     }],
     execute: function () {
       cclegacy._RF.push({}, "18fe5o0doZKPIABi048BA45", "merchant-page", undefined); // The merchant: Buy (healing potions, basic gear) and Sell (bag pieces; Sell asks once: "Sure?"). Every trade is
@@ -11921,7 +12805,7 @@ System.register("chunks:///_virtual/merchant-page.ts", ['./rollupPluginModLoBabe
           }
           this.c = r.value.character;
           this.message = r.value.message;
-          this.notice = this.on.changed(this.c) ? '' : 'Could not save on this device.';
+          this.notice = this.on.changed(this.c) ? '' : t('common.saveFailed');
           this.refresh();
           return true;
         };
@@ -11939,7 +12823,7 @@ System.register("chunks:///_virtual/merchant-page.ts", ['./rollupPluginModLoBabe
               size: 28
             });
           });
-          this.block(wrapText(v.note, 56), 19, 440, UI.dim, 0);
+          this.block(wrapText(v.note, language() === 'zh' ? 52 : 56), language() === 'zh' ? 20 : 19, 440, UI.dim, 0); // Chinese stays at 20 or larger
           if (v.empty) this.label(v.empty, 22, 0, 300, UI.dim);
           v.rows.forEach(function (r, i) {
             var y = 350 - i * 74;
@@ -11997,55 +12881,96 @@ System.register("chunks:///_virtual/merchant-page.ts", ['./rollupPluginModLoBabe
   };
 });
 
-System.register("chunks:///_virtual/merchant-text.ts", ['cc'], function (exports) {
-  var cclegacy;
+System.register("chunks:///_virtual/merchant-text.ts", ['cc', './i18n.ts'], function (exports) {
+  var cclegacy, t;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      t = module.t;
     }],
     execute: function () {
       cclegacy._RF.push({}, "ab915PvjhZCpL4T4ZcRhhw2", "merchant-text", undefined);
-      // Every player-facing string of the merchant page (merchant-model.ts), in one place so a language file can replace it.
-
       var MERCHANT_TEXT = exports('MERCHANT_TEXT', {
-        title: 'Merchant',
-        sub: function sub(gold) {
-          return 'Gold ' + gold;
+        get title() {
+          return t('merchant.title');
         },
-        buyTab: 'Buy',
-        sellTab: 'Sell',
+        sub: function sub(gold) {
+          return t('merchant.sub', {
+            gold: gold
+          });
+        },
+        get buyTab() {
+          return t('merchant.buyTab');
+        },
+        get sellTab() {
+          return t('merchant.sellTab');
+        },
         potion: function potion(healPct, have, max) {
-          return 'Healing potion: +' + healPct + '% HP between duels (you carry ' + have + '/' + max + ')';
+          return t('merchant.potion', {
+            pct: healPct,
+            have: have,
+            max: max
+          });
         },
         gear: function gear(piece, line) {
-          return piece + ': ' + line;
+          return t('merchant.gear', {
+            piece: piece,
+            line: line
+          });
         },
         price: function price(gold) {
-          return gold + ' gold';
+          return t('merchant.price', {
+            gold: gold
+          });
         },
         basicNote: function basicNote(level) {
-          return 'Basic gear of item level ' + level + ' (your deepest checkpoint). Wear it in the inventory.';
+          return t('merchant.basicNote', {
+            level: level
+          });
         },
-        sellNote: 'Only pieces in the bag can be sold; take a piece off first to sell it.',
-        sellEmpty: 'Nothing in the bag to sell.',
+        get sellNote() {
+          return t('merchant.sellNote');
+        },
+        get sellEmpty() {
+          return t('merchant.sellEmpty');
+        },
         sellButton: function sellButton(gold) {
-          return 'Sell ' + gold;
+          return t('merchant.sellButton', {
+            gold: gold
+          });
         },
         sellSure: function sellSure(gold) {
-          return 'Sure? ' + gold;
+          return t('merchant.sellSure', {
+            gold: gold
+          });
         },
         page: function page(n, of) {
-          return 'Page ' + n + ' / ' + of;
+          return t('common.page', {
+            n: n,
+            of: of
+          });
         },
-        back: 'Back to town',
+        get back() {
+          return t('common.backToTown');
+        },
         bought: function bought(what) {
-          return 'Bought: ' + what;
+          return t('merchant.bought', {
+            what: what
+          });
         },
         sold: function sold(what, gold) {
-          return 'Sold ' + what + ' for ' + gold + ' gold';
+          return t('merchant.sold', {
+            what: what,
+            gold: gold
+          });
         },
-        potionName: 'a healing potion',
-        bagFull: 'The bag is full: sell something first.'
+        get potionName() {
+          return t('merchant.potionName');
+        },
+        get bagFull() {
+          return t('merchant.bagFull');
+        }
       });
       cclegacy._RF.pop();
     }
@@ -13504,8 +14429,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         events.push({
           type: 'stageChange',
           atMs: f.timeMs,
-          stage: next,
-          name: st.name
+          stage: next
         });
         setGuard(f, st.guardSets[0], 'stage', events);
         m.phase = 'idle';
@@ -13537,6 +14461,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
       // from the right -> dodge left, from the left -> dodge right, from above or below -> either side); an attack
       // marked `dodge: 'sweep'` is a wide sweep no dodge escapes (block or counter it). Which attacks are sweeps is an
       // agent's choice.
+      // Names, descriptions, attack and stage names are in the text tables (core/data/text-en.ts, text-zh.ts) under
+      // monster.<id>.name, .desc (lines split at \n), .attack.<attackId>, .stage.<index>: core/names.ts reads them.
       var STRAIGHT = ['N', 'E', 'S', 'W'];
       var DIAGONAL = ['NE', 'SE', 'SW', 'NW'];
       var ALL = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -13544,7 +14470,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
       /** A stage with the quiet defaults (no riposte, no reading, fixed rhythm); each monster overrides. */
       function stage(s) {
         return _extends({
-          name: '',
           fromHpShare: 1,
           guardMove: 'random',
           guardChangeChance: 0.5,
@@ -13566,10 +14491,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
       var MONSTERS = exports('MONSTERS', {
         mossRat: {
           id: 'mossRat',
-          name: 'Moss Rat',
           floor: 1,
           level: 1,
-          description: ['Bites from the four straight sides only (up, down, left, right), one bite at a time.', 'It guards one side and turns that guard clockwise around itself: strike the side it just left.'],
           looks: {
             shape: 'rat',
             color: [110, 140, 80],
@@ -13585,7 +14508,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           stages: [stage({
             attacks: [{
               id: 'bite',
-              name: 'Bite',
               weight: 1,
               dirs: STRAIGHT,
               damage: 10,
@@ -13598,10 +14520,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
         },
         caveBat: {
           id: 'caveBat',
-          name: 'Cave Bat',
           floor: 2,
           level: 1,
-          description: ['Swoops from the corners, often twice: the second swoop always comes from the opposite corner.', 'Its rhythm is uneven. It covers its top or its bottom, never its middle: stab it.'],
           looks: {
             shape: 'bat',
             color: [95, 80, 120],
@@ -13617,14 +14537,12 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           stages: [stage({
             attacks: [{
               id: 'swoop',
-              name: 'Swoop',
               weight: 3,
               dirs: DIAGONAL,
               damage: 11,
               kind: 'normal'
             }, {
               id: 'crossA',
-              name: 'Double swoop',
               weight: 1,
               dirs: ['NE'],
               damage: 11,
@@ -13632,14 +14550,12 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               then: 'crossA2'
             }, {
               id: 'crossA2',
-              name: 'Double swoop (back)',
               weight: 0,
               dirs: ['SW'],
               damage: 11,
               kind: 'normal'
             }, {
               id: 'crossB',
-              name: 'Double swoop',
               weight: 1,
               dirs: ['NW'],
               damage: 11,
@@ -13647,7 +14563,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               then: 'crossB2'
             }, {
               id: 'crossB2',
-              name: 'Double swoop (back)',
               weight: 0,
               dirs: ['SE'],
               damage: 11,
@@ -13660,10 +14575,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
         },
         caveGoblin: {
           id: 'caveGoblin',
-          name: 'Cave Goblin',
           floor: 3,
           level: 2,
-          description: ['Cuts from the sides and likes to feint: when its pose jumps from left to right (or back), the cut comes from the new side.', 'Hitting its shield makes it bash back at once. Hit where its shield is not.'],
           looks: {
             shape: 'goblin',
             color: [80, 160, 90],
@@ -13682,14 +14595,12 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           stages: [stage({
             attacks: [{
               id: 'cut',
-              name: 'Cut',
               weight: 2,
               dirs: ['W', 'E', 'NW', 'NE'],
               damage: 12,
               kind: 'normal'
             }, {
               id: 'trickCut',
-              name: 'Trick cut',
               weight: 2,
               dirs: ['W', 'E'],
               damage: 12,
@@ -13697,7 +14608,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               feintChance: 0.6
             }, {
               id: 'shieldBash',
-              name: 'Shield bash',
               weight: 0,
               dirs: ['N', 'S'],
               damage: 9,
@@ -13711,10 +14621,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
         },
         sporeToad: {
           id: 'sporeToad',
-          name: 'Spore Toad',
           floor: 4,
           level: 2,
-          description: ['Its belly slam is heavy: a plain block costs a lot of stamina, so counter or dodge it.', 'It spits spores low (purple): that cannot be blocked: counter it or dodge.', 'Its belly (the centre) is always covered: slash its sides.'],
           looks: {
             shape: 'toad',
             color: [150, 130, 70],
@@ -13735,7 +14643,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
             // deviation: the slam holds its pose 1.3x as long (0.9 s), because it is the heavy attack.
             {
               id: 'slam',
-              name: 'Belly slam',
               weight: 3,
               dirs: ['N', 'NW', 'NE'],
               damage: 14,
@@ -13744,7 +14651,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               blockCostScale: 1.5
             }, {
               id: 'spit',
-              name: 'Spore spit',
               weight: 1,
               dirs: ['S', 'SW', 'SE'],
               damage: 12,
@@ -13757,10 +14663,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
         },
         tunnelSpider: {
           id: 'tunnelSpider',
-          name: 'Tunnel Spider',
           floor: 5,
           level: 3,
-          description: ['Bites twice from any side, quickly one after another, then sweeps a leg across low: that sweep cannot be dodged, block it.', 'Shoots web from above (purple): counter it or dodge.', 'It covers either its four straight sides or its four corners and swaps every time: strike the other kind.'],
           looks: {
             shape: 'spider',
             color: [70, 60, 60],
@@ -13776,14 +14680,12 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           stages: [stage({
             attacks: [{
               id: 'bite',
-              name: 'Bite',
               weight: 2,
               dirs: ALL,
               damage: 14,
               kind: 'normal'
             }, {
               id: 'triple1',
-              name: 'Triple bite',
               weight: 2,
               dirs: ALL,
               damage: 10,
@@ -13791,7 +14693,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               then: 'triple2'
             }, {
               id: 'triple2',
-              name: 'Triple bite',
               weight: 0,
               dirs: ALL,
               damage: 10,
@@ -13801,7 +14702,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
             // agent: the third hit of the string is a leg sweep from a side or low (it was a third bite from any side).
             {
               id: 'triple3',
-              name: 'Leg sweep',
               weight: 0,
               dirs: ['W', 'E', 'SW', 'SE'],
               damage: 10,
@@ -13809,7 +14709,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               dodge: 'sweep'
             }, {
               id: 'web',
-              name: 'Web',
               weight: 1,
               dirs: ['N', 'NE', 'NW'],
               damage: 16,
@@ -13822,10 +14721,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
         },
         stoneGolem: {
           id: 'stoneGolem',
-          name: 'Stone Golem',
           floor: 6,
           level: 3,
-          description: ['Slow, heavy punches from above; blocking them costs double stamina. Its arm sweep from the side cannot be dodged: block or counter it. Its guard is wide: three sides and the centre.', 'When it raises both arms (purple, a long pose) it drops its whole guard: hit it, then counter or dodge the slam, which cannot be blocked.', 'Stone does not bleed.'],
           looks: {
             shape: 'golem',
             color: [130, 125, 120],
@@ -13843,7 +14740,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           stages: [stage({
             attacks: [{
               id: 'punch',
-              name: 'Punch',
               weight: 2,
               dirs: ['N', 'NW', 'NE'],
               damage: 14,
@@ -13853,7 +14749,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
             // agent: a wide arm sweep (it was a third of the punches): no dodge escapes it.
             {
               id: 'armSweep',
-              name: 'Arm sweep',
               weight: 1,
               dirs: ['W', 'E'],
               damage: 14,
@@ -13864,7 +14759,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
             // deviation: the slam holds 1.5x the table's pose (about 1 s): the opening the player is meant to use.
             {
               id: 'slam',
-              name: 'Ground slam',
               weight: 1,
               dirs: ['N', 'S'],
               damage: 20,
@@ -13879,10 +14773,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
         },
         hollowKnight: {
           id: 'hollowKnight',
-          name: 'Hollow Knight',
           floor: 7,
           level: 4,
-          description: ['A trained swordsman: its guard covers a quarter of its body and turns clockwise; the side opposite its guard is always open.', 'Hit the same side twice and it covers it; hit its guard and it answers with a quick pommel strike.', 'Cuts from any side, sometimes feints, and cuts twice left-right.'],
           looks: {
             shape: 'knight',
             color: [120, 130, 150],
@@ -13898,7 +14790,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           stages: [stage({
             attacks: [{
               id: 'cut',
-              name: 'Cut',
               weight: 3,
               dirs: ALL,
               damage: 13,
@@ -13906,7 +14797,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               feintChance: 0.15
             }, {
               id: 'twinCut',
-              name: 'Twin cut',
               weight: 2,
               dirs: ['W'],
               damage: 11,
@@ -13914,14 +14804,12 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               then: 'twinCut2'
             }, {
               id: 'twinCut2',
-              name: 'Twin cut',
               weight: 0,
               dirs: ['E'],
               damage: 11,
               kind: 'normal'
             }, {
               id: 'pommel',
-              name: 'Pommel strike',
               weight: 0,
               dirs: ['N'],
               damage: 9,
@@ -13937,10 +14825,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
         },
         deepSerpent: {
           id: 'deepSerpent',
-          name: 'Deep Serpent',
           floor: 8,
           level: 4,
-          description: ['Lunges low from below and feints often.', 'Its coil from the side (white) can only be countered: a plain block is crushed and a dodge does not get away. Slash along its line while it coils.', 'It keeps its head (top) covered; its low body is always open.'],
           looks: {
             shape: 'serpent',
             color: [60, 120, 130],
@@ -13959,7 +14845,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           stages: [stage({
             attacks: [{
               id: 'lunge',
-              name: 'Lunge',
               weight: 3,
               dirs: ['S', 'SW', 'SE'],
               damage: 36,
@@ -13967,7 +14852,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               feintChance: 0.2
             }, {
               id: 'coil',
-              name: 'Coil',
               weight: 1,
               dirs: ['W', 'E'],
               damage: 14,
@@ -13980,10 +14864,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
         },
         abyssWraith: {
           id: 'abyssWraith',
-          name: 'Abyss Wraith',
           floor: 9,
           level: 5,
-          description: ['Most of its claws are feints: wait for the second pose. Its void grasp (purple) cannot be blocked: dodge.', 'It covers all but two sides and moves its guard almost every breath; it covers a side you hit twice.', 'A countered wraith stays stunned almost twice as long: countering is the way to beat it. It has no blood to bleed.'],
           looks: {
             shape: 'wraith',
             color: [140, 120, 190],
@@ -14001,7 +14883,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           stages: [stage({
             attacks: [{
               id: 'claw',
-              name: 'Claw',
               weight: 4,
               dirs: ALL,
               damage: 24,
@@ -14009,7 +14890,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               feintChance: 0.6
             }, {
               id: 'grasp',
-              name: 'Void grasp',
               weight: 2,
               dirs: ALL,
               damage: 29,
@@ -14023,10 +14903,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
         },
         mossgateWarden: {
           id: 'mossgateWarden',
-          name: 'Mossgate Warden',
           floor: 10,
           level: 5,
-          description: ['Boss of the first ten floors. First stage: halberd sweeps from the sides (some feinted; no dodge escapes a sweep: block or counter it), a thrust from above that can only be countered (white), and a pommel answer when you hit its guard, which turns clockwise.', 'At half health it enrages: faster, strings of three blows, a ground quake from below (purple: dodge) and a guard that jumps and covers what you repeat.', 'Save stamina for the second stage and counter the thrust: it leaves the Warden open for a long time.'],
           looks: {
             shape: 'warden',
             color: [90, 110, 70],
@@ -14041,10 +14919,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           // Damage lowered 20 % after the counter replaced the parry (R-20261208-2216): measured with the bots.
           maxHp: 1250,
           stages: [stage({
-            name: 'Warden',
             attacks: [{
               id: 'sweep',
-              name: 'Halberd sweep',
               weight: 3,
               dirs: ['W', 'E', 'SW', 'SE'],
               damage: 36,
@@ -14053,14 +14929,12 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               dodge: 'sweep'
             }, {
               id: 'thrust',
-              name: 'Thrust',
               weight: 1,
               dirs: ['N', 'NE', 'NW'],
               damage: 47,
               kind: 'counterOnly'
             }, {
               id: 'pommel',
-              name: 'Pommel strike',
               weight: 0,
               dirs: ['N'],
               damage: 27,
@@ -14074,11 +14948,9 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
             riposte: 'pommel',
             staggerScale: 1.3
           }), stage({
-            name: 'Enraged',
             fromHpShare: 0.5,
             attacks: [{
               id: 'fury1',
-              name: 'Fury',
               weight: 2,
               dirs: ALL,
               damage: 27,
@@ -14086,7 +14958,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               then: 'fury2'
             }, {
               id: 'fury2',
-              name: 'Fury',
               weight: 0,
               dirs: ALL,
               damage: 27,
@@ -14094,14 +14965,12 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               then: 'fury3'
             }, {
               id: 'fury3',
-              name: 'Fury',
               weight: 0,
               dirs: ALL,
               damage: 35,
               kind: 'normal'
             }, {
               id: 'sweep',
-              name: 'Halberd sweep',
               weight: 2,
               dirs: ['W', 'E', 'SW', 'SE'],
               damage: 39,
@@ -14110,21 +14979,18 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               dodge: 'sweep'
             }, {
               id: 'quake',
-              name: 'Ground quake',
               weight: 1,
               dirs: ['S', 'SW', 'SE'],
               damage: 53,
               kind: 'unblockable'
             }, {
               id: 'thrust',
-              name: 'Thrust',
               weight: 1,
               dirs: ['N', 'NE', 'NW'],
               damage: 53,
               kind: 'counterOnly'
             }, {
               id: 'pommel',
-              name: 'Pommel strike',
               weight: 0,
               dirs: ['N'],
               damage: 30,
@@ -14160,10 +15026,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
       var TRAINING_DUMMY_ID = exports('TRAINING_DUMMY_ID', 'trainingDummy');
       MONSTERS[TRAINING_DUMMY_ID] = {
         id: TRAINING_DUMMY_ID,
-        name: 'Training Dummy',
         floor: 0,
         level: 1,
-        description: ['A straw dummy on a post. It only strikes when the lesson says so, and it hits very softly.'],
         looks: {
           shape: 'golem',
           color: [170, 140, 90],
@@ -14179,14 +15043,12 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
         stages: [stage({
           attacks: [{
             id: 'swing',
-            name: 'Swing',
             weight: 1,
             dirs: ALL,
             damage: 1,
             kind: 'normal'
           }, {
             id: 'purple',
-            name: 'Purple strike',
             weight: 0,
             dirs: ALL,
             damage: 1,
@@ -14195,7 +15057,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           // A wide sweep: no dodge escapes it (block or counter); for the fight page's checks and later lessons.
           {
             id: 'sweep',
-            name: 'Sweep',
             weight: 0,
             dirs: ALL,
             damage: 1,
@@ -14203,7 +15064,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
             dodge: 'sweep'
           }, {
             id: 'white',
-            name: 'Heavy thrust',
             weight: 0,
             dirs: ALL,
             damage: 1,
@@ -14212,7 +15072,6 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           // Always a feint between the two straight sides (the tutorial's fake lesson).
           {
             id: 'feint',
-            name: 'Trick swing',
             weight: 0,
             dirs: ['W', 'E'],
             damage: 1,
@@ -14228,8 +15087,199 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
   };
 });
 
-System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './hit.ts'], function (exports) {
-  var _createClass, _extends, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, inside;
+System.register("chunks:///_virtual/names.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './gear2.ts', './skills.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, t, tLines, hasText, MATERIAL_COUNT, MATERIAL_FLOORS, SKILLS;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      t = module.t;
+      tLines = module.tLines;
+      hasText = module.hasText;
+    }, function (module) {
+      MATERIAL_COUNT = module.MATERIAL_COUNT;
+      MATERIAL_FLOORS = module.MATERIAL_FLOORS;
+    }, function (module) {
+      SKILLS = module.SKILLS;
+    }],
+    execute: function () {
+      exports({
+        attackName: attackName,
+        gearStatName: gearStatName,
+        genderName: genderName,
+        itemName: itemName,
+        monsterDescription: monsterDescription,
+        monsterName: monsterName,
+        perkName: perkName,
+        raceName: raceName,
+        racePerk: racePerk,
+        raceStyle: raceStyle,
+        raceWeakness: raceWeakness,
+        rarityName: rarityName,
+        roman: roman,
+        skillCombo: skillCombo,
+        skillEffect: skillEffect,
+        skillName: skillName,
+        skillUpgrade: skillUpgrade,
+        slotName: slotName,
+        stageName: stageName,
+        statShort: statShort,
+        tieredMonsterName: tieredMonsterName,
+        traitName: traitName,
+        traitText: traitText,
+        zoneDebuff: zoneDebuff,
+        zoneName: zoneName
+      });
+      cclegacy._RF.push({}, "e2b73B+et9B2JYmhB++nvpA", "names", undefined);
+      /** The arrow of each input, as the outline writes combos (centre tap = ●). */
+      var INPUT_ARROWS = exports('INPUT_ARROWS', {
+        N: '↑',
+        NE: '↗',
+        E: '→',
+        SE: '↘',
+        S: '↓',
+        SW: '↙',
+        W: '←',
+        NW: '↖',
+        C: '●'
+      });
+      var ROMAN = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+      /** 1..39 as Roman numerals (tiers go to 25). */
+      function roman(n) {
+        var out = '';
+        var left = Math.max(1, Math.floor(n));
+        for (var _iterator = _createForOfIteratorHelperLoose(ROMAN), _step; !(_step = _iterator()).done;) {
+          var _step$value = _step.value,
+            v = _step$value[0],
+            s = _step$value[1];
+          while (left >= v) {
+            out += s;
+            left -= v;
+          }
+        }
+        return out;
+      }
+
+      // ---- monsters ----
+
+      function monsterName(id) {
+        return t('monster.' + id + '.name');
+      }
+
+      /** The monster's name with its tier from tier 2 ("Moss Rat II"). */
+      function tieredMonsterName(id, tier) {
+        return tier > 1 ? t('monster.tiered', {
+          name: monsterName(id),
+          tier: roman(tier)
+        }) : monsterName(id);
+      }
+
+      /** Its 2 to 4 lines: how it fights and how to beat it. */
+      function monsterDescription(id) {
+        return tLines('monster.' + id + '.desc');
+      }
+      function attackName(monsterId, attackId) {
+        return t('monster.' + monsterId + '.attack.' + attackId);
+      }
+
+      /** A boss stage's name ("Enraged"), '' for a stage without one. */
+      function stageName(monsterId, stage) {
+        var k = 'monster.' + monsterId + '.stage.' + stage;
+        return hasText(k) ? t(k) : '';
+      }
+
+      // ---- the character ----
+
+      function raceName(id) {
+        return t('race.' + id + '.name');
+      }
+      function racePerk(id) {
+        return t('race.' + id + '.perk');
+      }
+      function raceWeakness(id) {
+        return t('race.' + id + '.weakness');
+      }
+      function raceStyle(id) {
+        return t('race.' + id + '.style');
+      }
+      function genderName(g) {
+        return t('gender.' + g);
+      }
+      /** "STR", "AGI" ... in English; the stat's short name in another language. */
+      function statShort(id) {
+        return t('stat.' + id);
+      }
+      function skillName(id) {
+        return t('skill.' + id + '.name');
+      }
+      function skillEffect(id) {
+        return t('skill.' + id + '.effect');
+      }
+      function skillUpgrade(id) {
+        return t('skill.' + id + '.upgrade');
+      }
+      /** The skill's three inputs as arrows ("← → ↓"), from data/skills.ts. */
+      function skillCombo(id) {
+        var k = SKILLS.find(function (s) {
+          return s.id === id;
+        });
+        return k ? k.combo.map(function (i) {
+          return INPUT_ARROWS[i];
+        }).join(' ') : '';
+      }
+      function perkName(id) {
+        return t('perk.' + id + '.name');
+      }
+
+      // ---- the Abyss ----
+
+      function zoneName(id) {
+        return t('zone.' + id + '.name');
+      }
+      function zoneDebuff(id) {
+        return t('zone.' + id + '.debuff');
+      }
+      function traitName(id) {
+        return t('trait.' + id + '.name');
+      }
+      function traitText(id) {
+        return t('trait.' + id + '.text');
+      }
+
+      // ---- gear ----
+
+      function rarityName(r) {
+        return t('gear.rarity.' + r);
+      }
+      /** "Weapon", "Armor" ... (the slot). */
+      function slotName(s) {
+        return t('gear.slot.' + s);
+      }
+      function gearStatName(s) {
+        return t('gear.stat.' + s);
+      }
+
+      /** "Rusty Sword +2": the material word of the item level's zone, the slot's item word, the upgrade. */
+      function itemName(slot, level, upgrade) {
+        var zone = Math.min(MATERIAL_COUNT - 1, Math.floor((Math.max(1, level) - 1) / MATERIAL_FLOORS));
+        var name = t('gear.itemName', {
+          material: t('gear.material.' + zone),
+          item: t('gear.item.' + slot)
+        });
+        return upgrade > 0 ? t('gear.upgraded', {
+          name: name,
+          n: upgrade
+        }) : name;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './hit.ts', './i18n.ts'], function (exports) {
+  var _createClass, _extends, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, inside, t;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -14245,6 +15295,8 @@ System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHe
       makeLabel = module.makeLabel;
     }, function (module) {
       inside = module.inside;
+    }, function (module) {
+      t = module.t;
     }],
     execute: function () {
       cclegacy._RF.push({}, "8be622X6EVFq4cmrVXp0OV6", "pause-menu", undefined);
@@ -14297,12 +15349,12 @@ System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHe
           bg.fill();
           bg.rect(P.button.x - 33, P.button.y - 10, 6, 20);
           bg.fill();
-          makeLabel(this.buttonNode, 'Pause', 24, P.button.x + 12, P.button.y, rgba(235, 235, 240));
+          makeLabel(this.buttonNode, t('fight.pause.button'), 24, P.button.x + 12, P.button.y, rgba(235, 235, 240));
           this.panel = this.addNode(parent, 'pause-menu');
           this.g = this.panel.addComponent(Graphics);
-          makeLabel(this.panel, 'Paused', 60, 0, P.titleY, rgba(255, 215, 70));
+          makeLabel(this.panel, t('fight.pause.title'), 60, 0, P.titleY, rgba(255, 215, 70));
           var all = [{
-            label: 'Resume',
+            label: t('fight.pause.resume'),
             action: function action() {
               return _this.resume();
             }
@@ -14399,11 +15451,13 @@ System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/player-pose.ts", ['cc', './config.ts', './gestures.ts'], function (exports) {
-  var cclegacy, FIGHT_FIGURE, FIGHT_FEEL, dirVector;
+System.register("chunks:///_virtual/player-pose.ts", ['cc', './combat2.ts', './config.ts', './gestures.ts'], function (exports) {
+  var cclegacy, chainStrikesLeft, FIGHT_FIGURE, FIGHT_FEEL, dirVector;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      chainStrikesLeft = module.chainStrikesLeft;
     }, function (module) {
       FIGHT_FIGURE = module.FIGHT_FIGURE;
       FIGHT_FEEL = module.FIGHT_FEEL;
@@ -14412,12 +15466,12 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './config.ts', './ge
     }],
     execute: function () {
       exports({
+        chainReadiness: chainReadiness,
         guardPoint: guardPoint,
         playerHitPoint: playerHitPoint,
-        playerPose: playerPose,
-        strikeReadiness: strikeReadiness
+        playerPose: playerPose
       });
-      cclegacy._RF.push({}, "2ade7SVqblOJbk6tttatz+P", "player-pose", undefined); // The player figure's pose (Eric's prototype, 2026-12-08: head, shoulders, sword in hand at the bottom of
+      cclegacy._RF.push({}, "2ade7SVqblOJbk6tttatz+P", "player-pose", undefined);
       var F = FIGHT_FIGURE;
       var FF = FIGHT_FEEL;
       var ease = function ease(t) {
@@ -14550,20 +15604,27 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './config.ts', './ge
         };
       }
 
-      /** How far your next strike is from ready: `waiting` = share of the strike gap still to go (0 = ready), `flash` =
-       * 0..1 in the short moment right after the gap ended (the sword's "ready" flash). Fight time, from the state. */
+      /** The chain on your sword (R-20261209-0026), fight time, from the state: `left` = strikes left in the chain (the
+       * lit pips), `waiting` = share of the pause after a chain still to go (0 = not resting: the sword lowered and the
+       * fill climbing it), `flash` = 0..1 in the short moment right after the pause ended (the "ready" flash). The short
+       * gap between strikes of a chain is not shown on the sword (a strike in it says "Too fast"). */
 
-      function strikeReadiness(timeMs, busyUntilMs, strikeGapMs) {
-        if (busyUntilMs <= 0) return {
+      function chainReadiness(f) {
+        var p = f.player;
+        var left = chainStrikesLeft(f);
+        if (p.pauseUntilMs <= 0) return {
+          left: left,
           waiting: 0,
           flash: 0
-        }; // no strike yet this fight: ready, no flash
-        if (timeMs < busyUntilMs) return {
-          waiting: Math.min(1, (busyUntilMs - timeMs) / Math.max(1, strikeGapMs)),
+        }; // no chain spent yet this fight
+        if (f.timeMs < p.pauseUntilMs) return {
+          left: left,
+          waiting: Math.min(1, (p.pauseUntilMs - f.timeMs) / Math.max(1, p.chainPauseMs)),
           flash: 0
         };
-        var since = timeMs - busyUntilMs;
+        var since = f.timeMs - p.pauseUntilMs;
         return {
+          left: left,
           waiting: 0,
           flash: since < F.readyFlashMs ? 1 - since / F.readyFlashMs : 0
         };
@@ -14573,8 +15634,8 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './config.ts', './ge
   };
 });
 
-System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './feel-model.ts', './gestures.ts', './player-pose.ts', './scene-projection.ts'], function (exports) {
-  var _createClass, cclegacy, Node, Layers, UITransform, Graphics, Color, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_FIGURE, FIGHT_LINES, FIGHT_SCENE, approach, dirVector, playerPose, strikeReadiness, monsterDepth, playerDepth, travel, axisPoint;
+System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './feel-model.ts', './gestures.ts', './combat.ts', './player-pose.ts', './scene-projection.ts'], function (exports) {
+  var _createClass, cclegacy, Node, Layers, UITransform, Graphics, Color, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_FIGURE, FIGHT_LINES, FIGHT_SCENE, approach, dirVector, PLAYER_TIMING, playerPose, chainReadiness, monsterDepth, playerDepth, travel, axisPoint;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -14596,8 +15657,10 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
     }, function (module) {
       dirVector = module.dirVector;
     }, function (module) {
+      PLAYER_TIMING = module.PLAYER_TIMING;
+    }, function (module) {
       playerPose = module.playerPose;
-      strikeReadiness = module.strikeReadiness;
+      chainReadiness = module.chainReadiness;
     }, function (module) {
       monsterDepth = module.monsterDepth;
       playerDepth = module.playerDepth;
@@ -14789,8 +15852,9 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
 
           // Sword: from the hand (or centred on it for a block), a crossguard at the hand. A stab draws it shorter:
           // it points away into the picture.
-          // Strike readiness (fight state): in the gap the sword at rest is lowered and dim; when it ends, a flash.
-          var ready = strikeReadiness(f.timeMs, p.busyUntilMs, p.strikeGapMs);
+          // The chain (fight state): pips on the blade = strikes left; in the pause after a chain the sword at rest is
+          // lowered and dim with a fill climbing it; when the pause ends, a flash.
+          var ready = chainReadiness(f);
           var atRest = pose.swing === null && !pose.guardGrip && !p.block && p.stunUntilMs <= f.timeMs && !this.outcome;
           var droop = atRest ? FIGHT_FIGURE.gapDroop * ready.waiting : 0;
           var ang = pose.swordAngle + pose.tilt + droop;
@@ -14848,6 +15912,15 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
             g.lineTo(b1.x - uy * 2, b1.y + ux * 2);
             g.stroke();
           }
+          if (dim) {
+            // The pause running out: a light fill climbs the blade from the hand to the tip.
+            var _k = 1 - ready.waiting;
+            g.strokeColor = rgba(150, 215, 255, 200);
+            g.lineWidth = 6;
+            g.moveTo(b0.x, b0.y);
+            g.lineTo(b0.x + (b1.x - b0.x) * _k, b0.y + (b1.y - b0.y) * _k);
+            g.stroke();
+          }
           g.strokeColor = rgba(168, 135, 58);
           g.lineWidth = 10;
           var gx = -uy * 0.15 * s,
@@ -14855,6 +15928,23 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
           g.moveTo(hand.x - gx, hand.y - gy);
           g.lineTo(hand.x + gx, hand.y + gy);
           g.stroke();
+          if (!this.outcome) {
+            // Strikes left in the chain: lit pips on the blade (gold-white), used ones dark.
+            for (var i = 0; i < PLAYER_TIMING.chainSize && i < FIGHT_FIGURE.pipAt.length; i++) {
+              var q = {
+                x: b0.x + (b1.x - b0.x) * FIGHT_FIGURE.pipAt[i],
+                y: b0.y + (b1.y - b0.y) * FIGHT_FIGURE.pipAt[i]
+              };
+              var lit = i < ready.left;
+              g.fillColor = lit ? rgba(255, 236, 160) : rgba(30, 34, 48, 230);
+              g.circle(q.x, q.y, FIGHT_FIGURE.pipR);
+              g.fill();
+              g.strokeColor = lit ? rgba(255, 190, 60) : rgba(120, 130, 150, 200);
+              g.lineWidth = 2;
+              g.circle(q.x, q.y, FIGHT_FIGURE.pipR);
+              g.stroke();
+            }
+          }
           this.drawStrikeFx(g, realMs);
         }
 
@@ -15182,8 +16272,8 @@ System.register("chunks:///_virtual/rarity-color.ts", ['cc', './gear-view.ts'], 
   };
 });
 
-System.register("chunks:///_virtual/result-model.ts", ['cc', './run.ts', './gear-view.ts', './result-text.ts'], function (exports) {
-  var cclegacy, checkpointFloors, pieceShort, RESULT_TEXT;
+System.register("chunks:///_virtual/result-model.ts", ['cc', './run.ts', './gear-view.ts', './i18n.ts', './result-text.ts'], function (exports) {
+  var cclegacy, checkpointFloors, pieceShort, t, RESULT_TEXT;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -15192,17 +16282,24 @@ System.register("chunks:///_virtual/result-model.ts", ['cc', './run.ts', './gear
     }, function (module) {
       pieceShort = module.pieceShort;
     }, function (module) {
+      t = module.t;
+    }, function (module) {
       RESULT_TEXT = module.RESULT_TEXT;
     }],
     execute: function () {
       exports({
         resultView: resultView,
+        saveFailedText: saveFailedText,
         stuckTip: stuckTip
       });
       cclegacy._RF.push({}, "90ec80P9gJIZaf4q89zaIoA", "result-model", undefined); // What the result page says when a run ends (left at a checkpoint, died, gave up), and which buttons it offers,
       /** Deaths in a row before the result page shows the tip (agent's choice). */
       var STUCK_TIP_AFTER = exports('STUCK_TIP_AFTER', 3);
-      var SAVE_FAILED_TEXT = exports('SAVE_FAILED_TEXT', RESULT_TEXT.saveFailed);
+
+      /** The red line after a failed save, in the game's language (flow.ts shows it on the next page). */
+      function saveFailedText() {
+        return RESULT_TEXT.saveFailed;
+      }
 
       /**
        * What to try after dying `deathsInRow` times in a row: an earlier checkpoint, unspent points, the blacksmith and
@@ -15219,10 +16316,10 @@ System.register("chunks:///_virtual/result-model.ts", ['cc', './run.ts', './gear
         if (pts > 0) tips.push(RESULT_TEXT.tipPoints(pts));
         tips.push(RESULT_TEXT.tipGear);
         tips.push(RESULT_TEXT.tipSlow);
-        return RESULT_TEXT.stuck + ' ' + tips.join(' ');
+        return RESULT_TEXT.stuck + RESULT_TEXT.tipJoin + tips.join(RESULT_TEXT.tipJoin);
       }
       var names = function names(xs) {
-        return xs.map(pieceShort).join(', ');
+        return xs.map(pieceShort).join(t('common.listJoin'));
       };
       function resultView(e, saved, deathsInRow) {
         if (deathsInRow === void 0) {
@@ -15255,8 +16352,8 @@ System.register("chunks:///_virtual/result-model.ts", ['cc', './run.ts', './gear
   };
 });
 
-System.register("chunks:///_virtual/result-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './audio.ts', './hit.ts', './ui-page.ts', './result-model.ts'], function (exports) {
-  var _inheritsLoose, _createClass, cclegacy, playSound, wrapText, UI, UiPage, resultView;
+System.register("chunks:///_virtual/result-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './audio.ts', './i18n.ts', './hit.ts', './ui-page.ts', './result-model.ts'], function (exports) {
+  var _inheritsLoose, _createClass, cclegacy, playSound, language, wrapText, UI, UiPage, resultView;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -15265,6 +16362,8 @@ System.register("chunks:///_virtual/result-page.ts", ['./rollupPluginModLoBabelH
       cclegacy = module.cclegacy;
     }, function (module) {
       playSound = module.playSound;
+    }, function (module) {
+      language = module.language;
     }, function (module) {
       wrapText = module.wrapText;
     }, function (module) {
@@ -15325,9 +16424,13 @@ System.register("chunks:///_virtual/result-page.ts", ['./rollupPluginModLoBabelH
               return n + wrapText(l, f.chars).split('\n').length;
             }, 0);
           };
-          var fit = LINE_FITS.find(function (f) {
+          // Chinese text stays at 22 or larger (its smaller sizes are hard to read on a phone): the 19 fit is English only.
+          var fits = language() === 'zh' ? LINE_FITS.filter(function (f) {
+            return f.size >= 22;
+          }) : LINE_FITS;
+          var fit = fits.find(function (f) {
             return rows(f) <= f.rows;
-          }) || LINE_FITS[LINE_FITS.length - 1];
+          }) || fits[fits.length - 1];
           var y = 440;
           v.lines.forEach(function (line, i) {
             return y = _this2.block(wrapText(line, fit.chars), fit.size, y, i === 3 && !v.won ? UI.red : UI.text, 12);
@@ -15355,53 +16458,100 @@ System.register("chunks:///_virtual/result-page.ts", ['./rollupPluginModLoBabelH
   };
 });
 
-System.register("chunks:///_virtual/result-text.ts", ['cc'], function (exports) {
-  var cclegacy;
+System.register("chunks:///_virtual/result-text.ts", ['cc', './i18n.ts'], function (exports) {
+  var cclegacy, t, tn;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      t = module.t;
+      tn = module.tn;
     }],
     execute: function () {
       cclegacy._RF.push({}, "660baCHPP9JeJSyJJ/ETmEo", "result-text", undefined);
-      // Every player-facing string of the result page (result-model.ts), in one place so a language file can replace it.
-
       var RESULT_TEXT = exports('RESULT_TEXT', {
-        titleLeft: 'Back in Karaya',
-        titleDied: 'You fell',
-        titleGaveUp: 'You gave up',
-        reached: function reached(start, floor, cleared, duels) {
-          return 'From floor ' + start + ' to floor ' + floor + ': ' + cleared + ' floor' + (cleared === 1 ? '' : 's') + ' cleared, ' + duels + ' duel' + (duels === 1 ? '' : 's') + ' won.';
+        get titleLeft() {
+          return t('result.titleLeft');
         },
-        expKept: 'You keep all the EXP you won.',
+        get titleDied() {
+          return t('result.titleDied');
+        },
+        get titleGaveUp() {
+          return t('result.titleGaveUp');
+        },
+        reached: function reached(start, floor, cleared, duels) {
+          return t('result.reached', {
+            start: start,
+            floor: floor,
+            cleared: tn('result.floorsCleared', cleared),
+            duels: tn('result.duelsWon', duels)
+          });
+        },
+        get expKept() {
+          return t('result.expKept');
+        },
         banked: function banked(gold, ore, pieces) {
-          return 'Banked: ' + gold + ' gold, ' + ore + ' ore, ' + pieces + ' piece' + (pieces === 1 ? '' : 's') + '.';
+          return t('result.banked', {
+            gold: gold,
+            ore: ore,
+            pieces: tn('result.pieces', pieces)
+          });
         },
         lost: function lost(gold, ore, pieces) {
-          return 'Lost (half the run\'s loot): ' + gold + ' gold, ' + ore + ' ore, ' + pieces + ' piece' + (pieces === 1 ? '' : 's') + '.';
+          return t('result.lost', {
+            gold: gold,
+            ore: ore,
+            pieces: tn('result.pieces', pieces)
+          });
         },
         lostPieces: function lostPieces(names) {
-          return 'Pieces lost: ' + names;
+          return t('result.lostPieces', {
+            names: names
+          });
         },
         newPieces: function newPieces(names) {
-          return 'New in your bag: ' + names;
+          return t('result.newPieces', {
+            names: names
+          });
         },
         soldForSpace: function soldForSpace(count, gold) {
-          return 'Your bag was full: ' + count + ' piece' + (count === 1 ? '' : 's') + ' sold for ' + gold + ' gold.';
+          return t('result.soldForSpace', {
+            pieces: tn('result.pieces', count),
+            gold: gold
+          });
         },
-        town: 'Town',
+        get town() {
+          return t('result.town');
+        },
         again: function again(floor) {
-          return 'Abyss gate (floor ' + floor + ')';
+          return t('result.again', {
+            floor: floor
+          });
         },
-        saveFailed: 'Could not save on this device. Progress since the last save may be lost.',
-        stuck: 'Stuck?',
+        get saveFailed() {
+          return t('result.saveFailed');
+        },
+        get stuck() {
+          return t('result.stuck');
+        },
         tipEarlier: function tipEarlier(floor) {
-          return 'Start from floor ' + floor + ' at the Abyss gate for EXP and loot, and come back stronger.';
+          return t('result.tipEarlier', {
+            floor: floor
+          });
         },
         tipPoints: function tipPoints(n) {
-          return 'You have ' + n + ' unspent point' + (n === 1 ? '' : 's') + ': spend them on the Character page.';
+          return tn('result.tipPoints', n);
         },
-        tipGear: 'Upgrade your gear at the blacksmith and take potions from the merchant.',
-        tipSlow: 'Slow the fight down: the 0.25x button at the top right, or Tune.'
+        get tipGear() {
+          return t('result.tipGear');
+        },
+        get tipSlow() {
+          return t('result.tipSlow');
+        },
+        /** Between the tips ('' in Chinese, which needs no space after a full stop). */
+        get tipJoin() {
+          return t('result.tipJoin');
+        }
       });
       cclegacy._RF.pop();
     }
@@ -15451,8 +16601,8 @@ System.register("chunks:///_virtual/rng.ts", ['cc'], function (exports) {
   };
 });
 
-System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './gear2.ts', './floors2.ts', './run.ts', './gear-view.ts', './run-text.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, CHARACTER, SKILL_UNLOCKS, MERCHANT, zoneOf, nextDuel, maxHpOf, atCheckpoint, pieceShort, RUN_TEXT;
+System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './i18n.ts', './names.ts', './gear2.ts', './floors2.ts', './run.ts', './gear-view.ts', './run-text.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, CHARACTER, t, skillName$1, skillCombo, zoneName, zoneDebuff, MERCHANT, zoneOf, nextDuel, maxHpOf, atCheckpoint, pieceShort, RUN_TEXT;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -15460,7 +16610,13 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
       cclegacy = module.cclegacy;
     }, function (module) {
       CHARACTER = module.CHARACTER;
-      SKILL_UNLOCKS = module.SKILL_UNLOCKS;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      skillName$1 = module.skillName;
+      skillCombo = module.skillCombo;
+      zoneName = module.zoneName;
+      zoneDebuff = module.zoneDebuff;
     }, function (module) {
       MERCHANT = module.MERCHANT;
     }, function (module) {
@@ -15482,10 +16638,7 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
       cclegacy._RF.push({}, "29b2b/DnrFKvLWasnlkqum+", "run-model", undefined); // The run page without the engine: between two duels of a run it shows what the last duel gave (duel and floor
       var RUN_PIECES_SHOWN = exports('RUN_PIECES_SHOWN', 4);
       function skillName(id) {
-        var u = SKILL_UNLOCKS.find(function (s) {
-          return s.id === id;
-        });
-        return u ? u.name + ' (' + u.combo + ')' : id;
+        return RUN_TEXT.skillWithCombo(skillName$1(id), skillCombo(id));
       }
 
       /** `last` = the duel just won (null right after entering or a reload); `confirmGiveUp` = Give up was pressed once. */
@@ -15557,7 +16710,7 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
         var zone = zoneOf(Math.min(run.floor, CHARACTER.floorCount));
         return {
           header: d ? RUN_TEXT.header(d.floor, d.index + 1, d.count) : RUN_TEXT.headerDone,
-          zoneLine: RUN_TEXT.zone(zone.name, zone.debuff),
+          zoneLine: RUN_TEXT.zone(zoneName(zone.id), zoneDebuff(zone.id)),
           outcome: outcome,
           banner: banner,
           hp: run.hp,
@@ -15565,10 +16718,10 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
           hpLine: RUN_TEXT.hp(run.hp, max),
           nextLine: d ? (d.spec.kind !== 'normal' ? RUN_TEXT.boss : '') + RUN_TEXT.next(d.monster.name, d.monster.level, d.monster.maxHp) : '',
           boss: !!d && d.spec.kind !== 'normal',
-          traitsLine: d && d.monster.traits.length ? RUN_TEXT.traits(d.monster.traits.map(function (t) {
-            return t.name + ' (' + t.text + ')';
-          }).join(', ')) : '',
-          description: d ? d.monster.description.join(' ') : '',
+          traitsLine: d && d.monster.traits.length ? RUN_TEXT.traits(d.monster.traits.map(function (tr) {
+            return RUN_TEXT.trait(tr.name, tr.text);
+          }).join(t('common.listJoin'))) : '',
+          description: d ? d.monster.description.join(t('common.sentenceJoin')) : '',
           lootLine: RUN_TEXT.loot(run.loot.gold, run.loot.ore, run.loot.gear.length),
           pieces: shown,
           buttons: buttons
@@ -15585,8 +16738,8 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
         var tags = [];
         if (d.spec.kind === 'zoneBoss') tags.push(RUN_TEXT.tagZoneBoss);else if (d.spec.kind === 'boss') tags.push(RUN_TEXT.tagBoss);
         for (var _iterator2 = _createForOfIteratorHelperLoose(d.monster.traits), _step2; !(_step2 = _iterator2()).done;) {
-          var t = _step2.value;
-          tags.push(t.name);
+          var _t = _step2.value;
+          tags.push(_t.name);
         }
         return {
           title: RUN_TEXT.fightTitle(d.floor, d.index + 1, d.count, d.monster.baseName),
@@ -15598,8 +16751,8 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rarity-color.ts', './hit.ts', './ui-page.ts', './run-model.ts'], function (exports) {
-  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, rarityColor, wrapText, UI, rgba, UiPage, runView;
+System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rarity-color.ts', './i18n.ts', './hit.ts', './ui-page.ts', './run-model.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, rarityColor, language, wrapText, textUnits, UI, rgba, UiPage, runView;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -15610,7 +16763,10 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
     }, function (module) {
       rarityColor = module.rarityColor;
     }, function (module) {
+      language = module.language;
+    }, function (module) {
       wrapText = module.wrapText;
+      textUnits = module.textUnits;
     }, function (module) {
       UI = module.UI;
       rgba = module.rgba;
@@ -15634,6 +16790,29 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
         chars: 64,
         rows: 8
       }];
+      /** Chinese stays at 20 or larger (smaller Chinese is hard to read on a phone). */
+      var OUTCOME_FITS_ZH = [{
+        size: 22,
+        chars: 50,
+        rows: 6
+      }, {
+        size: 20,
+        chars: 55,
+        rows: 7
+      }];
+      /** The monster's lines under the next duel: English at 18, Chinese at 20 (fewer units a line). */
+      var SMALL = {
+        en: {
+          size: 18,
+          traits: 60,
+          desc: 64
+        },
+        zh: {
+          size: 20,
+          traits: 54,
+          desc: 57
+        }
+      };
       var RunPage = exports('RunPage', /*#__PURE__*/function (_UiPage) {
         _inheritsLoose(RunPage, _UiPage);
         function RunPage(c, last, on, notice) {
@@ -15670,9 +16849,11 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
               return n + wrapText(l, fit.chars).split('\n').length;
             }, 0) + (v.banner ? 1 : 0);
           };
-          var fit = OUTCOME_FITS.find(function (f) {
+          var fits = language() === 'zh' ? OUTCOME_FITS_ZH : OUTCOME_FITS;
+          var fit = fits.find(function (f) {
             return rows(f) <= f.rows;
-          }) || OUTCOME_FITS[OUTCOME_FITS.length - 1];
+          }) || fits[fits.length - 1];
+          var sm = SMALL[language() === 'zh' ? 'zh' : 'en'];
           var y = 532;
           for (var _iterator = _createForOfIteratorHelperLoose(v.outcome), _step; !(_step = _iterator()).done;) {
             var line = _step.value;
@@ -15682,14 +16863,14 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
           this.label(v.hpLine, 22, 0, 300, UI.text);
           if (v.nextLine) {
             var n = this.label(v.nextLine, 24, 0, 248, v.boss ? UI.red : UI.text);
-            n.fontSize = Math.min(24, Math.floor(700 / (0.55 * v.nextLine.length)));
+            n.fontSize = Math.min(24, Math.floor(700 / (0.55 * textUnits(v.nextLine))));
             var ty = 214;
             if (v.traitsLine) {
-              this.label(wrapText(v.traitsLine, 60), 18, 0, ty, UI.red);
+              this.label(wrapText(v.traitsLine, sm.traits), sm.size, 0, ty, UI.red);
               ty -= 30;
             }
-            var desc = wrapText(v.description, 64).split('\n').slice(0, ty < 214 ? 2 : 3).join('\n');
-            this.block(desc, 18, ty + 10, UI.dim, 0);
+            var desc = wrapText(v.description, sm.desc).split('\n').slice(0, ty < 214 ? 2 : 3).join('\n');
+            this.block(desc, sm.size, ty + 10, UI.dim, 0);
           }
           this.label(v.lootLine, 22, 0, 98, UI.gold);
           v.pieces.forEach(function (p, i) {
@@ -15774,93 +16955,184 @@ System.register("chunks:///_virtual/run-state.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/run-text.ts", ['cc'], function (exports) {
-  var cclegacy;
+System.register("chunks:///_virtual/run-text.ts", ['cc', './i18n.ts'], function (exports) {
+  var cclegacy, t, tn;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      t = module.t;
+      tn = module.tn;
     }],
     execute: function () {
       cclegacy._RF.push({}, "6266aWAAGFA6rEn4TJVJ0mv", "run-text", undefined);
-      // Every player-facing string of the run page (run-model.ts), in one place so a language file can replace it.
-
       var RUN_TEXT = exports('RUN_TEXT', {
         header: function header(floor, duel, count) {
-          return 'Floor ' + floor + ' · duel ' + duel + ' of ' + count;
+          return t('run.header', {
+            floor: floor,
+            duel: duel,
+            count: count
+          });
         },
-        headerDone: 'The deepest floor is behind you',
+        get headerDone() {
+          return t('run.headerDone');
+        },
         zone: function zone(name, debuff) {
-          return name + ' · ' + debuff;
+          return t('run.zone', {
+            name: name,
+            debuff: debuff
+          });
         },
         beat: function beat(name, xp, gold, ore) {
-          return 'You beat ' + name + ': +' + xp + ' EXP, +' + gold + ' gold, +' + ore + ' ore';
+          return t('run.beat', {
+            name: name,
+            xp: xp,
+            gold: gold,
+            ore: ore
+          });
         },
         found: function found(piece) {
-          return 'Found: ' + piece;
+          return t('run.found', {
+            piece: piece
+          });
         },
         soldOnSpot: function soldOnSpot(gold) {
-          return 'Your run loot is full: a piece was sold on the spot for ' + gold + ' gold';
+          return t('run.soldOnSpot', {
+            gold: gold
+          });
         },
         hpBack: function hpBack(n) {
-          return n > 0 ? '+' + n + ' HP back' : '';
+          return n > 0 ? t('run.hpBack', {
+            n: n
+          }) : '';
         },
         floorCleared: function floorCleared(floor, first) {
-          return 'Floor ' + floor + ' cleared' + (first ? ' (first time)' : '') + '!';
+          return t(first ? 'run.floorClearedFirst' : 'run.floorCleared', {
+            floor: floor
+          });
         },
         bossPerk: function bossPerk(n) {
-          return 'Boss beaten for the first time: +' + n + ' perk point' + (n === 1 ? '' : 's');
+          return tn('run.bossPerk', n);
         },
         levelUp: function levelUp(level) {
-          return 'Level up! Now level ' + level;
+          return t('run.levelUp', {
+            level: level
+          });
         },
         newSkill: function newSkill(name) {
-          return 'New skill: ' + name;
+          return t('run.newSkill', {
+            name: name
+          });
         },
-        checkpoint: 'Checkpoint: leave now and keep everything.',
-        start: 'You stand at the checkpoint. The first duel waits below.',
-        complete: 'You have cleared every floor. Leave to bank your loot.',
+        /** "Cross Cut (← → ↓)" */
+        skillWithCombo: function skillWithCombo(name, combo) {
+          return t('run.skillWithCombo', {
+            name: name,
+            combo: combo
+          });
+        },
+        get checkpoint() {
+          return t('run.checkpoint');
+        },
+        get start() {
+          return t('run.start');
+        },
+        get complete() {
+          return t('run.complete');
+        },
         hp: function hp(_hp, max) {
-          return 'Your HP ' + _hp + ' / ' + max;
+          return t('run.hp', {
+            hp: _hp,
+            max: max
+          });
         },
         next: function next(name, level, hp) {
-          return 'Next: ' + name + ' · level ' + level + ' · ' + hp + ' HP';
+          return t('run.next', {
+            name: name,
+            level: level,
+            hp: hp
+          });
         },
-        boss: 'BOSS · ',
+        get boss() {
+          return t('run.boss');
+        },
         traits: function traits(list) {
-          return 'Traits: ' + list;
+          return t('run.traits', {
+            list: list
+          });
+        },
+        /** "Armored (+25% HP)" */
+        trait: function trait(name, text) {
+          return t('run.trait', {
+            name: name,
+            text: text
+          });
         },
         /** The fight page's title and the tags under the monster's HP bar. */
         fightTitle: function fightTitle(floor, duel, count, name) {
-          return 'Floor ' + floor + ' · duel ' + duel + '/' + count + ' · ' + name;
+          return t('run.fightTitle', {
+            floor: floor,
+            duel: duel,
+            count: count,
+            name: name
+          });
         },
-        tagBoss: 'Boss',
-        tagZoneBoss: 'Zone boss',
+        get tagBoss() {
+          return t('run.tagBoss');
+        },
+        get tagZoneBoss() {
+          return t('run.tagZoneBoss');
+        },
         loot: function loot(gold, ore, pieces) {
-          return 'Loot this run: ' + gold + ' gold · ' + ore + ' ore · ' + pieces + ' piece' + (pieces === 1 ? '' : 's');
+          return t('run.loot', {
+            gold: gold,
+            ore: ore,
+            pieces: tn('result.pieces', pieces)
+          });
         },
         morePieces: function morePieces(n) {
-          return '... and ' + n + ' more';
+          return t('common.morePieces', {
+            n: n
+          });
         },
         fight: function fight(duel, count) {
-          return 'Fight: duel ' + duel + ' of ' + count;
+          return t('run.fight', {
+            duel: duel,
+            count: count
+          });
         },
         potion: function potion(heal, left) {
-          return 'Drink a potion (+' + heal + ' HP, ' + left + ' left)';
+          return t('run.potion', {
+            heal: heal,
+            left: left
+          });
         },
-        noPotion: 'No potions (buy them in town)',
-        leave: 'Leave: keep everything',
-        giveUp: 'Give up (lose half the loot)',
-        giveUpSure: 'Sure? Give up and lose half',
-        character: 'Character',
-        characterPoints: 'Character (points to spend)'
+        get noPotion() {
+          return t('run.noPotion');
+        },
+        get leave() {
+          return t('run.leave');
+        },
+        get giveUp() {
+          return t('run.giveUp');
+        },
+        get giveUpSure() {
+          return t('run.giveUpSure');
+        },
+        get character() {
+          return t('town.character');
+        },
+        get characterPoints() {
+          return t('town.characterPoints');
+        }
       });
       cclegacy._RF.pop();
     }
   };
 });
 
-System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './floors.ts', './gear2.ts', './monsters.ts', './run2.ts', './floors2.ts', './gear.ts', './rng.ts', './run-state.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, monsterLevelForFloor, toFightOptions, copyCharacter, addWin, markFloorCleared, isBossFloor, addGold, CHARACTER, RACES, FLOORS, GEAR, MERCHANT, MONSTER_ORDER, MONSTERS, RUN, TRAIT_IDS, TRAITS, RUN_CONFIG, floorInfo, zoneOf, roman, rollDrop, rollOre, MAX_ORE, sellPrice, nextInt, seedRng, copyRun;
+System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './floors.ts', './gear2.ts', './monsters.ts', './run2.ts', './floors2.ts', './i18n.ts', './names.ts', './gear.ts', './rng.ts', './run-state.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, monsterLevelForFloor, toFightOptions, copyCharacter, addWin, markFloorCleared, isBossFloor, addGold, CHARACTER, RACES, FLOORS, GEAR, MERCHANT, MONSTER_ORDER, MONSTERS, RUN, TRAIT_IDS, RUN_CONFIG, TRAITS, floorInfo, zoneOf, t, tieredMonsterName, traitName, traitText, monsterDescription, rollDrop, rollOre, MAX_ORE, sellPrice, nextInt, seedRng, copyRun;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -15889,12 +17161,18 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
     }, function (module) {
       RUN = module.RUN;
       TRAIT_IDS = module.TRAIT_IDS;
-      TRAITS = module.TRAITS;
       RUN_CONFIG = module.RUN_CONFIG;
+      TRAITS = module.TRAITS;
     }, function (module) {
       floorInfo = module.floorInfo;
       zoneOf = module.zoneOf;
-      roman = module.roman;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      tieredMonsterName = module.tieredMonsterName;
+      traitName = module.traitName;
+      traitText = module.traitText;
+      monsterDescription = module.monsterDescription;
     }, function (module) {
       rollDrop = module.rollDrop;
       rollOre = module.rollOre;
@@ -15999,7 +17277,7 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
           var kind = 'normal';
           if (last && isZoneBossFloor(floor)) kind = 'zoneBoss';else if (last && isBossFloor(floor)) kind = 'boss';
           var traits = [];
-          for (var t = 0; t < traitCount(floor); t++) traits.push(TRAIT_IDS[nextInt(rng, 0, TRAIT_IDS.length - 1)]);
+          for (var _t = 0; _t < traitCount(floor); _t++) traits.push(TRAIT_IDS[nextInt(rng, 0, TRAIT_IDS.length - 1)]);
           out.push({
             monsterId: kind === 'zoneBoss' ? bossMonsterId() : monsterId,
             kind: kind,
@@ -16031,8 +17309,8 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
           level = Math.max(level, monsterLevelForFloor(floor));
         }
         for (var _iterator = _createForOfIteratorHelperLoose(spec.traits), _step; !(_step = _iterator()).done;) {
-          var t = _step.value;
-          var d = TRAITS[t];
+          var _t2 = _step.value;
+          var d = TRAITS[_t2];
           hpScale *= d.hpScale || 1;
           damageScale *= d.damageScale || 1;
           level += d.levelAdd || 0;
@@ -16047,22 +17325,24 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
         };
         var env = zoneOf(floor).environment;
         if (env && Object.keys(env).length > 0) options.environment = _extends({}, env);
-        var base = tier > 1 ? type.name + ' ' + roman(tier) : type.name;
+        var base = tieredMonsterName(type.id, tier);
         return {
           monsterId: type.id,
           kind: spec.kind,
-          name: spec.kind === 'zoneBoss' ? 'Zone boss: ' + base : base,
+          name: spec.kind === 'zoneBoss' ? t('run.zoneBossName', {
+            name: base
+          }) : base,
           baseName: base,
           level: level,
           maxHp: Math.max(1, Math.round(type.maxHp * hpScale)),
           traits: spec.traits.map(function (id) {
             return {
               id: id,
-              name: TRAITS[id].name,
-              text: TRAITS[id].text
+              name: traitName(id),
+              text: traitText(id)
             };
           }),
-          description: type.description.slice(),
+          description: monsterDescription(type.id),
           options: options
         };
       }
@@ -16278,7 +17558,10 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
           gold: out.gold - goldBefore
         };
       }
-      function endRun(c, reason) {
+      function endRun(c, reason, lossShare) {
+        if (lossShare === void 0) {
+          lossShare = RUN.deathLossShare;
+        }
         if (!c.run) return fail('not in a run');
         var run = c.run;
         var keep = {
@@ -16292,15 +17575,16 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
           pieces: []
         };
         if (reason !== 'left') {
-          lost.gold = Math.floor(run.loot.gold * RUN.deathLossShare);
-          lost.ore = Math.floor(run.loot.ore * RUN.deathLossShare);
+          var share = Math.max(0, Math.min(1, Number.isFinite(lossShare) ? lossShare : RUN.deathLossShare));
+          lost.gold = Math.floor(run.loot.gold * share);
+          lost.ore = Math.floor(run.loot.ore * share);
           keep.gold -= lost.gold;
           keep.ore -= lost.ore;
           // Which pieces are lost: drawn from the run's own random state (no reload changes it).
           var rng = {
             rng: run.rng ^ 0x68e31da4
           };
-          var n = Math.floor(run.loot.gear.length * RUN.deathLossShare);
+          var n = Math.floor(run.loot.gear.length * share);
           for (var i = 0; i < n; i++) lost.pieces.push(keep.gear.splice(nextInt(rng, 0, keep.gear.length - 1), 1)[0]);
         }
         var inTown = copyCharacter(c);
@@ -16333,14 +17617,22 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
         return endRun(c, 'left');
       }
 
-      /** A lost duel ends the run: EXP stays (it was added duel by duel), half the loot is lost (outline). */
-      function loseDuel(c) {
-        return endRun(c, 'died');
+      /** A lost duel ends the run: EXP stays (it was added duel by duel), half the loot is lost (outline).
+       * `lossShare` is for what-if measurements only (core/climb.ts); the game always passes nothing. */
+      function loseDuel(c, lossShare) {
+        if (lossShare === void 0) {
+          lossShare = RUN.deathLossShare;
+        }
+        return endRun(c, 'died', lossShare);
       }
 
-      /** Giving up away from a checkpoint counts as a death (an agent's choice: the outline only lets you leave at one). */
-      function giveUpRun(c) {
-        return endRun(c, 'gaveUp');
+      /** Giving up away from a checkpoint counts as a death (an agent's choice: the outline only lets you leave at one).
+       * `lossShare` as in loseDuel (what-if measurements only). */
+      function giveUpRun(c, lossShare) {
+        if (lossShare === void 0) {
+          lossShare = RUN.deathLossShare;
+        }
+        return endRun(c, 'gaveUp', lossShare);
       }
 
       // ---- reading a stored run (never throws; a run that cannot be legal is dropped) ----
@@ -16359,9 +17651,9 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
         if (seed === null || !Array.isArray(d.traits) || d.traits.length > 20) return null;
         var traits = [];
         for (var _iterator3 = _createForOfIteratorHelperLoose(d.traits), _step3; !(_step3 = _iterator3()).done;) {
-          var t = _step3.value;
-          if (typeof t !== 'string' || !TRAIT_IDS.includes(t)) return null;
-          traits.push(t);
+          var _t3 = _step3.value;
+          if (typeof _t3 !== 'string' || !TRAIT_IDS.includes(_t3)) return null;
+          traits.push(_t3);
         }
         return {
           monsterId: d.monsterId,
@@ -16471,18 +17763,12 @@ System.register("chunks:///_virtual/run2.ts", ['cc'], function (exports) {
        * feint...; "brutal" is an agent's addition; poison, regen and feint need combat work: not built). */
       var TRAITS = exports('TRAITS', {
         armored: {
-          name: 'Armored',
-          text: '+25% HP',
           hpScale: 1.25
         },
         fast: {
-          name: 'Fast',
-          text: 'strikes sooner (as if 10 levels higher)',
           levelAdd: 10
         },
         brutal: {
-          name: 'Brutal',
-          text: '+20% damage',
           damageScale: 1.2
         }
       });
@@ -17581,10 +18867,12 @@ System.register("chunks:///_virtual/skills.ts", ['cc'], function (exports) {
       // agent's starting value, marked "agent" and listed in games/karaya/docs/guesses.md. Arrows map to
       // directions: up = N, down = S, left = W, right = E, up-left = NW, up-right = NE, down-left = SW,
       // down-right = SE; centre tap = C. Effects are general mechanics in combat.ts (types.ts SkillStrike,
-      // SkillEffects), not code per skill.
+      // SkillEffects), not code per skill. Names, effect words and upgrade words are texts by id (skill.<id>.name,
+      // .effect, .upgrade in core/data/text-en.ts and text-zh.ts; core/names.ts reads them).
       var SKILLS = exports('SKILLS', [{
         id: 'crossCut',
-        name: 'Cross Cut',
+        unlockLevel: 3,
+        // outline 3.3
         combo: ['W', 'E', 'S'],
         // outline: ← → ↓
         maxRank: 5,
@@ -17609,7 +18897,8 @@ System.register("chunks:///_virtual/skills.ts", ['cc'], function (exports) {
         }
       }, {
         id: 'piercingThrust',
-        name: 'Piercing Thrust',
+        unlockLevel: 5,
+        // outline 3.3
         combo: ['C', 'C', 'C'],
         // outline: ● ● ●
         maxRank: 5,
@@ -17635,7 +18924,8 @@ System.register("chunks:///_virtual/skills.ts", ['cc'], function (exports) {
         }
       }, {
         id: 'risingMoon',
-        name: 'Rising Moon',
+        unlockLevel: 8,
+        // outline 3.3
         combo: ['SW', 'SE', 'N'],
         // outline: ↙ ↘ ↑
         maxRank: 5,
@@ -17660,7 +18950,8 @@ System.register("chunks:///_virtual/skills.ts", ['cc'], function (exports) {
         }
       }, {
         id: 'shieldBreaker',
-        name: 'Shield Breaker',
+        unlockLevel: 12,
+        // outline 3.3
         combo: ['N', 'N', 'S'],
         // outline: ↑ ↑ ↓
         maxRank: 5,
@@ -17692,7 +18983,8 @@ System.register("chunks:///_virtual/skills.ts", ['cc'], function (exports) {
         }
       }, {
         id: 'whirlwind',
-        name: 'Whirlwind',
+        unlockLevel: 18,
+        // outline 3.3
         combo: ['W', 'N', 'E'],
         // outline: ← ↑ →
         maxRank: 5,
@@ -17718,7 +19010,8 @@ System.register("chunks:///_virtual/skills.ts", ['cc'], function (exports) {
         }
       }, {
         id: 'bleedingEdge',
-        name: 'Bleeding Edge',
+        unlockLevel: 25,
+        // outline 3.3
         combo: ['NE', 'SW', 'C'],
         // outline: ↗ ↙ ●
         maxRank: 5,
@@ -17750,7 +19043,8 @@ System.register("chunks:///_virtual/skills.ts", ['cc'], function (exports) {
         }
       }, {
         id: 'ironWall',
-        name: 'Iron Wall',
+        unlockLevel: 30,
+        // outline 3.3
         combo: ['S', 'S', 'C'],
         // outline: ↓ ↓ ●
         maxRank: 5,
@@ -17780,7 +19074,8 @@ System.register("chunks:///_virtual/skills.ts", ['cc'], function (exports) {
         }
       }, {
         id: 'arcaneBlade',
-        name: 'Arcane Blade',
+        unlockLevel: 40,
+        // outline 3.3
         combo: ['NW', 'NE', 'C'],
         // outline: ↖ ↗ ●
         maxRank: 5,
@@ -17808,7 +19103,8 @@ System.register("chunks:///_virtual/skills.ts", ['cc'], function (exports) {
         }
       }, {
         id: 'executioner',
-        name: 'Executioner',
+        unlockLevel: 60,
+        // outline 3.3
         combo: ['S', 'C', 'N'],
         // outline: ↓ ● ↑
         maxRank: 5,
@@ -17837,7 +19133,8 @@ System.register("chunks:///_virtual/skills.ts", ['cc'], function (exports) {
         }
       }, {
         id: 'abyssBreaker',
-        name: 'Abyss Breaker',
+        unlockLevel: 90,
+        // outline 3.3
         combo: ['W', 'E', 'C'],
         // outline: ← → ●
         maxRank: 5,
@@ -18094,8 +19391,1324 @@ System.register("chunks:///_virtual/targets.ts", ['cc'], function (exports) {
   };
 });
 
-System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './character2.ts', './gear2.ts', './gear-view.ts', './town-text.ts'], function (exports) {
-  var cclegacy, xpToNext, CHARACTER, RACES, SLOT_IDS, GEAR, fightNumbers, TOWN_TEXT;
+System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "db1c2ESyqlDCLiliR1csNO2", "text-en", undefined);
+      // Every player-facing text of Karaya in English, by key (core/i18n.ts reads it; core/names.ts makes the keys of
+      // data names from their ids). Keys are grouped by a prefix per page or data file. A `{name}` is filled by t();
+      // a key ending in `.one` is the English singular form used by tn() when the count is 1 (Chinese has none).
+      // Every key here must be in text-zh.ts too (tests/i18n.test.ts). How to add a text:
+      // games/karaya/docs/components/i18n/USE.md.
+      var TEXT_EN = exports('TEXT_EN', {
+        // ---- monsters: monster.<id>.name / .desc / .attack.<attackId> / .stage.<index> (core/names.ts) ----
+        "monster.tiered": "{name} {tier}",
+        "monster.mossRat.name": "Moss Rat",
+        "monster.mossRat.desc": "Bites from the four straight sides only (up, down, left, right), one bite at a time.\nIt guards one side and turns that guard clockwise around itself: strike the side it just left.",
+        "monster.mossRat.attack.bite": "Bite",
+        "monster.caveBat.name": "Cave Bat",
+        "monster.caveBat.desc": "Swoops from the corners, often twice: the second swoop always comes from the opposite corner.\nIts rhythm is uneven. It covers its top or its bottom, never its middle: stab it.",
+        "monster.caveBat.attack.swoop": "Swoop",
+        "monster.caveBat.attack.crossA": "Double swoop",
+        "monster.caveBat.attack.crossA2": "Double swoop (back)",
+        "monster.caveBat.attack.crossB": "Double swoop",
+        "monster.caveBat.attack.crossB2": "Double swoop (back)",
+        "monster.caveGoblin.name": "Cave Goblin",
+        "monster.caveGoblin.desc": "Cuts from the sides and likes to feint: when its pose jumps from left to right (or back), the cut comes from the new side.\nHitting its shield makes it bash back at once. Hit where its shield is not.",
+        "monster.caveGoblin.attack.cut": "Cut",
+        "monster.caveGoblin.attack.trickCut": "Trick cut",
+        "monster.caveGoblin.attack.shieldBash": "Shield bash",
+        "monster.sporeToad.name": "Spore Toad",
+        "monster.sporeToad.desc": "Its belly slam is heavy: a plain block costs a lot of stamina, so counter or dodge it.\nIt spits spores low (purple): that cannot be blocked: counter it or dodge.\nIts belly (the centre) is always covered: slash its sides.",
+        "monster.sporeToad.attack.slam": "Belly slam",
+        "monster.sporeToad.attack.spit": "Spore spit",
+        "monster.tunnelSpider.name": "Tunnel Spider",
+        "monster.tunnelSpider.desc": "Bites twice from any side, quickly one after another, then sweeps a leg across low: that sweep cannot be dodged, block it.\nShoots web from above (purple): counter it or dodge.\nIt covers either its four straight sides or its four corners and swaps every time: strike the other kind.",
+        "monster.tunnelSpider.attack.bite": "Bite",
+        "monster.tunnelSpider.attack.triple1": "Triple bite",
+        "monster.tunnelSpider.attack.triple2": "Triple bite",
+        "monster.tunnelSpider.attack.triple3": "Leg sweep",
+        "monster.tunnelSpider.attack.web": "Web",
+        "monster.stoneGolem.name": "Stone Golem",
+        "monster.stoneGolem.desc": "Slow, heavy punches from above; blocking them costs double stamina. Its arm sweep from the side cannot be dodged: block or counter it. Its guard is wide: three sides and the centre.\nWhen it raises both arms (purple, a long pose) it drops its whole guard: hit it, then counter or dodge the slam, which cannot be blocked.\nStone does not bleed.",
+        "monster.stoneGolem.attack.punch": "Punch",
+        "monster.stoneGolem.attack.armSweep": "Arm sweep",
+        "monster.stoneGolem.attack.slam": "Ground slam",
+        "monster.hollowKnight.name": "Hollow Knight",
+        "monster.hollowKnight.desc": "A trained swordsman: its guard covers a quarter of its body and turns clockwise; the side opposite its guard is always open.\nHit the same side twice and it covers it; hit its guard and it answers with a quick pommel strike.\nCuts from any side, sometimes feints, and cuts twice left-right.",
+        "monster.hollowKnight.attack.cut": "Cut",
+        "monster.hollowKnight.attack.twinCut": "Twin cut",
+        "monster.hollowKnight.attack.twinCut2": "Twin cut",
+        "monster.hollowKnight.attack.pommel": "Pommel strike",
+        "monster.deepSerpent.name": "Deep Serpent",
+        "monster.deepSerpent.desc": "Lunges low from below and feints often.\nIts coil from the side (white) can only be countered: a plain block is crushed and a dodge does not get away. Slash along its line while it coils.\nIt keeps its head (top) covered; its low body is always open.",
+        "monster.deepSerpent.attack.lunge": "Lunge",
+        "monster.deepSerpent.attack.coil": "Coil",
+        "monster.abyssWraith.name": "Abyss Wraith",
+        "monster.abyssWraith.desc": "Most of its claws are feints: wait for the second pose. Its void grasp (purple) cannot be blocked: dodge.\nIt covers all but two sides and moves its guard almost every breath; it covers a side you hit twice.\nA countered wraith stays stunned almost twice as long: countering is the way to beat it. It has no blood to bleed.",
+        "monster.abyssWraith.attack.claw": "Claw",
+        "monster.abyssWraith.attack.grasp": "Void grasp",
+        "monster.mossgateWarden.name": "Mossgate Warden",
+        "monster.mossgateWarden.desc": "Boss of the first ten floors. First stage: halberd sweeps from the sides (some feinted; no dodge escapes a sweep: block or counter it), a thrust from above that can only be countered (white), and a pommel answer when you hit its guard, which turns clockwise.\nAt half health it enrages: faster, strings of three blows, a ground quake from below (purple: dodge) and a guard that jumps and covers what you repeat.\nSave stamina for the second stage and counter the thrust: it leaves the Warden open for a long time.",
+        "monster.mossgateWarden.stage.0": "Warden",
+        "monster.mossgateWarden.attack.sweep": "Halberd sweep",
+        "monster.mossgateWarden.attack.thrust": "Thrust",
+        "monster.mossgateWarden.attack.pommel": "Pommel strike",
+        "monster.mossgateWarden.stage.1": "Enraged",
+        "monster.mossgateWarden.attack.fury1": "Fury",
+        "monster.mossgateWarden.attack.fury2": "Fury",
+        "monster.mossgateWarden.attack.fury3": "Fury",
+        "monster.mossgateWarden.attack.quake": "Ground quake",
+        "monster.trainingDummy.name": "Training Dummy",
+        "monster.trainingDummy.desc": "A straw dummy on a post. It only strikes when the lesson says so, and it hits very softly.",
+        "monster.trainingDummy.attack.swing": "Swing",
+        "monster.trainingDummy.attack.purple": "Purple strike",
+        "monster.trainingDummy.attack.sweep": "Sweep",
+        "monster.trainingDummy.attack.white": "Heavy thrust",
+        "monster.trainingDummy.attack.feint": "Trick swing",
+        // ---- races, genders, stats (data/character.ts ids) ----
+        "race.human.name": "Human",
+        "race.human.perk": "+10% EXP and gold from all sources",
+        "race.human.weakness": "No special resistances",
+        "race.human.style": "All-rounder, best for beginners",
+        "race.orc.name": "Orc",
+        "race.orc.perk": "+15% max HP; \"Rage\": +damage when below 30% HP",
+        "race.orc.weakness": "-10% stamina regen",
+        "race.orc.style": "Heavy hitter, tanky",
+        "race.elf.name": "Elf",
+        "race.elf.perk": "+10% dodge window; faster magic recharge",
+        "race.elf.weakness": "-10% max HP",
+        "race.elf.style": "Fast, precise, magic",
+        "race.lizardfolk.name": "Lizardfolk",
+        "race.lizardfolk.perk": "Immune to poison; slow HP regen in combat",
+        "race.lizardfolk.weakness": "Takes more damage on cold floors",
+        "race.lizardfolk.style": "Survivor, long runs",
+        "race.dwarf.name": "Dwarf",
+        "race.dwarf.perk": "+15% armor; +20% treasure/material find",
+        "race.dwarf.weakness": "Slower dodge",
+        "race.dwarf.style": "Defensive, treasure hunter",
+        "gender.male": "Male",
+        "gender.female": "Female",
+        "stat.str": "STR",
+        "stat.agi": "AGI",
+        "stat.vit": "VIT",
+        "stat.end": "END",
+        "stat.int": "INT",
+        // ---- skills and perks (data/skills.ts, data/combat.ts PERKS ids; the outline's words) ----
+        "skill.crossCut.name": "Cross Cut",
+        "skill.crossCut.effect": "Heavy slash, ignores 1 guard direction",
+        "skill.crossCut.upgrade": "+15% damage/rank",
+        "skill.piercingThrust.name": "Piercing Thrust",
+        "skill.piercingThrust.effect": "3 fast stabs, high crit",
+        "skill.piercingThrust.upgrade": "+5% crit/rank",
+        "skill.risingMoon.name": "Rising Moon",
+        "skill.risingMoon.effect": "Launch strike, stuns 1 s",
+        "skill.risingMoon.upgrade": "+0.3 s stun/rank",
+        "skill.shieldBreaker.name": "Shield Breaker",
+        "skill.shieldBreaker.effect": "Removes 2 guard directions for 3 s",
+        "skill.shieldBreaker.upgrade": "+1 s/rank",
+        "skill.whirlwind.name": "Whirlwind",
+        "skill.whirlwind.effect": "Hits all 8 sides at once",
+        "skill.whirlwind.upgrade": "+10% damage/rank",
+        "skill.bleedingEdge.name": "Bleeding Edge",
+        "skill.bleedingEdge.effect": "Bleed damage over 5 s",
+        "skill.bleedingEdge.upgrade": "+bleed/rank",
+        "skill.ironWall.name": "Iron Wall",
+        "skill.ironWall.effect": "3 s perfect block on all sides",
+        "skill.ironWall.upgrade": "+0.5 s/rank",
+        "skill.arcaneBlade.name": "Arcane Blade",
+        "skill.arcaneBlade.effect": "Magic damage (scales with INT)",
+        "skill.arcaneBlade.upgrade": "+INT scaling",
+        "skill.executioner.name": "Executioner",
+        "skill.executioner.effect": "Huge damage to enemies below 25% HP",
+        "skill.executioner.upgrade": "+threshold",
+        "skill.abyssBreaker.name": "Abyss Breaker",
+        "skill.abyssBreaker.effect": "Ultimate: big damage, 1 per fight",
+        "skill.abyssBreaker.upgrade": "+damage",
+        "perk.quickHands.name": "Quick Hands",
+        // ---- zones and traits (data/floors.ts ZONES ids, data/run.ts TRAITS ids) ----
+        "zone.1.name": "Mossy Entrance",
+        "zone.1.debuff": "none (tutorial)",
+        "zone.2.name": "Fungal Caverns",
+        "zone.2.debuff": "Spore mist: -10% stamina regen",
+        "zone.3.name": "Drowned Halls",
+        "zone.3.debuff": "Wet: slower dodge",
+        "zone.4.name": "Frost Depths",
+        "zone.4.debuff": "Cold: stamina cost +15%",
+        "zone.5.name": "Burning Forge",
+        "zone.5.debuff": "Heat: lose small HP over time",
+        "zone.6.name": "Poison Marsh",
+        "zone.6.debuff": "Poison each hit received",
+        "zone.7.name": "Shadow Labyrinth",
+        "zone.7.debuff": "Darkness: wind-up flashes shorter",
+        "zone.8.name": "Crystal Spires",
+        "zone.8.debuff": "Reflected magic damage",
+        "zone.9.name": "Bone Kingdom",
+        "zone.9.debuff": "Enemies revive once at 20% HP",
+        "zone.10.name": "Heart of the Abyss",
+        "zone.10.debuff": "All of the above, mixed",
+        "trait.armored.name": "Armored",
+        "trait.armored.text": "+25% HP",
+        "trait.fast.name": "Fast",
+        "trait.fast.text": "strikes sooner (as if 10 levels higher)",
+        "trait.brutal.name": "Brutal",
+        "trait.brutal.text": "+20% damage",
+        // ---- gear (data/gear.ts ids) ----
+        "gear.rarity.common": "Common",
+        "gear.rarity.rare": "Rare",
+        "gear.rarity.epic": "Epic",
+        "gear.rarity.legendary": "Legendary",
+        "gear.rarity.abyssal": "Abyssal",
+        "gear.slot.weapon": "Weapon",
+        "gear.slot.armor": "Armor",
+        "gear.slot.helmet": "Helmet",
+        "gear.slot.gloves": "Gloves",
+        "gear.slot.boots": "Boots",
+        "gear.slot.ring": "Ring",
+        "gear.item.weapon": "Sword",
+        "gear.item.armor": "Mail",
+        "gear.item.helmet": "Helm",
+        "gear.item.gloves": "Gloves",
+        "gear.item.boots": "Boots",
+        "gear.item.ring": "Ring",
+        "gear.material.0": "Rusty",
+        "gear.material.1": "Fungal",
+        "gear.material.2": "Drowned",
+        "gear.material.3": "Frost",
+        "gear.material.4": "Forged",
+        "gear.material.5": "Marsh",
+        "gear.material.6": "Shadow",
+        "gear.material.7": "Crystal",
+        "gear.material.8": "Bone",
+        "gear.material.9": "Heartstone",
+        "gear.itemName": "{material} {item}",
+        "gear.upgraded": "{name} +{n}",
+        "gear.stat.hp": "Max HP",
+        "gear.stat.stamina": "Max stamina",
+        "gear.stat.slash": "Slash damage",
+        "gear.stat.stab": "Stab damage",
+        "gear.stat.skill": "Skill damage",
+        "gear.stat.crit": "Crit chance",
+        "gear.stat.armor": "Armor",
+        "gear.stat.regen": "Stamina regen",
+        "gear.stat.dodge": "Dodge time",
+        "gear.statPct": "{value}% {stat}",
+        "gear.statFlat": "{value} {stat}",
+        // ---- shared words ----
+        "common.close": "Close",
+        "common.back": "Back",
+        "common.backToTown": "Back to town",
+        "common.page": "Page {n} / {of}",
+        "common.saveFailed": "Could not save on this device.",
+        "common.morePieces": "... and {n} more",
+        // ---- gear lines (pages/common/gear-text.ts, core/gear.ts) ----
+        "gear.empty": "(empty)",
+        "gear.itemLevel": "item level {level}",
+        "gear.rarityLine": "{rarity} · item level {level}",
+        "gear.short": "{rarity} {name}",
+        "gear.number.maxHp": "Max HP",
+        "gear.number.maxStamina": "Max stamina",
+        "gear.number.slash": "Slash damage",
+        "gear.number.stab": "Stab damage",
+        "gear.number.skill": "Skill damage",
+        "gear.number.crit": "Crit chance bonus",
+        "gear.number.armor": "Damage taken",
+        "gear.number.regen": "Stamina regen",
+        "gear.number.dodge": "Dodge time",
+        "gear.change": "{label} {before} -> {after} ({diff})",
+        "gear.noChange": "No change to your fight numbers.",
+        "gear.wornNow": "Worn now",
+        "gear.inBag": "In the bag",
+        // ---- What's new (pages/common/whats-new*.ts; the entries themselves are in core/data/changes.ts) ----
+        "whatsnew.stamp": "Karaya build {n} · {date} PT",
+        "whatsnew.stampNone": "Karaya",
+        "whatsnew.entryHeader": "Build {n} · {date}",
+        "whatsnew.button": "What's new",
+        "whatsnew.title": "What's new  (paused)",
+        "whatsnew.pageOf": "Newest first · page {n} of {of}",
+        "whatsnew.newestFirst": "Newest first",
+        "whatsnew.newer": "Newer",
+        "whatsnew.older": "Older",
+        // ---- phone held sideways (pages/common/upright-cover.ts) ----
+        "upright.text": "Turn your phone\nupright",
+        // ---- sound switch (platform/audio-settings.ts) ----
+        "sound.off": "Sound: off",
+        "sound.on": "Sound: on · {pct}%",
+        // ---- home page (pages/home) ----
+        "home.subtitle": "Floors of the Abyss",
+        "home.saveLine": "{name} · {race} · level {level} · deepest floor {floor}",
+        "home.replaceQuestion": "Start a new game?\nYour character {name} (level {level}) will be replaced\nwhen the new one is created.",
+        "home.confirmNew": "Yes, new game",
+        "home.keepIt": "No, keep it",
+        "home.wait": "No, wait",
+        "home.continue": "Continue",
+        "home.new": "New game",
+        "home.howToPlay": "How to play",
+        "home.unreadable.newer": "A save from a newer version of the game is on this device.\nThis version cannot open it.",
+        "home.unreadable.damaged": "The save on this device is damaged\nand cannot be opened.",
+        "home.unreadable.question": "Start a new game?\nThe save this version cannot open will be set aside\n(kept on this device) and replaced.",
+        "home.loadedBackupNewer": "Your save is from a newer version of the game: the one before it was loaded.",
+        "home.loadedBackupDamaged": "Your last save was damaged: the one before it was loaded.",
+        // ---- character creation (pages/create) ----
+        "create.title": "Create your character",
+        "create.name": "Name",
+        "create.placeholder": "Your name",
+        "create.defaultName": "Adventurer",
+        "create.cardTitle": "{name} · {style}",
+        "create.perk": "Perk: {perk}",
+        "create.weakness": "Weakness: {weakness}",
+        "create.part.face": "Face",
+        "create.part.hair": "Hair",
+        "create.part.skin": "Skin / scales",
+        "create.part.outfit": "Outfit",
+        "create.enter": "Enter the Abyss",
+        "create.badName": "Name: 1 to {max} letters, at least one you can see",
+        "create.cannot": "Cannot create this character ({reason})",
+        "common.listJoin": ", ",
+        // ---- result page (pages/result) ----
+        "result.titleLeft": "Back in Karaya",
+        "result.titleDied": "You fell",
+        "result.titleGaveUp": "You gave up",
+        "result.reached": "From floor {start} to floor {floor}: {cleared} cleared, {duels} won.",
+        "result.floorsCleared": "{n} floors",
+        "result.floorsCleared.one": "{n} floor",
+        "result.duelsWon": "{n} duels",
+        "result.duelsWon.one": "{n} duel",
+        "result.pieces": "{n} pieces",
+        "result.pieces.one": "{n} piece",
+        "result.expKept": "You keep all the EXP you won.",
+        "result.banked": "Banked: {gold} gold, {ore} ore, {pieces}.",
+        "result.lost": "Lost (half the run's loot): {gold} gold, {ore} ore, {pieces}.",
+        "result.lostPieces": "Pieces lost: {names}",
+        "result.newPieces": "New in your bag: {names}",
+        "result.soldForSpace": "Your bag was full: {pieces} sold for {gold} gold.",
+        "result.town": "Town",
+        "result.again": "Abyss gate (floor {floor})",
+        "result.saveFailed": "Could not save on this device. Progress since the last save may be lost.",
+        "result.stuck": "Stuck?",
+        "result.tipJoin": " ",
+        "result.tipEarlier": "Start from floor {floor} at the Abyss gate for EXP and loot, and come back stronger.",
+        "result.tipPoints": "You have {n} unspent points: spend them on the Character page.",
+        "result.tipPoints.one": "You have {n} unspent point: spend it on the Character page.",
+        "result.tipGear": "Upgrade your gear at the blacksmith and take potions from the merchant.",
+        "result.tipSlow": "Slow the fight down: the 0.25x button at the top right, or Tune.",
+        // ---- town page (pages/town) ----
+        "town.title": "Karaya",
+        "town.subtitle": "The town above the Abyss",
+        "town.nameLine": "{name} · {race} {gender}",
+        "town.level": "Level {n}",
+        "town.xp": "EXP {xp} / {next}",
+        "town.xpMax": "EXP: max level",
+        "town.body": "HP {hp} · Stamina {stamina} · Damage taken {taken}",
+        "town.purse": "Gold {gold} · Ore {ore} · Potions {potions}",
+        "town.deepest": "Deepest floor cleared: {floor}",
+        "town.deepestNone": "The Abyss waits: no floor cleared yet",
+        "town.statPoints": "{n} stat points",
+        "town.statPoints.one": "{n} stat point",
+        "town.perkPoints": "{n} perk points",
+        "town.perkPoints.one": "{n} perk point",
+        "town.pointsOne": "{points} to spend",
+        "town.pointsBoth": "{stat} and {perk} to spend",
+        "town.gate": "Abyss gate",
+        "town.inventory": "Inventory ({worn} worn, bag {bag}/{size})",
+        "town.blacksmith": "Blacksmith",
+        "town.merchant": "Merchant",
+        "town.character": "Character",
+        "town.characterPoints": "Character (points to spend)",
+        "town.practice": "Practice",
+        "town.home": "Home",
+        // ---- Abyss gate page (pages/gate) ----
+        "gate.title": "The Abyss gate",
+        "gate.startAt": "Start at floor {floor}",
+        "gate.checkpointNote": "Runs start on floor 1 and on the floor after every boss you have beaten.",
+        "gate.zone": "{name} · zone effect: {debuff}",
+        "gate.floors": "Floors {from} to {to}: 3 to 5 duels a floor, the boss on floor {boss}.",
+        "gate.ruleHp": "HP carries over from duel to duel; a won duel gives back {pct}% of your max HP.",
+        "gate.ruleBank": "Gold, ore and gear wait in the run until you leave at a checkpoint (floor 1, 11, 21 ...): then you keep everything.",
+        "gate.ruleDeath": "Die (or give up) and you keep your EXP but lose {pct}% of the run's gold, ore and gear.",
+        "gate.potions": "You carry {n} healing potions.",
+        "gate.potions.one": "You carry {n} healing potion.",
+        "gate.noPotions": "You carry no healing potions (the merchant sells them).",
+        "gate.enter": "Enter at floor {floor}",
+        "common.sentenceJoin": " ",
+        // ---- run page (pages/run) and the duel fight title ----
+        "run.zoneBossName": "Zone boss: {name}",
+        "run.header": "Floor {floor} · duel {duel} of {count}",
+        "run.headerDone": "The deepest floor is behind you",
+        "run.zone": "{name} · {debuff}",
+        "run.beat": "You beat {name}: +{xp} EXP, +{gold} gold, +{ore} ore",
+        "run.found": "Found: {piece}",
+        "run.soldOnSpot": "Your run loot is full: a piece was sold on the spot for {gold} gold",
+        "run.hpBack": "+{n} HP back",
+        "run.floorCleared": "Floor {floor} cleared!",
+        "run.floorClearedFirst": "Floor {floor} cleared (first time)!",
+        "run.bossPerk": "Boss beaten for the first time: +{n} perk points",
+        "run.bossPerk.one": "Boss beaten for the first time: +{n} perk point",
+        "run.levelUp": "Level up! Now level {level}",
+        "run.newSkill": "New skill: {name}",
+        "run.skillWithCombo": "{name} ({combo})",
+        "run.checkpoint": "Checkpoint: leave now and keep everything.",
+        "run.start": "You stand at the checkpoint. The first duel waits below.",
+        "run.complete": "You have cleared every floor. Leave to bank your loot.",
+        "run.hp": "Your HP {hp} / {max}",
+        "run.next": "Next: {name} · level {level} · {hp} HP",
+        "run.boss": "BOSS · ",
+        "run.traits": "Traits: {list}",
+        "run.trait": "{name} ({text})",
+        "run.fightTitle": "Floor {floor} · duel {duel}/{count} · {name}",
+        "run.tagBoss": "Boss",
+        "run.tagZoneBoss": "Zone boss",
+        "run.loot": "Loot this run: {gold} gold · {ore} ore · {pieces}",
+        "run.fight": "Fight: duel {duel} of {count}",
+        "run.potion": "Drink a potion (+{heal} HP, {left} left)",
+        "run.noPotion": "No potions (buy them in town)",
+        "run.leave": "Leave: keep everything",
+        "run.giveUp": "Give up (lose half the loot)",
+        "run.giveUpSure": "Sure? Give up and lose half",
+        // ---- inventory page (pages/inventory) ----
+        "inventory.title": "Inventory",
+        "inventory.sub": "Bag {bag} / {size} · Gold {gold}",
+        "inventory.worn": "Worn (tap one to see it)",
+        "inventory.bag": "Bag (tap one to compare and wear it)",
+        "inventory.bagEmpty": "The bag is empty. Gear drops in the Abyss; the merchant sells basic pieces.",
+        "inventory.slotRow": "{slot}: {piece}",
+        "inventory.equip": "Wear it",
+        "inventory.unequip": "Take it off",
+        "inventory.compareWith": "Instead of: {worn}",
+        "inventory.compareEmpty": "Nothing worn there now.",
+        "inventory.changesTitle": "Your fight numbers would change:",
+        "inventory.offChangesTitle": "Taking it off would change:",
+        "inventory.bagFull": "The bag is full: sell something at the merchant first.",
+        // ---- blacksmith page (pages/blacksmith) ----
+        "blacksmith.title": "Blacksmith",
+        "blacksmith.sub": "Gold {gold} · Ore {ore}",
+        "blacksmith.intro": "Each upgrade adds 10% to every number on the piece, up to +10. Pay in gold and ore from the Abyss.",
+        "blacksmith.empty": "You have no gear yet. Pieces drop in the Abyss; the merchant sells basic ones.",
+        "blacksmith.row": "{piece} · {cost}",
+        "blacksmith.cost": "{gold} gold, {ore} ore",
+        "blacksmith.max": "at the top (+10)",
+        "blacksmith.worn": " (worn)",
+        "blacksmith.now": "Now",
+        "blacksmith.after": "After +{n}",
+        "blacksmith.costLine": "Costs {cost}",
+        "blacksmith.have": "You have {gold} gold, {ore} ore",
+        "blacksmith.bagPieceNote": "This piece is in the bag: wear it to feel the upgrade.",
+        "blacksmith.upgrade": "Upgrade to +{n}",
+        "blacksmith.topped": "This piece is at +10",
+        "blacksmith.shortGold": "Not enough gold",
+        "blacksmith.shortOre": "Not enough ore",
+        "blacksmith.done": "Done: {name}",
+        // ---- merchant page (pages/merchant) ----
+        "merchant.title": "Merchant",
+        "merchant.sub": "Gold {gold}",
+        "merchant.buyTab": "Buy",
+        "merchant.sellTab": "Sell",
+        "merchant.potion": "Healing potion: +{pct}% HP between duels (you carry {have}/{max})",
+        "merchant.gear": "{piece}: {line}",
+        "merchant.price": "{gold} gold",
+        "merchant.basicNote": "Basic gear of item level {level} (your deepest checkpoint). Wear it in the inventory.",
+        "merchant.sellNote": "Only pieces in the bag can be sold; take a piece off first to sell it.",
+        "merchant.sellEmpty": "Nothing in the bag to sell.",
+        "merchant.sellButton": "Sell {gold}",
+        "merchant.sellSure": "Sure? {gold}",
+        "merchant.bought": "Bought: {what}",
+        "merchant.sold": "Sold {what} for {gold} gold",
+        "merchant.potionName": "a healing potion",
+        "merchant.bagFull": "The bag is full: sell something first.",
+        // ---- character page (pages/charsheet) ----
+        "sheet.stat.str": "Slash damage: +{pct} per point",
+        "sheet.stat.agi": "Stab damage +{pct}, crit chance +{crit} per point",
+        "sheet.stat.vit": "Max HP: +{n} per point",
+        "sheet.stat.end": "Stamina: +{n} per point",
+        "sheet.stat.int": "Skill damage: +{pct} per point",
+        "sheet.statTitle": "{stat} {n}",
+        "sheet.perkTitle": "{name} {rank} / {max}",
+        "sheet.perkDetail": "Rest after 3 strikes {now} s -> {next} s next rank · {cost}",
+        "sheet.perkDetailMax": "Rest after 3 strikes {now} s (max) · {cost}",
+        "sheet.max": "Max",
+        "sheet.buy": "Buy",
+        "sheet.upgrade": "Upgrade",
+        "sheet.skillTitle": "{name} {combo}  rank {rank} / {max}",
+        "sheet.skillDetail": "{effect} · upgrade: {upgrade}",
+        "sheet.skillDetailNotInFights": "{effect} · upgrade: {upgrade} (not in fights yet)",
+        "sheet.skillLocked": "{name} {combo}  unlocks at level {level}",
+        "sheet.header": "{name} · level {level} · HP {hp} · Stamina {stamina}",
+        "sheet.numbers": "Slash {slash} · Stab {stab} · Skills {skill} · Crit {crit} · Damage taken {taken}",
+        "sheet.points": "{stat} · {perk}",
+        "sheet.tab.stats": "Stats",
+        "sheet.tab.perks": "Perks",
+        "sheet.tab.skills": "Skills",
+        "sheet.tabWithPoints": "{name} ({n})",
+        "sheet.heading.stats": "Stats (1 stat point each)",
+        "sheet.heading.perks": "Perks (1 perk point per rank)",
+        "sheet.heading.skills": "Skills (unlock by level; 1 perk point per rank)",
+        // ---- tune panel (pages/tune) ----
+        "tune.slider.gameSpeed": "Game speed",
+        "tune.slider.monsterWindupScale": "Monster wind-up (tell) time",
+        "tune.slider.monsterHoldLv1Ms": "Monster pose hold, level 1 (counter time)",
+        "tune.slider.monsterStrikeMs": "Monster strike",
+        "tune.slider.monsterGapLv1Ms": "Monster gap between attacks, level 1",
+        "tune.slider.playerChainGapMs": "Your gap between strikes of a chain",
+        "tune.slider.playerChainPauseMs": "Your rest after 3 strikes",
+        "tune.slider.blockStaminaCost": "Block stamina cost per hit",
+        "tune.slider.playerDamageScale": "Your damage",
+        "tune.slider.monsterDamageScale": "Monster damage",
+        "tune.slider.counterPerfectLv1Ms": "Perfect counter window, level 1",
+        "tune.slider.counterPerfectDamageMult": "Perfect counter damage",
+        "tune.slider.counterStaggerMs": "Monster stun after a perfect counter",
+        "tune.slider.staminaRegenScale": "Stamina regen",
+        "tune.slider.dodgeWindowMs": "Dodge time",
+        "tune.slider.perfectDodgeWindowMs": "Perfect dodge window",
+        "tune.slider.dodgeExposedMs": "Monster open after a perfect dodge",
+        "tune.slider.dodgeStaminaCost": "Dodge stamina cost",
+        "tune.slider.swipeMinDist": "Swipe length for a slash",
+        "tune.slider.holdMs": "Hold time for a block",
+        "tune.slider.screenShake": "Screen shake",
+        "tune.slider.hitPause": "Hit pause",
+        "tune.button": "Tune",
+        "tune.title": "Tune the fight  (paused)",
+        "tune.unit.x": "{v}x",
+        "tune.unit.ms": "{v} ms",
+        "tune.unit.px": "{v} px",
+        "tune.row": "{name}:  {value}   (default {default})",
+        "tune.changedLine": "{name}: {from} → {to}",
+        "tune.copyHeader": "Karaya tuning changes:",
+        "tune.copyNone": "Karaya tuning: all values at default.",
+        "tune.noteRestart": "a new fight starts when you close",
+        "tune.noteNext": "fight changes apply to the next fight",
+        "tune.noteRestartSentence": "A new fight starts when you close.",
+        "tune.noteNextSentence": "Fight changes apply to the next fight.",
+        "tune.changedHeader": "Changed (name: default → value):",
+        "tune.changedHeaderNote": "Changed (name: default → value), {note}:",
+        "tune.nothingChanged": "Nothing changed: all values at default.",
+        "tune.reset": "Reset all",
+        "tune.copy": "Copy",
+        "tune.copied": "Copied",
+        "tune.cantCopy": "Can't copy here",
+        "tune.soundRow": "{sound}   (tap here: {action})",
+        "tune.turnOn": "on",
+        "tune.turnOff": "off",
+        "tune.rulesHeading": "Practice only",
+        "tune.rulesNote": "Practice and the tutorial use these; Abyss fights keep the normal rules.",
+        "tune.rulesLocked": "Greyed: this fight gives rewards, so it keeps the normal rules.",
+        "tune.more": "... and {n} more (Copy copies all)",
+        // ---- fight page: event lines (pages/fight/fight-page.ts): a player reads them in a split second, keep them short ----
+        "fight.ev.guarded": "Guarded",
+        "fight.ev.critical": "Critical!",
+        "fight.ev.skill": "{name}!",
+        "fight.ev.perfectCounter": "PERFECT counter!",
+        "fight.ev.countered": "Countered!",
+        "fight.ev.counterFeint": "Fake! It switched sides",
+        "fight.ev.counterLate": "Too late to counter",
+        "fight.ev.counterWrong": "Wrong line",
+        "fight.ev.wall": "Wall",
+        "fight.ev.blocked": "Blocked  (-{n} stamina)",
+        "fight.ev.immune": "Immune",
+        "fight.ev.bleeding": "Bleeding",
+        "fight.ev.guardStripped": "Guard stripped",
+        "fight.ev.ironWall": "Iron Wall",
+        "fight.ev.wallDown": "Wall down",
+        "fight.ev.guardBack": "Guard back",
+        "fight.ev.perfectDodge": "Perfect dodge!",
+        "fight.ev.dodged": "Dodged",
+        "fight.ev.hitWrongWay": "Wrong way: dodge away from it  -{n}",
+        "fight.ev.hitNoDodge": "No dodge: block that  -{n}",
+        "fight.ev.hitUnblockable": "Can't block that  -{n}",
+        "fight.ev.hitCounterOnly": "Only a counter stops that  -{n}",
+        "fight.ev.hit": "Hit  -{n}",
+        "fight.ev.noStamina": "No stamina",
+        "fight.ev.stunnedSelf": "Stunned...",
+        "fight.ev.tooFast": "Too fast",
+        "fight.ev.resting": "Rest: three strikes done",
+        "fight.ev.dodging": "Dodging...",
+        "fight.ev.dodgeNotReady": "Dodge not ready",
+        "fight.ev.blockDropped": "Block dropped: no stamina",
+        "fight.ev.guardBroken": "Guard broken!  -{n}",
+        "fight.ev.standBack": "Guard back",
+        "fight.ev.riposte": "Riposte!",
+        "fight.ev.purple": "Purple: can't be blocked: counter or dodge!",
+        "fight.ev.white": "White: only a counter stops it",
+        "fight.ev.feint": "Feint!",
+        "fight.ev.reads": "It reads you: guard moved",
+        "fight.ev.stage": "{name}!",
+        "fight.ev.staggered": "Staggered! Strike now",
+        "fight.ev.open": "Open! Strike now",
+        "fight.ev.stunned": "Stunned!",
+        "fight.ev.victory": "Victory!",
+        "fight.ev.defeated": "Defeated",
+        // ---- fight page: tags on the lines (pages/fight/lines-model.ts) and the screen ----
+        "fight.tag.counter": "COUNTER {arrow}",
+        "fight.tag.perfect": "PERFECT {arrow}",
+        "fight.tag.dodge": "DODGE",
+        "fight.tag.riposte": "RIPOSTE",
+        "fight.tag.dodgeLeft": "← dodge",
+        "fight.tag.dodgeRight": "dodge →",
+        "fight.tag.dodgeBoth": "← dodge →",
+        "fight.tag.noDodge": "no dodge",
+        "fight.dodgeButton": "dodge",
+        "fight.state.open": "OPEN",
+        "fight.state.staggered": "STAGGERED",
+        "fight.state.roar": "{name}!",
+        "fight.status.guardBroken": "GUARD BROKEN",
+        "fight.status.dodging": "Dodging {arrow}",
+        "fight.status.blocking": "Blocking {arrow}",
+        "fight.hp": "HP {hp} / {max}",
+        "fight.stamina": "Stamina {n}",
+        "fight.nameWithStage": "{name} · {stage}",
+        "fight.skillListItem": "{name} {combo}",
+        "fight.noSkills": "No skills yet (first one at level {level})",
+        "fight.hint": "Swipe = slash   ·   Tap the monster = stab\nRed line: swipe along it = COUNTER (gold = PERFECT)\nHold a side = block · Dodge: corner buttons, away from the hit\nPurple = no block · White = only a counter · no dodge = block",
+        "fight.youWin": "You win",
+        "fight.youDied": "You died",
+        "fight.resultInfo": "{name} (floor {floor}): {desc}",
+        "fight.again": "Fight again",
+        "fight.pickTitle": "or pick a monster (floor 1 to 10):",
+        "fight.pickButton": "{floor}. {name}",
+        // ---- pause menu (pages/fight/pause-menu.ts; items from flow.ts and the tutorial) ----
+        "fight.pause.button": "Pause",
+        "fight.pause.title": "Paused",
+        "fight.pause.resume": "Resume",
+        "fight.pause.giveUp": "Give up",
+        "fight.pause.giveUpNote": "Giving up ends the run:\nyou keep your EXP but lose\nhalf of the run's loot.",
+        "fight.pause.skipTutorial": "Skip the tutorial",
+        // ---- tutorial (core/data/tutorial.ts lessons by goal, pages/tutorial): read in a split second, keep short ----
+        "tutorial.lesson.openSlash": "Yellow lines are open sides, blue ones guarded.\nSwipe along the yellow line to slash it.",
+        "tutorial.lesson.stab": "Tap the middle of the dummy to stab.",
+        "tutorial.lesson.guardedSlash": "Now slash the blue line at the top:\na guarded side bounces off.",
+        "tutorial.lesson.block": "A red line shows where it will strike.\nHold your finger on that side to block.",
+        "tutorial.lesson.counter": "Better: COUNTER. While the red line lights up,\nswipe along it, toward its arrow: no damage.",
+        "tutorial.lesson.counterPerfect": "PERFECT counter: wait until the line turns\nGOLD, then swipe along it. It stuns the dummy.",
+        "tutorial.lesson.counterFeint": "A fake: the red line jumps to the other side.\nWait for the jump, then counter the new line.",
+        "tutorial.lesson.dodge": "Purple cannot be blocked: dodge it. From the\nright = dodge LEFT: the ← corner button.",
+        "tutorial.lesson.dodgeWrong": "Now dodge the wrong way once (→, into it)\nto see what happens. It only taps you.",
+        "tutorial.lesson.perfectDodge": "From the left = dodge → just as it strikes\n(tag turns gold): perfect. Then slash at once.",
+        "tutorial.lesson.counterWhite": "White cannot be blocked or dodged:\ncounter it. Swipe along the white line.",
+        "tutorial.lesson.defendRealSpeed": "Now at the real speed: counter the red\nline (or block, or dodge).",
+        "tutorial.lesson.skill": "Swipe in one go: {combo} = {skill}.\nThree strikes, then a short rest.",
+        "tutorial.note.openSlash.1": "Good: a clean hit on an open side.",
+        "tutorial.note.openSlash.2": "Blue is guarded: it bounced. Slash the yellow line.",
+        "tutorial.note.stab.1": "Good stab.",
+        "tutorial.note.stab.2": "That was a slash. Tap the middle without moving your finger.",
+        "tutorial.note.guardedSlash.1": "See? Almost no damage on a guarded side.",
+        "tutorial.note.guardedSlash.2": "That side was open. Slash the blue line at the top.",
+        "tutorial.note.block.1": "You even countered it!",
+        "tutorial.note.block.2": "Blocked.",
+        "tutorial.note.block.3": "It hit you. Hold on the red side before it strikes.",
+        "tutorial.note.counter.1": "Countered, even perfectly!",
+        "tutorial.note.counter.2": "Countered: no damage to you, a hit on it.",
+        "tutorial.note.counter.3": "Too late: it was already striking. Swipe while the line lights up.",
+        "tutorial.note.counter.4": "Wrong line. Swipe along the RED line, toward its arrow.",
+        "tutorial.note.counter.5": "That was a block. This time swipe along the red line.",
+        "tutorial.note.counter.6": "Swipe along the red line before it strikes.",
+        "tutorial.note.counterPerfect.1": "PERFECT! It is stunned: hit it now.",
+        "tutorial.note.counterPerfect.2": "A counter, but early. Wait until the line turns gold.",
+        "tutorial.note.counterPerfect.3": "Too late: it was striking. Swipe as soon as it turns gold.",
+        "tutorial.note.counterPerfect.4": "Swipe along the line that turns gold.",
+        "tutorial.note.counterPerfect.5": "Wait for the gold, then swipe along the line.",
+        "tutorial.note.counterFeint.1": "You saw through the fake.",
+        "tutorial.note.counterFeint.2": "That was the fake side: it jumped. Wait for the jump.",
+        "tutorial.note.counterFeint.3": "Too late: swipe while the new line lights up.",
+        "tutorial.note.counterFeint.4": "Swipe along the line it jumped to.",
+        "tutorial.note.counterFeint.5": "Wait for the line to jump, then swipe along the new one.",
+        "tutorial.note.dodge.1": "Dodged: away from the strike.",
+        "tutorial.note.dodge.2": "Wrong way: that steps into it. Dodge left, away from it.",
+        "tutorial.note.dodge.3": "Purple goes through a block. Press the ← corner button.",
+        "tutorial.note.dodge.4": "Press the ← corner button (or flick left at an edge) before it strikes.",
+        "tutorial.note.dodgeWrong.1": "See? The wrong way runs into it.",
+        "tutorial.note.dodgeWrong.2": "That was the right way. Try → this once.",
+        "tutorial.note.dodgeWrong.3": "Press the → corner button before it strikes.",
+        "tutorial.note.perfectDodge.1": "Perfect! Now slash it!",
+        "tutorial.note.perfectDodge.2": "Dodged, but early. Wait until it strikes (gold).",
+        "tutorial.note.perfectDodge.3": "Perfect dodge, then a hit.",
+        "tutorial.note.perfectDodge.4": "Perfect, but slash sooner while it is open.",
+        "tutorial.note.perfectDodge.5": "From the left = dodge RIGHT (→).",
+        "tutorial.note.perfectDodge.6": "Too late. Press → just as it strikes.",
+        "tutorial.note.counterWhite.1": "Countered the white strike.",
+        "tutorial.note.counterWhite.2": "A block breaks against white. Swipe along the white line.",
+        "tutorial.note.counterWhite.3": "Wrong line or too late. Swipe along the white line while it glows.",
+        "tutorial.note.counterWhite.4": "White goes through a dodge too. Swipe along the white line.",
+        "tutorial.note.defendRealSpeed.1": "A counter at the real speed. Well done.",
+        "tutorial.note.defendRealSpeed.2": "That is the real speed. Well done.",
+        "tutorial.note.defendRealSpeed.3": "Watch for the red line and swipe along it (or hold that side).",
+        "tutorial.note.skill.1": "That is a skill!",
+        "tutorial.note.skill.2": "Too fast: a short moment between swipes.",
+        "tutorial.note.skill.rest": "Three strikes, then a short rest: wait for the sword to rise.",
+        "tutorial.note.skill.slow": "Too slow: swipe the three in one go.",
+        "tutorial.title": "Training · How to fight",
+        "tutorial.skip": "Skip",
+        "tutorial.progress": "Lesson {n} of {of}",
+        "tutorial.progressDone": "Done",
+        "tutorial.more": "{n} more",
+        "tutorial.done.title": "Training done",
+        "tutorial.done.town.text": "Well done! That is all you need for floor 1.\nThe Abyss gate is in the town.\nHow to play on the home page shows this again.",
+        "tutorial.done.town.button": "To the town",
+        "tutorial.done.home.text": "Well done! That is every move there is.\nHow to play shows this again any time.",
+        "tutorial.done.home.button": "Back to the title"
+      });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "727f9TumhNCgaHVAo/Wc1RE", "text-zh", undefined);
+      // Every player-facing text of Karaya in Chinese (简体中文), by the same keys as text-en.ts; the terms follow
+      // games/karaya/docs/glossary-zh.md. A key missing here falls back to English (tests/i18n.test.ts fails on one).
+      // Placeholders `{name}` must be the same as in English. Not yet read by a native speaker (2026-12-09).
+      var TEXT_ZH = exports('TEXT_ZH', {
+        // ---- monsters: monster.<id>.name / .desc / .attack.<attackId> / .stage.<index> (core/names.ts) ----
+        "monster.tiered": "{name} {tier}",
+        "monster.mossRat.name": "苔鼠",
+        "monster.mossRat.desc": "只从上下左右四个正方向咬，一次咬一口。\n它护住一边，并绕着自己顺时针转：打它刚离开的那一边。",
+        "monster.mossRat.attack.bite": "咬击",
+        "monster.caveBat.name": "洞穴蝙蝠",
+        "monster.caveBat.desc": "从四个斜角俯冲，常常连冲两次：第二次总从对角来。\n节奏忽快忽慢。它护上半或下半，从不护中间：刺它。",
+        "monster.caveBat.attack.swoop": "俯冲",
+        "monster.caveBat.attack.crossA": "双重俯冲",
+        "monster.caveBat.attack.crossA2": "双重俯冲（回）",
+        "monster.caveBat.attack.crossB": "双重俯冲",
+        "monster.caveBat.attack.crossB2": "双重俯冲（回）",
+        "monster.caveGoblin.name": "洞穴哥布林",
+        "monster.caveGoblin.desc": "从两侧砍，爱用假动作：姿势从左跳到右（或反过来）时，刀从新的那边来。\n打到它的盾，它会马上用盾回击。打它没有盾的地方。",
+        "monster.caveGoblin.attack.cut": "斩击",
+        "monster.caveGoblin.attack.trickCut": "诈斩",
+        "monster.caveGoblin.attack.shieldBash": "盾击",
+        "monster.sporeToad.name": "孢子蟾蜍",
+        "monster.sporeToad.desc": "肚皮重压很重：普通格挡很费体力，最好反击或闪避。\n它往低处喷孢子（紫色）：挡不住，反击或闪避。\n肚子（中间）一直护着：砍它两侧。",
+        "monster.sporeToad.attack.slam": "肚皮重压",
+        "monster.sporeToad.attack.spit": "孢子喷吐",
+        "monster.tunnelSpider.name": "隧道蜘蛛",
+        "monster.tunnelSpider.desc": "从任意方向快速连咬两口，接着一腿扫向下盘：这一扫闪不开，要格挡。\n从上方吐网（紫色）：反击或闪避。\n它要么护四个正方向，要么护四个斜角，每次互换：打另一种。",
+        "monster.tunnelSpider.attack.bite": "咬击",
+        "monster.tunnelSpider.attack.triple1": "三连咬",
+        "monster.tunnelSpider.attack.triple2": "三连咬",
+        "monster.tunnelSpider.attack.triple3": "扫腿",
+        "monster.tunnelSpider.attack.web": "吐网",
+        "monster.stoneGolem.name": "石魔像",
+        "monster.stoneGolem.desc": "从上方出拳，又慢又重；格挡要花双倍体力。侧面的臂扫闪不开：格挡或反击。防守很宽：三边加中间。\n它举起双臂（紫色，蓄力很久）时防守全开：先打它，再反击或闪开砸地，砸地挡不住。\n石头不会流血。",
+        "monster.stoneGolem.attack.punch": "重拳",
+        "monster.stoneGolem.attack.armSweep": "臂扫",
+        "monster.stoneGolem.attack.slam": "砸地",
+        "monster.hollowKnight.name": "空洞骑士",
+        "monster.hollowKnight.desc": "训练有素的剑士：防守挡住身体的四分之一，顺时针转；防守对面那一边总是空的。\n同一边连打两次它就护上；打到它的防守，它会马上用剑柄回击。\n任意方向都会砍，偶尔假动作，还会左右连砍两刀。",
+        "monster.hollowKnight.attack.cut": "斩击",
+        "monster.hollowKnight.attack.twinCut": "双斩",
+        "monster.hollowKnight.attack.twinCut2": "双斩",
+        "monster.hollowKnight.attack.pommel": "柄击",
+        "monster.deepSerpent.name": "深渊海蛇",
+        "monster.deepSerpent.desc": "从下方低扑，常用假动作。\n侧面的缠绕（白色）只能反击：格挡会被压垮，闪避也躲不开。它蓄力缠绕时，顺着那条线划。\n头部（上方）一直护着；下半身总是空的。",
+        "monster.deepSerpent.attack.lunge": "扑咬",
+        "monster.deepSerpent.attack.coil": "缠绕",
+        "monster.abyssWraith.name": "深渊幽魂",
+        "monster.abyssWraith.desc": "它的爪击大多是假动作：等第二个姿势。虚空之握（紫色）挡不住：闪避。\n它只留两边不护，几乎每口气都换防守；你连打两次的那边它会护上。\n被反击的幽魂硬直几乎翻倍：反击是打败它的关键。它没有血，不会流血。",
+        "monster.abyssWraith.attack.claw": "爪击",
+        "monster.abyssWraith.attack.grasp": "虚空之握",
+        "monster.mossgateWarden.name": "苔门守卫",
+        "monster.mossgateWarden.desc": "前十层的首领。第一阶段：从两侧大戟横扫（有的是假动作；横扫闪不开：格挡或反击），从上方直刺，只能反击（白色）；打到它顺时针转的防守，它会用戟柄回击。\n生命剩一半时暴怒：更快，三连击，从下方震地（紫色：闪避），防守跳着换，还会护住你反复打的地方。\n留体力给第二阶段，并反击直刺：守卫会露出很长的破绽。",
+        "monster.mossgateWarden.stage.0": "守卫",
+        "monster.mossgateWarden.attack.sweep": "大戟横扫",
+        "monster.mossgateWarden.attack.thrust": "直刺",
+        "monster.mossgateWarden.attack.pommel": "柄击",
+        "monster.mossgateWarden.stage.1": "暴怒",
+        "monster.mossgateWarden.attack.fury1": "狂击",
+        "monster.mossgateWarden.attack.fury2": "狂击",
+        "monster.mossgateWarden.attack.fury3": "狂击",
+        "monster.mossgateWarden.attack.quake": "震地",
+        "monster.trainingDummy.name": "训练假人",
+        "monster.trainingDummy.desc": "插在木桩上的稻草假人。只在课程需要时出手，而且打得很轻。",
+        "monster.trainingDummy.attack.swing": "挥击",
+        "monster.trainingDummy.attack.purple": "紫击",
+        "monster.trainingDummy.attack.sweep": "横扫",
+        "monster.trainingDummy.attack.white": "重刺",
+        "monster.trainingDummy.attack.feint": "虚晃",
+        // ---- races, genders, stats (data/character.ts ids) ----
+        "race.human.name": "人类",
+        "race.human.perk": "经验和金币 +10%（所有来源）",
+        "race.human.weakness": "没有特别的抗性",
+        "race.human.style": "全能型，最适合新手",
+        "race.orc.name": "兽人",
+        "race.orc.perk": "生命上限 +15%；“狂暴”：生命低于 30% 时伤害提高",
+        "race.orc.weakness": "体力恢复 -10%",
+        "race.orc.style": "重击手，耐打",
+        "race.elf.name": "精灵",
+        "race.elf.perk": "闪避时间 +10%；魔法恢复更快",
+        "race.elf.weakness": "生命上限 -10%",
+        "race.elf.style": "迅捷、精准、擅长魔法",
+        "race.lizardfolk.name": "蜥蜴人",
+        "race.lizardfolk.perk": "免疫中毒；战斗中缓慢回血",
+        "race.lizardfolk.weakness": "在寒冷楼层受到更多伤害",
+        "race.lizardfolk.style": "生存型，适合长途下潜",
+        "race.dwarf.name": "矮人",
+        "race.dwarf.perk": "护甲 +15%；宝物和材料掉落 +20%",
+        "race.dwarf.weakness": "闪避较慢",
+        "race.dwarf.style": "防守型，寻宝者",
+        "gender.male": "男",
+        "gender.female": "女",
+        "stat.str": "力量",
+        "stat.agi": "敏捷",
+        "stat.vit": "体质",
+        "stat.end": "耐力",
+        "stat.int": "智力",
+        // ---- skills and perks (data/skills.ts, data/combat.ts PERKS ids; the outline's words) ----
+        "skill.crossCut.name": "十字斩",
+        "skill.crossCut.effect": "重斩，无视 1 个防守方向",
+        "skill.crossCut.upgrade": "每级伤害 +15%",
+        "skill.piercingThrust.name": "穿刺",
+        "skill.piercingThrust.effect": "3 次快速刺击，暴击率高",
+        "skill.piercingThrust.upgrade": "每级暴击率 +5%",
+        "skill.risingMoon.name": "升月",
+        "skill.risingMoon.effect": "上挑一击，眩晕 1 秒",
+        "skill.risingMoon.upgrade": "每级眩晕 +0.3 秒",
+        "skill.shieldBreaker.name": "盾破",
+        "skill.shieldBreaker.effect": "去掉 2 个防守方向，持续 3 秒",
+        "skill.shieldBreaker.upgrade": "每级 +1 秒",
+        "skill.whirlwind.name": "旋风斩",
+        "skill.whirlwind.effect": "同时击中全部 8 个方向",
+        "skill.whirlwind.upgrade": "每级伤害 +10%",
+        "skill.bleedingEdge.name": "流血之刃",
+        "skill.bleedingEdge.effect": "5 秒内持续流血",
+        "skill.bleedingEdge.upgrade": "每级流血伤害提高",
+        "skill.ironWall.name": "铁壁",
+        "skill.ironWall.effect": "3 秒内全方向完美格挡",
+        "skill.ironWall.upgrade": "每级 +0.5 秒",
+        "skill.arcaneBlade.name": "奥术之刃",
+        "skill.arcaneBlade.effect": "魔法伤害（随智力提高）",
+        "skill.arcaneBlade.upgrade": "智力加成提高",
+        "skill.executioner.name": "处决者",
+        "skill.executioner.effect": "对生命低于 25% 的敌人造成巨额伤害",
+        "skill.executioner.upgrade": "斩杀线提高",
+        "skill.abyssBreaker.name": "深渊破",
+        "skill.abyssBreaker.effect": "终极技：高额伤害，每场 1 次",
+        "skill.abyssBreaker.upgrade": "伤害提高",
+        "perk.quickHands.name": "快手",
+        // ---- zones and traits (data/floors.ts ZONES ids, data/run.ts TRAITS ids) ----
+        "zone.1.name": "苔藓入口",
+        "zone.1.debuff": "无（新手区）",
+        "zone.2.name": "菌菇洞窟",
+        "zone.2.debuff": "孢子雾：体力恢复 -10%",
+        "zone.3.name": "沉水大厅",
+        "zone.3.debuff": "潮湿：闪避变慢",
+        "zone.4.name": "霜冻深处",
+        "zone.4.debuff": "寒冷：体力消耗 +15%",
+        "zone.5.name": "烈焰熔炉",
+        "zone.5.debuff": "炎热：持续少量掉血",
+        "zone.6.name": "毒沼",
+        "zone.6.debuff": "每次被击中都会中毒",
+        "zone.7.name": "暗影迷宫",
+        "zone.7.debuff": "黑暗：蓄力提示更短",
+        "zone.8.name": "水晶尖塔",
+        "zone.8.debuff": "反弹魔法伤害",
+        "zone.9.name": "白骨王国",
+        "zone.9.debuff": "敌人会以 20% 生命复活一次",
+        "zone.10.name": "深渊之心",
+        "zone.10.debuff": "以上效果混合出现",
+        "trait.armored.name": "坚甲",
+        "trait.armored.text": "生命 +25%",
+        "trait.fast.name": "迅捷",
+        "trait.fast.text": "出手更快（相当于高 10 级）",
+        "trait.brutal.name": "凶暴",
+        "trait.brutal.text": "伤害 +20%",
+        // ---- gear (data/gear.ts ids) ----
+        "gear.rarity.common": "普通",
+        "gear.rarity.rare": "稀有",
+        "gear.rarity.epic": "史诗",
+        "gear.rarity.legendary": "传说",
+        "gear.rarity.abyssal": "深渊",
+        "gear.slot.weapon": "武器",
+        "gear.slot.armor": "盔甲",
+        "gear.slot.helmet": "头盔",
+        "gear.slot.gloves": "手套",
+        "gear.slot.boots": "靴子",
+        "gear.slot.ring": "戒指",
+        "gear.item.weapon": "长剑",
+        "gear.item.armor": "锁甲",
+        "gear.item.helmet": "头盔",
+        "gear.item.gloves": "手套",
+        "gear.item.boots": "战靴",
+        "gear.item.ring": "戒指",
+        "gear.material.0": "锈蚀",
+        "gear.material.1": "菌丝",
+        "gear.material.2": "沉水",
+        "gear.material.3": "霜冻",
+        "gear.material.4": "锻火",
+        "gear.material.5": "沼泽",
+        "gear.material.6": "暗影",
+        "gear.material.7": "水晶",
+        "gear.material.8": "白骨",
+        "gear.material.9": "心石",
+        "gear.itemName": "{material}{item}",
+        "gear.upgraded": "{name} +{n}",
+        "gear.stat.hp": "生命上限",
+        "gear.stat.stamina": "体力上限",
+        "gear.stat.slash": "挥砍伤害",
+        "gear.stat.stab": "刺击伤害",
+        "gear.stat.skill": "技能伤害",
+        "gear.stat.crit": "暴击率",
+        "gear.stat.armor": "护甲",
+        "gear.stat.regen": "体力恢复",
+        "gear.stat.dodge": "闪避时间",
+        "gear.statPct": "{stat} {value}%",
+        "gear.statFlat": "{stat} {value}",
+        // ---- shared words ----
+        "common.close": "关闭",
+        "common.back": "返回",
+        "common.backToTown": "回到城镇",
+        "common.page": "第 {n}/{of} 页",
+        "common.saveFailed": "无法在这台设备上存档。",
+        "common.morePieces": "……还有 {n} 件",
+        // ---- gear lines (pages/common/gear-text.ts, core/gear.ts) ----
+        "gear.empty": "（空）",
+        "gear.itemLevel": "物品等级 {level}",
+        "gear.rarityLine": "{rarity} · 物品等级 {level}",
+        "gear.short": "{rarity}·{name}",
+        "gear.number.maxHp": "生命上限",
+        "gear.number.maxStamina": "体力上限",
+        "gear.number.slash": "挥砍伤害",
+        "gear.number.stab": "刺击伤害",
+        "gear.number.skill": "技能伤害",
+        "gear.number.crit": "暴击率加成",
+        "gear.number.armor": "受到伤害",
+        "gear.number.regen": "体力恢复",
+        "gear.number.dodge": "闪避时间",
+        "gear.change": "{label} {before} → {after}（{diff}）",
+        "gear.noChange": "战斗数值没有变化。",
+        "gear.wornNow": "正在穿戴",
+        "gear.inBag": "在背包里",
+        // ---- What's new (pages/common/whats-new*.ts; the entries themselves are in core/data/changes.ts) ----
+        "whatsnew.stamp": "Karaya 第 {n} 版 · {date} PT",
+        "whatsnew.stampNone": "Karaya",
+        "whatsnew.entryHeader": "第 {n} 版 · {date}",
+        "whatsnew.button": "更新内容",
+        "whatsnew.title": "更新内容（已暂停）",
+        "whatsnew.pageOf": "最新在前 · 第 {n}/{of} 页",
+        "whatsnew.newestFirst": "最新在前",
+        "whatsnew.newer": "较新",
+        "whatsnew.older": "较早",
+        // ---- phone held sideways (pages/common/upright-cover.ts) ----
+        "upright.text": "请把手机\n竖过来",
+        // ---- sound switch (platform/audio-settings.ts) ----
+        "sound.off": "声音：关",
+        "sound.on": "声音：开 · {pct}%",
+        // ---- home page (pages/home) ----
+        "home.subtitle": "深渊之层",
+        "home.saveLine": "{name} · {race} · {level} 级 · 最深第 {floor} 层",
+        "home.replaceQuestion": "开始新游戏？\n新角色创建后，你的角色 {name}（{level} 级）\n会被替换。",
+        "home.confirmNew": "是，开始新游戏",
+        "home.keepIt": "不，保留",
+        "home.wait": "不，等一下",
+        "home.continue": "继续游戏",
+        "home.new": "新游戏",
+        "home.howToPlay": "怎么玩",
+        "home.unreadable.newer": "这台设备上有新版本游戏的存档，\n这个版本打不开它。",
+        "home.unreadable.damaged": "这台设备上的存档已损坏，\n无法打开。",
+        "home.unreadable.question": "开始新游戏？\n打不开的存档会先另外保存\n（留在这台设备上），再被替换。",
+        "home.loadedBackupNewer": "你的存档来自新版本游戏：已读取它之前的那份。",
+        "home.loadedBackupDamaged": "你最近的存档已损坏：已读取它之前的那份。",
+        // ---- character creation (pages/create) ----
+        "create.title": "创建你的角色",
+        "create.name": "名字",
+        "create.placeholder": "你的名字",
+        "create.defaultName": "冒险者",
+        "create.cardTitle": "{name} · {style}",
+        "create.perk": "优势：{perk}",
+        "create.weakness": "弱点：{weakness}",
+        "create.part.face": "脸型",
+        "create.part.hair": "发型",
+        "create.part.skin": "肤色/鳞色",
+        "create.part.outfit": "服装",
+        "create.enter": "进入深渊",
+        "create.badName": "名字：1 到 {max} 个字，至少有一个看得见的字",
+        "create.cannot": "无法创建这个角色（{reason}）",
+        "common.listJoin": "、",
+        // ---- result page (pages/result) ----
+        "result.titleLeft": "回到 Karaya",
+        "result.titleDied": "你倒下了",
+        "result.titleGaveUp": "你放弃了",
+        "result.reached": "从第 {start} 层到第 {floor} 层：通过 {cleared}，赢下 {duels}。",
+        "result.floorsCleared": "{n} 层",
+        "result.duelsWon": "{n} 场",
+        "result.pieces": "{n} 件装备",
+        "result.expKept": "赢得的经验全部保留。",
+        "result.banked": "已存入：{gold} 金币，{ore} 矿石，{pieces}。",
+        "result.lost": "丢失（这次下潜战利品的一半）：{gold} 金币，{ore} 矿石，{pieces}。",
+        "result.lostPieces": "丢失的装备：{names}",
+        "result.newPieces": "新放进背包：{names}",
+        "result.soldForSpace": "背包满了：{pieces}已卖出，得到 {gold} 金币。",
+        "result.town": "城镇",
+        "result.again": "深渊之门（第 {floor} 层）",
+        "result.saveFailed": "无法在这台设备上存档。上次存档之后的进度可能会丢失。",
+        "result.stuck": "卡关了？",
+        "result.tipJoin": "",
+        "result.tipEarlier": "在深渊之门从第 {floor} 层开始，刷经验和战利品，变强再回来。",
+        "result.tipPoints": "你还有 {n} 点没加：去角色页加上。",
+        "result.tipGear": "去铁匠那里强化装备，从商人那里带上药水。",
+        "result.tipSlow": "把战斗放慢：右上角的 0.25x 按钮，或者调节面板。",
+        // ---- town page (pages/town) ----
+        "town.title": "Karaya",
+        "town.subtitle": "深渊之上的城镇",
+        "town.nameLine": "{name} · {race} · {gender}",
+        "town.level": "{n} 级",
+        "town.xp": "经验 {xp}/{next}",
+        "town.xpMax": "经验：已满级",
+        "town.body": "生命 {hp} · 体力 {stamina} · 受到伤害 {taken}",
+        "town.purse": "金币 {gold} · 矿石 {ore} · 药水 {potions}",
+        "town.deepest": "最深通过：第 {floor} 层",
+        "town.deepestNone": "深渊在等你：还没有通过任何一层",
+        "town.statPoints": "{n} 属性点",
+        "town.perkPoints": "{n} 天赋点",
+        "town.pointsOne": "有 {points}可以加",
+        "town.pointsBoth": "有 {stat}和 {perk}可以加",
+        "town.gate": "深渊之门",
+        "town.inventory": "背包（已穿 {worn} 件 · {bag}/{size}）",
+        "town.blacksmith": "铁匠",
+        "town.merchant": "商人",
+        "town.character": "角色",
+        "town.characterPoints": "角色（有点数可加）",
+        "town.practice": "练习",
+        "town.home": "首页",
+        // ---- Abyss gate page (pages/gate) ----
+        "gate.title": "深渊之门",
+        "gate.startAt": "从第 {floor} 层出发",
+        "gate.checkpointNote": "下潜从第 1 层开始，也可以从你打败过的每个首领的下一层开始。",
+        "gate.zone": "{name} · 区域效果：{debuff}",
+        "gate.floors": "第 {from} 到 {to} 层：每层 3 到 5 场，首领在第 {boss} 层。",
+        "gate.ruleHp": "生命会带到下一场；每赢一场回复 {pct}% 生命上限。",
+        "gate.ruleBank": "金币、矿石和装备先留在这次下潜里，直到你在存档点（第 1、11、21……层）离开：那时全部保留。",
+        "gate.ruleDeath": "死了（或放弃）会保留经验，但丢掉这次下潜 {pct}% 的金币、矿石和装备。",
+        "gate.potions": "你带着 {n} 瓶治疗药水。",
+        "gate.noPotions": "你没有治疗药水（商人那里有卖）。",
+        "gate.enter": "从第 {floor} 层进入",
+        "common.sentenceJoin": "",
+        // ---- run page (pages/run) and the duel fight title ----
+        "run.zoneBossName": "区域首领：{name}",
+        "run.header": "第 {floor} 层 · 第 {duel}/{count} 场",
+        "run.headerDone": "最深的一层已经在你身后",
+        "run.zone": "{name} · {debuff}",
+        "run.beat": "打败了{name}：经验 +{xp}，金币 +{gold}，矿石 +{ore}",
+        "run.found": "获得：{piece}",
+        "run.soldOnSpot": "这次下潜带不下了：一件装备当场卖了 {gold} 金币",
+        "run.hpBack": "回复 {n} 生命",
+        "run.floorCleared": "通过第 {floor} 层！",
+        "run.floorClearedFirst": "通过第 {floor} 层（首次）！",
+        "run.bossPerk": "首次打败首领：天赋点 +{n}",
+        "run.levelUp": "升级了！现在 {level} 级",
+        "run.newSkill": "新技能：{name}",
+        "run.skillWithCombo": "{name}（{combo}）",
+        "run.checkpoint": "存档点：现在离开，全部保留。",
+        "run.start": "你站在存档点。第一场战斗就在下面。",
+        "run.complete": "你通过了所有楼层。离开就能存下战利品。",
+        "run.hp": "你的生命 {hp}/{max}",
+        "run.next": "下一场：{name} · {level} 级 · 生命 {hp}",
+        "run.boss": "首领 · ",
+        "run.traits": "特性：{list}",
+        "run.trait": "{name}（{text}）",
+        "run.fightTitle": "{floor}层 {duel}/{count} · {name}",
+        "run.tagBoss": "首领",
+        "run.tagZoneBoss": "区域首领",
+        "run.loot": "本次战利品：{gold} 金币 · {ore} 矿石 · {pieces}",
+        "run.fight": "战斗：第 {duel}/{count} 场",
+        "run.potion": "喝药水（生命 +{heal}，剩 {left} 瓶）",
+        "run.noPotion": "没有药水（去城镇买）",
+        "run.leave": "离开：全部保留",
+        "run.giveUp": "放弃（丢一半战利品）",
+        "run.giveUpSure": "确定？放弃会丢一半",
+        // ---- inventory page (pages/inventory) ----
+        "inventory.title": "背包",
+        "inventory.sub": "背包 {bag}/{size} · 金币 {gold}",
+        "inventory.worn": "已穿戴（点一件查看）",
+        "inventory.bag": "背包（点一件比较并穿上）",
+        "inventory.bagEmpty": "背包是空的。装备会在深渊里掉落；商人卖基础装备。",
+        "inventory.slotRow": "{slot}：{piece}",
+        "inventory.equip": "穿上",
+        "inventory.unequip": "脱下",
+        "inventory.compareWith": "替换：{worn}",
+        "inventory.compareEmpty": "这个部位现在没穿东西。",
+        "inventory.changesTitle": "你的战斗数值会变成：",
+        "inventory.offChangesTitle": "脱下后会变成：",
+        "inventory.bagFull": "背包满了：先去商人那里卖掉一些。",
+        // ---- blacksmith page (pages/blacksmith) ----
+        "blacksmith.title": "铁匠",
+        "blacksmith.sub": "金币 {gold} · 矿石 {ore}",
+        "blacksmith.intro": "每强化一次，装备上的所有数值 +10%，最高 +10。用金币和深渊里的矿石付钱。",
+        "blacksmith.empty": "你还没有装备。装备会在深渊里掉落；商人卖基础装备。",
+        "blacksmith.row": "{piece} · {cost}",
+        "blacksmith.cost": "{gold} 金币，{ore} 矿石",
+        "blacksmith.max": "已满（+10）",
+        "blacksmith.worn": "（已穿戴）",
+        "blacksmith.now": "现在",
+        "blacksmith.after": "强化到 +{n} 后",
+        "blacksmith.costLine": "花费 {cost}",
+        "blacksmith.have": "你有 {gold} 金币，{ore} 矿石",
+        "blacksmith.bagPieceNote": "这件在背包里：穿上才能用到强化效果。",
+        "blacksmith.upgrade": "强化到 +{n}",
+        "blacksmith.topped": "这件已经 +10 了",
+        "blacksmith.shortGold": "金币不够",
+        "blacksmith.shortOre": "矿石不够",
+        "blacksmith.done": "完成：{name}",
+        // ---- merchant page (pages/merchant) ----
+        "merchant.title": "商人",
+        "merchant.sub": "金币 {gold}",
+        "merchant.buyTab": "买",
+        "merchant.sellTab": "卖",
+        "merchant.potion": "治疗药水：两场之间回复 {pct}% 生命（已带 {have}/{max}）",
+        "merchant.gear": "{piece}：{line}",
+        "merchant.price": "{gold} 金币",
+        "merchant.basicNote": "物品等级 {level} 的基础装备（你最深的存档点）。在背包里穿上。",
+        "merchant.sellNote": "只能卖背包里的装备；穿着的要先脱下再卖。",
+        "merchant.sellEmpty": "背包里没有能卖的东西。",
+        "merchant.sellButton": "卖 {gold}",
+        "merchant.sellSure": "确定？{gold}",
+        "merchant.bought": "买了：{what}",
+        "merchant.sold": "卖掉{what}，得到 {gold} 金币",
+        "merchant.potionName": "一瓶治疗药水",
+        "merchant.bagFull": "背包满了：先卖掉一些。",
+        // ---- character page (pages/charsheet) ----
+        "sheet.stat.str": "挥砍伤害：每点 +{pct}",
+        "sheet.stat.agi": "刺击伤害 +{pct}，暴击率 +{crit}（每点）",
+        "sheet.stat.vit": "生命上限：每点 +{n}",
+        "sheet.stat.end": "体力：每点 +{n}",
+        "sheet.stat.int": "技能伤害：每点 +{pct}",
+        "sheet.statTitle": "{stat} {n}",
+        "sheet.perkTitle": "{name} {rank}/{max}",
+        "sheet.perkDetail": "三连击后的停顿 {now} 秒 → 下一级 {next} 秒 · {cost}",
+        "sheet.perkDetailMax": "三连击后的停顿 {now} 秒（已满） · {cost}",
+        "sheet.max": "已满",
+        "sheet.buy": "购买",
+        "sheet.upgrade": "升级",
+        "sheet.skillTitle": "{name} {combo}  {rank}/{max} 级",
+        "sheet.skillDetail": "{effect} · 升级：{upgrade}",
+        "sheet.skillDetailNotInFights": "{effect} · 升级：{upgrade}（战斗里还不能用）",
+        "sheet.skillLocked": "{name} {combo}  {level} 级解锁",
+        "sheet.header": "{name} · {level} 级 · 生命 {hp} · 体力 {stamina}",
+        "sheet.numbers": "挥砍 {slash} · 刺击 {stab} · 技能 {skill} · 暴击 {crit} · 受到伤害 {taken}",
+        "sheet.points": "{stat} · {perk}",
+        "sheet.tab.stats": "属性",
+        "sheet.tab.perks": "天赋",
+        "sheet.tab.skills": "技能",
+        "sheet.tabWithPoints": "{name}（{n}）",
+        "sheet.heading.stats": "属性（每次 1 属性点）",
+        "sheet.heading.perks": "天赋（每级 1 天赋点）",
+        "sheet.heading.skills": "技能（按等级解锁；每级 1 天赋点）",
+        // ---- tune panel (pages/tune) ----
+        "tune.slider.gameSpeed": "游戏速度",
+        "tune.slider.monsterWindupScale": "怪物蓄力时间（倍数）",
+        "tune.slider.monsterHoldLv1Ms": "怪物蓄力，1 级（反击时间）",
+        "tune.slider.monsterStrikeMs": "怪物出手",
+        "tune.slider.monsterGapLv1Ms": "怪物出招间隔，1 级",
+        "tune.slider.playerChainGapMs": "你连击中每下的间隔",
+        "tune.slider.playerChainPauseMs": "你三连击后的停顿",
+        "tune.slider.blockStaminaCost": "每次格挡的体力消耗",
+        "tune.slider.playerDamageScale": "你的伤害",
+        "tune.slider.monsterDamageScale": "怪物伤害",
+        "tune.slider.counterPerfectLv1Ms": "完美反击窗口，1 级",
+        "tune.slider.counterPerfectDamageMult": "完美反击伤害",
+        "tune.slider.counterStaggerMs": "完美反击后怪物眩晕",
+        "tune.slider.staminaRegenScale": "体力恢复",
+        "tune.slider.dodgeWindowMs": "闪避时间",
+        "tune.slider.perfectDodgeWindowMs": "完美闪避窗口",
+        "tune.slider.dodgeExposedMs": "完美闪避后怪物破绽",
+        "tune.slider.dodgeStaminaCost": "闪避体力消耗",
+        "tune.slider.swipeMinDist": "滑多长算挥砍",
+        "tune.slider.holdMs": "按多久算格挡",
+        "tune.slider.screenShake": "屏幕震动",
+        "tune.slider.hitPause": "打击停顿",
+        "tune.button": "调节",
+        "tune.title": "调节战斗（已暂停）",
+        "tune.unit.x": "{v}x",
+        "tune.unit.ms": "{v} 毫秒",
+        "tune.unit.px": "{v} 像素",
+        "tune.row": "{name}：{value}（默认 {default}）",
+        "tune.changedLine": "{name}：{from} → {to}",
+        "tune.copyHeader": "Karaya 调节改动：",
+        "tune.copyNone": "Karaya 调节：全部是默认值。",
+        "tune.noteRestart": "关闭后开始新的一场",
+        "tune.noteNext": "战斗数值下一场生效",
+        "tune.noteRestartSentence": "关闭后开始新的一场。",
+        "tune.noteNextSentence": "战斗数值下一场生效。",
+        "tune.changedHeader": "改动（名称：默认 → 现在）：",
+        "tune.changedHeaderNote": "改动（名称：默认 → 现在），{note}：",
+        "tune.nothingChanged": "没有改动：全部是默认值。",
+        "tune.reset": "全部还原",
+        "tune.copy": "复制",
+        "tune.copied": "已复制",
+        "tune.cantCopy": "这里无法复制",
+        "tune.soundRow": "{sound}（点这里：{action}）",
+        "tune.turnOn": "开",
+        "tune.turnOff": "关",
+        "tune.rulesHeading": "仅练习",
+        "tune.rulesNote": "练习和教程用这些数值；深渊战斗保持正常规则。",
+        "tune.rulesLocked": "灰色：这场战斗有奖励，所以保持正常规则。",
+        "tune.more": "……还有 {n} 条（“复制”会复制全部）",
+        // ---- fight page: event lines (pages/fight/fight-page.ts): a player reads them in a split second, keep them short ----
+        "fight.ev.guarded": "被挡开",
+        "fight.ev.critical": "暴击！",
+        "fight.ev.skill": "{name}！",
+        "fight.ev.perfectCounter": "完美反击！",
+        "fight.ev.countered": "反击！",
+        "fight.ev.counterFeint": "假动作！它换边了",
+        "fight.ev.counterLate": "反击晚了",
+        "fight.ev.counterWrong": "划错线了",
+        "fight.ev.wall": "铁壁",
+        "fight.ev.blocked": "格挡（体力 -{n}）",
+        "fight.ev.immune": "免疫",
+        "fight.ev.bleeding": "流血",
+        "fight.ev.guardStripped": "防守被破",
+        "fight.ev.ironWall": "铁壁",
+        "fight.ev.wallDown": "铁壁消失",
+        "fight.ev.guardBack": "防守恢复",
+        "fight.ev.perfectDodge": "完美闪避！",
+        "fight.ev.dodged": "闪开了",
+        "fight.ev.hitWrongWay": "闪错方向：要背离攻击  -{n}",
+        "fight.ev.hitNoDodge": "闪不开：要格挡  -{n}",
+        "fight.ev.hitUnblockable": "这招挡不住  -{n}",
+        "fight.ev.hitCounterOnly": "只有反击能挡  -{n}",
+        "fight.ev.hit": "被击中  -{n}",
+        "fight.ev.noStamina": "体力不足",
+        "fight.ev.stunnedSelf": "晕眩中……",
+        "fight.ev.tooFast": "太快了",
+        "fight.ev.resting": "三连击完，歇一下",
+        "fight.ev.dodging": "闪避中……",
+        "fight.ev.dodgeNotReady": "闪避还没好",
+        "fight.ev.blockDropped": "体力不足，格挡松开了",
+        "fight.ev.guardBroken": "破防！  -{n}",
+        "fight.ev.standBack": "架势恢复",
+        "fight.ev.riposte": "回击！",
+        "fight.ev.purple": "紫色挡不住：反击或闪避！",
+        "fight.ev.white": "白色：只有反击能挡",
+        "fight.ev.feint": "假动作！",
+        "fight.ev.reads": "被看穿了：它换了防守",
+        "fight.ev.stage": "{name}！",
+        "fight.ev.staggered": "硬直！快打",
+        "fight.ev.open": "破绽！快打",
+        "fight.ev.stunned": "晕了！",
+        "fight.ev.victory": "胜利！",
+        "fight.ev.defeated": "战败",
+        // ---- fight page: tags on the lines (pages/fight/lines-model.ts) and the screen ----
+        "fight.tag.counter": "反击 {arrow}",
+        "fight.tag.perfect": "完美 {arrow}",
+        "fight.tag.dodge": "闪避",
+        "fight.tag.riposte": "回击",
+        "fight.tag.dodgeLeft": "← 闪",
+        "fight.tag.dodgeRight": "闪 →",
+        "fight.tag.dodgeBoth": "← 闪 →",
+        "fight.tag.noDodge": "不可闪",
+        "fight.dodgeButton": "闪避",
+        "fight.state.open": "破绽",
+        "fight.state.staggered": "硬直",
+        "fight.state.roar": "{name}！",
+        "fight.status.guardBroken": "破防",
+        "fight.status.dodging": "闪避 {arrow}",
+        "fight.status.blocking": "格挡 {arrow}",
+        "fight.hp": "生命 {hp}/{max}",
+        "fight.stamina": "体力 {n}",
+        "fight.nameWithStage": "{name} · {stage}",
+        "fight.skillListItem": "{name} {combo}",
+        "fight.noSkills": "还没有技能（{level} 级学会第一个）",
+        "fight.hint": "滑动 = 挥砍   ·   点怪物 = 刺击\n顺着红线划 = 反击（金色时 = 完美）\n按住一边 = 格挡 · 闪避：角落按钮，背离攻击\n紫色 = 挡不住 · 白色 = 只能反击 · 不可闪 = 格挡",
+        "fight.youWin": "你赢了",
+        "fight.youDied": "你倒下了",
+        "fight.resultInfo": "{name}（第 {floor} 层）：{desc}",
+        "fight.again": "再打一场",
+        "fight.pickTitle": "或选一只怪物（第 1 到 10 层）：",
+        "fight.pickButton": "{floor}. {name}",
+        // ---- pause menu (pages/fight/pause-menu.ts; items from flow.ts and the tutorial) ----
+        "fight.pause.button": "暂停",
+        "fight.pause.title": "已暂停",
+        "fight.pause.resume": "继续",
+        "fight.pause.giveUp": "放弃",
+        "fight.pause.giveUpNote": "放弃会结束这次下潜：\n经验保留，\n但会丢掉一半战利品。",
+        "fight.pause.skipTutorial": "跳过教程",
+        // ---- tutorial (core/data/tutorial.ts lessons by goal, pages/tutorial): read in a split second, keep short ----
+        "tutorial.lesson.openSlash": "黄线是没护住的边，蓝线是护住的边。\n顺着黄线滑动，砍它。",
+        "tutorial.lesson.stab": "点假人的中间，刺击。",
+        "tutorial.lesson.guardedSlash": "现在砍上方的蓝线：\n护住的边会把刀弹开。",
+        "tutorial.lesson.block": "红线是它要打来的方向。\n手指按住那一边，格挡。",
+        "tutorial.lesson.counter": "更好的是反击：红线亮起时，\n朝箭头方向顺着它划，不掉血。",
+        "tutorial.lesson.counterPerfect": "完美反击：等线变成金色，\n再顺着它划。假人会被晕住。",
+        "tutorial.lesson.counterFeint": "假动作：红线会跳到另一边。\n等它跳过去，再反击新的线。",
+        "tutorial.lesson.dodge": "紫色挡不住：要闪避。从右边来\n= 往左闪：按角落的 ← 按钮。",
+        "tutorial.lesson.dodgeWrong": "现在故意闪错一次（→，迎上去），\n看看会怎样。它只会轻轻碰你。",
+        "tutorial.lesson.perfectDodge": "从左边来 = 往 → 闪。在出手瞬间闪\n（标签变金）= 完美。然后马上砍。",
+        "tutorial.lesson.counterWhite": "白色挡不住也闪不开：\n只能反击。顺着白线划。",
+        "tutorial.lesson.defendRealSpeed": "现在是正常速度：反击红线\n（或格挡、闪避）。",
+        "tutorial.lesson.skill": "一口气滑完：{combo} = {skill}。\n三连击，然后歇一下。",
+        "tutorial.note.openSlash.1": "很好：干净地砍中了没护住的边。",
+        "tutorial.note.openSlash.2": "蓝色是护住的边：刀被弹开了。砍黄线。",
+        "tutorial.note.stab.1": "刺得好。",
+        "tutorial.note.stab.2": "那是挥砍。手指不要动，点中间。",
+        "tutorial.note.guardedSlash.1": "看到了吗？砍在护住的边几乎没伤害。",
+        "tutorial.note.guardedSlash.2": "那边没护住。砍上方的蓝线。",
+        "tutorial.note.block.1": "你还反击了它！",
+        "tutorial.note.block.2": "挡住了。",
+        "tutorial.note.block.3": "被打中了。在它出手前按住红线那一边。",
+        "tutorial.note.counter.1": "反击成功，还是完美的！",
+        "tutorial.note.counter.2": "反击成功：你不掉血，还砍中了它。",
+        "tutorial.note.counter.3": "晚了：它已经出手了。线亮着的时候划。",
+        "tutorial.note.counter.4": "划错线了。顺着红线、朝箭头方向划。",
+        "tutorial.note.counter.5": "那是格挡。这次顺着红线划。",
+        "tutorial.note.counter.6": "在它出手前顺着红线划。",
+        "tutorial.note.counterPerfect.1": "完美！它晕了：快打它。",
+        "tutorial.note.counterPerfect.2": "是反击，但早了。等线变成金色。",
+        "tutorial.note.counterPerfect.3": "晚了：它已经出手了。一变金色就划。",
+        "tutorial.note.counterPerfect.4": "顺着变金色的那条线划。",
+        "tutorial.note.counterPerfect.5": "等金色出现，再顺着线划。",
+        "tutorial.note.counterFeint.1": "你识破了假动作。",
+        "tutorial.note.counterFeint.2": "那是假的一边：它跳走了。等它跳。",
+        "tutorial.note.counterFeint.3": "晚了：新的线亮着时就划。",
+        "tutorial.note.counterFeint.4": "顺着它跳到的那条线划。",
+        "tutorial.note.counterFeint.5": "等线跳过去，再顺着新的线划。",
+        "tutorial.note.dodge.1": "闪开了：背离攻击。",
+        "tutorial.note.dodge.2": "方向错了：那是迎上去。往左闪，背离它。",
+        "tutorial.note.dodge.3": "紫色能穿过格挡。按角落的 ← 按钮。",
+        "tutorial.note.dodge.4": "在它出手前按角落的 ← 按钮（或在屏幕边缘往左一划）。",
+        "tutorial.note.dodgeWrong.1": "看到了吗？闪错方向会撞上去。",
+        "tutorial.note.dodgeWrong.2": "那是对的方向。这次试试 →。",
+        "tutorial.note.dodgeWrong.3": "在它出手前按角落的 → 按钮。",
+        "tutorial.note.perfectDodge.1": "完美！现在砍它！",
+        "tutorial.note.perfectDodge.2": "闪开了，但早了。等它出手（金色）。",
+        "tutorial.note.perfectDodge.3": "完美闪避，再砍一刀。",
+        "tutorial.note.perfectDodge.4": "完美，但要趁它露出破绽时快点砍。",
+        "tutorial.note.perfectDodge.5": "从左边来 = 往右闪（→）。",
+        "tutorial.note.perfectDodge.6": "晚了。在它出手瞬间按 →。",
+        "tutorial.note.counterWhite.1": "反击了白色攻击。",
+        "tutorial.note.counterWhite.2": "格挡挡不住白色。顺着白线划。",
+        "tutorial.note.counterWhite.3": "划错线或晚了。白线发光时顺着它划。",
+        "tutorial.note.counterWhite.4": "白色也闪不开。顺着白线划。",
+        "tutorial.note.defendRealSpeed.1": "正常速度下的反击，干得好。",
+        "tutorial.note.defendRealSpeed.2": "这就是正常速度，干得好。",
+        "tutorial.note.defendRealSpeed.3": "看准红线，顺着它划（或按住那一边）。",
+        "tutorial.note.skill.1": "这就是技能！",
+        "tutorial.note.skill.2": "太快了：两下之间稍停一下。",
+        "tutorial.note.skill.rest": "三连击后要歇一下：等剑抬起来再划。",
+        "tutorial.note.skill.slow": "太慢了：三下要一口气划完。",
+        "tutorial.title": "训练 · 怎么战斗",
+        "tutorial.skip": "跳过",
+        "tutorial.progress": "第 {n}/{of} 课",
+        "tutorial.progressDone": "完成",
+        "tutorial.more": "还要 {n} 次",
+        "tutorial.done.title": "训练完成",
+        "tutorial.done.town.text": "干得好！第 1 层需要的都学会了。\n深渊之门在城镇里。\n首页的“怎么玩”可以再看一遍。",
+        "tutorial.done.town.button": "去城镇",
+        "tutorial.done.home.text": "干得好！所有招式都学会了。\n“怎么玩”随时可以再看。",
+        "tutorial.done.home.button": "回到首页"
+      });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './character2.ts', './names.ts', './gear2.ts', './gear-view.ts', './town-text.ts'], function (exports) {
+  var cclegacy, xpToNext, CHARACTER, raceName, genderName, SLOT_IDS, GEAR, fightNumbers, TOWN_TEXT;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -18103,7 +20716,9 @@ System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './
       xpToNext = module.xpToNext;
     }, function (module) {
       CHARACTER = module.CHARACTER;
-      RACES = module.RACES;
+    }, function (module) {
+      raceName = module.raceName;
+      genderName = module.genderName;
     }, function (module) {
       SLOT_IDS = module.SLOT_IDS;
       GEAR = module.GEAR;
@@ -18131,7 +20746,7 @@ System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './
         return {
           title: TOWN_TEXT.title,
           subtitle: TOWN_TEXT.subtitle,
-          nameLine: c.name + ' · ' + RACES[c.race].name + ' ' + c.gender,
+          nameLine: TOWN_TEXT.nameLine(c.name, raceName(c.race), genderName(c.gender)),
           levelLine: TOWN_TEXT.level(c.level),
           xpLine: atCap ? TOWN_TEXT.xpMax : TOWN_TEXT.xp(c.xp, next),
           xpShare: atCap ? 1 : Math.max(0, Math.min(1, c.xp / next)),
@@ -18271,51 +20886,106 @@ System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/town-text.ts", ['cc'], function (exports) {
-  var cclegacy;
+System.register("chunks:///_virtual/town-text.ts", ['cc', './i18n.ts'], function (exports) {
+  var cclegacy, t, tn;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      t = module.t;
+      tn = module.tn;
     }],
     execute: function () {
       cclegacy._RF.push({}, "d365e1KwRpFQ48+xECDlw3z", "town-text", undefined);
-      // Every player-facing string of the town page (town-model.ts), in one place so a language file can replace it.
-
       var TOWN_TEXT = exports('TOWN_TEXT', {
-        title: 'Karaya',
-        subtitle: 'The town above the Abyss',
+        get title() {
+          return t('town.title');
+        },
+        get subtitle() {
+          return t('town.subtitle');
+        },
         level: function level(n) {
-          return 'Level ' + n;
+          return t('town.level', {
+            n: n
+          });
         },
         xp: function xp(_xp, next) {
-          return 'EXP ' + _xp + ' / ' + next;
+          return t('town.xp', {
+            xp: _xp,
+            next: next
+          });
         },
-        xpMax: 'EXP: max level',
+        get xpMax() {
+          return t('town.xpMax');
+        },
         body: function body(hp, stamina, taken) {
-          return 'HP ' + hp + ' · Stamina ' + stamina + ' · Damage taken ' + taken;
+          return t('town.body', {
+            hp: hp,
+            stamina: stamina,
+            taken: taken
+          });
         },
         purse: function purse(gold, ore, potions) {
-          return 'Gold ' + gold + ' · Ore ' + ore + ' · Potions ' + potions;
+          return t('town.purse', {
+            gold: gold,
+            ore: ore,
+            potions: potions
+          });
         },
         deepest: function deepest(floor) {
-          return floor > 0 ? 'Deepest floor cleared: ' + floor : 'The Abyss waits: no floor cleared yet';
+          return floor > 0 ? t('town.deepest', {
+            floor: floor
+          }) : t('town.deepestNone');
         },
         points: function points(stat, perk) {
-          var p = [];
-          if (stat > 0) p.push(stat + ' stat point' + (stat === 1 ? '' : 's'));
-          if (perk > 0) p.push(perk + ' perk point' + (perk === 1 ? '' : 's'));
-          return p.length ? p.join(' and ') + ' to spend' : '';
+          if (stat > 0 && perk > 0) return t('town.pointsBoth', {
+            stat: tn('town.statPoints', stat),
+            perk: tn('town.perkPoints', perk)
+          });
+          if (stat > 0) return t('town.pointsOne', {
+            points: tn('town.statPoints', stat)
+          });
+          if (perk > 0) return t('town.pointsOne', {
+            points: tn('town.perkPoints', perk)
+          });
+          return '';
         },
-        gate: 'Abyss gate',
+        /** "Kara · Orc male" */
+        nameLine: function nameLine(name, race, gender) {
+          return t('town.nameLine', {
+            name: name,
+            race: race,
+            gender: gender
+          });
+        },
+        get gate() {
+          return t('town.gate');
+        },
         inventory: function inventory(worn, bag, size) {
-          return 'Inventory (' + worn + ' worn, bag ' + bag + '/' + size + ')';
+          return t('town.inventory', {
+            worn: worn,
+            bag: bag,
+            size: size
+          });
         },
-        blacksmith: 'Blacksmith',
-        merchant: 'Merchant',
-        character: 'Character',
-        characterPoints: 'Character (points to spend)',
-        practice: 'Practice',
-        home: 'Home'
+        get blacksmith() {
+          return t('town.blacksmith');
+        },
+        get merchant() {
+          return t('town.merchant');
+        },
+        get character() {
+          return t('town.character');
+        },
+        get characterPoints() {
+          return t('town.characterPoints');
+        },
+        get practice() {
+          return t('town.practice');
+        },
+        get home() {
+          return t('town.home');
+        }
       });
       cclegacy._RF.pop();
     }
@@ -18496,8 +21166,8 @@ System.register("chunks:///_virtual/town.ts", ['./rollupPluginModLoBabelHelpers.
   };
 });
 
-System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './clipboard.ts', './audio.ts', './audio-settings.ts', './config2.ts', './tune-store.ts', './tune-values.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_SOUND_ROW, TUNE_SLIDERS, TUNE_TEXT, tuneValues, resetTuneValues, setTuneValue, tuneRows, defaultTuneValues, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, cappedLines;
+System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './clipboard.ts', './audio.ts', './audio-settings.ts', './config2.ts', './tune-store.ts', './tune-values.ts', './i18n.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_SOUND_ROW, TUNE_SLIDERS, TUNE_TEXT, tuneValues, resetTuneValues, setTuneValue, tuneRows, defaultTuneValues, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, coreNoteSentence, cappedLines, t, language;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -18541,7 +21211,11 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       fractionOf = module.fractionOf;
       coreChanged = module.coreChanged;
       coreNote = module.coreNote;
+      coreNoteSentence = module.coreNoteSentence;
       cappedLines = module.cappedLines;
+    }, function (module) {
+      t = module.t;
+      language = module.language;
     }],
     execute: function () {
       cclegacy._RF.push({}, "918afTJ8LlP06IpQn3fJTyK", "tune-panel", undefined);
@@ -18596,17 +21270,19 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           this.onClose = onClose;
           var btn = this.addNode(parent, 'tune-button');
           this.buttonG = btn.addComponent(Graphics);
-          this.buttonLabel = makeLabel(btn, 'Tune', 26, TUNE_LAYOUT.buttonX, TUNE_LAYOUT.buttonY, C_TEXT);
+          this.buttonLabel = makeLabel(btn, t('tune.button'), 26, TUNE_LAYOUT.buttonX, TUNE_LAYOUT.buttonY, C_TEXT);
           this.panel = this.addNode(parent, 'tune-panel');
           this.g = this.panel.addComponent(Graphics);
-          makeLabel(this.panel, 'Tune the fight  (paused)', 34, 0, TUNE_LAYOUT.titleY, C_GOLD);
+          makeLabel(this.panel, t('tune.title'), 34, 0, TUNE_LAYOUT.titleY, C_GOLD);
+          // Chinese rows at 20 (smaller Chinese is hard to read); English keeps the layout's 18.
+          var rowFont = language() === 'zh' ? 20 : TUNE_LAYOUT.rowFont;
           TUNE_SLIDERS.forEach(function (_, i) {
-            return _this.rowLabels.push(makeLabel(_this.panel, '', TUNE_LAYOUT.rowFont, 0, _this.rowY(i), C_TEXT));
+            return _this.rowLabels.push(makeLabel(_this.panel, '', rowFont, 0, _this.rowY(i), C_TEXT));
           });
-          this.soundRowLabel = makeLabel(this.panel, '', TUNE_LAYOUT.rowFont, 0, this.rowY(SOUND_ROW), C_TEXT);
+          this.soundRowLabel = makeLabel(this.panel, '', rowFont, 0, this.rowY(SOUND_ROW), C_TEXT);
           this.headingLabel = makeLabel(this.panel, TUNE_TEXT.rulesHeading, 24, 0, HEADING_Y, C_GOLD);
-          this.headingNote = makeLabel(this.panel, '', 18, 0, HEADING_Y - 25, C_DIM);
-          this.changesLabel = makeLabel(this.panel, '', 19, 0, LAYOUT.changesTopY, C_TEXT);
+          this.headingNote = makeLabel(this.panel, '', language() === 'zh' ? 20 : 18, 0, HEADING_Y - 25, C_DIM);
+          this.changesLabel = makeLabel(this.panel, '', language() === 'zh' ? 20 : 19, 0, LAYOUT.changesTopY, C_TEXT);
           this.changesLabel.node.getComponent(UITransform).setAnchorPoint(0.5, 1);
           BOTTOM.forEach(function (_, i) {
             return _this.bottomLabels.push(makeLabel(_this.panel, '', 28, _this.bottomX(i), TUNE_LAYOUT.buttonsY, C_TEXT));
@@ -18715,7 +21391,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           var _this2 = this;
           copyText(changesText(tuneValues())).then(function (ok) {
             _this2.notice = {
-              text: ok ? 'Copied' : "Can't copy here",
+              text: ok ? t('tune.copied') : t('tune.cantCopy'),
               leftMs: TUNE_LAYOUT.noticeMs
             };
             if (_this2.isOpen) _this2.redraw();
@@ -18779,7 +21455,11 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             var changed = v[s.key] !== d[s.key];
             var grey = _this3.rulesLocked && s.group === 'rules';
             var label = _this3.rowLabels[i];
-            label.string = s.name + ':  ' + formatValue(s, v[s.key]) + '   (default ' + formatValue(s, d[s.key]) + ')';
+            label.string = t('tune.row', {
+              name: s.name,
+              value: formatValue(s, v[s.key]),
+              "default": formatValue(s, d[s.key])
+            });
             label.color = grey ? C_FAINT : changed ? C_GOLD : C_TEXT;
             var y = _this3.trackY(i);
             var x0 = -TUNE_LAYOUT.trackHalfW;
@@ -18813,10 +21493,13 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           // A locked panel cannot change this fight's rules (Reset all only changes them for Practice).
           var changedNow = !this.rulesLocked && this.openedWith !== null && coreChanged(this.openedWith, v);
           var note = coreNote(changedNow, this.fightRunning);
-          var header = 'Changed (name: default → value)' + (note ? ', ' + note + ':' : ':');
-          this.changesLabel.string = lines.length ? [header].concat(cappedLines(lines, LAYOUT.changesMaxLines - 1)).join('\n') : 'Nothing changed: all values at default.' + (note ? '\n' + note[0].toUpperCase() + note.slice(1) + '.' : '');
+          var header = note ? t('tune.changedHeaderNote', {
+            note: note
+          }) : t('tune.changedHeader');
+          var sentence = coreNoteSentence(changedNow, this.fightRunning);
+          this.changesLabel.string = lines.length ? [header].concat(cappedLines(lines, LAYOUT.changesMaxLines - 1)).join('\n') : t('tune.nothingChanged') + (sentence ? '\n' + sentence : '');
           this.changesLabel.color = lines.length ? C_TEXT : C_DIM;
-          var texts = ['Reset all', this.notice ? this.notice.text : 'Copy', 'Close'];
+          var texts = [t('tune.reset'), this.notice ? this.notice.text : t('tune.copy'), t('common.close')];
           BOTTOM.forEach(function (b, i) {
             var x = _this3.bottomX(i);
             g.fillColor = rgba(50, 50, 66);
@@ -18833,7 +21516,10 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
         /** The sound row: "Sound: on · 80%  (tap here: off)" and a volume track (dimmed while sound is off). */;
         _proto.drawSoundRow = function drawSoundRow(g) {
           var a = audioSettings();
-          this.soundRowLabel.string = soundLabel(a) + '   (tap here: ' + (a.muted ? 'on' : 'off') + ')';
+          this.soundRowLabel.string = t('tune.soundRow', {
+            sound: soundLabel(a),
+            action: t(a.muted ? 'tune.turnOn' : 'tune.turnOff')
+          });
           this.soundRowLabel.color = a.muted ? C_DIM : C_TEXT;
           var y = this.trackY(SOUND_ROW);
           var x0 = -TUNE_LAYOUT.trackHalfW;
@@ -18916,8 +21602,8 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
   };
 });
 
-System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './tuning.ts', './config.ts', './config2.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, DEFAULT_TUNING, FIGHT_SPEED, FIGHT_INPUT, TUNE_SLIDERS, TUNE_TEXT, TUNE_STORAGE_KEY, TUNE_SOUND_ROW, TUNE_LAYOUT;
+System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './tuning.ts', './config.ts', './config2.ts', './i18n.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, DEFAULT_TUNING, FIGHT_SPEED, FIGHT_INPUT, TUNE_SLIDERS, TUNE_TEXT, TUNE_STORAGE_KEY, TUNE_SOUND_ROW, TUNE_LAYOUT, t;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -18934,6 +21620,8 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
       TUNE_STORAGE_KEY = module.TUNE_STORAGE_KEY;
       TUNE_SOUND_ROW = module.TUNE_SOUND_ROW;
       TUNE_LAYOUT = module.TUNE_LAYOUT;
+    }, function (module) {
+      t = module.t;
     }],
     execute: function () {
       exports({
@@ -18942,6 +21630,7 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         changesText: changesText,
         coreChanged: coreChanged,
         coreNote: coreNote,
+        coreNoteSentence: coreNoteSentence,
         coreTuning: coreTuning,
         defaultTuneValues: defaultTuneValues,
         fightTuning: fightTuning,
@@ -18963,7 +21652,8 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
           monsterHoldLv1Ms: DEFAULT_TUNING.monsterHoldLv1Ms,
           monsterStrikeMs: DEFAULT_TUNING.monsterStrikeMs,
           monsterGapLv1Ms: DEFAULT_TUNING.monsterGapLv1Ms,
-          playerStrikeGapMs: DEFAULT_TUNING.playerStrikeGapMs,
+          playerChainGapMs: DEFAULT_TUNING.playerChainGapMs,
+          playerChainPauseMs: DEFAULT_TUNING.playerChainPauseMs,
           blockStaminaCost: DEFAULT_TUNING.blockStaminaCost,
           playerDamageScale: DEFAULT_TUNING.playerDamageScale,
           monsterDamageScale: DEFAULT_TUNING.monsterDamageScale,
@@ -19005,9 +21695,15 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         return (v - s.min) / (s.max - s.min);
       }
       function formatValue(s, v) {
-        if (s.unit === 'x') return v.toFixed(2) + 'x';
-        if (s.unit === 'ms') return Math.round(v) + ' ms';
-        if (s.unit === 'px') return Math.round(v) + ' px';
+        if (s.unit === 'x') return t('tune.unit.x', {
+          v: v.toFixed(2)
+        });
+        if (s.unit === 'ms') return t('tune.unit.ms', {
+          v: Math.round(v)
+        });
+        if (s.unit === 'px') return t('tune.unit.px', {
+          v: Math.round(v)
+        });
         return String(Math.round(v * 100) / 100);
       }
 
@@ -19017,7 +21713,11 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         var out = [];
         for (var _iterator = _createForOfIteratorHelperLoose(TUNE_SLIDERS), _step; !(_step = _iterator()).done;) {
           var s = _step.value;
-          if (values[s.key] !== d[s.key]) out.push(s.name + ': ' + formatValue(s, d[s.key]) + ' → ' + formatValue(s, values[s.key]));
+          if (values[s.key] !== d[s.key]) out.push(t('tune.changedLine', {
+            name: s.name,
+            from: formatValue(s, d[s.key]),
+            to: formatValue(s, values[s.key])
+          }));
         }
         return out;
       }
@@ -19025,7 +21725,7 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
       /** The text the Copy button puts on the clipboard. */
       function changesText(values) {
         var lines = changedLines(values);
-        return lines.length ? 'Karaya tuning changes:\n' + lines.join('\n') : 'Karaya tuning: all values at default.';
+        return lines.length ? t('tune.copyHeader') + '\n' + lines.join('\n') : t('tune.copyNone');
       }
 
       /** The core's part of the values, for createFight({ tuning }). */
@@ -19035,7 +21735,8 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
           monsterHoldLv1Ms: values.monsterHoldLv1Ms,
           monsterStrikeMs: values.monsterStrikeMs,
           monsterGapLv1Ms: values.monsterGapLv1Ms,
-          playerStrikeGapMs: values.playerStrikeGapMs,
+          playerChainGapMs: values.playerChainGapMs,
+          playerChainPauseMs: values.playerChainPauseMs,
           blockStaminaCost: values.blockStaminaCost,
           playerDamageScale: values.playerDamageScale,
           monsterDamageScale: values.monsterDamageScale,
@@ -19140,11 +21841,18 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
        */
       function coreNote(coreValuesChanged, fightRunning) {
         if (!coreValuesChanged) return '';
-        return fightRunning ? 'a new fight starts when you close' : 'fight changes apply to the next fight';
+        return t(fightRunning ? 'tune.noteRestart' : 'tune.noteNext');
+      }
+
+      /** The same note as a sentence of its own (under "Nothing changed"), '' when there is nothing to say. */
+      function coreNoteSentence(coreValuesChanged, fightRunning) {
+        if (!coreValuesChanged) return '';
+        return t(fightRunning ? 'tune.noteRestartSentence' : 'tune.noteNextSentence');
       }
 
       /** Saved values on top of the defaults; unknown keys, non-numbers and broken JSON are ignored (so values saved
-       * by older builds under removed keys, e.g. parryWindowMs, monsterHoldMs, monsterGapScale, do nothing). */
+       * by older builds under removed keys, e.g. parryWindowMs, monsterHoldMs, monsterGapScale, playerStrikeGapMs, do
+       * nothing). */
       function loadTuneValues(storage) {
         var values = defaultTuneValues();
         var raw = storage.get(TUNE_STORAGE_KEY);
@@ -19199,7 +21907,8 @@ System.register("chunks:///_virtual/tuning.ts", ['./rollupPluginModLoBabelHelper
         monsterHoldLv1Ms: MONSTER_TIMING.holdAnchors[0].ms,
         monsterStrikeMs: MONSTER_TIMING.strikeMs,
         monsterGapLv1Ms: MONSTER_TIMING.gapAnchors[0].ms,
-        playerStrikeGapMs: PLAYER_TIMING.strikeGapMs,
+        playerChainGapMs: PLAYER_TIMING.chainGapMs,
+        playerChainPauseMs: PLAYER_TIMING.chainPauseMs,
         blockStaminaCost: COMBAT.staminaCost.blockPerHit,
         playerDamageScale: 1,
         monsterDamageScale: 1,
@@ -19229,16 +21938,17 @@ System.register("chunks:///_virtual/tuning.ts", ['./rollupPluginModLoBabelHelper
   };
 });
 
-System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './monsters.ts', './skills.ts', './tutorial.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, SKILL_UNLOCKS, TRAINING_DUMMY_ID, SKILLS, TUTORIAL_LESSONS, TUTORIAL, TUTORIAL_DONE;
+System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './combat.ts', './monsters.ts', './skills.ts', './tutorial.ts', './i18n.ts', './names.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, SKILL_UNLOCKS, PLAYER_TIMING, TRAINING_DUMMY_ID, SKILLS, TUTORIAL_LESSONS, TUTORIAL, t, skillName;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
-      _extends = module.extends;
     }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       SKILL_UNLOCKS = module.SKILL_UNLOCKS;
+    }, function (module) {
+      PLAYER_TIMING = module.PLAYER_TIMING;
     }, function (module) {
       TRAINING_DUMMY_ID = module.TRAINING_DUMMY_ID;
     }, function (module) {
@@ -19246,7 +21956,10 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
     }, function (module) {
       TUTORIAL_LESSONS = module.TUTORIAL_LESSONS;
       TUTORIAL = module.TUTORIAL;
-      TUTORIAL_DONE = module.TUTORIAL_DONE;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      skillName = module.skillName;
     }],
     execute: function () {
       exports({
@@ -19257,6 +21970,7 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
         lessonFightOptions: lessonFightOptions,
         lessons: lessons,
         newTutorial: newTutorial,
+        tutorialMarksShown: tutorialMarksShown,
         tutorialView: tutorialView
       });
       cclegacy._RF.push({}, "17b13/JeAFD/IXjfDINQY1b", "tutorial-model", undefined); // The tutorial's lessons without the engine: which lesson is on, what it waits for, when it is done, and what
@@ -19288,11 +22002,22 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
           windupKind: null,
           feinted: false,
           comboDone: 0,
+          lastStrikeAtMs: null,
           skillId: skillId
         };
       }
       function lessons() {
         return TUTORIAL_LESSONS;
+      }
+
+      /**
+       * The tutorial's marks over the fight (lesson panel and line, Skip, the arrow or glow, the combo line) show only
+       * while no fight panel (Tune, What's new, Pause) is open: they were drawn on top of the Tune panel (WeChat
+       * simulator, build 16). The lesson's own clock (the pause before the next lesson) waits with them. The end cover
+       * is not affected: no panel opens under it.
+       */
+      function tutorialMarksShown(openPanel) {
+        return openPanel === null;
       }
       function isFinished(s) {
         return s.index >= TUTORIAL_LESSONS.length;
@@ -19309,6 +22034,7 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
 
       /** The createFight options of a lesson: the dummy, its script, the slow or real speed, the taught skill. */
       function lessonFightOptions(s) {
+        var _opts$skillRanks;
         var l = currentLesson(s);
         var opts = {
           monsterId: TRAINING_DUMMY_ID,
@@ -19322,13 +22048,8 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
             perfectDodgeWindowMs: TUTORIAL.slow.perfectDodgeWindowMs
           };
         }
-        if (l && l.goal === 'skill') {
-          var _opts$skillRanks;
-          opts.skillRanks = (_opts$skillRanks = {}, _opts$skillRanks[s.skillId] = 1, _opts$skillRanks);
-          opts.tuning = _extends({}, opts.tuning || {}, {
-            playerStrikeGapMs: TUTORIAL.comboStrikeGapMs
-          });
-        }
+        // The combo lesson uses the real chain (three strikes 0.2 s apart fit in it; R-20261209-0026).
+        if (l && l.goal === 'skill') opts.skillRanks = (_opts$skillRanks = {}, _opts$skillRanks[s.skillId] = 1, _opts$skillRanks);
         return opts;
       }
       function done(s, note) {
@@ -19340,6 +22061,7 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
           s.count = 0;
           s.reeling = false;
           s.comboDone = 0;
+          s.lastStrikeAtMs = null;
           return true;
         }
         return false;
@@ -19365,82 +22087,91 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
             case 'openSlash':
               if (e.type === 'strike' && e.attack === 'slash' && !e.skillId) {
                 if (!e.blocked) {
-                  if (done(s, 'Good: a clean hit on an open side.')) return true;
-                } else s.note = 'Blue is guarded: it bounced. Slash the yellow line.';
+                  if (done(s, t('tutorial.note.openSlash.1'))) return true;
+                } else s.note = t('tutorial.note.openSlash.2');
               }
               break;
             case 'stab':
               if (e.type === 'strike' && e.attack === 'stab' && !e.blocked) {
-                if (done(s, 'Good stab.')) return true;
-              } else if (e.type === 'strike' && e.attack === 'slash') s.note = 'That was a slash. Tap the middle without moving your finger.';
+                if (done(s, t('tutorial.note.stab.1'))) return true;
+              } else if (e.type === 'strike' && e.attack === 'slash') s.note = t('tutorial.note.stab.2');
               break;
             case 'guardedSlash':
               if (e.type === 'strike' && e.attack === 'slash' && !e.skillId) {
                 if (e.blocked) {
-                  if (done(s, 'See? Almost no damage on a guarded side.')) return true;
-                } else s.note = 'That side was open. Slash the blue line at the top.';
+                  if (done(s, t('tutorial.note.guardedSlash.1'))) return true;
+                } else s.note = t('tutorial.note.guardedSlash.2');
               }
               break;
             case 'block':
               if (e.type === 'blocked' || e.type === 'countered') {
-                if (done(s, e.type === 'countered' ? 'You even countered it!' : 'Blocked.')) return true;
-              } else if (e.type === 'monsterHit') s.note = 'It hit you. Hold on the red side before it strikes.';
+                if (done(s, e.type === 'countered' ? t('tutorial.note.block.1') : t('tutorial.note.block.2'))) return true;
+              } else if (e.type === 'monsterHit') s.note = t('tutorial.note.block.3');
               break;
             case 'counter':
               if (e.type === 'countered') {
-                if (done(s, e.perfect ? 'Countered, even perfectly!' : 'Countered: no damage to you, a hit on it.')) return true;
-              } else if (e.type === 'counterMiss') s.note = e.reason === 'late' ? 'Too late: it was already striking. Swipe while the line lights up.' : 'Wrong line. Swipe along the RED line, toward its arrow.';else if (e.type === 'blocked') s.note = 'That was a block. This time swipe along the red line.';else if (e.type === 'monsterHit') s.note = 'Swipe along the red line before it strikes.';
+                if (done(s, e.perfect ? t('tutorial.note.counter.1') : t('tutorial.note.counter.2'))) return true;
+              } else if (e.type === 'counterMiss') s.note = e.reason === 'late' ? t('tutorial.note.counter.3') : t('tutorial.note.counter.4');else if (e.type === 'blocked') s.note = t('tutorial.note.counter.5');else if (e.type === 'monsterHit') s.note = t('tutorial.note.counter.6');
               break;
             case 'counterPerfect':
               if (e.type === 'countered' && e.perfect) {
-                if (done(s, 'PERFECT! It is stunned: hit it now.')) return true;
-              } else if (e.type === 'countered') s.note = 'A counter, but early. Wait until the line turns gold.';else if (e.type === 'counterMiss') s.note = e.reason === 'late' ? 'Too late: it was striking. Swipe as soon as it turns gold.' : 'Swipe along the line that turns gold.';else if (e.type === 'monsterHit' || e.type === 'blocked') s.note = 'Wait for the gold, then swipe along the line.';
+                if (done(s, t('tutorial.note.counterPerfect.1'))) return true;
+              } else if (e.type === 'countered') s.note = t('tutorial.note.counterPerfect.2');else if (e.type === 'counterMiss') s.note = e.reason === 'late' ? t('tutorial.note.counterPerfect.3') : t('tutorial.note.counterPerfect.4');else if (e.type === 'monsterHit' || e.type === 'blocked') s.note = t('tutorial.note.counterPerfect.5');
               break;
             case 'counterFeint':
               if (e.type === 'countered' && s.feinted) {
-                if (done(s, 'You saw through the fake.')) return true;
-              } else if (e.type === 'counterMiss' && e.reason === 'feint') s.note = 'That was the fake side: it jumped. Wait for the jump.';else if (e.type === 'counterMiss') s.note = e.reason === 'late' ? 'Too late: swipe while the new line lights up.' : 'Swipe along the line it jumped to.';else if (e.type === 'monsterHit' || e.type === 'blocked') s.note = 'Wait for the line to jump, then swipe along the new one.';
+                if (done(s, t('tutorial.note.counterFeint.1'))) return true;
+              } else if (e.type === 'counterMiss' && e.reason === 'feint') s.note = t('tutorial.note.counterFeint.2');else if (e.type === 'counterMiss') s.note = e.reason === 'late' ? t('tutorial.note.counterFeint.3') : t('tutorial.note.counterFeint.4');else if (e.type === 'monsterHit' || e.type === 'blocked') s.note = t('tutorial.note.counterFeint.5');
               break;
             case 'dodge':
               if (e.type === 'dodged') {
-                if (done(s, 'Dodged: away from the strike.')) return true;
+                if (done(s, t('tutorial.note.dodge.1'))) return true;
               } else if (e.type === 'monsterHit') {
-                s.note = e.dodgeMiss === 'wrongSide' ? 'Wrong way: that steps into it. Dodge left, away from it.' : e.guardIgnored ? 'Purple goes through a block. Press the ← corner button.' : 'Press the ← corner button (or flick left at an edge) before it strikes.';
+                s.note = e.dodgeMiss === 'wrongSide' ? t('tutorial.note.dodge.2') : e.guardIgnored ? t('tutorial.note.dodge.3') : t('tutorial.note.dodge.4');
               }
               break;
             case 'dodgeWrong':
               if (e.type === 'monsterHit' && e.dodgeMiss === 'wrongSide') {
-                if (done(s, 'See? The wrong way runs into it.')) return true;
-              } else if (e.type === 'dodged') s.note = 'That was the right way. Try → this once.';else if (e.type === 'monsterHit') s.note = 'Press the → corner button before it strikes.';
+                if (done(s, t('tutorial.note.dodgeWrong.1'))) return true;
+              } else if (e.type === 'dodged') s.note = t('tutorial.note.dodgeWrong.2');else if (e.type === 'monsterHit') s.note = t('tutorial.note.dodgeWrong.3');
               break;
             case 'perfectDodge':
               if (e.type === 'dodged' && e.perfect) {
                 s.reeling = true;
-                s.note = 'Perfect! Now slash it!';
-              } else if (e.type === 'dodged') s.note = 'Dodged, but early. Wait until it strikes (gold).';else if (e.type === 'strike' && s.reeling && !e.blocked) {
+                s.note = t('tutorial.note.perfectDodge.1');
+              } else if (e.type === 'dodged') s.note = t('tutorial.note.perfectDodge.2');else if (e.type === 'strike' && s.reeling && !e.blocked) {
                 s.reeling = false;
-                if (done(s, 'Perfect dodge, then a hit.')) return true;
+                if (done(s, t('tutorial.note.perfectDodge.3'))) return true;
               } else if (e.type === 'staggerEnd' && s.reeling) {
                 s.reeling = false;
-                s.note = 'Perfect, but slash sooner while it is open.';
-              } else if (e.type === 'monsterHit') s.note = e.dodgeMiss === 'wrongSide' ? 'From the left = dodge RIGHT (→).' : 'Too late. Press → just as it strikes.';
+                s.note = t('tutorial.note.perfectDodge.4');
+              } else if (e.type === 'monsterHit') s.note = e.dodgeMiss === 'wrongSide' ? t('tutorial.note.perfectDodge.5') : t('tutorial.note.perfectDodge.6');
               break;
             case 'counterWhite':
               if (e.type === 'countered' && e.kind === 'counterOnly') {
-                if (done(s, 'Countered the white strike.')) return true;
-              } else if (e.type === 'guardBreak') s.note = 'A block breaks against white. Swipe along the white line.';else if (e.type === 'counterMiss') s.note = 'Wrong line or too late. Swipe along the white line while it glows.';else if (e.type === 'monsterHit') s.note = 'White goes through a dodge too. Swipe along the white line.';
+                if (done(s, t('tutorial.note.counterWhite.1'))) return true;
+              } else if (e.type === 'guardBreak') s.note = t('tutorial.note.counterWhite.2');else if (e.type === 'counterMiss') s.note = t('tutorial.note.counterWhite.3');else if (e.type === 'monsterHit') s.note = t('tutorial.note.counterWhite.4');
               break;
             case 'defendRealSpeed':
               if (e.type === 'blocked' || e.type === 'countered' || e.type === 'dodged') {
-                if (done(s, e.type === 'countered' ? 'A counter at the real speed. Well done.' : 'That is the real speed. Well done.')) return true;
-              } else if (e.type === 'monsterHit') s.note = 'Watch for the red line and swipe along it (or hold that side).';
+                if (done(s, e.type === 'countered' ? t('tutorial.note.defendRealSpeed.1') : t('tutorial.note.defendRealSpeed.2'))) return true;
+              } else if (e.type === 'monsterHit') s.note = t('tutorial.note.defendRealSpeed.3');
               break;
             case 'skill':
               {
                 var combo = skillCombo(s.skillId);
                 if (e.type === 'skillFired' && e.skillId === s.skillId) {
-                  if (done(s, 'That is a skill!')) return true;
-                } else if (e.type === 'strike' && !e.skillId) s.comboDone = matched(s.comboDone, e.input, combo);else if (e.type === 'refused' && e.reason === 'busy') s.note = 'Too fast: wait until the sword is ready, then the next swipe.';else if (e.type === 'blockStart' || e.type === 'dodgeStart') s.comboDone = 0;
+                  if (done(s, t('tutorial.note.skill.1'))) return true;
+                } else if (e.type === 'strike' && !e.skillId) {
+                  // A skill's inputs are one chain's strikes: after a stop longer than the chain keeps, start over.
+                  var broke = s.lastStrikeAtMs != null && e.atMs - s.lastStrikeAtMs > PLAYER_TIMING.chainKeepMs;
+                  if (broke && s.comboDone > 0) s.note = t('tutorial.note.skill.slow');
+                  s.comboDone = matched(broke ? 0 : s.comboDone, e.input, combo);
+                  s.lastStrikeAtMs = e.atMs;
+                } else if (e.type === 'chainPause') {
+                  s.comboDone = 0;
+                  s.lastStrikeAtMs = null;
+                } else if (e.type === 'refused' && e.reason === 'busy') s.note = t('tutorial.note.skill.2');else if (e.type === 'refused' && e.reason === 'resting') s.note = t('tutorial.note.skill.rest');else if (e.type === 'blockStart' || e.type === 'dodgeStart') s.comboDone = 0;
                 break;
               }
           }
@@ -19463,35 +22194,39 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
         var l = currentLesson(s);
         var n = TUTORIAL_LESSONS.length;
         if (!l) {
-          var _done = TUTORIAL_DONE[returnsTo];
           return {
-            progress: 'Done',
-            text: _done.text,
+            progress: t('tutorial.progressDone'),
+            text: t('tutorial.done.' + returnsTo + '.text'),
             note: '',
             target: null,
             combo: [],
             comboNext: 0,
             countLine: '',
             finished: true,
-            finishButton: _done.button
+            finishButton: t('tutorial.done.' + returnsTo + '.button')
           };
         }
         var combo = skillCombo(s.skillId).map(function (i) {
           return ARROW[i];
         });
-        var k = SKILLS.find(function (x) {
-          return x.id === s.skillId;
+        var text = t('tutorial.lesson.' + l.goal, {
+          combo: combo.join(' '),
+          skill: skillName(s.skillId)
         });
-        var text = l.text.replace('{combo}', combo.join(' ')).replace('{skill}', k ? k.name : s.skillId);
         var left = l.need - s.count;
         return {
-          progress: 'Lesson ' + (s.index + 1) + ' of ' + n,
+          progress: t('tutorial.progress', {
+            n: s.index + 1,
+            of: n
+          }),
           text: text,
           note: s.note,
           target: l.target,
           combo: l.goal === 'skill' ? combo : [],
           comboNext: s.comboDone,
-          countLine: l.need > 1 && left > 0 ? left + ' more' : '',
+          countLine: l.need > 1 && left > 0 ? t('tutorial.more', {
+            n: left
+          }) : '',
           finished: false,
           finishButton: ''
         };
@@ -19501,8 +22236,8 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
   };
 });
 
-System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './monsters.ts', './skills.ts', './tutorial.ts', './hit.ts', './config.ts', './fight-page.ts', './gestures.ts', './dodge-buttons.ts', './tutorial-model.ts'], function (exports) {
-  var _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, TRAINING_DUMMY_ID, SKILLS, TUTORIAL, TUTORIAL_DONE, inside, FIGHT_LAYOUT, FIGHT_INPUT, FightPage, dirVector, dodgeButtonRect, fightDodgeFrame, lessonFightOptions, isFinished, feedTutorial, tutorialView, newTutorial;
+System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './monsters.ts', './skills.ts', './tutorial.ts', './i18n.ts', './hit.ts', './config.ts', './fight-page.ts', './gestures.ts', './dodge-buttons.ts', './tutorial-model.ts'], function (exports) {
+  var _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, TRAINING_DUMMY_ID, SKILLS, TUTORIAL, t, inside, FIGHT_LAYOUT, FIGHT_INPUT, FightPage, dirVector, dodgeButtonRect, fightDodgeFrame, tutorialMarksShown, lessonFightOptions, isFinished, feedTutorial, tutorialView, newTutorial;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -19521,7 +22256,8 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
       SKILLS = module.SKILLS;
     }, function (module) {
       TUTORIAL = module.TUTORIAL;
-      TUTORIAL_DONE = module.TUTORIAL_DONE;
+    }, function (module) {
+      t = module.t;
     }, function (module) {
       inside = module.inside;
     }, function (module) {
@@ -19535,6 +22271,7 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
       dodgeButtonRect = module.dodgeButtonRect;
       fightDodgeFrame = module.fightDodgeFrame;
     }, function (module) {
+      tutorialMarksShown = module.tutorialMarksShown;
       lessonFightOptions = module.lessonFightOptions;
       isFinished = module.isFinished;
       feedTutorial = module.feedTutorial;
@@ -19604,7 +22341,7 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
           this.state = newTutorial(skillId);
           this.fight = new FightPage({
             monsterId: TRAINING_DUMMY_ID,
-            title: 'Training · How to fight',
+            title: t('tutorial.title'),
             fight: lessonFightOptions(this.state),
             onEnd: function onEnd() {
               if (!_this.left) _this.fight.restartWith(lessonFightOptions(_this.state));
@@ -19617,7 +22354,7 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
             },
             hint: 'none',
             leave: {
-              label: 'Skip the tutorial',
+              label: t('fight.pause.skipTutorial'),
               action: function action() {
                 return _this.finish(true);
               }
@@ -19634,7 +22371,7 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
           this.layer.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
           root.addChild(this.layer);
           this.g = this.layer.addComponent(Graphics);
-          this.skipLabel = makeLabel(this.layer, 'Skip', 26, T.skip.x, T.skip.y, rgba(235, 235, 240));
+          this.skipLabel = makeLabel(this.layer, t('tutorial.skip'), 26, T.skip.x, T.skip.y, rgba(235, 235, 240));
           this.progress = makeLabel(this.layer, '', 22, 0, T.progressY, GOLD);
           this.text = makeLabel(this.layer, '', T.textFont, 0, T.panel.y + 14, rgba(245, 245, 250));
           this.note = makeLabel(this.layer, '', T.noteFont, 0, T.panel.y - 40, rgba(120, 220, 255));
@@ -19651,6 +22388,11 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
         };
         _proto.update = function update(dt) {
           this.fight.update(dt);
+          // While Tune, What's new or Pause is open the marks are hidden (they drew over the panel) and the lesson clock
+          // waits, as the fight does.
+          var shown = tutorialMarksShown(this.fight.openPanel);
+          this.layer.active = shown;
+          if (!shown) return;
           this.clockMs += dt * 1000;
           if (this.nextAtMs !== null && this.clockMs >= this.nextAtMs) {
             this.nextAtMs = null;
@@ -19721,7 +22463,7 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
             return i === v.comboNext ? '[' + a + ']' : a;
           }).join('  ') : '';
           if (!showDone && this.nextAtMs === null && v.target) this.drawTarget(g, v.target, v.comboNext);
-          this.doneTitle.string = showDone ? TUTORIAL_DONE.title : '';
+          this.doneTitle.string = showDone ? t('tutorial.done.title') : '';
           this.finishLabel.string = v.finishButton;
           if (showDone) {
             // The whole screen (bars, dodge buttons and the bottom row included), nearly opaque.
@@ -19956,14 +22698,10 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
           perfectDodgeWindowMs: 300
         },
         /** The "Good!" line after a lesson is done, in real ms, before the next lesson's fight starts. */
-        doneNoteMs: 1200,
-        /** The combo lesson only: the player's strike gap (the real one is 0.7 s). With it the three inputs must come
-         * within 1.5 s with only 0.1 s to spare, too tight to learn (measured in the browser run, 2026-12-08). */
-        comboStrikeGapMs: 450
+        doneNoteMs: 1200
       });
       var TUTORIAL_LESSONS = exports('TUTORIAL_LESSONS', [{
         goal: 'openSlash',
-        text: 'Yellow lines are open sides, blue ones guarded.\nSwipe along the yellow line to slash it.',
         need: 2,
         script: [],
         slow: true,
@@ -19973,7 +22711,6 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }, {
         goal: 'stab',
-        text: 'Tap the middle of the dummy to stab.',
         need: 1,
         script: [],
         slow: true,
@@ -19982,7 +22719,6 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }, {
         goal: 'guardedSlash',
-        text: 'Now slash the blue line at the top:\na guarded side bounces off.',
         need: 1,
         script: [],
         slow: true,
@@ -19992,7 +22728,6 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }, {
         goal: 'block',
-        text: 'A red line shows where it will strike.\nHold your finger on that side to block.',
         need: 1,
         script: [{
           attackId: 'swing',
@@ -20005,7 +22740,6 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }, {
         goal: 'counter',
-        text: 'Better: COUNTER. While the red line lights up,\nswipe along it, toward its arrow: no damage.',
         need: 2,
         script: [{
           attackId: 'swing',
@@ -20019,7 +22753,6 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }, {
         goal: 'counterPerfect',
-        text: 'PERFECT counter: wait until the line turns\nGOLD, then swipe along it. It stuns the dummy.',
         need: 1,
         script: [{
           attackId: 'swing',
@@ -20033,7 +22766,6 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }, {
         goal: 'counterFeint',
-        text: 'A fake: the red line jumps to the other side.\nWait for the jump, then counter the new line.',
         need: 1,
         script: [{
           attackId: 'feint',
@@ -20047,7 +22779,6 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }, {
         goal: 'dodge',
-        text: 'Purple cannot be blocked: dodge it. From the\nright = dodge LEFT: the ← corner button.',
         need: 1,
         script: [{
           attackId: 'purple',
@@ -20060,7 +22791,6 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }, {
         goal: 'dodgeWrong',
-        text: 'Now dodge the wrong way once (→, into it)\nto see what happens. It only taps you.',
         need: 1,
         script: [{
           attackId: 'purple',
@@ -20073,7 +22803,6 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }, {
         goal: 'perfectDodge',
-        text: 'From the left = dodge → just as it strikes\n(tag turns gold): perfect. Then slash at once.',
         need: 1,
         script: [{
           attackId: 'swing',
@@ -20086,7 +22815,6 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }, {
         goal: 'counterWhite',
-        text: 'White cannot be blocked or dodged:\ncounter it. Swipe along the white line.',
         need: 1,
         script: [{
           attackId: 'white',
@@ -20100,7 +22828,6 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }, {
         goal: 'defendRealSpeed',
-        text: 'Now at the real speed: counter the red\nline (or block, or dodge).',
         need: 1,
         script: [{
           attackId: 'swing',
@@ -20114,7 +22841,6 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }, {
         goal: 'skill',
-        text: 'Three slashes in a row make a skill:\n{combo} = {skill}. Swipe them in order.',
         need: 1,
         script: [],
         slow: true,
@@ -20123,21 +22849,9 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }]);
 
-      /**
-       * The "Training done" cover: its text and button depend on where the tutorial goes back to: the town (a new
-       * character's first time) or the home page (How to play). Review 2: it said "To the Abyss" in both.
-       */
-      var TUTORIAL_DONE = exports('TUTORIAL_DONE', {
-        title: 'Training done',
-        town: {
-          text: 'Well done! That is all you need for floor 1.\nThe Abyss gate is in the town.\nHow to play on the home page shows this again.',
-          button: 'To the town'
-        },
-        home: {
-          text: 'Well done! That is every move there is.\nHow to play shows this again any time.',
-          button: 'Back to the title'
-        }
-      });
+      // The "Training done" cover's words depend on where the tutorial goes back to: the town (a new character's first
+      // time) or the home page (How to play); review 2: it said "To the Abyss" in both. They are the texts
+      // tutorial.done.title and tutorial.done.<town|home>.text / .button (core/data/text-en.ts, text-zh.ts).
       cclegacy._RF.pop();
     }
   };
@@ -20199,6 +22913,7 @@ System.register("chunks:///_virtual/types.ts", ['cc'], function () {
        */
       // ---- events ----
       /** 'recovering': a dodge in its recovery after the last dodge (player.dodgeReadyAtMs). */
+      /** busy = inside the chain's gap ("Too fast"); resting = in the pause after a chain or a skill. */
       /** Why the monster is staggered: a counter, a skill's stun, a perfect dodge. */
       /** Why a slash during a wind-up did not counter it: the pose was a feint's first (fake) side, the slash went
        * along another line than the attack's, the hold was over (the strike had started), or an earlier strike during
@@ -20433,8 +23148,8 @@ System.register("chunks:///_virtual/ui-page.ts", ['./rollupPluginModLoBabelHelpe
   };
 });
 
-System.register("chunks:///_virtual/upright-cover.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './upright.ts'], function (exports) {
-  var _createClass, cclegacy, Node, Layers, UITransform, Graphics, Color, Label, HorizontalTextAlignment, UPRIGHT, isSidewaysPhone;
+System.register("chunks:///_virtual/upright-cover.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './upright.ts'], function (exports) {
+  var _createClass, cclegacy, Node, Layers, UITransform, Graphics, Color, Label, HorizontalTextAlignment, t, UPRIGHT, isSidewaysPhone;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -20448,6 +23163,8 @@ System.register("chunks:///_virtual/upright-cover.ts", ['./rollupPluginModLoBabe
       Label = module.Label;
       HorizontalTextAlignment = module.HorizontalTextAlignment;
     }, function (module) {
+      t = module.t;
+    }, function (module) {
       UPRIGHT = module.UPRIGHT;
       isSidewaysPhone = module.isSidewaysPhone;
     }],
@@ -20457,6 +23174,7 @@ System.register("chunks:///_virtual/upright-cover.ts", ['./rollupPluginModLoBabe
       var UprightCover = /*#__PURE__*/function () {
         function UprightCover() {
           this.node = null;
+          this.label = null;
         }
         var _proto = UprightCover.prototype;
         /** Build once, after (above) the page root, so it covers every page. */
@@ -20480,7 +23198,7 @@ System.register("chunks:///_virtual/upright-cover.ts", ['./rollupPluginModLoBabe
           ln.layer = Layers.Enum.UI_2D;
           ln.addComponent(UITransform);
           var l = ln.addComponent(Label);
-          l.string = UPRIGHT.text;
+          l.string = t('upright.text');
           l.fontSize = UPRIGHT.font;
           l.lineHeight = Math.round(UPRIGHT.font * 1.25);
           l.horizontalAlign = HorizontalTextAlignment.CENTER;
@@ -20489,6 +23207,7 @@ System.register("chunks:///_virtual/upright-cover.ts", ['./rollupPluginModLoBabe
           n.addChild(ln);
           n.active = false;
           this.node = n;
+          this.label = l;
         }
 
         /** Shows or hides the cover for the window's current size; true while it shows. */;
@@ -20499,6 +23218,7 @@ System.register("chunks:///_virtual/upright-cover.ts", ['./rollupPluginModLoBabe
           var n = this.node;
           if (n && n.active !== on) {
             n.active = on;
+            if (on && this.label) this.label.string = t('upright.text'); // in the language chosen since it was built
             if (on && n.parent) n.setSiblingIndex(n.parent.children.length - 1);
           }
           return on;
@@ -20544,7 +23264,7 @@ System.register("chunks:///_virtual/upright.ts", ['cc'], function (exports) {
       var UPRIGHT = exports('UPRIGHT', {
         maxPhoneHeight: 500,
         maxPhoneWidth: 1000,
-        text: 'Turn your phone\nupright',
+        /** The words: text upright.text (core/i18n.ts). */
         font: 96
       });
 
@@ -20561,18 +23281,22 @@ System.register("chunks:///_virtual/upright.ts", ['cc'], function (exports) {
   };
 });
 
-System.register("chunks:///_virtual/whats-new-text.ts", ['cc', './changes.ts'], function (exports) {
-  var cclegacy, CHANGES;
+System.register("chunks:///_virtual/whats-new-text.ts", ['cc', './changes.ts', './i18n.ts'], function (exports) {
+  var cclegacy, CHANGES, t, language;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       CHANGES = module.CHANGES;
+    }, function (module) {
+      t = module.t;
+      language = module.language;
     }],
     execute: function () {
       exports({
         currentBuild: currentBuild,
         entryHeader: entryHeader,
+        entryText: entryText,
         pageEntries: pageEntries,
         recentChanges: recentChanges,
         shortDate: shortDate,
@@ -20627,7 +23351,10 @@ System.register("chunks:///_virtual/whats-new-text.ts", ['cc', './changes.ts'], 
           changes = CHANGES;
         }
         var b = currentBuild(changes);
-        return b ? 'Karaya build ' + b.build + ' · ' + shortDate(b.date) + ' PT' : 'Karaya';
+        return b ? t('whatsnew.stamp', {
+          n: b.build,
+          date: shortDate(b.date)
+        }) : t('whatsnew.stampNone');
       }
 
       /** The changes the panel shows, newest first. */
@@ -20643,7 +23370,15 @@ System.register("chunks:///_virtual/whats-new-text.ts", ['cc', './changes.ts'], 
 
       /** The header line of one entry in the panel: "Build 4 · 12-08 20:30". */
       function entryHeader(e) {
-        return 'Build ' + e.build + ' · ' + shortDate(e.date);
+        return t('whatsnew.entryHeader', {
+          n: e.build,
+          date: shortDate(e.date)
+        });
+      }
+
+      /** The entry's text in the game's language (changes.ts keeps both: `text` English, `zh` Chinese). */
+      function entryText(e) {
+        return language() === 'zh' && e.zh ? e.zh : e.text;
       }
 
       /**
@@ -20673,8 +23408,8 @@ System.register("chunks:///_virtual/whats-new-text.ts", ['cc', './changes.ts'], 
   };
 });
 
-System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './whats-new-text.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, HorizontalTextAlignment, Label, UITransform, Node, Layers, Graphics, makeLabel, WHATS_NEW_LAYOUT, pageEntries, stampText, recentChanges, entryHeader;
+System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './i18n.ts', './hit.ts', './whats-new-text.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, HorizontalTextAlignment, Label, UITransform, Node, Layers, Graphics, makeLabel, t, language, wrapText, WHATS_NEW_LAYOUT, pageEntries, stampText, recentChanges, entryHeader, entryText;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -20691,11 +23426,17 @@ System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHel
     }, function (module) {
       makeLabel = module.makeLabel;
     }, function (module) {
+      t = module.t;
+      language = module.language;
+    }, function (module) {
+      wrapText = module.wrapText;
+    }, function (module) {
       WHATS_NEW_LAYOUT = module.WHATS_NEW_LAYOUT;
       pageEntries = module.pageEntries;
       stampText = module.stampText;
       recentChanges = module.recentChanges;
       entryHeader = module.entryHeader;
+      entryText = module.entryText;
     }],
     execute: function () {
       cclegacy._RF.push({}, "41b844XxgdCe4K2t3ITT+QG", "whats-new", undefined);
@@ -20730,16 +23471,19 @@ System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHel
           var row = this.addNode(parent, 'whats-new-row');
           this.buttonG = row.addComponent(Graphics);
           makeLabel(row, stampText(), WHATS_NEW_LAYOUT.stampFont, WHATS_NEW_LAYOUT.stampX, WHATS_NEW_LAYOUT.rowY, C_DIM);
-          makeLabel(row, "What's new", WHATS_NEW_LAYOUT.buttonFont, WHATS_NEW_LAYOUT.buttonX, WHATS_NEW_LAYOUT.rowY, C_TEXT);
+          makeLabel(row, t('whatsnew.button'), WHATS_NEW_LAYOUT.buttonFont, WHATS_NEW_LAYOUT.buttonX, WHATS_NEW_LAYOUT.rowY, C_TEXT);
           this.drawButton();
           this.panel = this.addNode(parent, 'whats-new-panel');
           this.g = this.panel.addComponent(Graphics);
-          makeLabel(this.panel, "What's new  (paused)", 34, 0, WHATS_NEW_LAYOUT.titleY, C_GOLD);
+          makeLabel(this.panel, t('whatsnew.title'), 34, 0, WHATS_NEW_LAYOUT.titleY, C_GOLD);
           this.pageLabel = makeLabel(this.panel, '', 20, 0, WHATS_NEW_LAYOUT.titleY - 36, C_DIM);
           for (var _iterator = _createForOfIteratorHelperLoose(recentChanges()), _step; !(_step = _iterator()).done;) {
             var e = _step.value;
             this.headers.push(this.wrapped(entryHeader(e), C_GOLD));
-            this.bodies.push(this.wrapped(e.text, C_TEXT));
+            // Chinese is broken into lines here (hit.ts rules: never before a closing mark); the engine's own wrap
+            // started lines with "；" or split a quote from its word.
+            var body = language() === 'zh' ? wrapText(entryText(e), Math.floor(WHATS_NEW_LAYOUT.textW / (WHATS_NEW_LAYOUT.textFont * 0.55)) - 2) : entryText(e);
+            this.bodies.push(this.wrapped(body, C_TEXT));
           }
           BOTTOM.forEach(function (_, i) {
             return _this.bottomLabels.push(makeLabel(_this.panel, '', 28, _this.bottomX(i), WHATS_NEW_LAYOUT.buttonsY, C_TEXT));
@@ -20848,7 +23592,10 @@ System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHel
           g.fillColor = rgba(10, 10, 16, 255);
           g.rect(-this.halfW, -this.halfH, this.halfW * 2, this.halfH * 2);
           g.fill();
-          this.pageLabel.string = pages.length > 1 ? 'Newest first · page ' + (this.pageIndex + 1) + ' of ' + pages.length : 'Newest first';
+          this.pageLabel.string = pages.length > 1 ? t('whatsnew.pageOf', {
+            n: this.pageIndex + 1,
+            of: pages.length
+          }) : t('whatsnew.newestFirst');
           this.headers.forEach(function (h, i) {
             h.node.active = false;
             _this3.bodies[i].node.active = false;
@@ -20871,9 +23618,9 @@ System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHel
             close: true
           };
           var texts = {
-            newer: 'Newer',
-            older: 'Older',
-            close: 'Close'
+            newer: t('whatsnew.newer'),
+            older: t('whatsnew.older'),
+            close: t('common.close')
           };
           BOTTOM.forEach(function (b, i) {
             var x = _this3.bottomX(i);
