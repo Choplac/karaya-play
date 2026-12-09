@@ -3215,6 +3215,27 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- On-screen pass of build 37 (helper of 2026-12-09) ----
+      {
+        build: 38,
+        date: '2026-12-09 06:40',
+        text: 'The attack line glows in its colour and the other lines step back while it is lit, so you see at once where the hit comes from. The Mirror Knight carries a mirror; furniture sets sit on their own line.',
+        zh: '攻击线会发出自己颜色的光，亮起时其他线变淡，一眼就看出攻击从哪边来。镜甲骑士拿的是镜盾；家具套装的进度单独一行。'
+      },
+      // ---- Own monster families for zones 6 to 10 (core helper of 2026-12-09) ----
+      {
+        build: 37,
+        date: '2026-12-09 06:10',
+        text: 'Floors 126-249 have their own monsters: 20 new ones, four per zone, each fighting to its zone (poison, darkness, mirrors, the risen dead, the Heart). All in Practice.',
+        zh: '第 126 到 249 层有了自己的怪物：20 只新怪，每个区域四只，各自配合区域效果（中毒、黑暗、镜子、复活的死者、深渊之心）。练习里都能打。'
+      },
+      // ---- Leftovers of build 35 (fight screen, furniture; helper of 2026-12-09) ----
+      {
+        build: 36,
+        date: '2026-12-09 05:57',
+        text: 'Fight lines have a dark edge and read on every zone; the sword\'s chain dots and messages no longer cover the skill list or COUNTER. Three new furniture sets with set progress; your sleeve shows.',
+        zh: '战斗线加了深色描边，每个区域都看得清；剑上的连击点和提示不再盖住技能列表和“反击”。新加三套家具，家具页显示一套摆了几件；挥剑的袖子看得见了。'
+      },
       // ---- On-screen pass of build 34 (helper of 2026-12-09) ----
       {
         build: 35,
@@ -6791,7 +6812,21 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         nameMaxWidth: 224,
         /** Event lines on the floor under the monster; the combo arrows and skills under them; the hint over you. */
         eventsY: -135,
+        /**
+         * The message band (build 36): the big event line (eventsY, up to 42 px) owns y from messageBandBottom to
+         * messageBandTop, and no word or dodge tag of an attack line enters it (lines-model.ts tagSpots; on deep floors
+         * "Purple: can't be blocked: counter or dodge!" lay over the low line's "COUNTER ↓").
+         */
+        messageBandTop: -108,
+        messageBandBottom: -162,
         comboY: -262,
+        /**
+         * The skill row under the combo arrows, one or two lines: its lowest line stays above the resting sword's chain
+         * pips (FIGHT_FIGURE.pipAt) at every droop of the pause after a chain (build 36: the pips sat on the row and
+         * mixed with its "●" glyphs). tests/fight-layout.test.ts holds both apart in both languages.
+         */
+        skillsY: -306,
+        skillsFont: 20,
         hintY: -398,
         hintFont: 22,
         /** "Blocking ↑" / "Dodging ←" / "GUARD BROKEN": left of the player figure. statusY also places the edge strips. */
@@ -6924,22 +6959,55 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         /** Half the angle of the arrowhead's two strokes, radians. */
         headSpread: 0.45,
         width: 3,
-        /** An attack line grows from `width` to this during the hold, and is this thick in the strike. */
-        holdMaxWidth: 7,
-        strikeWidth: 9,
-        /** Flash of an attack line in the hold: alpha = base +- swing, period in real ms. */
-        flashBase: 0.65,
-        flashSwing: 0.35,
+        /** An attack line grows from `holdMinWidth` to `holdMaxWidth` during the hold, and is `strikeWidth` thick in the
+         * strike (build 38: it started at the idle lines' 3 px, 5 now, so it is bolder than they are from its first frame). */
+        holdMinWidth: 5,
+        holdMaxWidth: 8,
+        strikeWidth: 10,
+        /** Flash of an attack line in the hold: alpha = base +- swing, period in real ms. Build 36: 0.87 +- 0.13 (it was
+         * 0.65 +- 0.35 and sank into the deep zones' backgrounds at its low point; tests/line-contrast.test.ts). */
+        flashBase: 0.87,
+        flashSwing: 0.13,
         flashPeriodMs: 280,
         /** The word on an attack line (COUNTER →, COUNTER →! on white, DODGE, RIPOSTE): this far out from the centre. */
         wordRadius: 284,
         wordFont: 22,
+        /** Where a word would reach into the message band (the low line), it goes beside the arrowhead instead: this far
+         * clear of the arrowhead's strokes, and this far above the band (lines-model.ts tagSpots, build 36). */
+        sideGap: 10,
+        bandGap: 2,
         /** Room kept between a tag and the screen edge (the arena shakes up to about 10 px). */
         tagMargin: 16,
         /** The player's block: a bar across the line this far out, this long and thick. */
         blockBarAt: 0.72,
         blockBarLength: 54,
         blockBarWidth: 8,
+        /**
+         * The dark under-stroke drawn under every line and arrowhead (build 36): `pad` px wider on each side, colour rgb at
+         * up to `alpha`; a fainter line (a fading feint ghost, the roar) gets a fainter halo: full from a line alpha of
+         * `fullAt` (lines-model.ts haloAlpha). Static, one extra stroke per line. Agent's choices.
+         */
+        halo: {
+          rgb: [6, 6, 12],
+          alpha: 230,
+          pad: 2,
+          fullAt: 150
+        },
+        /**
+         * The lit line's glow (build 38): a wide band of the tell's own colour under its dark halo, `pad` px wider on each
+         * side than the line, so the attack line is the only coloured, glowing line on screen. In the hold its alpha
+         * pulses with the flash from `holdLow` to `holdHigh` (the flash's punch lives here; the core line keeps its
+         * contrast), in the strike it is `strike`. While a line is lit the other lines (open, covered) are drawn at
+         * `othersDim` of their alpha, their halos with them. Agent's choices: on the build-37 screens the lit line's thin
+         * core read little stronger than the stronger open lines.
+         */
+        glow: {
+          pad: 7,
+          holdLow: 45,
+          holdHigh: 150,
+          strike: 160,
+          othersDim: 0.6
+        },
         /** Centre crosshair: circle radius and arm length. */
         crossRadius: 13,
         crossArm: 26,
@@ -6950,12 +7018,15 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         /**
          * Idle lines are thin and see-through (Eric's prototype), but must read on a phone: review 2 found them very
          * faint, so the idle alphas went up (open 60 -> 105, its head 100 -> 150, guarded 110 -> 150, its head
-         * 170 -> 200); the width stays 3 px. Agent's choice.
+         * 170 -> 200); the width stays 3 px. Agent's choice. Build 36: on the busy deep-zone backgrounds the open lines
+         * were still faint, so every line has a dark under-stroke (halo) and the idle alphas went up again (open
+         * 105 -> 150, its head 150 -> 210, guarded 150 -> 190); tests/line-contrast.test.ts holds the least contrast of
+         * open, covered and lit lines on every zone look.
          */
         colors: {
-          openLine: [255, 230, 80, 105],
-          openHead: [255, 70, 70, 150],
-          guardLine: [90, 150, 255, 150],
+          openLine: [255, 230, 80, 150],
+          openHead: [255, 70, 70, 210],
+          guardLine: [90, 150, 255, 190],
           guardHead: [110, 170, 255, 200],
           /** Monster staggered: everything open, brighter (strike now). */
           staggerLine: [255, 225, 90, 150],
@@ -7038,6 +7109,9 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
          */
         bodyAlpha: 200,
         rimAlpha: 220,
+        /** The sword arm's sleeve (build 36): nearly solid, on a dark edge this many px wide each side. Agent's choices. */
+        sleeveAlpha: 240,
+        sleeveEdge: 3,
         /** Sword hand at rest, and the sword's angle (radians, 0 = pointing right, y up) and length. */
         hand: {
           x: 0.62,
@@ -7080,9 +7154,10 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
          * up to gapDroop radians and dimmed to gapBladeAlpha, and a light fill climbs the blade from the hand as the
          * pause runs out; when it ends the sword flashes bright for readyFlashMs (fight time). Agent's choices.
          * gapDroop is negative: the sword lowers outward, to the right, away from the head (review 3: lowered toward
-         * the head, at +0.45, the pips sat over it).
+         * the head, at +0.45, the pips sat over it). Build 36: the pips sit nearer the hand (they were at 0.42, 0.62 and
+         * 0.82 and lay on the skill row at rest), still 27 px apart (each 24 px wide with its ring); the swing is unchanged.
          */
-        pipAt: [0.42, 0.62, 0.82],
+        pipAt: [0.2, 0.36, 0.52],
         pipR: 9,
         gapDroop: -0.6,
         gapBladeAlpha: 120,
@@ -9058,8 +9133,8 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './skills.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, runFightFrame, speedButtonAt, fightNameFit, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, skillName, stageName, monsterName, monsterDescription;
+System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -9085,8 +9160,6 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
     }, function (module) {
       MONSTERS = module.MONSTERS;
     }, function (module) {
-      SKILLS = module.SKILLS;
-    }, function (module) {
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
       FIGHT_SPEED = module.FIGHT_SPEED;
       FIGHT_INPUT = module.FIGHT_INPUT;
@@ -9101,9 +9174,11 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       FeelView = module.FeelView;
     }, function (module) {
       speedButtonDrawRect = module.speedButtonDrawRect;
+      skillRowText = module.skillRowText;
       runFightFrame = module.runFightFrame;
       speedButtonAt = module.speedButtonAt;
       fightNameFit = module.fightNameFit;
+      COMBO_ARROW = module.COMBO_ARROW;
     }, function (module) {
       playFightEvent = module.playFightEvent;
     }, function (module) {
@@ -9153,8 +9228,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
     }, function (module) {
       t = module.t;
     }, function (module) {
-      skillName = module.skillName;
       stageName = module.stageName;
+      skillName = module.skillName;
       monsterName = module.monsterName;
       monsterDescription = module.monsterDescription;
     }],
@@ -9169,17 +9244,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           holdMs: v.holdMs
         });
       }
-      var ARROW = {
-        N: '↑',
-        NE: '↗',
-        E: '→',
-        SE: '↘',
-        S: '↓',
-        SW: '↙',
-        W: '←',
-        NW: '↖',
-        C: '●'
-      };
+      var ARROW = COMBO_ARROW;
       var rgba = function rgba(r, g, b, a) {
         if (a === void 0) {
           a = 255;
@@ -9354,7 +9419,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             this.eventLabels.push(l);
           }
           this.comboLabel = makeLabel(root, '', 48, 0, FIGHT_LAYOUT.comboY, C_TEXT);
-          this.skillsLabel = makeLabel(root, '', 20, 0, FIGHT_LAYOUT.comboY - 46, C_DIM);
+          this.skillsLabel = makeLabel(root, '', FIGHT_LAYOUT.skillsFont, 0, FIGHT_LAYOUT.skillsY, C_DIM);
           this.hintLabel = makeLabel(root, FIGHT_HINT.text, FIGHT_LAYOUT.hintFont, 0, FIGHT_LAYOUT.hintY, C_TEXT);
           this.helpLabel = makeLabel(root, '?', 30, FIGHT_HINT.buttonDraw.x, FIGHT_HINT.buttonDraw.y, C_TEXT);
           this.statusLabel = makeLabel(root, '', 28, FIGHT_LAYOUT.statusX, FIGHT_LAYOUT.statusY, C_CYAN);
@@ -9524,7 +9589,6 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           if (!this.opts.rewardFight && !this.fight.winner && !this.picking && coreChanged(openedWith, tuneValues())) this.startFight(this.monsterId);
         };
         _proto.startFight = function startFight(monsterId) {
-          var _this2 = this;
           this.monsterId = monsterId;
           this.gestures.reset();
           this.speedTouches = {};
@@ -9539,22 +9603,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             monsterId: monsterId,
             tuning: _extends({}, fightTuning(tuneValues(), !this.opts.rewardFight), extra.tuning || {})
           }));
-          // Only the skills this fighter knows, three to a line (all ten would run off a phone screen).
-          var known = SKILLS.filter(function (k) {
-            return (_this2.fight.player.skillRanks[k.id] || 0) > 0;
-          }).map(function (k) {
-            return t('fight.skillListItem', {
-              name: skillName(k.id),
-              combo: k.combo.map(function (i) {
-                return ARROW[i];
-              }).join('')
-            });
-          });
-          var rows = [];
-          for (var i = 0; i < known.length; i += 3) rows.push(known.slice(i, i + 3).join('   '));
-          this.skillsLabel.string = known.length ? rows.slice(0, 2).join('\n') + (rows.length > 2 ? '   …' : '') : t('fight.noSkills', {
-            level: SKILLS[0].unlockLevel
-          });
+          this.skillsLabel.string = skillRowText(this.fight.player.skillRanks);
           this.endSent = false;
           this.eventLines = [];
           for (var _iterator = _createForOfIteratorHelperLoose(this.popups), _step; !(_step = _iterator()).done;) {
@@ -10186,7 +10235,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
 
         /** The speed row, top right: the current speed is a gold button with dark text. */;
         _proto.drawSpeed = function drawSpeed(g) {
-          var _this3 = this;
+          var _this2 = this;
           FIGHT_SPEED.choices.forEach(function (speed, i) {
             var r = speedButtonDrawRect(i);
             var on = speed === tuneValues().gameSpeed;
@@ -10196,7 +10245,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             g.roundRect(r.x - r.w / 2, r.y - r.h / 2, r.w, r.h, 12);
             g.fill();
             g.stroke();
-            _this3.speedLabels[i].color = on ? rgba(40, 30, 0) : C_DIM;
+            _this2.speedLabels[i].color = on ? rgba(40, 30, 0) : C_DIM;
           });
         };
         _proto.drawPopups = function drawPopups(frameMs) {
@@ -10244,7 +10293,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
 
         /** The end screen lists the monsters of group i (one zone): its title, and its buttons in place of the last ones. */;
         _proto.showPickZone = function showPickZone(i) {
-          var _this4 = this;
+          var _this3 = this;
           var P = FIGHT_PICKER;
           var group = this.pickGroups[i];
           if (!group || !this.pickZoneLabel) return;
@@ -10263,13 +10312,13 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             var inRow = Math.min(P.columns, n - row * P.columns);
             var x = (col - (inRow - 1) / 2) * (P.buttonW + P.gapX);
             var y = P.firstRowY - row * (P.buttonH + P.gapY);
-            var b = _this4.makeButton(x, y, P.buttonW, P.buttonH, wrap(pb.label, P.buttonChars), function () {
-              return _this4.startFight(pb.monsterId);
+            var b = _this3.makeButton(x, y, P.buttonW, P.buttonH, wrap(pb.label, P.buttonChars), function () {
+              return _this3.startFight(pb.monsterId);
             });
             b.label.fontSize = P.buttonFont;
             b.label.lineHeight = Math.round(P.buttonFont * 1.2);
             b.monsterId = pb.monsterId;
-            _this4.buttons.push(b);
+            _this3.buttons.push(b);
           });
         };
         _proto.makeButton = function makeButton(x, y, w, h, text, action) {
@@ -10444,8 +10493,10 @@ System.register("chunks:///_virtual/figure-look.ts", ['cc'], function (exports) 
     }],
     execute: function () {
       exports({
+        contrastRatio: contrastRatio,
         hairRgb: hairRgb,
         hairStyle: hairStyle,
+        luminance: luminance,
         outfitRgb: outfitRgb,
         skinRgb: skinRgb
       });
@@ -10504,6 +10555,22 @@ System.register("chunks:///_virtual/figure-look.ts", ['cc'], function (exports) 
       function outfitRgb(a) {
         return at(OUTFIT_RGB, a.outfit);
       }
+
+      /** WCAG relative luminance of an sRGB colour (0..255 channels). */
+      function luminance(c) {
+        var lin = function lin(v) {
+          var s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+      }
+
+      /** WCAG contrast ratio of two colours (1 = none, 21 = black on white). */
+      function contrastRatio(a, b) {
+        var x = luminance(a),
+          y = luminance(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+      }
       cclegacy._RF.pop();
     }
   };
@@ -10546,15 +10613,17 @@ System.register("chunks:///_virtual/floors.ts", ['cc'], function (exports) {
         minOpenSides: 3
       });
 
-      /** Zones 6 to 10 (past the level cap, where a character grows only with its gear's item level: about +0.7% HP and
-       * +0.5% damage a floor, measured): a reused monster's strength factor (data/monsters-abyss.ts DEEP_ZONE_TUNING) is
-       * x hp^(floor - middle) and x damage^(floor - middle), middle = the zone's 13th floor, so a monster still grows from
-       * floor to floor (HP x1.03 x 0.977 = x1.006, damage x1.025 x 0.983 = x1.008) but a zone's last floors are not twice
-       * as hard as its first (outline 4.3 growth alone: HP x2.1 and damage x1.85 across a zone). Guess 218. */
+      /** Zones from `fromZone` on (past the level cap, where a character grows only with its gear's item level: about +0.7%
+       * HP and +0.5% damage a floor, measured): a monster met again inside the zone grows x hp and x damage less per floor
+       * than the outline's 4.3 growth, so it still grows from floor to floor (HP x1.03 x 0.977 = x1.006, damage x1.025 x
+       * 0.983 = x1.008) but a zone's last floors are not twice as hard as its first (the growth alone: HP x2.1 and damage
+       * x1.85 across a zone). A zone's own family counts from its own floor; a reused boss (data/monsters-abyss.ts
+       * DEEP_ZONE_TUNING) from the zone's 13th floor (middleOffset), where its factor was found. Guesses 218 and 219. */
       var DEEP_FLOOR_EASING = exports('DEEP_FLOOR_EASING', {
         hp: 0.977,
         damage: 0.983,
-        middleOffset: 12
+        middleOffset: 12,
+        fromZone: 6
       });
 
       /**
@@ -10566,6 +10635,11 @@ System.register("chunks:///_virtual/floors.ts", ['cc'], function (exports) {
       var DROWNED = ['drownedThrall', 'reefCrab', 'drownedEel', 'tideHag'];
       var FROST = ['frostWolf', 'iceGolem', 'rimeBat', 'frostTroll'];
       var FORGE = ['cinderImp', 'magmaElemental', 'forgeHound', 'slagGolem'];
+      var MARSH = ['mireToad', 'plagueRat', 'bogLeech', 'marshWidow'];
+      var SHADOW = ['gloomBat', 'shadowStalker', 'duskCutthroat', 'umbralKnight'];
+      var CRYSTAL = ['shardCrab', 'crystalWeaver', 'mirrorKnight', 'prismElemental'];
+      var BONE = ['rattlingSkeleton', 'ghoulHound', 'barrowWight', 'boneGolem'];
+      var HEART = ['voidHound', 'heartspore', 'abyssHerald', 'abyssWatcher'];
       var ZONES = exports('ZONES', [{
         id: 1,
         fromFloor: 1,
@@ -10628,7 +10702,7 @@ System.register("chunks:///_virtual/floors.ts", ['cc'], function (exports) {
         environment: {
           poisonOnHit: true
         },
-        family: FUNGAL,
+        family: MARSH,
         bosses: ['fungalBrute'],
         zoneBoss: 'bogHydra'
       },
@@ -10640,7 +10714,7 @@ System.register("chunks:///_virtual/floors.ts", ['cc'], function (exports) {
         environment: {
           tellShownShare: 0.6
         },
-        family: DROWNED,
+        family: SHADOW,
         bosses: ['brineKnight'],
         zoneBoss: 'faceless'
       },
@@ -10652,7 +10726,7 @@ System.register("chunks:///_virtual/floors.ts", ['cc'], function (exports) {
         environment: {
           magicReflectShare: 0.5
         },
-        family: FROST,
+        family: CRYSTAL,
         bosses: ['glacierSentinel'],
         zoneBoss: 'crystalColossus'
       },
@@ -10664,7 +10738,7 @@ System.register("chunks:///_virtual/floors.ts", ['cc'], function (exports) {
         environment: {
           reviveHpShare: 0.2
         },
-        family: FORGE,
+        family: BONE,
         bosses: ['forgemaster'],
         zoneBoss: 'boneMonarch'
       },
@@ -10678,7 +10752,7 @@ System.register("chunks:///_virtual/floors.ts", ['cc'], function (exports) {
           zones: [2, 3, 4, 5, 6, 7, 8, 9],
           perFloor: 2
         },
-        family: [FUNGAL[0], DROWNED[0], FROST[0], FORGE[0], FUNGAL[1], DROWNED[1], FROST[1], FORGE[1], FUNGAL[2], DROWNED[2], FROST[2], FORGE[2], FUNGAL[3], DROWNED[3], FROST[3], FORGE[3]],
+        family: HEART,
         bosses: ['glacierSentinel', 'forgemaster'],
         zoneBoss: 'abyssalOne'
       }]);
@@ -10841,24 +10915,30 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
       }
 
       /** A monster met on floor n: which ten of its life (tier), its level, and the outline's growth from its own floor;
-       * in zones 6 to 10 (which meet the monsters of zones 2 to 5 again) also its strength factor there
-       * (data/monsters-abyss.ts DEEP_ZONE_TUNING), eased along the zone (data/floors.ts DEEP_FLOOR_EASING). */
+       * from zone 6 on that growth is eased along the zone (data/floors.ts DEEP_FLOOR_EASING), and a boss of zones 2 to 5
+       * met again there also gets its strength factor (data/monsters-abyss.ts DEEP_ZONE_TUNING). */
       function monsterOnFloor(monsterId, floor) {
         var type = MONSTERS[monsterId];
         var steps = Math.max(0, floor - type.floor);
         var tier = Math.floor((floor - 1) / CHARACTER.bossEvery) - Math.floor((type.floor - 1) / CHARACTER.bossEvery) + 1;
         var zone = zoneOf(floor);
+        var e = DEEP_FLOOR_EASING;
         var deep = DEEP_ZONE_TUNING[zone.id];
         var k = {
           hp: 1,
           damage: 1
         };
         if (deep && deep[monsterId] && steps > 0) {
-          var e = DEEP_FLOOR_EASING;
           var from = floor - (zone.fromFloor + e.middleOffset);
           k = {
             hp: deep[monsterId].hp * Math.pow(e.hp, from),
             damage: deep[monsterId].damage * Math.pow(e.damage, from)
+          };
+        } else if (zone.id >= e.fromZone && steps > 0) {
+          // the zone's own family, met again further down its zone
+          k = {
+            hp: Math.pow(e.hp, steps),
+            damage: Math.pow(e.damage, steps)
           };
         }
         return {
@@ -11476,8 +11556,8 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
   };
 });
 
-System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './config.ts', './hit.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, step, FIGHT_SPEED, FIGHT_LAYOUT, textUnits;
+System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './config.ts', './hit.ts', './skills.ts', './i18n.ts', './names.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, step, FIGHT_SPEED, FIGHT_LAYOUT, textUnits, SKILLS, t, skillName;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -11490,12 +11570,19 @@ System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
     }, function (module) {
       textUnits = module.textUnits;
+    }, function (module) {
+      SKILLS = module.SKILLS;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      skillName = module.skillName;
     }],
     execute: function () {
       exports({
         fightNameFit: fightNameFit,
         gameFrameMs: gameFrameMs,
         runFightFrame: runFightFrame,
+        skillRowText: skillRowText,
         speedButtonAt: speedButtonAt,
         speedButtonDrawRect: speedButtonDrawRect,
         speedButtonRect: speedButtonRect
@@ -11551,6 +11638,43 @@ System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers
           };
         }
         return best;
+      }
+
+      /** The combo arrows (and the centre tap) as the fight screen shows them. */
+      var COMBO_ARROW = exports('COMBO_ARROW', {
+        N: '↑',
+        NE: '↗',
+        E: '→',
+        SE: '↘',
+        S: '↓',
+        SW: '↙',
+        W: '←',
+        NW: '↖',
+        C: '●'
+      });
+
+      /**
+       * The skill row under the combo arrows: only the skills this fighter knows (ranks > 0), three to a line, at most
+       * two lines and "…" for more (all ten would run off a phone screen); "No skills yet" when none. Its place on the
+       * screen is FIGHT_LAYOUT.skillsY (build 36: clear of the resting sword's chain pips, tests/fight-layout.test.ts).
+       */
+      function skillRowText(ranks) {
+        var known = SKILLS.filter(function (k) {
+          return (ranks[k.id] || 0) > 0;
+        }).map(function (k) {
+          return t('fight.skillListItem', {
+            name: skillName(k.id),
+            combo: k.combo.map(function (i) {
+              return COMBO_ARROW[i];
+            }).join('')
+          });
+        });
+        if (!known.length) return t('fight.noSkills', {
+          level: SKILLS[0].unlockLevel
+        });
+        var rows = [];
+        for (var i = 0; i < known.length; i += 3) rows.push(known.slice(i, i + 3).join('   '));
+        return rows.slice(0, 2).join('\n') + (rows.length > 2 ? '   …' : '');
       }
 
       /** The touch area (centre and size) of speed button i, in design pixels around the screen centre: 88 x 88 (build 30). */
@@ -14935,6 +15059,97 @@ System.register("chunks:///_virtual/home2.ts", ['cc'], function (exports) {
         price: 400,
         minHome: 1,
         set: 'elvenGarden'
+      },
+      // Build 36: three more 4-piece sets, one for each home level, in the zones' themes (agent, guesses.md 240).
+      // Mushroom Nook for the small room (it fills the room's four places).
+      {
+        id: 'mushroomStool',
+        kind: 'piece',
+        comfort: 8,
+        price: 120,
+        minHome: 0,
+        set: 'mushroomNook'
+      }, {
+        id: 'mushroomLamp',
+        kind: 'piece',
+        comfort: 8,
+        price: 120,
+        minHome: 0,
+        set: 'mushroomNook'
+      }, {
+        id: 'sporeRug',
+        kind: 'piece',
+        comfort: 8,
+        price: 120,
+        minHome: 0,
+        set: 'mushroomNook'
+      }, {
+        id: 'toadstoolTable',
+        kind: 'piece',
+        comfort: 8,
+        price: 120,
+        minHome: 0,
+        set: 'mushroomNook'
+      },
+      // Frost Hall for the house.
+      {
+        id: 'iceBench',
+        kind: 'piece',
+        comfort: 18,
+        price: 550,
+        minHome: 1,
+        set: 'frostHall'
+      }, {
+        id: 'frostChandelier',
+        kind: 'piece',
+        comfort: 18,
+        price: 550,
+        minHome: 1,
+        set: 'frostHall'
+      }, {
+        id: 'snowfurRug',
+        kind: 'piece',
+        comfort: 18,
+        price: 550,
+        minHome: 1,
+        set: 'frostHall'
+      }, {
+        id: 'icicleMirror',
+        kind: 'piece',
+        comfort: 18,
+        price: 550,
+        minHome: 1,
+        set: 'frostHall'
+      },
+      // Forge Study for the manor.
+      {
+        id: 'anvilDesk',
+        kind: 'piece',
+        comfort: 45,
+        price: 1500,
+        minHome: 2,
+        set: 'forgeStudy'
+      }, {
+        id: 'emberHearth',
+        kind: 'piece',
+        comfort: 45,
+        price: 1500,
+        minHome: 2,
+        set: 'forgeStudy'
+      }, {
+        id: 'brassGlobe',
+        kind: 'piece',
+        comfort: 45,
+        price: 1500,
+        minHome: 2,
+        set: 'forgeStudy'
+      }, {
+        id: 'ironBookshelf',
+        kind: 'piece',
+        comfort: 45,
+        price: 1500,
+        minHome: 2,
+        set: 'forgeStudy'
       }, {
         id: 'bathtub',
         kind: 'piece',
@@ -15019,6 +15234,16 @@ System.register("chunks:///_virtual/home2.ts", ['cc'], function (exports) {
       var FURNITURE_SETS = exports('FURNITURE_SETS', {
         elvenGarden: {
           bonus: 60
+        },
+        // Build 36 (agent, guesses.md 240): about as much again as the pieces give, like the Elven Garden.
+        mushroomNook: {
+          bonus: 25
+        },
+        frostHall: {
+          bonus: 70
+        },
+        forgeStudy: {
+          bonus: 120
         }
       });
 
@@ -15285,12 +15510,18 @@ System.register("chunks:///_virtual/house-model.ts", ['cc', './home2.ts', './hom
           comfort: f.comfort
         });
         if (f.set) {
-          var n = FURNITURE.filter(function (x) {
+          // The set's progress: pieces of it placed now, of all of them ("Elven Garden 2/4"; build 36).
+          var pieces = FURNITURE.filter(function (x) {
             return x.set === f.set;
+          });
+          var have = pieces.filter(function (x) {
+            return c.home.placed.includes(x.id);
           }).length;
-          text += ' · ' + t('house.setTag', {
+          // On its own line (build 38: after " · " the set's name wrapped mid-name, and in Chinese the wrap began with "·").
+          text += '\n' + t('house.setTag', {
             set: t('furnitureSet.' + f.set),
-            n: n,
+            have: have,
+            n: pieces.length,
             bonus: FURNITURE_SETS[f.set].bonus
           });
         }
@@ -16674,8 +16905,8 @@ System.register("chunks:///_virtual/limb-pose.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './config.ts', './dodge-buttons.ts', './i18n.ts', './hit.ts'], function (exports) {
-  var cclegacy, shownWindup, naturalGuard, currentStage, fightPerfectMs, attackHoldMs, attackById, FIGHT_LINES, DODGE_UI, t, isWide;
+System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './config.ts', './gestures.ts', './dodge-buttons.ts', './i18n.ts', './hit.ts', './figure-look.ts'], function (exports) {
+  var cclegacy, shownWindup, naturalGuard, currentStage, fightPerfectMs, attackHoldMs, attackById, FIGHT_LINES, FIGHT_LAYOUT, dirVector, DODGE_UI, t, isWide, contrastRatio;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -16688,23 +16919,33 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
       attackById = module.attackById;
     }, function (module) {
       FIGHT_LINES = module.FIGHT_LINES;
+      FIGHT_LAYOUT = module.FIGHT_LAYOUT;
+    }, function (module) {
+      dirVector = module.dirVector;
     }, function (module) {
       DODGE_UI = module.DODGE_UI;
     }, function (module) {
       t = module.t;
     }, function (module) {
       isWide = module.isWide;
+    }, function (module) {
+      contrastRatio = module.contrastRatio;
+      exports('contrastRatio', module.contrastRatio);
     }],
     execute: function () {
       exports({
+        anyLit: anyLit,
         counterWord: counterWord,
         crossStyle: crossStyle,
         dodgeTagText: dodgeTagText,
         emptyLinesMemory: emptyLinesMemory,
+        haloAlpha: haloAlpha,
         keepTagInside: keepTagInside,
+        lineContrast: lineContrast,
         lineStates: lineStates,
         lineStyle: lineStyle,
         tagHalfWidthGuess: tagHalfWidthGuess,
+        tagSpots: tagSpots,
         tellColor: tellColor,
         windupPhase: windupPhase
       });
@@ -16847,8 +17088,12 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
         NW: '↖'
       };
 
-      /** Style of one line. `flash` is 0..1 (the page's flashing clock): attack lines in the hold flash with it. */
-      function lineStyle(s, flash) {
+      /** Style of one line. `flash` is 0..1 (the page's flashing clock): attack lines in the hold flash with it.
+       * `otherLit`: another line is lit now (anyLit): a plain open or covered line steps back (FIGHT_LINES.glow.othersDim). */
+      function lineStyle(s, flash, otherLit) {
+        if (otherLit === void 0) {
+          otherLit = false;
+        }
         var L = FIGHT_LINES;
         var line,
           head,
@@ -16869,6 +17114,11 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
           line = C.openLine;
           head = C.openHead;
         }
+        if (otherLit && !s.attack && (s.base === 'open' || s.base === 'guarded')) {
+          var k = FIGHT_LINES.glow.othersDim;
+          line = withAlpha(line, line[3] * k);
+          head = withAlpha(head, head[3] * k);
+        }
         var cracked = s.stripped && s.base === 'open';
         if (cracked) {
           line = withAlpha(C.guardLine, 170);
@@ -16882,15 +17132,18 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
           dashed = true;
         }
         var a = s.attack;
+        var glow = null;
         if (a) {
           var col = tellColor(a.kind, a.riposte);
           if (a.phase === 'hold') {
             var alpha = 255 * (L.flashBase + L.flashSwing * (2 * flash - 1));
             line = withAlpha(col, alpha);
-            width = L.width + (L.holdMaxWidth - L.width) * a.p;
+            width = L.holdMinWidth + (L.holdMaxWidth - L.holdMinWidth) * a.p;
+            glow = withAlpha(col, L.glow.holdLow + (L.glow.holdHigh - L.glow.holdLow) * flash);
           } else {
             line = withAlpha(col, 235);
             width = L.strikeWidth;
+            glow = withAlpha(col, L.glow.strike);
           }
           head = withAlpha(col, 255);
           if (a.counterNow) head = C.counterNow;
@@ -16898,6 +17151,7 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
             line = withAlpha(C.perfectNow, 250);
             head = C.perfectNow;
             width = L.holdMaxWidth + 2;
+            glow = withAlpha(C.perfectNow, glow[3]);
           }
           if (a.perfectNow) {
             word = t('fight.tag.perfect', {
@@ -16945,8 +17199,16 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
           wordColor: wordColor,
           bar: bar,
           cracked: cracked,
-          dodgeTag: dodgeTag
+          dodgeTag: dodgeTag,
+          glow: glow
         };
+      }
+
+      /** True when one of the lines shows an attack (the others step back: lineStyle's `otherLit`). */
+      function anyLit(states) {
+        return states.some(function (s) {
+          return !!s.attack;
+        });
       }
 
       /** The centre crosshair: red-faint when the centre is open, blue when covered, gold-ish when staggered. */
@@ -16975,13 +17237,92 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
         var wide = chars.filter(isWide).length;
         return ((chars.length - wide) * 0.72 + wide * 1.05) * font / 2;
       }
+
+      /** Where the word and the dodge tag of an attack line go (centres, design px; tagSpots fills it). */
+
+      /** Half the height of a tag label of this font (boot.ts makeLabel: line height = 1.25 x the font, rounded). */
+      var tagHalfHeight = exports('tagHalfHeight', function tagHalfHeight(font) {
+        return Math.round(font * 1.25) / 2;
+      });
+
+      /**
+       * The word ("COUNTER ↓") and the dodge tag ("← dodge →") of an attack line on side `dir`: past the arrowhead at
+       * wordRadius, the tag under the word, both kept on screen (keepTagInside). Never inside the message band
+       * (FIGHT_LAYOUT.messageBandTop..messageBandBottom, the big event line): where they would reach into it (the low
+       * line, S) they go up beside the arrowhead instead, just above the band, the word right of the line's end and the
+       * tag left of it (build 36: on deep floors "Purple: can't be blocked: counter or dodge!" lay over "COUNTER ↓").
+       * `wordHalfW` / `tagHalfW` = half the drawn widths (0 = that label is not shown). Writes into `out` (no new object
+       * per frame) and returns it.
+       */
+      function tagSpots(dir, wordHalfW, tagHalfW, out) {
+        if (out === void 0) {
+          out = {
+            wordX: 0,
+            wordY: 0,
+            tagX: 0,
+            tagY: 0
+          };
+        }
+        var FL = FIGHT_LINES,
+          L = FIGHT_LAYOUT;
+        var v = dirVector(dir);
+        var hasWord = wordHalfW > 0,
+          hasTag = tagHalfW > 0;
+        var wordH = tagHalfHeight(FL.wordFont),
+          tagH = tagHalfHeight(FL.wordFont - 2);
+        var x = L.monsterX + v.x * FL.wordRadius,
+          y = L.monsterY + v.y * FL.wordRadius;
+        out.wordX = keepTagInside(x, wordHalfW, L.halfW);
+        out.wordY = y;
+        out.tagX = keepTagInside(x, tagHalfW, L.halfW);
+        out.tagY = y - (hasWord ? FL.wordFont + 6 : 0);
+        var lowest = Math.min(hasWord ? out.wordY - wordH : Infinity, hasTag ? out.tagY - tagH : Infinity);
+        if (lowest >= L.messageBandTop) return out;
+        // Beside the line's end, above the band: clear of the arrowhead's two strokes (headLength x sin(headSpread)).
+        var endX = L.monsterX + v.x * FL.length;
+        var side = Math.sin(FL.headSpread) * FL.headLength + FL.sideGap;
+        var lift = L.messageBandTop + FL.bandGap;
+        out.wordX = keepTagInside(endX + side + wordHalfW, wordHalfW, L.halfW);
+        out.wordY = Math.max(out.wordY, lift + wordH);
+        if (hasWord) {
+          out.tagX = keepTagInside(endX - side - tagHalfW, tagHalfW, L.halfW);
+        } else {
+          out.tagX = keepTagInside(endX + side + tagHalfW, tagHalfW, L.halfW);
+        }
+        out.tagY = Math.max(y, lift + tagH);
+        return out;
+      }
+
+      /** The halo (dark under-stroke) alpha under a line of alpha `lineAlpha` (FIGHT_LINES.halo; 0..255). */
+      function haloAlpha(lineAlpha) {
+        var h = FIGHT_LINES.halo;
+        return Math.round(h.alpha * Math.max(0, Math.min(1, lineAlpha / h.fullAt)));
+      }
+
+      /**
+       * How well a line of colour `line` (alpha line[3]) stands out where it crosses background `bg`: its colour drawn
+       * over its own halo against the halo next to it (the halo is what the eye sees beside the line). Used by
+       * tests/line-contrast.test.ts over every zone look.
+       */
+      function lineContrast(bg, line) {
+        var h = FIGHT_LINES.halo,
+          ha = haloAlpha(line[3]) / 255,
+          a = line[3] / 255;
+        var local = [0, 1, 2].map(function (i) {
+          return bg[i] * (1 - ha) + h.rgb[i] * ha;
+        });
+        var shown = [0, 1, 2].map(function (i) {
+          return local[i] * (1 - a) + line[i] * a;
+        });
+        return contrastRatio(shown, local);
+      }
       cclegacy._RF.pop();
     }
   };
 });
 
 System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './config.ts', './gestures.ts', './lines-model.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, Node, Layers, UITransform, Graphics, Color, makeLabel, FIGHT_LAYOUT, FIGHT_LINES, dirVector, emptyLinesMemory, lineStates, lineStyle, keepTagInside, crossStyle, tagHalfWidthGuess;
+  var _createForOfIteratorHelperLoose, cclegacy, Node, Layers, UITransform, Graphics, Color, makeLabel, FIGHT_LAYOUT, FIGHT_LINES, dirVector, emptyLinesMemory, lineStates, anyLit, lineStyle, haloAlpha, tagSpots, crossStyle, tagHalfWidthGuess;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -17002,8 +17343,10 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
     }, function (module) {
       emptyLinesMemory = module.emptyLinesMemory;
       lineStates = module.lineStates;
+      anyLit = module.anyLit;
       lineStyle = module.lineStyle;
-      keepTagInside = module.keepTagInside;
+      haloAlpha = module.haloAlpha;
+      tagSpots = module.tagSpots;
       crossStyle = module.crossStyle;
       tagHalfWidthGuess = module.tagHalfWidthGuess;
     }],
@@ -17020,6 +17363,16 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
           /** The attack's dodge tag (lines-model dodgeTag: "← dodge", "dodge →", "← dodge →", "no dodge"). */
           this.dodgeTag = void 0;
           this.mem = emptyLinesMemory();
+          /** The halo's and the glow's colours (reused each frame). */
+          this.haloCol = new Color();
+          this.glowCol = new Color();
+          /** The word's and tag's places this frame (reused). */
+          this.spots = {
+            wordX: 0,
+            wordY: 0,
+            tagX: 0,
+            tagY: 0
+          };
           /** The player's last strike for the streak or ring (real time). */
           this.fx = null;
         }
@@ -17087,28 +17440,42 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
             cy = FIGHT_LAYOUT.monsterY;
           this.word.node.active = false;
           this.dodgeTag.node.active = false;
-          for (var _iterator = _createForOfIteratorHelperLoose(lineStates(f, this.mem, realMs)), _step; !(_step = _iterator()).done;) {
+          var states = lineStates(f, this.mem, realMs);
+          var lit = anyLit(states);
+          // The lit line last, so no other line's halo crosses its glow near the centre.
+          if (lit) states.sort(function (a, b) {
+            return (a.attack ? 1 : 0) - (b.attack ? 1 : 0);
+          });
+          for (var _iterator = _createForOfIteratorHelperLoose(states), _step; !(_step = _iterator()).done;) {
             var s = _step.value;
-            var st = lineStyle(s, flash);
+            var st = lineStyle(s, flash, lit);
             var v = dirVector(s.dir);
             var x0 = cx + v.x * FIGHT_LINES.startGap,
               y0 = cy + v.y * FIGHT_LINES.startGap;
             var x1 = cx + v.x * FIGHT_LINES.length,
               y1 = cy + v.y * FIGHT_LINES.length;
+            var headW = Math.max(FIGHT_LINES.width, st.width * 0.8);
+            // The lit line's glow: a wide band of its colour under everything else of the line (build 38).
+            if (st.glow) {
+              g.lineWidth = Math.max(st.width, headW) + 2 * FIGHT_LINES.glow.pad;
+              g.strokeColor = this.glowCol.set(st.glow[0], st.glow[1], st.glow[2], st.glow[3]);
+              this.traceLine(g, false, x0, y0, x1, y1);
+              this.traceHead(g, v.x, v.y, x1, y1);
+              g.stroke();
+            }
+            // A dark under-stroke under the line and its arrowhead, so it reads on every zone's background (build 36).
+            var ha = haloAlpha(Math.max(st.line[3], st.head[3]));
+            if (ha > 0) {
+              var h = FIGHT_LINES.halo;
+              g.lineWidth = Math.max(st.width, headW) + 2 * h.pad;
+              g.strokeColor = this.haloCol.set(h.rgb[0], h.rgb[1], h.rgb[2], ha);
+              this.traceLine(g, st.dashed, x0, y0, x1, y1);
+              this.traceHead(g, v.x, v.y, x1, y1);
+              g.stroke();
+            }
             g.lineWidth = st.width;
             g.strokeColor = col(st.line);
-            if (st.dashed) {
-              var n = 9;
-              for (var i = 0; i < n; i++) {
-                var a = i / n,
-                  b = (i + 0.55) / n;
-                g.moveTo(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a);
-                g.lineTo(x0 + (x1 - x0) * b, y0 + (y1 - y0) * b);
-              }
-            } else {
-              g.moveTo(x0, y0);
-              g.lineTo(x1, y1);
-            }
+            this.traceLine(g, st.dashed, x0, y0, x1, y1);
             g.stroke();
             if (st.cracked) {
               // A stripped guard side: a red crack across the broken blue line.
@@ -17125,12 +17492,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
               g.stroke();
             }
             // Arrowhead: two short strokes back from the tip.
-            var ang = Math.atan2(v.y, v.x);
-            g.lineWidth = Math.max(FIGHT_LINES.width, st.width * 0.8);
+            g.lineWidth = headW;
             g.strokeColor = col(st.head);
-            g.moveTo(x1 + Math.cos(ang + Math.PI - FIGHT_LINES.headSpread) * FIGHT_LINES.headLength, y1 + Math.sin(ang + Math.PI - FIGHT_LINES.headSpread) * FIGHT_LINES.headLength);
-            g.lineTo(x1, y1);
-            g.lineTo(x1 + Math.cos(ang + Math.PI + FIGHT_LINES.headSpread) * FIGHT_LINES.headLength, y1 + Math.sin(ang + Math.PI + FIGHT_LINES.headSpread) * FIGHT_LINES.headLength);
+            this.traceHead(g, v.x, v.y, x1, y1);
             g.stroke();
             if (st.bar) {
               // The player's block: a bar across the line (a shield); broken = two halves knocked apart.
@@ -17138,37 +17502,43 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
                 by = cy + v.y * FIGHT_LINES.length * FIGHT_LINES.blockBarAt;
               var _px = -v.y,
                 _py = v.x,
-                h = FIGHT_LINES.blockBarLength / 2;
+                _h = FIGHT_LINES.blockBarLength / 2;
               g.lineWidth = FIGHT_LINES.blockBarWidth;
               g.strokeColor = col(st.bar.color);
               if (st.bar.broken) {
                 var gap = 7,
                   tw = 0.35;
                 g.moveTo(bx + _px * gap, by + _py * gap);
-                g.lineTo(bx + (_px + v.x * tw) * h, by + (_py + v.y * tw) * h);
+                g.lineTo(bx + (_px + v.x * tw) * _h, by + (_py + v.y * tw) * _h);
                 g.moveTo(bx - _px * gap, by - _py * gap);
-                g.lineTo(bx - (_px - v.x * tw) * h, by - (_py - v.y * tw) * h);
+                g.lineTo(bx - (_px - v.x * tw) * _h, by - (_py - v.y * tw) * _h);
               } else {
-                g.moveTo(bx + _px * h, by + _py * h);
-                g.lineTo(bx - _px * h, by - _py * h);
+                g.moveTo(bx + _px * _h, by + _py * _h);
+                g.lineTo(bx - _px * _h, by - _py * _h);
               }
               g.stroke();
             }
-            if (st.word) {
-              this.word.node.active = true;
-              this.word.string = st.word;
-              this.word.color = col(st.wordColor);
-              this.word.node.setPosition(keepTagInside(cx + v.x * FIGHT_LINES.wordRadius, this.halfWidth(this.word, FIGHT_LINES.wordFont), FIGHT_LAYOUT.halfW), cy + v.y * FIGHT_LINES.wordRadius, 0);
-            }
-            if (st.dodgeTag) {
-              // Under the word (or in its place), kept on screen.
-              var t = st.dodgeTag;
-              this.dodgeTag.node.active = true;
-              this.dodgeTag.string = t.text;
-              this.dodgeTag.color = col(t.color);
-              var tx = keepTagInside(cx + v.x * FIGHT_LINES.wordRadius, this.halfWidth(this.dodgeTag, FIGHT_LINES.wordFont - 2), FIGHT_LAYOUT.halfW);
-              var ty = cy + v.y * FIGHT_LINES.wordRadius - (st.word ? FIGHT_LINES.wordFont + 6 : 0);
-              this.dodgeTag.node.setPosition(tx, ty, 0);
+            if (st.word || st.dodgeTag) {
+              // The word past the arrowhead and the dodge tag under it, kept on screen and out of the message band
+              // (lines-model.ts tagSpots).
+              var wordHalf = 0,
+                tagHalf = 0;
+              if (st.word) {
+                this.word.node.active = true;
+                this.word.string = st.word;
+                this.word.color = col(st.wordColor);
+                wordHalf = this.halfWidth(this.word, FIGHT_LINES.wordFont);
+              }
+              if (st.dodgeTag) {
+                var t = st.dodgeTag;
+                this.dodgeTag.node.active = true;
+                this.dodgeTag.string = t.text;
+                this.dodgeTag.color = col(t.color);
+                tagHalf = this.halfWidth(this.dodgeTag, FIGHT_LINES.wordFont - 2);
+              }
+              var p = tagSpots(s.dir, wordHalf, tagHalf, this.spots);
+              if (st.word) this.word.node.setPosition(p.wordX, p.wordY, 0);
+              if (st.dodgeTag) this.dodgeTag.node.setPosition(p.tagX, p.tagY, 0);
             }
           }
           // Centre crosshair = the stab point (blue when the centre is covered).
@@ -17182,6 +17552,30 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
           g.lineTo(cx, cy + FIGHT_LINES.crossArm);
           g.stroke();
           this.drawPlayerFx(g, realMs);
+        }
+
+        /** The line's path (dashed: 9 pieces), not yet stroked. */;
+        _proto.traceLine = function traceLine(g, dashed, x0, y0, x1, y1) {
+          if (dashed) {
+            var n = 9;
+            for (var i = 0; i < n; i++) {
+              var a = i / n,
+                b = (i + 0.55) / n;
+              g.moveTo(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a);
+              g.lineTo(x0 + (x1 - x0) * b, y0 + (y1 - y0) * b);
+            }
+          } else {
+            g.moveTo(x0, y0);
+            g.lineTo(x1, y1);
+          }
+        }
+
+        /** The arrowhead's two strokes back from the tip (x1, y1) of a line along (vx, vy), not yet stroked. */;
+        _proto.traceHead = function traceHead(g, vx, vy, x1, y1) {
+          var ang = Math.atan2(vy, vx);
+          g.moveTo(x1 + Math.cos(ang + Math.PI - FIGHT_LINES.headSpread) * FIGHT_LINES.headLength, y1 + Math.sin(ang + Math.PI - FIGHT_LINES.headSpread) * FIGHT_LINES.headLength);
+          g.lineTo(x1, y1);
+          g.lineTo(x1 + Math.cos(ang + Math.PI + FIGHT_LINES.headSpread) * FIGHT_LINES.headLength, y1 + Math.sin(ang + Math.PI + FIGHT_LINES.headSpread) * FIGHT_LINES.headLength);
         }
 
         /** Half the drawn width of a tag: measured by the engine after the text is set, else a safe guess. */;
@@ -17789,6 +18183,10 @@ System.register("chunks:///_virtual/monster-art.ts", ['./rollupPluginModLoBabelH
       var GOLD = [222, 182, 72];
       var ICE = [214, 240, 255];
       var EMBER = [255, 150, 50];
+      var VENOM = [150, 220, 70];
+      var SHADOW = [150, 120, 220];
+      var PRISM = [200, 245, 255];
+      var VOID = [220, 60, 120];
 
       /** Per monster id. A missing id draws plainly (DEFAULT_ART). */
       var MONSTER_ART = exports('MONSTER_ART', {
@@ -17889,6 +18287,59 @@ System.register("chunks:///_virtual/monster-art.ts", ['./rollupPluginModLoBabelH
         }),
         ashenTyrant: A(1.3, ['spikeCrown', 'horns', 'cape', 'glowCracks', 'embers'], EMBER, {
           boss: true,
+          glow: true
+        }),
+        // ---- zone 6, Poison Marsh ----
+        mireToad: A(1, ['wideMouth', 'warts', 'venomSacs'], VENOM, {
+          w: 1.1,
+          h: 0.92
+        }),
+        plagueRat: A(0.9, ['pointEars', 'snout', 'whiskers', 'mould', 'venomSacs'], [200, 120, 120]),
+        bogLeech: A(1, ['venomSacs', 'gills', 'bellyScales'], VENOM),
+        marshWidow: A(1, ['abdomen', 'eyeCluster', 'mandibles', 'venomSacs'], [220, 40, 40]),
+        // ---- zone 7, Shadow Labyrinth ----
+        gloomBat: A(0.85, ['batEars', 'fangs', 'shadowWisps'], SHADOW, {
+          glow: true
+        }),
+        shadowStalker: A(1, ['pointEars', 'snout', 'fangs', 'shadowWisps'], SHADOW, {
+          glow: true,
+          w: 0.95
+        }),
+        duskCutthroat: A(0.95, ['hood', 'longEars', 'shadowWisps'], SHADOW, {
+          glow: true
+        }),
+        umbralKnight: A(1, ['visor', 'cape', 'shadowWisps'], SHADOW, {
+          glow: true
+        }),
+        // ---- zone 8, Crystal Spires ----
+        shardCrab: A(1, ['shellRidges', 'crystals'], PRISM),
+        crystalWeaver: A(1, ['abdomen', 'crystals', 'eyeCluster'], PRISM),
+        mirrorKnight: A(1, ['visor', 'mirrorPlate', 'pauldrons', 'plume'], PRISM, {
+          glow: true
+        }),
+        prismElemental: A(1, ['crystals', 'mirrorPlate'], PRISM, {
+          glow: true
+        }),
+        // ---- zone 9, Bone Kingdom ----
+        rattlingSkeleton: A(0.95, ['skullFace', 'ribs'], BONE),
+        ghoulHound: A(1, ['skullFace', 'ribs', 'pointEars'], BONE, {
+          w: 0.9
+        }),
+        barrowWight: A(1, ['skullFace', 'crown', 'tatters'], [190, 170, 110], {
+          glow: true
+        }),
+        boneGolem: A(1.05, ['ribs', 'skullFace', 'backSpikes'], BONE),
+        // ---- zone 10, Heart of the Abyss ----
+        voidHound: A(1, ['horns', 'voidEye', 'backSpikes', 'fangs'], VOID, {
+          glow: true
+        }),
+        heartspore: A(1, ['capSpots', 'voidEye', 'tentacles'], VOID, {
+          glow: true
+        }),
+        abyssHerald: A(1, ['spikeCrown', 'visor', 'voidEye', 'cape'], VOID, {
+          glow: true
+        }),
+        abyssWatcher: A(0.9, ['voidEye', 'extraEyes', 'batEars'], VOID, {
           glow: true
         }),
         // ---- zones 6 to 10: their zone bosses ----
@@ -18480,7 +18931,8 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
         crystals: true,
         capsOnBack: true,
         plume: true,
-        finCrest: true
+        finCrest: true,
+        shadowWisps: true
       };
       /** Small decoration left out at the minimal effects level. */
       var MINOR = {
@@ -18893,6 +19345,22 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
             g.fillColor = shade(accent, 0.65);
             P([0.12, hy + u * 0.9, 0.3, hy + u * 1.55, 0.6, hy + u * 1.62, 0.7, hy + u * 1.22]);
             break;
+          case 'shadowWisps':
+            // dark smoke round the body, curling at its edges (the labyrinth's dark)
+            g.fillColor = rgba(18, 12, 30, 120);
+            E(-T.w * 1.05, T.y + 0.1, 0.36, 0.22);
+            E(T.w * 1.05, T.y - 0.05, 0.32, 0.2);
+            E(-T.w * 0.7, T.y - T.h * 1.0, 0.3, 0.16);
+            E(T.w * 0.75, T.y - T.h * 0.95, 0.28, 0.15);
+            g.strokeColor = rgba(accent.r, accent.g, accent.b, 150);
+            width(0.035);
+            for (var _i16 = 0, _arr12 = [-1, 1]; _i16 < _arr12.length; _i16++) {
+              var _s9 = _arr12[_i16];
+              Q(_s9 * T.w * 0.9, T.y + 0.25, _s9 * T.w * 1.45, T.y + 0.1, _s9 * T.w * 1.25, T.y - 0.2);
+              Q(_s9 * T.w * 0.6, T.y - T.h * 0.9, _s9 * T.w * 0.95, T.y - T.h * 1.25, _s9 * T.w * 1.2, T.y - T.h * 1.0);
+            }
+            g.stroke();
+            break;
           case 'finCrest':
             g.fillColor = mix(body, accent, 0.45);
             P([-u * 0.2, hy + u * 0.8, -u * 0.32, hy + u * 1.4, -u * 0.1, hy + u * 1.35, 0, hy + u * 1.85, u * 0.1, hy + u * 1.35, u * 0.32, hy + u * 1.4, u * 0.2, hy + u * 0.8]);
@@ -18921,9 +19389,9 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
           case 'whiskers':
             g.strokeColor = rgba(230, 230, 220, 170);
             width(0.014);
-            for (var _i16 = 0, _arr12 = [-1, 1]; _i16 < _arr12.length; _i16++) {
-              var _s9 = _arr12[_i16];
-              for (var _k = -1; _k <= 1; _k++) L([hx + _s9 * u * 0.32, hy - u * 0.42, hx + _s9 * u * 1.3, hy - u * 0.42 + _k * u * 0.22]);
+            for (var _i17 = 0, _arr13 = [-1, 1]; _i17 < _arr13.length; _i17++) {
+              var _s10 = _arr13[_i17];
+              for (var _k = -1; _k <= 1; _k++) L([hx + _s10 * u * 0.32, hy - u * 0.42, hx + _s10 * u * 1.3, hy - u * 0.42 + _k * u * 0.22]);
             }
             g.stroke();
             break;
@@ -18936,16 +19404,16 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
             break;
           case 'fangs':
             g.fillColor = BONE;
-            for (var _i17 = 0, _arr13 = [-1, 1]; _i17 < _arr13.length; _i17++) {
-              var _s10 = _arr13[_i17];
-              P([hx + _s10 * u * 0.1, hy - u * 0.6, hx + _s10 * u * 0.28, hy - u * 0.6, hx + _s10 * u * 0.18, hy - u * 0.98]);
+            for (var _i18 = 0, _arr14 = [-1, 1]; _i18 < _arr14.length; _i18++) {
+              var _s11 = _arr14[_i18];
+              P([hx + _s11 * u * 0.1, hy - u * 0.6, hx + _s11 * u * 0.28, hy - u * 0.6, hx + _s11 * u * 0.18, hy - u * 0.98]);
             }
             break;
           case 'tusks':
             g.fillColor = BONE;
-            for (var _i18 = 0, _arr14 = [-1, 1]; _i18 < _arr14.length; _i18++) {
-              var _s11 = _arr14[_i18];
-              P([hx + _s11 * u * 0.28, hy - u * 0.62, hx + _s11 * u * 0.46, hy - u * 0.6, hx + _s11 * u * 0.58, hy - u * 0.05, hx + _s11 * u * 0.44, hy - u * 0.3]);
+            for (var _i19 = 0, _arr15 = [-1, 1]; _i19 < _arr15.length; _i19++) {
+              var _s12 = _arr15[_i19];
+              P([hx + _s12 * u * 0.28, hy - u * 0.62, hx + _s12 * u * 0.46, hy - u * 0.6, hx + _s12 * u * 0.58, hy - u * 0.05, hx + _s12 * u * 0.44, hy - u * 0.3]);
             }
             break;
           case 'hookNose':
@@ -18955,9 +19423,9 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
           case 'brow':
             g.strokeColor = shade(body, 0.4);
             width(0.06);
-            for (var _i19 = 0, _arr15 = [-1, 1]; _i19 < _arr15.length; _i19++) {
-              var _s12 = _arr15[_i19];
-              L([_s12 * ex * 2.3, ey + 0.14, _s12 * ex * 0.25, ey + 0.05]);
+            for (var _i20 = 0, _arr16 = [-1, 1]; _i20 < _arr16.length; _i20++) {
+              var _s13 = _arr16[_i20];
+              L([_s13 * ex * 2.3, ey + 0.14, _s13 * ex * 0.25, ey + 0.05]);
             }
             g.stroke();
             break;
@@ -18969,32 +19437,32 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
             break;
           case 'warts':
             g.fillColor = toward(accent, 255, 0.1, 200);
-            for (var _i20 = 0, _arr16 = [[-0.55, -0.1, 0.07], [0.6, -0.25, 0.06], [-0.2, -0.45, 0.05], [0.3, 0.05, 0.05], [-0.75, -0.4, 0.05], [0.15, -0.6, 0.06]]; _i20 < _arr16.length; _i20++) {
-              var _arr16$_i = _arr16[_i20],
-                _x4 = _arr16$_i[0],
-                _y3 = _arr16$_i[1],
-                _s13 = _arr16$_i[2];
-              C(_x4, _y3, _s13);
+            for (var _i21 = 0, _arr17 = [[-0.55, -0.1, 0.07], [0.6, -0.25, 0.06], [-0.2, -0.45, 0.05], [0.3, 0.05, 0.05], [-0.75, -0.4, 0.05], [0.15, -0.6, 0.06]]; _i21 < _arr17.length; _i21++) {
+              var _arr17$_i = _arr17[_i21],
+                _x4 = _arr17$_i[0],
+                _y3 = _arr17$_i[1],
+                _s14 = _arr17$_i[2];
+              C(_x4, _y3, _s14);
             }
             break;
           case 'eyeCluster':
             g.fillColor = accent;
-            for (var _i21 = 0, _arr17 = [-1, 1]; _i21 < _arr17.length; _i21++) {
-              var _s14 = _arr17[_i21];
-              C(hx + _s14 * u * 0.12, hy + u * 0.62, 0.035);
-              C(hx + _s14 * u * 0.5, hy + u * 0.45, 0.03);
+            for (var _i22 = 0, _arr18 = [-1, 1]; _i22 < _arr18.length; _i22++) {
+              var _s15 = _arr18[_i22];
+              C(hx + _s15 * u * 0.12, hy + u * 0.62, 0.035);
+              C(hx + _s15 * u * 0.5, hy + u * 0.45, 0.03);
             }
             break;
           case 'mandibles':
             g.fillColor = shade(body, 0.35);
-            for (var _i22 = 0, _arr18 = [-1, 1]; _i22 < _arr18.length; _i22++) {
-              var _s15 = _arr18[_i22];
-              P([hx + _s15 * u * 0.1, hy - u * 0.6, hx + _s15 * u * 0.4, hy - u * 0.62, hx + _s15 * u * 0.3, hy - u * 1.0, hx + _s15 * u * 0.12, hy - u * 1.08]);
-            }
-            g.fillColor = accent;
             for (var _i23 = 0, _arr19 = [-1, 1]; _i23 < _arr19.length; _i23++) {
               var _s16 = _arr19[_i23];
-              C(hx + _s16 * u * 0.14, hy - u * 1.04, 0.025);
+              P([hx + _s16 * u * 0.1, hy - u * 0.6, hx + _s16 * u * 0.4, hy - u * 0.62, hx + _s16 * u * 0.3, hy - u * 1.0, hx + _s16 * u * 0.12, hy - u * 1.08]);
+            }
+            g.fillColor = accent;
+            for (var _i24 = 0, _arr20 = [-1, 1]; _i24 < _arr20.length; _i24++) {
+              var _s17 = _arr20[_i24];
+              C(hx + _s17 * u * 0.14, hy - u * 1.04, 0.025);
             }
             break;
           case 'abdomen':
@@ -19006,39 +19474,39 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
           case 'stripes':
             g.strokeColor = shade(body, 0.6);
             width(0.045);
-            for (var _i24 = 0; _i24 < 3; _i24++) {
-              var _y4 = T.y + 0.32 - _i24 * 0.12;
+            for (var _i25 = 0; _i25 < 3; _i25++) {
+              var _y4 = T.y + 0.32 - _i25 * 0.12;
               Q(-T.w * 0.75, _y4 - 0.05, 0, _y4 + 0.06, T.w * 0.75, _y4 - 0.05);
             }
             g.stroke();
             break;
           case 'horns':
             if (shape === 'serpent') break; // a wyrm's horns go on its frill
-            for (var _i25 = 0, _arr20 = [-1, 1]; _i25 < _arr20.length; _i25++) {
-              var _s17 = _arr20[_i25];
+            for (var _i26 = 0, _arr21 = [-1, 1]; _i26 < _arr21.length; _i26++) {
+              var _s18 = _arr21[_i26];
               g.fillColor = accent;
-              P([hx + _s17 * u * 0.3, hy + u * 0.62, hx + _s17 * u * 0.72, hy + u * 0.42, hx + _s17 * u * 1.2, hy + u * 1.5, hx + _s17 * u * 0.7, hy + u * 1.0]);
+              P([hx + _s18 * u * 0.3, hy + u * 0.62, hx + _s18 * u * 0.72, hy + u * 0.42, hx + _s18 * u * 1.2, hy + u * 1.5, hx + _s18 * u * 0.7, hy + u * 1.0]);
               g.fillColor = shade(accent, 0.7);
-              P([hx + _s17 * u * 0.55, hy + u * 0.52, hx + _s17 * u * 0.72, hy + u * 0.42, hx + _s17 * u * 1.2, hy + u * 1.5]);
+              P([hx + _s18 * u * 0.55, hy + u * 0.52, hx + _s18 * u * 0.72, hy + u * 0.42, hx + _s18 * u * 1.2, hy + u * 1.5]);
             }
             break;
           case 'curlHorns':
-            for (var _i26 = 0, _arr21 = [-1, 1]; _i26 < _arr21.length; _i26++) {
-              var _s18 = _arr21[_i26];
+            for (var _i27 = 0, _arr22 = [-1, 1]; _i27 < _arr22.length; _i27++) {
+              var _s19 = _arr22[_i27];
               // A ram's horn: from the top of the head round the side and forward (about one and a third turns of a circle).
-              var _cx = (hx + _s18 * u * 1.0) * r,
+              var _cx = (hx + _s19 * u * 1.0) * r,
                 _cy2 = (hy + u * 0.5) * r,
                 _R = u * 0.5 * r;
-              var _a3 = _s18 > 0 ? Math.PI * 0.9 : Math.PI * 0.1,
-                _a4 = _s18 > 0 ? -Math.PI * 0.45 : Math.PI * 1.45;
-              for (var _i27 = 0, _arr22 = [[accent, u * 0.32], [shade(accent, 0.65), u * 0.1]]; _i27 < _arr22.length; _i27++) {
-                var _arr22$_i = _arr22[_i27],
-                  _c2 = _arr22$_i[0],
-                  _w = _arr22$_i[1];
+              var _a3 = _s19 > 0 ? Math.PI * 0.9 : Math.PI * 0.1,
+                _a4 = _s19 > 0 ? -Math.PI * 0.45 : Math.PI * 1.45;
+              for (var _i28 = 0, _arr23 = [[accent, u * 0.32], [shade(accent, 0.65), u * 0.1]]; _i28 < _arr23.length; _i28++) {
+                var _arr23$_i = _arr23[_i28],
+                  _c2 = _arr23$_i[0],
+                  _w = _arr23$_i[1];
                 g.strokeColor = _c2;
                 width(_w);
                 // Cocos' arc: counterclockwise = increasing angle (the left horn), else decreasing (the right one).
-                g.arc(_cx, _cy2, _R, _a3, _a4, _s18 < 0);
+                g.arc(_cx, _cy2, _R, _a3, _a4, _s19 < 0);
                 g.stroke();
               }
             }
@@ -19050,9 +19518,9 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
               g.fillColor = accent;
               g.rect((hx - _w2) * r, _y5 * r, _w2 * 2 * r, u * 0.2 * r);
               g.fill();
-              for (var _i28 = 0; _i28 < 5; _i28++) {
-                var _x5 = hx - _w2 + _w2 * 2 * _i28 / 4;
-                P([_x5 - u * 0.12, _y5 + u * 0.18, _x5 + u * 0.12, _y5 + u * 0.18, _x5, _y5 + u * (_i28 % 2 ? 0.45 : 0.62)]);
+              for (var _i29 = 0; _i29 < 5; _i29++) {
+                var _x5 = hx - _w2 + _w2 * 2 * _i29 / 4;
+                P([_x5 - u * 0.12, _y5 + u * 0.18, _x5 + u * 0.12, _y5 + u * 0.18, _x5, _y5 + u * (_i29 % 2 ? 0.45 : 0.62)]);
               }
               g.fillColor = rgba(220, 40, 60);
               C(hx, _y5 + u * 0.1, u * 0.07);
@@ -19062,9 +19530,9 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
               break;
             }
           case 'spikeCrown':
-            for (var _i29 = 0; _i29 < 7; _i29++) {
-              var _k2 = _i29 / 6 - 0.5;
-              crystal(hx + _k2 * u * 1.5, hy + u * 0.75, Math.PI / 2 - _k2 * 0.9, u * (_i29 % 2 ? 0.45 : 0.75), u * 0.2, accent);
+            for (var _i30 = 0; _i30 < 7; _i30++) {
+              var _k2 = _i30 / 6 - 0.5;
+              crystal(hx + _k2 * u * 1.5, hy + u * 0.75, Math.PI / 2 - _k2 * 0.9, u * (_i30 % 2 ? 0.45 : 0.75), u * 0.2, accent);
             }
             break;
           case 'visor':
@@ -19075,9 +19543,9 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
             g.rect(-0.025 * r, (ey - 0.35) * r, 0.05 * r, 0.3 * r);
             g.fill();
             g.fillColor = toward(body, 255, 0.4);
-            for (var _i30 = 0, _arr23 = [-1, 1]; _i30 < _arr23.length; _i30++) {
-              var _s19 = _arr23[_i30];
-              C(_s19 * ex * 2.9, ey - 0.18, 0.03);
+            for (var _i31 = 0, _arr24 = [-1, 1]; _i31 < _arr24.length; _i31++) {
+              var _s20 = _arr24[_i31];
+              C(_s20 * ex * 2.9, ey - 0.18, 0.03);
             }
             break;
           case 'skullFace':
@@ -19086,14 +19554,14 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
             g.roundRect((hx - u * 0.5) * r, (hy - u * 0.95) * r, u * 1.0 * r, u * 0.5 * r, u * 0.1 * r);
             g.fill();
             g.fillColor = DARK;
-            for (var _i31 = 0, _arr24 = [-1, 1]; _i31 < _arr24.length; _i31++) {
-              var _s20 = _arr24[_i31];
-              C(_s20 * ex, ey, 0.11);
+            for (var _i32 = 0, _arr25 = [-1, 1]; _i32 < _arr25.length; _i32++) {
+              var _s21 = _arr25[_i32];
+              C(_s21 * ex, ey, 0.11);
             }
             P([hx - u * 0.1, hy - u * 0.25, hx + u * 0.1, hy - u * 0.25, hx, hy - u * 0.05]);
             g.strokeColor = DARK;
             width(0.02);
-            for (var _i32 = -2; _i32 <= 2; _i32++) L([hx + _i32 * u * 0.16, hy - u * 0.5, hx + _i32 * u * 0.16, hy - u * 0.85]);
+            for (var _i33 = -2; _i33 <= 2; _i33++) L([hx + _i33 * u * 0.16, hy - u * 0.5, hx + _i33 * u * 0.16, hy - u * 0.85]);
             g.stroke();
             break;
           case 'face':
@@ -19124,9 +19592,9 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
             g.stroke();
             break;
           case 'pauldrons':
-            for (var _i33 = 0, _arr25 = [-1, 1]; _i33 < _arr25.length; _i33++) {
-              var _s21 = _arr25[_i33];
-              var _x6 = _s21 * T.w * 0.98,
+            for (var _i34 = 0, _arr26 = [-1, 1]; _i34 < _arr26.length; _i34++) {
+              var _s22 = _arr26[_i34];
+              var _x6 = _s22 * T.w * 0.98,
                 _y6 = T.y + T.h * 0.92;
               g.fillColor = shade(mix(body, accent, 0.3), 0.6);
               E(_x6, _y6, 0.36, 0.25);
@@ -19156,16 +19624,16 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
           case 'ribs':
             if (shape === 'beast') {
               // A starved flank on each side of the head: dark gaps between curved ribs.
-              for (var _i34 = 0, _arr26 = [-1, 1]; _i34 < _arr26.length; _i34++) {
-                var _s22 = _arr26[_i34];
-                var _cx2 = _s22 * 0.68,
+              for (var _i35 = 0, _arr27 = [-1, 1]; _i35 < _arr27.length; _i35++) {
+                var _s23 = _arr27[_i35];
+                var _cx2 = _s23 * 0.68,
                   _cy3 = T.y + 0.02;
                 g.fillColor = DARK;
                 E(_cx2, _cy3, 0.26, 0.3);
                 g.strokeColor = accent;
                 width(0.035);
-                for (var _i35 = 0; _i35 < 3; _i35++) {
-                  var _y7 = _cy3 + 0.18 - _i35 * 0.16;
+                for (var _i36 = 0; _i36 < 3; _i36++) {
+                  var _y7 = _cy3 + 0.18 - _i36 * 0.16;
                   Q(_cx2 - 0.25, _y7 - 0.04, _cx2, _y7 + 0.04, _cx2 + 0.25, _y7 - 0.04);
                 }
                 g.stroke();
@@ -19177,16 +19645,16 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
             g.strokeColor = accent;
             width(0.045);
             L([T.x, T.y + T.h * 0.7, T.x, T.y - T.h * 0.65]);
-            for (var _i36 = 0; _i36 < 4; _i36++) {
-              var _y8 = T.y + T.h * (0.5 - _i36 * 0.3);
+            for (var _i37 = 0; _i37 < 4; _i37++) {
+              var _y8 = T.y + T.h * (0.5 - _i37 * 0.3);
               Q(-T.w * 0.65, _y8 - 0.06, 0, _y8 + 0.05, T.w * 0.65, _y8 - 0.06);
             }
             g.stroke();
             break;
           case 'thorns':
             g.fillColor = accent;
-            for (var _i37 = 0; _i37 < 9; _i37++) {
-              var _a5 = 0.12 * Math.PI + 0.76 * Math.PI * _i37 / 8,
+            for (var _i38 = 0; _i38 < 9; _i38++) {
+              var _a5 = 0.12 * Math.PI + 0.76 * Math.PI * _i38 / 8,
                 bx = Math.cos(_a5) * T.w * 0.9,
                 by = T.y + Math.sin(_a5) * T.h * 0.95;
               var tx = Math.cos(_a5) * 0.2,
@@ -19197,67 +19665,67 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
             }
             break;
           case 'moss':
-            for (var _i38 = 0, _arr27 = [[hx - u * 0.35, hy + u * 0.85, 0.16], [hx + u * 0.2, hy + u * 0.95, 0.12], [-T.w * 0.75, T.y + T.h * 0.8, 0.18], [T.w * 0.7, T.y + T.h * 0.85, 0.15]]; _i38 < _arr27.length; _i38++) {
-              var _arr27$_i = _arr27[_i38],
-                _x7 = _arr27$_i[0],
-                _y9 = _arr27$_i[1],
-                _s23 = _arr27$_i[2];
+            for (var _i39 = 0, _arr28 = [[hx - u * 0.35, hy + u * 0.85, 0.16], [hx + u * 0.2, hy + u * 0.95, 0.12], [-T.w * 0.75, T.y + T.h * 0.8, 0.18], [T.w * 0.7, T.y + T.h * 0.85, 0.15]]; _i39 < _arr28.length; _i39++) {
+              var _arr28$_i = _arr28[_i39],
+                _x7 = _arr28$_i[0],
+                _y9 = _arr28$_i[1],
+                _s24 = _arr28$_i[2];
               g.fillColor = rgba(80, 132, 58);
-              E(_x7, _y9, _s23, _s23 * 0.55);
+              E(_x7, _y9, _s24, _s24 * 0.55);
               g.fillColor = rgba(120, 170, 80);
-              E(_x7 - _s23 * 0.2, _y9 + _s23 * 0.15, _s23 * 0.5, _s23 * 0.25);
+              E(_x7 - _s24 * 0.2, _y9 + _s24 * 0.15, _s24 * 0.5, _s24 * 0.25);
             }
             break;
           case 'mould':
             g.fillColor = rgba(210, 220, 190, 140);
-            for (var _i39 = 0, _arr28 = [[-0.45, T.y + 0.1, 0.1], [-0.35, T.y + 0.2, 0.07], [0.4, T.y - 0.15, 0.09], [hx + u * 0.4, hy + u * 0.5, 0.07], [0.25, T.y + 0.3, 0.05]]; _i39 < _arr28.length; _i39++) {
-              var _arr28$_i = _arr28[_i39],
-                _x8 = _arr28$_i[0],
-                _y10 = _arr28$_i[1],
-                _s24 = _arr28$_i[2];
-              C(_x8, _y10, _s24);
+            for (var _i40 = 0, _arr29 = [[-0.45, T.y + 0.1, 0.1], [-0.35, T.y + 0.2, 0.07], [0.4, T.y - 0.15, 0.09], [hx + u * 0.4, hy + u * 0.5, 0.07], [0.25, T.y + 0.3, 0.05]]; _i40 < _arr29.length; _i40++) {
+              var _arr29$_i = _arr29[_i40],
+                _x8 = _arr29$_i[0],
+                _y10 = _arr29$_i[1],
+                _s25 = _arr29$_i[2];
+              C(_x8, _y10, _s25);
             }
             break;
           case 'capSpots':
             g.fillColor = toward(accent, 255, 0.1);
-            for (var _i40 = 0, _arr29 = [[-0.55, 0.38, 0.14], [0.12, 0.6, 0.12], [0.58, 0.3, 0.13], [-0.15, 0.22, 0.09], [0.32, 0.12, 0.07]]; _i40 < _arr29.length; _i40++) {
-              var _arr29$_i = _arr29[_i40],
-                _x9 = _arr29$_i[0],
-                _y11 = _arr29$_i[1],
-                _s25 = _arr29$_i[2];
-              C(_x9, _y11, _s25);
+            for (var _i41 = 0, _arr30 = [[-0.55, 0.38, 0.14], [0.12, 0.6, 0.12], [0.58, 0.3, 0.13], [-0.15, 0.22, 0.09], [0.32, 0.12, 0.07]]; _i41 < _arr30.length; _i41++) {
+              var _arr30$_i = _arr30[_i41],
+                _x9 = _arr30$_i[0],
+                _y11 = _arr30$_i[1],
+                _s26 = _arr30$_i[2];
+              C(_x9, _y11, _s26);
             }
             break;
           case 'gills':
             g.strokeColor = shade(body, 0.55);
             width(0.025);
             if (shape === 'shroom') {
-              for (var _i41 = -4; _i41 <= 4; _i41++) L([_i41 * 0.2, -0.22, _i41 * 0.08, -0.05]);
-            } else for (var _i42 = 0, _arr30 = [-1, 1]; _i42 < _arr30.length; _i42++) {
-              var _s26 = _arr30[_i42];
-              for (var _i43 = 0; _i43 < 3; _i43++) Q(_s26 * 0.18, T.y + 0.2 - _i43 * 0.09, _s26 * 0.26, T.y + 0.14 - _i43 * 0.09, _s26 * 0.32, T.y + 0.2 - _i43 * 0.09);
+              for (var _i42 = -4; _i42 <= 4; _i42++) L([_i42 * 0.2, -0.22, _i42 * 0.08, -0.05]);
+            } else for (var _i43 = 0, _arr31 = [-1, 1]; _i43 < _arr31.length; _i43++) {
+              var _s27 = _arr31[_i43];
+              for (var _i44 = 0; _i44 < 3; _i44++) Q(_s27 * 0.18, T.y + 0.2 - _i44 * 0.09, _s27 * 0.26, T.y + 0.14 - _i44 * 0.09, _s27 * 0.32, T.y + 0.2 - _i44 * 0.09);
             }
             g.stroke();
             break;
           case 'seaweed':
             g.strokeColor = rgba(56, 128, 76, 230);
             width(0.045);
-            for (var _i44 = 0, _arr31 = [-1, 1]; _i44 < _arr31.length; _i44++) {
-              var _s27 = _arr31[_i44];
-              for (var _i45 = 0; _i45 < 2; _i45++) {
-                var _x10 = _s27 * T.w * (0.55 + 0.3 * _i45),
+            for (var _i45 = 0, _arr32 = [-1, 1]; _i45 < _arr32.length; _i45++) {
+              var _s28 = _arr32[_i45];
+              for (var _i46 = 0; _i46 < 2; _i46++) {
+                var _x10 = _s28 * T.w * (0.55 + 0.3 * _i46),
                   _y12 = T.y + T.h * 0.9;
-                Q(_x10, _y12, _x10 + _s27 * 0.15, _y12 - 0.4, _x10 - _s27 * 0.05, _y12 - 0.85 - _i45 * 0.2);
+                Q(_x10, _y12, _x10 + _s28 * 0.15, _y12 - 0.4, _x10 - _s28 * 0.05, _y12 - 0.85 - _i46 * 0.2);
               }
             }
             Q(hx - u * 0.5, hy + u * 0.4, hx - u * 0.7, hy - u * 0.2, hx - u * 0.45, hy - u * 0.8);
             g.stroke();
             break;
           case 'barnacles':
-            for (var _i46 = 0, _arr32 = [[-T.w * 0.45, T.y - T.h * 0.2], [-T.w * 0.3, T.y - T.h * 0.35], [T.w * 0.5, T.y + T.h * 0.3], [T.w * 0.35, T.y - T.h * 0.55]]; _i46 < _arr32.length; _i46++) {
-              var _arr32$_i = _arr32[_i46],
-                _x11 = _arr32$_i[0],
-                _y13 = _arr32$_i[1];
+            for (var _i47 = 0, _arr33 = [[-T.w * 0.45, T.y - T.h * 0.2], [-T.w * 0.3, T.y - T.h * 0.35], [T.w * 0.5, T.y + T.h * 0.3], [T.w * 0.35, T.y - T.h * 0.55]]; _i47 < _arr33.length; _i47++) {
+              var _arr33$_i = _arr33[_i47],
+                _x11 = _arr33$_i[0],
+                _y13 = _arr33$_i[1];
               g.fillColor = rgba(222, 214, 196);
               C(_x11, _y13, 0.06);
               g.fillColor = rgba(80, 74, 70);
@@ -19267,13 +19735,13 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
           case 'coral':
             g.strokeColor = accent;
             width(0.05);
-            for (var _i47 = 0, _arr33 = [-1, 1]; _i47 < _arr33.length; _i47++) {
-              var _s28 = _arr33[_i47];
-              var _x12 = _s28 * T.w * 0.85,
+            for (var _i48 = 0, _arr34 = [-1, 1]; _i48 < _arr34.length; _i48++) {
+              var _s29 = _arr34[_i48];
+              var _x12 = _s29 * T.w * 0.85,
                 _y14 = T.y + T.h * 0.9;
-              L([_x12, _y14, _x12 + _s28 * 0.05, _y14 + 0.35]);
-              L([_x12 + _s28 * 0.03, _y14 + 0.18, _x12 + _s28 * 0.2, _y14 + 0.3]);
-              L([_x12 + _s28 * 0.04, _y14 + 0.25, _x12 - _s28 * 0.1, _y14 + 0.4]);
+              L([_x12, _y14, _x12 + _s29 * 0.05, _y14 + 0.35]);
+              L([_x12 + _s29 * 0.03, _y14 + 0.18, _x12 + _s29 * 0.2, _y14 + 0.3]);
+              L([_x12 + _s29 * 0.04, _y14 + 0.25, _x12 - _s29 * 0.1, _y14 + 0.4]);
             }
             g.stroke();
             break;
@@ -19319,9 +19787,9 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
             {
               g.fillColor = rgba(220, 240, 255, 230);
               var yb = shape === 'bat' ? T.y - T.h * 0.6 : shape === 'serpent' ? hy + 0.35 : T.y - T.h * 0.85;
-              for (var _i48 = 0; _i48 < 6; _i48++) {
-                var _x13 = -T.w * 0.75 + T.w * 1.5 * _i48 / 5;
-                P([_x13 - 0.06, yb, _x13 + 0.06, yb, _x13, yb - (_i48 % 2 ? 0.16 : 0.26)]);
+              for (var _i49 = 0; _i49 < 6; _i49++) {
+                var _x13 = -T.w * 0.75 + T.w * 1.5 * _i49 / 5;
+                P([_x13 - 0.06, yb, _x13 + 0.06, yb, _x13, yb - (_i49 % 2 ? 0.16 : 0.26)]);
               }
               break;
             }
@@ -19332,15 +19800,15 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
             E(T.w * 0.7, T.y + T.h * 0.85, 0.22, 0.07);
             break;
           case 'embers':
-            for (var _i49 = 0, _arr34 = [[-0.8, 0.7, 0.035], [0.75, 0.9, 0.03], [-0.55, 1.05, 0.025], [0.9, 0.4, 0.03], [0.3, 1.15, 0.025]]; _i49 < _arr34.length; _i49++) {
-              var _arr34$_i = _arr34[_i49],
-                _x14 = _arr34$_i[0],
-                _y16 = _arr34$_i[1],
-                _s29 = _arr34$_i[2];
+            for (var _i50 = 0, _arr35 = [[-0.8, 0.7, 0.035], [0.75, 0.9, 0.03], [-0.55, 1.05, 0.025], [0.9, 0.4, 0.03], [0.3, 1.15, 0.025]]; _i50 < _arr35.length; _i50++) {
+              var _arr35$_i = _arr35[_i50],
+                _x14 = _arr35$_i[0],
+                _y16 = _arr35$_i[1],
+                _s30 = _arr35$_i[2];
               g.fillColor = rgba(accent.r, accent.g, accent.b, 70);
-              C(_x14, _y16, _s29 * 2.4);
+              C(_x14, _y16, _s30 * 2.4);
               g.fillColor = toward(accent, 255, 0.4);
-              C(_x14, _y16, _s29);
+              C(_x14, _y16, _s30);
             }
             break;
           case 'core':
@@ -19354,47 +19822,47 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
           case 'shellRidges':
             g.strokeColor = shade(body, 0.6);
             width(0.035);
-            for (var _i50 = 0; _i50 < 3; _i50++) {
-              var _y17 = T.y + 0.32 - _i50 * 0.18;
-              Q(-T.w * (0.8 - _i50 * 0.1), _y17 - 0.1, 0, _y17 + 0.12, T.w * (0.8 - _i50 * 0.1), _y17 - 0.1);
+            for (var _i51 = 0; _i51 < 3; _i51++) {
+              var _y17 = T.y + 0.32 - _i51 * 0.18;
+              Q(-T.w * (0.8 - _i51 * 0.1), _y17 - 0.1, 0, _y17 + 0.12, T.w * (0.8 - _i51 * 0.1), _y17 - 0.1);
             }
             g.stroke();
             g.fillColor = toward(body, 255, 0.3);
-            for (var _i51 = 0, _arr35 = [-1, 1]; _i51 < _arr35.length; _i51++) {
-              var _s30 = _arr35[_i51];
-              P([_s30 * 0.5, T.y + 0.42, _s30 * 0.62, T.y + 0.42, _s30 * 0.56, T.y + 0.62]);
+            for (var _i52 = 0, _arr36 = [-1, 1]; _i52 < _arr36.length; _i52++) {
+              var _s31 = _arr36[_i52];
+              P([_s31 * 0.5, T.y + 0.42, _s31 * 0.62, T.y + 0.42, _s31 * 0.56, T.y + 0.62]);
             }
             break;
           case 'bellyScales':
             g.strokeColor = rgba(accent.r, accent.g, accent.b, 170);
             width(0.03);
-            for (var _i52 = 0; _i52 < 5; _i52++) {
-              var _y18 = T.y - 0.25 + _i52 * 0.12,
-                _w3 = 0.2 - Math.abs(_i52 - 2) * 0.02;
+            for (var _i53 = 0; _i53 < 5; _i53++) {
+              var _y18 = T.y - 0.25 + _i53 * 0.12,
+                _w3 = 0.2 - Math.abs(_i53 - 2) * 0.02;
               Q(-_w3, _y18, 0, _y18 - 0.05, _w3, _y18);
             }
             g.stroke();
             break;
           case 'tatters':
             g.fillColor = shade(body, 0.7, 210);
-            for (var _i53 = 0; _i53 < 6; _i53++) {
-              var _x15 = -0.65 + _i53 * 0.26;
-              P([_x15 - 0.08, -0.82, _x15 + 0.08, -0.82, _x15 + 0.03, -1.15 - _i53 % 2 * 0.12]);
+            for (var _i54 = 0; _i54 < 6; _i54++) {
+              var _x15 = -0.65 + _i54 * 0.26;
+              P([_x15 - 0.08, -0.82, _x15 + 0.08, -0.82, _x15 + 0.03, -1.15 - _i54 % 2 * 0.12]);
             }
             break;
           case 'extraEyes':
             // three more eyes over the real pair: one high in the middle, one at each side
-            for (var _i54 = 0, _arr36 = [[hx - u * 0.55, hy + u * 0.55, 0.05], [hx + u * 0.55, hy + u * 0.55, 0.05], [hx, hy + u * 0.82, 0.06]]; _i54 < _arr36.length; _i54++) {
-              var _arr36$_i = _arr36[_i54],
-                _x16 = _arr36$_i[0],
-                _y19 = _arr36$_i[1],
-                _s31 = _arr36$_i[2];
+            for (var _i55 = 0, _arr37 = [[hx - u * 0.55, hy + u * 0.55, 0.05], [hx + u * 0.55, hy + u * 0.55, 0.05], [hx, hy + u * 0.82, 0.06]]; _i55 < _arr37.length; _i55++) {
+              var _arr37$_i = _arr37[_i55],
+                _x16 = _arr37$_i[0],
+                _y19 = _arr37$_i[1],
+                _s32 = _arr37$_i[2];
               g.fillColor = rgba(accent.r, accent.g, accent.b, 80);
-              C(_x16, _y19, _s31 * 1.9);
+              C(_x16, _y19, _s32 * 1.9);
               g.fillColor = accent;
-              C(_x16, _y19, _s31);
+              C(_x16, _y19, _s32);
               g.fillColor = rgba(20, 10, 30);
-              C(_x16, _y19, _s31 * 0.4);
+              C(_x16, _y19, _s32 * 0.4);
             }
             break;
           case 'chestGlow':
@@ -19407,6 +19875,49 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
               C(0, _y20, 0.24);
               g.fillColor = toward(accent, 255, 0.3);
               C(0, _y20, 0.12);
+              break;
+            }
+          case 'venomSacs':
+            // swollen green poison sacs on the body, each with a wet highlight
+            for (var _i56 = 0, _arr38 = [[-T.w * 0.5, T.y + T.h * 0.3, 0.13], [T.w * 0.55, T.y + T.h * 0.1, 0.11], [T.w * 0.1, T.y - T.h * 0.4, 0.09]]; _i56 < _arr38.length; _i56++) {
+              var _arr38$_i = _arr38[_i56],
+                _x17 = _arr38$_i[0],
+                _y21 = _arr38$_i[1],
+                sz = _arr38$_i[2];
+              g.fillColor = rgba(150, 220, 70, 190);
+              C(_x17, _y21, sz);
+              g.fillColor = rgba(235, 255, 200, 200);
+              C(_x17 - sz * 0.35, _y21 + sz * 0.35, sz * 0.3);
+            }
+            break;
+          case 'mirrorPlate':
+            {
+              // a polished diamond plate on the chest with a glint (the spires' mirror)
+              var _y22 = T.y + T.h * 0.15;
+              g.fillColor = shade(accent, 0.7);
+              P([0, _y22 + 0.32, 0.26, _y22, 0, _y22 - 0.32, -0.26, _y22]);
+              g.fillColor = toward(accent, 255, 0.5);
+              P([0, _y22 + 0.22, 0.17, _y22, 0, _y22 - 0.22, -0.17, _y22]);
+              g.strokeColor = rgba(255, 255, 255, 230);
+              width(0.025);
+              L([-0.09, _y22 + 0.11, 0.03, _y22 - 0.01]);
+              g.stroke();
+              break;
+            }
+          case 'voidEye':
+            {
+              // one great eye low on the body, a slit pupil (the Heart of the Abyss)
+              var _y23 = T.y - T.h * 0.25,
+                _rx = Math.min(0.3, T.w * 0.5),
+                _ry = _rx * 0.62;
+              g.fillColor = rgba(accent.r, accent.g, accent.b, 70);
+              E(0, _y23, _rx * 1.35, _ry * 1.5);
+              g.fillColor = rgba(240, 222, 232);
+              E(0, _y23, _rx, _ry);
+              g.fillColor = accent;
+              C(0, _y23, _ry * 0.85);
+              g.fillColor = DARK;
+              P([0, _y23 + _ry * 0.75, _ry * 0.18, _y23, 0, _y23 - _ry * 0.75, -_ry * 0.18, _y23]);
               break;
             }
         }
@@ -20464,17 +20975,29 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
                 break;
               }
             case 'shield':
-              arm(r * 0.2, armCol);
-              g.fillColor = rgba(120, 85, 45);
-              g.strokeColor = rgba(185, 190, 200);
-              g.lineWidth = 5 * d;
-              g.circle(hx, hy, rt * 0.36);
-              g.fill();
-              g.stroke();
-              g.fillColor = rgba(185, 190, 200);
-              g.circle(hx, hy, rt * 0.09);
-              g.fill();
-              break;
+              {
+                arm(r * 0.2, armCol);
+                // A mirror-plated monster (the Crystal Spires) carries a polished mirror, not a wooden board (build 38).
+                var mirror = this.art.features.indexOf('mirrorPlate') >= 0;
+                g.fillColor = mirror ? rgba(200, 226, 238) : rgba(120, 85, 45);
+                g.strokeColor = rgba(185, 190, 200);
+                g.lineWidth = 5 * d;
+                g.circle(hx, hy, rt * 0.36);
+                g.fill();
+                g.stroke();
+                if (mirror) {
+                  g.strokeColor = rgba(255, 255, 255, 230);
+                  g.lineWidth = 4 * d;
+                  g.moveTo(hx - rt * 0.2, hy + rt * 0.05);
+                  g.lineTo(hx - rt * 0.05, hy + rt * 0.2);
+                  g.stroke();
+                  break;
+                }
+                g.fillColor = rgba(185, 190, 200);
+                g.circle(hx, hy, rt * 0.09);
+                g.fill();
+                break;
+              }
             case 'foot':
               arm(r * 0.22, armCol);
               fan(3, rt * 0.22, 0.6, 6 * d, striking ? hot : rgba(Math.min(255, body.r + 40), Math.min(255, body.g + 40), body.b));
@@ -21279,6 +21802,86 @@ System.register("chunks:///_virtual/monsters-abyss.ts", ['./rollupPluginModLoBab
           damage: 0.285
         },
         // Zones 6 to 10: tuned with the bots against the measured expert arrivals (docs/design-notes/deep-zones.md).
+        mireToad: {
+          hp: 0.506,
+          damage: 0.302
+        },
+        plagueRat: {
+          hp: 0.502,
+          damage: 0.394
+        },
+        bogLeech: {
+          hp: 0.309,
+          damage: 0.619
+        },
+        marshWidow: {
+          hp: 0.312,
+          damage: 0.322
+        },
+        gloomBat: {
+          hp: 0.140,
+          damage: 0.538
+        },
+        shadowStalker: {
+          hp: 0.111,
+          damage: 0.215
+        },
+        duskCutthroat: {
+          hp: 0.145,
+          damage: 0.146
+        },
+        umbralKnight: {
+          hp: 0.0652,
+          damage: 0.148
+        },
+        shardCrab: {
+          hp: 0.0880,
+          damage: 0.0629
+        },
+        crystalWeaver: {
+          hp: 0.103,
+          damage: 0.0879
+        },
+        mirrorKnight: {
+          hp: 0.0771,
+          damage: 0.0634
+        },
+        prismElemental: {
+          hp: 0.100,
+          damage: 0.0842
+        },
+        rattlingSkeleton: {
+          hp: 0.0345,
+          damage: 0.0363
+        },
+        ghoulHound: {
+          hp: 0.0378,
+          damage: 0.0464
+        },
+        barrowWight: {
+          hp: 0.0331,
+          damage: 0.0404
+        },
+        boneGolem: {
+          hp: 0.0352,
+          damage: 0.0355
+        },
+        voidHound: {
+          hp: 0.0121,
+          damage: 0.0208
+        },
+        heartspore: {
+          hp: 0.018,
+          damage: 0.016
+        },
+        abyssHerald: {
+          hp: 0.0106,
+          damage: 0.0274
+        },
+        abyssWatcher: {
+          hp: 0.0229,
+          damage: 0.0192
+        },
         bogHydra: {
           hp: 0.148,
           damage: 0.175
@@ -21302,166 +21905,38 @@ System.register("chunks:///_virtual/monsters-abyss.ts", ['./rollupPluginModLoBab
       });
 
       /**
-       * Zones 6 to 10 meet the monsters of zones 2 to 5 again (data/floors.ts ZONES). There they carry the outline's growth
-       * from their own floor (100 floors: HP x19, damage x12) and, on top, these strength factors per zone and monster
-       * (core/floors.ts monsterOnFloor), found with the bots like ABYSS_TUNING (tools/balance.ts --abyss against
-       * data/targets.ts ABYSS_TARGETS "id@floor" and the climbs' measured arrivals). Written in
-       * games/karaya/docs/design-notes/deep-zones.md; guess 218.
+       * Zones 6 to 10 have their own families (below) but meet the floor bosses of zones 2 to 5 again on their every-10th
+       * floors (data/floors.ts ZONES). There a boss carries the outline's growth from its own floor (100 floors: HP x19,
+       * damage x12) and, on top, these strength factors per zone (core/floors.ts monsterOnFloor), found with the bots like
+       * ABYSS_TUNING (tools/balance.ts --abyss against data/targets.ts ABYSS_TARGETS "id@floor" and the climbs' measured
+       * arrivals). Written in games/karaya/docs/design-notes/deep-zones.md; guesses 218 and 219.
        */
       var DEEP_ZONE_TUNING = exports('DEEP_ZONE_TUNING', {
         6: {
-          puffcap: {
-            hp: 0.184,
-            damage: 0.076
-          },
-          mycelidCrawler: {
-            hp: 0.221,
-            damage: 0.127
-          },
-          mouldblade: {
-            hp: 0.16,
-            damage: 0.082
-          },
-          rotStalker: {
-            hp: 0.216,
-            damage: 0.115
-          },
           fungalBrute: {
             hp: 0.277,
             damage: 0.0799
           }
         },
         7: {
-          drownedThrall: {
-            hp: 0.031,
-            damage: 0.1008
-          },
-          reefCrab: {
-            hp: 0.0724,
-            damage: 0.039
-          },
-          drownedEel: {
-            hp: 0.0662,
-            damage: 0.0427
-          },
-          tideHag: {
-            hp: 0.064,
-            damage: 0.056
-          },
           brineKnight: {
             hp: 0.0645,
             damage: 0.0605
           }
         },
         8: {
-          frostWolf: {
-            hp: 0.093,
-            damage: 0.046
-          },
-          iceGolem: {
-            hp: 0.102,
-            damage: 0.067
-          },
-          rimeBat: {
-            hp: 0.091,
-            damage: 0.053
-          },
-          frostTroll: {
-            hp: 0.098,
-            damage: 0.08
-          },
           glacierSentinel: {
             hp: 0.07,
             damage: 0.11
           }
         },
         9: {
-          cinderImp: {
-            hp: 0.0477,
-            damage: 0.0403
-          },
-          magmaElemental: {
-            hp: 0.05,
-            damage: 0.0487
-          },
-          forgeHound: {
-            hp: 0.05,
-            damage: 0.0553
-          },
-          slagGolem: {
-            hp: 0.0619,
-            damage: 0.0516
-          },
           forgemaster: {
             hp: 0.035,
             damage: 0.1
           }
         },
         10: {
-          puffcap: {
-            hp: 0.01,
-            damage: 0.00702
-          },
-          drownedThrall: {
-            hp: 0.005,
-            damage: 0.0079
-          },
-          frostWolf: {
-            hp: 0.016,
-            damage: 0.0172
-          },
-          cinderImp: {
-            hp: 0.0215,
-            damage: 0.0265
-          },
-          mycelidCrawler: {
-            hp: 0.004,
-            damage: 0.0105
-          },
-          reefCrab: {
-            hp: 0.0106,
-            damage: 0.0057
-          },
-          iceGolem: {
-            hp: 0.0197,
-            damage: 0.0154
-          },
-          magmaElemental: {
-            hp: 0.024,
-            damage: 0.0182
-          },
-          mouldblade: {
-            hp: 0.003,
-            damage: 0.012
-          },
-          drownedEel: {
-            hp: 0.008,
-            damage: 0.009
-          },
-          rimeBat: {
-            hp: 0.014,
-            damage: 0.0233
-          },
-          forgeHound: {
-            hp: 0.02,
-            damage: 0.0384
-          },
-          rotStalker: {
-            hp: 0.006,
-            damage: 0.0109
-          },
-          tideHag: {
-            hp: 0.008,
-            damage: 0.0087
-          },
-          frostTroll: {
-            hp: 0.014,
-            damage: 0.028
-          },
-          slagGolem: {
-            hp: 0.01,
-            damage: 0.05
-          },
           glacierSentinel: {
             hp: 0.018,
             damage: 0.0105
@@ -22427,7 +22902,7 @@ System.register("chunks:///_virtual/monsters-abyss.ts", ['./rollupPluginModLoBab
             dirs: ['N', 'S'],
             damage: 19,
             kind: 'unblockable',
-            holdScale: 1.5,
+            holdScale: 1.9,
             guardDuring: []
           }],
           guardSets: g(['N', 'NE', 'NW', 'C', 'S'], ['W', 'NW', 'SW', 'C'], ['E', 'NE', 'SE', 'C']),
@@ -23086,7 +23561,1041 @@ System.register("chunks:///_virtual/monsters-abyss.ts", ['./rollupPluginModLoBab
           staggerScale: 1.3,
           introMs: 1500
         })]),
-        // ---------------- zones 6 to 10: their zone bosses (their floors reuse the families above, scaled) ----------------
+        // ---------------- zone 6, Poison Marsh (every hit that lands poisons: kill fast, dodge, keep clean) ----------------
+        mireToad: mk('mireToad', 126, {
+          shape: 'toad',
+          color: [96, 122, 64],
+          limbs: {
+            left: 'foot',
+            right: 'foot',
+            mouth: 'tongue',
+            tail: false,
+            strikeWith: 'side',
+            byAttack: {
+              venomSpit: 'mouth'
+            }
+          }
+        }, 230, [stage({
+          attacks: [{
+            id: 'slam',
+            weight: 2,
+            dirs: HIGH,
+            damage: 13,
+            kind: 'normal',
+            blockCostScale: 1.3
+          },
+          // deviation: the spit holds 1.2x the table's pose, and the toad opens fully while it spits: little HP,
+          // a wide opening, so the fast kill is the clean one.
+          {
+            id: 'venomSpit',
+            weight: 2,
+            dirs: ['S', 'SW', 'SE', 'W', 'E'],
+            damage: 13,
+            kind: 'unblockable',
+            holdScale: 1.2,
+            guardDuring: []
+          }],
+          guardSets: g(['N', 'NE', 'NW'], ['N', 'E', 'W']),
+          guardChangeChance: 0.5
+        })]),
+        plagueRat: mk('plagueRat', 127, {
+          shape: 'rat',
+          color: [112, 104, 78],
+          limbs: {
+            left: 'claws',
+            right: 'claws',
+            mouth: 'fangs',
+            tail: true,
+            strikeWith: 'side',
+            byAttack: {
+              bite: 'mouth'
+            }
+          }
+        }, 220, [stage({
+          attacks: [{
+            id: 'bite',
+            weight: 2,
+            dirs: ALL,
+            damage: 10,
+            kind: 'normal'
+          },
+          // Three quick nibbles: every one that lands is a poison stack.
+          {
+            id: 'nibble1',
+            weight: 2,
+            dirs: STRAIGHT,
+            damage: 6,
+            kind: 'normal',
+            then: 'nibble2'
+          }, {
+            id: 'nibble2',
+            weight: 0,
+            dirs: STRAIGHT,
+            damage: 6,
+            kind: 'normal',
+            then: 'nibble3'
+          }, {
+            id: 'nibble3',
+            weight: 0,
+            dirs: STRAIGHT,
+            damage: 6,
+            kind: 'normal'
+          }],
+          guardSets: g(['N', 'NE', 'NW'], ['S', 'SE', 'SW']),
+          guardChangeChance: 0.7,
+          // deviation: a quick rat, its gaps are 0.8x its level's gap, a little uneven.
+          gapScale: 0.8,
+          gapJitter: 0.2
+        })]),
+        bogLeech: mk('bogLeech', 128, {
+          shape: 'serpent',
+          color: [70, 84, 52],
+          limbs: {
+            left: null,
+            right: null,
+            mouth: 'fangs',
+            tail: true,
+            strikeWith: 'mouth',
+            byAttack: {
+              tailWhip: 'tail'
+            }
+          }
+        }, 260, [stage({
+          attacks: [{
+            id: 'lunge',
+            weight: 2,
+            dirs: LOW,
+            damage: 14,
+            kind: 'normal',
+            feintChance: 0.3
+          },
+          // The latch: three bites in a row from below; a perfect dodge breaks the string.
+          {
+            id: 'latch1',
+            weight: 2,
+            dirs: LOW,
+            damage: 8,
+            kind: 'normal',
+            then: 'latch2'
+          }, {
+            id: 'latch2',
+            weight: 0,
+            dirs: LOW,
+            damage: 8,
+            kind: 'normal',
+            then: 'latch3'
+          }, {
+            id: 'latch3',
+            weight: 0,
+            dirs: LOW,
+            damage: 10,
+            kind: 'normal'
+          }, {
+            id: 'tailWhip',
+            weight: 1,
+            dirs: SIDES,
+            damage: 12,
+            kind: 'normal',
+            dodge: 'sweep'
+          }],
+          guardSets: g(['N', 'NE', 'NW'], ['N', 'C', 'NE'], ['N', 'C', 'NW']),
+          guardChangeChance: 0.5,
+          staggerScale: 1.3
+        })]),
+        marshWidow: mk('marshWidow', 129, {
+          shape: 'spider',
+          color: [54, 62, 48],
+          limbs: {
+            left: 'leg',
+            right: 'leg',
+            mouth: 'fangs',
+            tail: false,
+            strikeWith: 'side',
+            byAttack: {
+              venomWeb: 'mouth',
+              fang: 'mouth'
+            }
+          }
+        }, 280, [stage({
+          attacks: [{
+            id: 'legStab',
+            weight: 3,
+            dirs: ALL,
+            damage: 12,
+            kind: 'normal',
+            feintChance: 0.3
+          }, {
+            id: 'venomWeb',
+            weight: 2,
+            dirs: HIGH,
+            damage: 13,
+            kind: 'unblockable'
+          }, {
+            id: 'fang',
+            weight: 1,
+            dirs: LOW,
+            damage: 15,
+            kind: 'counterOnly'
+          }],
+          guardSets: g(['N', 'E', 'S', 'W'], ['NE', 'SE', 'SW', 'NW']),
+          guardMove: 'cycle',
+          guardChangeChance: 0.6,
+          readsRepeats: 2
+        })]),
+        // ---------------- zone 7, Shadow Labyrinth (only the last part of each pose shows: fewer, later tells) ----------------
+        gloomBat: mk('gloomBat', 151, {
+          shape: 'bat',
+          color: [58, 52, 78],
+          limbs: {
+            left: 'wing',
+            right: 'wing',
+            mouth: 'fangs',
+            tail: false,
+            strikeWith: 'side'
+          }
+        }, 220, [stage({
+          attacks: [
+          // Only red attacks, and long glides: the zone's first lesson that a late pose can still be read.
+          // deviation: every swoop and dive holds 1.9x the table's pose.
+          {
+            id: 'swoop',
+            weight: 3,
+            dirs: DIAGONAL,
+            damage: 11,
+            kind: 'normal',
+            holdScale: 1.9
+          }, {
+            id: 'dive1',
+            weight: 1,
+            dirs: ['NW'],
+            damage: 9,
+            kind: 'normal',
+            holdScale: 1.9,
+            then: 'dive2'
+          }, {
+            id: 'dive2',
+            weight: 0,
+            dirs: ['NE'],
+            damage: 9,
+            kind: 'normal',
+            holdScale: 1.9,
+            then: 'dive3'
+          }, {
+            id: 'dive3',
+            weight: 0,
+            dirs: ['N'],
+            damage: 10,
+            kind: 'normal',
+            holdScale: 1.9
+          }],
+          guardSets: g(['N', 'NE', 'NW'], ['S', 'SE', 'SW']),
+          guardChangeChance: 0.5,
+          gapJitter: 0.7
+        })]),
+        shadowStalker: mk('shadowStalker', 152, {
+          shape: 'beast',
+          color: [46, 44, 60],
+          limbs: {
+            left: 'claws',
+            right: 'claws',
+            mouth: 'fangs',
+            tail: true,
+            strikeWith: 'side',
+            byAttack: {
+              pounce: 'mouth',
+              tailSweep: 'tail'
+            }
+          }
+        }, 260, [stage({
+          attacks: [
+          // Half its claws are feints, and a feint's second pose is dark again: wait for the switch.
+          {
+            id: 'claw',
+            weight: 3,
+            dirs: DIAGONAL,
+            damage: 13,
+            kind: 'normal',
+            feintChance: 0.5
+          },
+          // deviation: the pounce holds 1.4x the table's pose (seen even in the dark) and drops the guard.
+          {
+            id: 'pounce',
+            weight: 1,
+            dirs: ['N'],
+            damage: 16,
+            kind: 'unblockable',
+            holdScale: 1.4,
+            guardDuring: []
+          }, {
+            id: 'tailSweep',
+            weight: 1,
+            dirs: SIDES,
+            damage: 12,
+            kind: 'normal',
+            dodge: 'sweep'
+          }],
+          guardSets: g(['N', 'C'], ['E', 'NE', 'C'], ['W', 'NW', 'C']),
+          guardChangeChance: 0.6,
+          readsRepeats: 3
+        })]),
+        duskCutthroat: mk('duskCutthroat', 153, {
+          shape: 'goblin',
+          color: [64, 58, 74],
+          limbs: {
+            left: 'claws',
+            right: 'blade',
+            mouth: null,
+            tail: false,
+            strikeWith: 'right',
+            byAttack: {
+              jab: 'left',
+              smoke: 'left'
+            }
+          }
+        }, 230, [stage({
+          attacks: [
+          // deviation: its cuts hold 0.8x the table's pose (a quick blade), but only from the left or the right.
+          {
+            id: 'cut',
+            weight: 3,
+            dirs: SIDES,
+            damage: 13,
+            kind: 'normal',
+            holdScale: 0.8,
+            feintChance: 0.25
+          }, {
+            id: 'smoke',
+            weight: 1,
+            dirs: LOW,
+            damage: 14,
+            kind: 'unblockable'
+          }, {
+            id: 'jab',
+            weight: 0,
+            dirs: ['N', 'S'],
+            damage: 9,
+            kind: 'normal'
+          }],
+          guardSets: g(['N', 'NE', 'NW', 'C'], ['S', 'SE', 'SW', 'C']),
+          guardChangeChance: 0.5,
+          riposteChance: 0.6,
+          riposte: 'jab'
+        })]),
+        umbralKnight: mk('umbralKnight', 154, {
+          shape: 'knight',
+          color: [50, 54, 76],
+          limbs: {
+            left: 'shield',
+            right: 'sword',
+            mouth: null,
+            tail: false,
+            strikeWith: 'right',
+            byAttack: {
+              pommel: 'left'
+            }
+          }
+        }, 300, [stage({
+          attacks: [{
+            id: 'cut',
+            weight: 3,
+            dirs: ALL,
+            damage: 12,
+            kind: 'normal',
+            feintChance: 0.2
+          },
+          // A string of three: one pose to read, three blows.
+          {
+            id: 'shade1',
+            weight: 1,
+            dirs: ['W'],
+            damage: 10,
+            kind: 'normal',
+            then: 'shade2'
+          }, {
+            id: 'shade2',
+            weight: 0,
+            dirs: ['E'],
+            damage: 10,
+            kind: 'normal',
+            then: 'shade3'
+          }, {
+            id: 'shade3',
+            weight: 0,
+            dirs: ['N'],
+            damage: 12,
+            kind: 'normal'
+          },
+          // deviation: the thrust holds 1.4x the table's pose: the one white attack there is time to read in the dark.
+          {
+            id: 'thrust',
+            weight: 1,
+            dirs: HIGH,
+            damage: 16,
+            kind: 'counterOnly',
+            holdScale: 1.4
+          }, {
+            id: 'pommel',
+            weight: 0,
+            dirs: ['N'],
+            damage: 8,
+            kind: 'normal'
+          }],
+          guardSets: g(['NW', 'N', 'NE', 'C'], ['NE', 'E', 'SE', 'C'], ['SE', 'S', 'SW', 'C'], ['SW', 'W', 'NW', 'C']),
+          guardMove: 'cycle',
+          guardChangeChance: 0.6,
+          readsRepeats: 2,
+          riposteChance: 0.4,
+          riposte: 'pommel'
+        })]),
+        // ---------------- zone 8, Crystal Spires (magic reflects: crystal that does not bleed, answered with steel) ----------------
+        shardCrab: mk('shardCrab', 176, {
+          shape: 'crab',
+          color: [150, 200, 214],
+          limbs: {
+            left: 'claws',
+            right: 'claws',
+            mouth: null,
+            tail: false,
+            strikeWith: 'side'
+          }
+        }, 280, [stage({
+          attacks: [{
+            id: 'pinch',
+            weight: 3,
+            dirs: DIAGONAL,
+            damage: 12,
+            kind: 'normal'
+          }, {
+            id: 'clamp',
+            weight: 1,
+            dirs: ['N'],
+            damage: 15,
+            kind: 'counterOnly'
+          },
+          // The shard spray from below (purple); its top stays covered, its bottom opens.
+          {
+            id: 'shardSpray',
+            weight: 1,
+            dirs: LOW,
+            damage: 14,
+            kind: 'unblockable',
+            guardDuring: ['N', 'NE', 'NW']
+          }],
+          guardSets: g(['N', 'NE', 'NW', 'E', 'W'], ['S', 'SE', 'SW', 'E', 'W']),
+          guardMove: 'cycle',
+          guardChangeChance: 0.5,
+          // A counter cracks its shell: a long stun.
+          staggerScale: 1.6
+        })], {
+          immune: ['bleed']
+        }),
+        crystalWeaver: mk('crystalWeaver', 177, {
+          shape: 'spider',
+          color: [170, 214, 226],
+          limbs: {
+            left: 'leg',
+            right: 'leg',
+            mouth: 'fangs',
+            tail: false,
+            strikeWith: 'side',
+            byAttack: {
+              crystalWeb: 'mouth'
+            }
+          }
+        }, 270, [stage({
+          attacks: [{
+            id: 'legStab',
+            weight: 2,
+            dirs: SIDE_DIAG.slice(),
+            damage: 12,
+            kind: 'normal'
+          },
+          // Always the same three sides in the same order: learn the loom.
+          {
+            id: 'loom1',
+            weight: 2,
+            dirs: ['NW'],
+            damage: 9,
+            kind: 'normal',
+            then: 'loom2'
+          }, {
+            id: 'loom2',
+            weight: 0,
+            dirs: ['SE'],
+            damage: 9,
+            kind: 'normal',
+            then: 'loom3'
+          }, {
+            id: 'loom3',
+            weight: 0,
+            dirs: ['S'],
+            damage: 10,
+            kind: 'normal'
+          }, {
+            id: 'crystalWeb',
+            weight: 1,
+            dirs: HIGH,
+            damage: 13,
+            kind: 'unblockable'
+          }],
+          guardSets: g(['N', 'E', 'S', 'W'], ['N', 'C']),
+          guardChangeChance: 0.4
+        })], {
+          immune: ['bleed']
+        }),
+        mirrorKnight: mk('mirrorKnight', 178, {
+          shape: 'knight',
+          color: [196, 214, 222],
+          limbs: {
+            left: 'shield',
+            right: 'sword',
+            mouth: null,
+            tail: false,
+            strikeWith: 'right',
+            byAttack: {
+              mirrorBash: 'left'
+            }
+          }
+        }, 290, [stage({
+          attacks: [{
+            id: 'cut',
+            weight: 3,
+            dirs: ALL,
+            damage: 13,
+            kind: 'normal'
+          }, {
+            id: 'lance',
+            weight: 1,
+            dirs: HIGH,
+            damage: 16,
+            kind: 'counterOnly'
+          }, {
+            id: 'mirrorBash',
+            weight: 0,
+            dirs: ['N', 'S'],
+            damage: 12,
+            kind: 'normal',
+            blockCostScale: 1.5
+          }],
+          // Its guard turns clockwise: easy to follow. A strike into the guard is mostly answered at once (reflected).
+          guardSets: g(['NW', 'N', 'NE', 'C'], ['NE', 'E', 'SE', 'C'], ['SE', 'S', 'SW', 'C'], ['SW', 'W', 'NW', 'C']),
+          guardMove: 'cycle',
+          guardChangeChance: 0.6,
+          readsRepeats: 2,
+          riposteChance: 0.8,
+          riposte: 'mirrorBash'
+        })], {
+          immune: ['bleed']
+        }),
+        prismElemental: mk('prismElemental', 179, {
+          shape: 'elemental',
+          color: [188, 226, 240],
+          limbs: {
+            left: 'fist',
+            right: 'fist',
+            mouth: null,
+            tail: false,
+            strikeWith: 'side'
+          }
+        }, 280, [stage({
+          attacks: [{
+            id: 'flare',
+            weight: 2,
+            dirs: ALL,
+            damage: 12,
+            kind: 'normal'
+          }, {
+            id: 'prismBeam',
+            weight: 2,
+            dirs: ALL,
+            damage: 14,
+            kind: 'unblockable'
+          }, {
+            id: 'refract1',
+            weight: 1,
+            dirs: ['E'],
+            damage: 10,
+            kind: 'normal',
+            then: 'refract2'
+          }, {
+            id: 'refract2',
+            weight: 0,
+            dirs: ['W'],
+            damage: 10,
+            kind: 'normal'
+          }],
+          guardSets: g(['N', 'E', 'S', 'W', 'C'], ['NE', 'SE', 'SW', 'NW', 'C']),
+          guardMove: 'cycle',
+          guardChangeChance: 0.6,
+          staggerScale: 1.3
+        })], {
+          immune: ['bleed']
+        }),
+        // ---------------- zone 9, Bone Kingdom (each rises once at 20% HP: three of them rise in their second stage) ----------------
+        rattlingSkeleton: mk('rattlingSkeleton', 201, {
+          shape: 'goblin',
+          color: [214, 206, 182],
+          limbs: {
+            left: 'shield',
+            right: 'blade',
+            mouth: null,
+            tail: false,
+            strikeWith: 'right',
+            byAttack: {
+              bash: 'left'
+            }
+          }
+        }, 240, [stage({
+          attacks: [{
+            id: 'cut',
+            weight: 3,
+            dirs: ['W', 'E', 'NW', 'NE', 'N'],
+            damage: 12,
+            kind: 'normal',
+            feintChance: 0.2
+          }, {
+            id: 'bash',
+            weight: 0,
+            dirs: ['N', 'S'],
+            damage: 9,
+            kind: 'normal'
+          }],
+          guardSets: g(['W', 'NW', 'C'], ['E', 'NE', 'C'], ['S', 'SW', 'SE']),
+          guardChangeChance: 0.5,
+          riposteChance: 0.5,
+          riposte: 'bash'
+        }),
+        // At a fifth of its HP, which is where the Bone Kingdom raises it: a quicker skeleton with flurries.
+        stage({
+          fromHpShare: 0.2,
+          attacks: [{
+            id: 'cut',
+            weight: 2,
+            dirs: ['W', 'E', 'NW', 'NE', 'N'],
+            damage: 12,
+            kind: 'normal',
+            feintChance: 0.3
+          }, {
+            id: 'flurry1',
+            weight: 2,
+            dirs: ALL,
+            damage: 9,
+            kind: 'normal',
+            then: 'flurry2'
+          }, {
+            id: 'flurry2',
+            weight: 0,
+            dirs: ALL,
+            damage: 9,
+            kind: 'normal'
+          }, {
+            id: 'bash',
+            weight: 0,
+            dirs: ['N', 'S'],
+            damage: 9,
+            kind: 'normal'
+          }],
+          guardSets: g(['W', 'NW', 'C'], ['E', 'NE', 'C'], ['S', 'SW', 'SE']),
+          guardChangeChance: 0.6,
+          // deviation: risen, its gaps are 0.8x its level's gap.
+          gapScale: 0.8,
+          riposteChance: 0.5,
+          riposte: 'bash',
+          introMs: 1200
+        })], {
+          immune: ['bleed']
+        }),
+        ghoulHound: mk('ghoulHound', 202, {
+          shape: 'beast',
+          color: [120, 128, 104],
+          limbs: {
+            left: 'claws',
+            right: 'claws',
+            mouth: 'fangs',
+            tail: true,
+            strikeWith: 'side',
+            byAttack: {
+              gnaw: 'mouth',
+              lunge: 'mouth'
+            }
+          }
+        }, 260, [stage({
+          attacks: [{
+            id: 'rake',
+            weight: 3,
+            dirs: SIDE_DIAG.slice(),
+            damage: 11,
+            kind: 'normal'
+          }, {
+            id: 'gnaw',
+            weight: 2,
+            dirs: LOW,
+            damage: 14,
+            kind: 'normal',
+            feintChance: 0.3
+          },
+          // deviation: the lunge holds 1.2x the table's pose.
+          {
+            id: 'lunge',
+            weight: 1,
+            dirs: ['N'],
+            damage: 15,
+            kind: 'unblockable',
+            holdScale: 1.2
+          }],
+          guardSets: g(['N', 'NE', 'NW'], ['E', 'SE'], ['W', 'SW']),
+          guardChangeChance: 0.6,
+          readsRepeats: 2,
+          gapJitter: 0.3
+        })]),
+        barrowWight: mk('barrowWight', 203, {
+          shape: 'wraith',
+          color: [150, 162, 150],
+          limbs: {
+            left: 'hand',
+            right: 'hand',
+            mouth: null,
+            tail: false,
+            strikeWith: 'side'
+          }
+        }, 260, [stage({
+          attacks: [{
+            id: 'claw',
+            weight: 3,
+            dirs: ALL,
+            damage: 12,
+            kind: 'normal',
+            feintChance: 0.4
+          }, {
+            id: 'graveGrasp',
+            weight: 1,
+            dirs: SIDES,
+            damage: 15,
+            kind: 'unblockable'
+          }, {
+            id: 'drain',
+            weight: 1,
+            dirs: HIGH,
+            damage: 16,
+            kind: 'counterOnly'
+          }],
+          guardSets: g(['N', 'NE', 'E', 'SE', 'S', 'C'], ['SE', 'S', 'SW', 'W', 'NW', 'C']),
+          guardChangeChance: 0.8,
+          staggerScale: 1.5
+        }), stage({
+          fromHpShare: 0.2,
+          attacks: [{
+            id: 'claw',
+            weight: 2,
+            dirs: ALL,
+            damage: 12,
+            kind: 'normal',
+            feintChance: 0.5
+          }, {
+            id: 'graveGrasp',
+            weight: 2,
+            dirs: SIDES,
+            damage: 15,
+            kind: 'unblockable'
+          }, {
+            id: 'drain',
+            weight: 1,
+            dirs: HIGH,
+            damage: 16,
+            kind: 'counterOnly'
+          }],
+          guardSets: g(['N', 'NE', 'E', 'SE', 'S', 'C'], ['SE', 'S', 'SW', 'W', 'NW', 'C']),
+          guardChangeChance: 0.9,
+          readsRepeats: 2,
+          staggerScale: 1.5,
+          introMs: 1200
+        })], {
+          immune: ['bleed']
+        }),
+        boneGolem: mk('boneGolem', 204, {
+          shape: 'golem',
+          color: [200, 192, 168],
+          limbs: {
+            left: 'fist',
+            right: 'fist',
+            mouth: null,
+            tail: false,
+            strikeWith: 'side'
+          }
+        }, 320, [stage({
+          attacks: [{
+            id: 'punch',
+            weight: 2,
+            dirs: HIGH,
+            damage: 15,
+            kind: 'normal',
+            blockCostScale: 2
+          }, {
+            id: 'boneSweep',
+            weight: 1,
+            dirs: SIDES,
+            damage: 13,
+            kind: 'normal',
+            dodge: 'sweep'
+          },
+          // deviation: the grave slam holds 1.4x the table's pose and drops the guard.
+          {
+            id: 'graveSlam',
+            weight: 1,
+            dirs: ['N', 'S'],
+            damage: 19,
+            kind: 'unblockable',
+            holdScale: 1.4,
+            guardDuring: []
+          }],
+          guardSets: g(['N', 'NE', 'NW', 'C', 'S'], ['W', 'NW', 'SW', 'C'], ['E', 'NE', 'SE', 'C']),
+          guardChangeChance: 0.4,
+          staggerScale: 0.9
+        }), stage({
+          fromHpShare: 0.2,
+          attacks: [{
+            id: 'punch',
+            weight: 2,
+            dirs: HIGH,
+            damage: 15,
+            kind: 'normal',
+            blockCostScale: 2,
+            then: 'punch2'
+          }, {
+            id: 'punch2',
+            weight: 0,
+            dirs: HIGH,
+            damage: 15,
+            kind: 'normal',
+            blockCostScale: 2
+          }, {
+            id: 'boneSweep',
+            weight: 1,
+            dirs: SIDES,
+            damage: 13,
+            kind: 'normal',
+            dodge: 'sweep'
+          }, {
+            id: 'graveSlam',
+            weight: 1,
+            dirs: ['N', 'S'],
+            damage: 19,
+            kind: 'unblockable',
+            holdScale: 1.4,
+            guardDuring: []
+          }],
+          guardSets: g(['N', 'NE', 'NW', 'C', 'S'], ['W', 'NW', 'SW', 'C'], ['E', 'NE', 'SE', 'C']),
+          guardChangeChance: 0.5,
+          staggerScale: 0.9,
+          introMs: 1200
+        })], {
+          immune: ['bleed']
+        }),
+        // ---------------- zone 10, Heart of the Abyss (two of the deeper effects a floor: each mixes earlier tricks) ----------------
+        voidHound: mk('voidHound', 226, {
+          shape: 'beast',
+          color: [72, 40, 96],
+          limbs: {
+            left: 'claws',
+            right: 'claws',
+            mouth: 'fangs',
+            tail: true,
+            strikeWith: 'side',
+            byAttack: {
+              bite: 'mouth',
+              voidBite: 'mouth'
+            }
+          }
+        }, 250, [stage({
+          attacks: [{
+            id: 'bite',
+            weight: 2,
+            dirs: ALL,
+            damage: 12,
+            kind: 'normal',
+            feintChance: 0.3
+          }, {
+            id: 'rake1',
+            weight: 2,
+            dirs: ['W'],
+            damage: 9,
+            kind: 'normal',
+            then: 'rake2'
+          }, {
+            id: 'rake2',
+            weight: 0,
+            dirs: ['E'],
+            damage: 9,
+            kind: 'normal',
+            then: 'rake3'
+          }, {
+            id: 'rake3',
+            weight: 0,
+            dirs: ['N'],
+            damage: 11,
+            kind: 'normal'
+          }, {
+            id: 'voidBite',
+            weight: 1,
+            dirs: LOW,
+            damage: 14,
+            kind: 'unblockable'
+          }],
+          guardSets: g(['N', 'C'], ['E', 'NE', 'C'], ['W', 'NW', 'C']),
+          guardChangeChance: 0.6,
+          readsRepeats: 2,
+          gapJitter: 0.4
+        })]),
+        heartspore: mk('heartspore', 227, {
+          shape: 'shroom',
+          color: [150, 48, 72],
+          limbs: {
+            left: 'hand',
+            right: 'hand',
+            mouth: 'tongue',
+            tail: false,
+            strikeWith: 'side',
+            byAttack: {
+              pulse1: 'mouth',
+              pulse2: 'mouth'
+            }
+          }
+        }, 280, [stage({
+          attacks: [{
+            id: 'throb',
+            weight: 3,
+            dirs: STRAIGHT,
+            damage: 12,
+            kind: 'normal',
+            blockCostScale: 1.6
+          },
+          // Two bursts from below (purple), each dodged to its own side.
+          {
+            id: 'pulse1',
+            weight: 1,
+            dirs: LOW,
+            damage: 10,
+            kind: 'unblockable',
+            then: 'pulse2'
+          }, {
+            id: 'pulse2',
+            weight: 0,
+            dirs: LOW,
+            damage: 10,
+            kind: 'unblockable'
+          },
+          // deviation: the tendril holds 1.4x the table's pose (readable when the Heart brings the dark).
+          {
+            id: 'tendril',
+            weight: 1,
+            dirs: SIDES,
+            damage: 14,
+            kind: 'counterOnly',
+            holdScale: 1.4
+          }],
+          guardSets: g(['N', 'NE', 'NW', 'C'], ['S', 'SE', 'SW', 'C']),
+          guardChangeChance: 0.5,
+          staggerScale: 1.2
+        })]),
+        abyssHerald: mk('abyssHerald', 228, {
+          shape: 'knight',
+          color: [86, 48, 92],
+          limbs: {
+            left: 'hand',
+            right: 'halberd',
+            mouth: null,
+            tail: false,
+            strikeWith: 'right',
+            byAttack: {
+              grasp: 'left'
+            }
+          }
+        }, 300, [stage({
+          attacks: [{
+            id: 'voidCut',
+            weight: 2,
+            dirs: ALL,
+            damage: 12,
+            kind: 'normal'
+          },
+          // deviation: the halberd's wide sweep holds 1.3x the table's pose.
+          {
+            id: 'sweep',
+            weight: 2,
+            dirs: ['W', 'E', 'SW', 'SE'],
+            damage: 13,
+            kind: 'normal',
+            feintChance: 0.3,
+            dodge: 'sweep',
+            holdScale: 1.3
+          },
+          // deviation: the impale holds 1.4x the table's pose (readable when the Heart brings the dark).
+          {
+            id: 'impale',
+            weight: 1,
+            dirs: HIGH,
+            damage: 16,
+            kind: 'counterOnly',
+            holdScale: 1.4
+          }, {
+            id: 'grasp',
+            weight: 0,
+            dirs: ['N'],
+            damage: 9,
+            kind: 'normal'
+          }],
+          guardSets: g(['NW', 'N', 'NE', 'C'], ['NE', 'E', 'SE', 'C'], ['SE', 'S', 'SW', 'C'], ['SW', 'W', 'NW', 'C']),
+          guardMove: 'cycle',
+          guardChangeChance: 0.6,
+          readsRepeats: 2,
+          riposteChance: 0.5,
+          riposte: 'grasp'
+        })]),
+        abyssWatcher: mk('abyssWatcher', 229, {
+          shape: 'bat',
+          color: [92, 36, 60],
+          limbs: {
+            left: 'wing',
+            right: 'wing',
+            mouth: 'fangs',
+            tail: false,
+            strikeWith: 'side',
+            byAttack: {
+              gaze: 'mouth',
+              dive: 'mouth'
+            }
+          }
+        }, 240, [stage({
+          attacks: [
+          // deviation: its swoops hold 1.5x the table's pose (a slow glide): a pose to counter even in the dark.
+          {
+            id: 'swoop',
+            weight: 2,
+            dirs: DIAGONAL,
+            damage: 11,
+            kind: 'normal',
+            holdScale: 1.5
+          },
+          // The gaze (purple) from any side, dodged by its side.
+          {
+            id: 'gaze',
+            weight: 2,
+            dirs: ALL,
+            damage: 13,
+            kind: 'unblockable'
+          }, {
+            id: 'dive',
+            weight: 1,
+            dirs: HIGH,
+            damage: 15,
+            kind: 'counterOnly'
+          }],
+          guardSets: g(['N', 'NE', 'NW'], ['S', 'SE', 'SW'], ['E', 'W']),
+          guardChangeChance: 0.5,
+          readsRepeats: 2,
+          gapJitter: 0.5
+        })]),
+        // ---------------- zones 6 to 10: their zone bosses ----------------
         bogHydra: mk('bogHydra', 150, {
           shape: 'serpent',
           color: [84, 128, 62],
@@ -24122,8 +25631,10 @@ System.register("chunks:///_virtual/names.ts", ['./rollupPluginModLoBabelHelpers
       function zoneName(id) {
         return t('zone.' + id + '.name');
       }
+      /** The zone effect in words ("Spore mist: -10% stamina regen"); '' for a zone without one (Mossy Entrance). */
       function zoneDebuff(id) {
-        return t('zone.' + id + '.debuff');
+        var k = 'zone.' + id + '.debuff';
+        return hasText(k) ? t(k) : '';
       }
       /** The zone effect's short word for the fight page's tag line ("Spore mist"); '' for a zone without one. */
       function zoneTag(id) {
@@ -24345,7 +25856,7 @@ System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHe
 });
 
 System.register("chunks:///_virtual/player-look.ts", ['cc', './gear2.ts', './gear-view.ts', './figure-look.ts'], function (exports) {
-  var cclegacy, RARITY_IDS, RARITY_RGB, RACE_BUILD, skinRgb, outfitRgb, hairRgb, hairStyle;
+  var cclegacy, RARITY_IDS, RARITY_RGB, RACE_BUILD, skinRgb, outfitRgb, hairRgb, hairStyle, contrastRatio;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -24359,6 +25870,7 @@ System.register("chunks:///_virtual/player-look.ts", ['cc', './gear2.ts', './gea
       outfitRgb = module.outfitRgb;
       hairRgb = module.hairRgb;
       hairStyle = module.hairStyle;
+      contrastRatio = module.contrastRatio;
     }],
     execute: function () {
       exports({
@@ -24379,6 +25891,25 @@ System.register("chunks:///_virtual/player-look.ts", ['cc', './gear2.ts', './gea
       var rank = function rank(r) {
         return RARITY_IDS.indexOf(r);
       };
+      var lighten = function lighten(a, k) {
+        return [Math.min(255, Math.round(a[0] * k)), Math.min(255, Math.round(a[1] * k)), Math.min(255, Math.round(a[2] * k))];
+      };
+      /** The sleeve is the outfit a little lighter (the back is the outfit x 0.7), lifted further until it stands out
+       * from the back by at least `minContrast` (armour can make the back as light as the cloth). Agent's choices, build 36. */
+      var SLEEVE = {
+        lift: 1.15,
+        step: 1.12,
+        minContrast: 1.5
+      };
+
+      /** The sleeve's colour over a back of colour `body`. */
+      function sleeveRgb(outfit, body) {
+        var c = lighten(outfit, SLEEVE.lift);
+        for (var i = 0; i < 12 && contrastRatio(c, body) < SLEEVE.minContrast; i++) c = lighten(c[0] + c[1] + c[2] > 0 ? c : [8, 8, 8], SLEEVE.step);
+        // Already at white and still too close (a very light back): the cloth darkened instead.
+        if (contrastRatio(c, body) < SLEEVE.minContrast) c = darken(outfit, 0.45);
+        return c;
+      }
 
       /** The figure before build 33 (no character): blue-grey back, brown hair, one steel plate on the sword shoulder. */
       var DEFAULT_LOOK = exports('DEFAULT_LOOK', {
@@ -24388,6 +25919,7 @@ System.register("chunks:///_virtual/player-look.ts", ['cc', './gear2.ts', './gea
         female: false,
         skin: [150, 115, 90],
         body: [46, 56, 82],
+        sleeve: [76, 94, 136],
         hair: [74, 54, 38],
         hairStyle: 'short',
         ears: 'round',
@@ -24427,6 +25959,7 @@ System.register("chunks:///_virtual/player-look.ts", ['cc', './gear2.ts', './gea
           female: c.gender === 'female',
           skin: skin,
           body: armor ? mix(cloth, tintOf(armor.rarity, 0.25), 0.5) : cloth,
+          sleeve: [0, 0, 0],
           hair: hairRgb(a),
           hairStyle: c.race === 'lizardfolk' ? 'short' : hairStyle(a),
           ears: c.race === 'elf' ? 'pointed' : c.race === 'lizardfolk' ? 'none' : 'round',
@@ -24442,6 +25975,7 @@ System.register("chunks:///_virtual/player-look.ts", ['cc', './gear2.ts', './gea
           fuller: weapon && rank(weapon.rarity) >= rank('rare') ? RARITY_RGB[weapon.rarity] : null,
           aura: weapon && rank(weapon.rarity) >= rank('legendary') ? RARITY_RGB[weapon.rarity] : null
         };
+        look.sleeve = sleeveRgb(outfitRgb(a), look.body);
         look.key = lookKey(c);
         return look;
       }
@@ -24879,8 +26413,9 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
           if (red > 0.02) this.silhouette(g, ox, oy, pose.tilt, this.c(230, 40, 30, 150 * red));
           var A = FIGHT_FIGURE.bodyAlpha;
 
-          // Sword arm: right shoulder to the hand (an elbow out to the side), see-through like the back; the sleeve is the
-          // back's colour, the hand the glove's (or the skin).
+          // Sword arm: right shoulder to the hand (an elbow out to the side). Build 36: the sleeve is the outfit's own
+          // colour (look.sleeve, lighter than the back) on a dark edge, with a light line along its top, so the swinging
+          // arm reads in front of the back (it was the back's colour and barely showed); the hand the glove's (or the skin).
           var hx = ox + pose.hand.x * cs - pose.hand.y * sn,
             hy = oy + pose.hand.x * sn + pose.hand.y * cs;
           var shLx = 0.78 * s * look.wide,
@@ -24891,11 +26426,21 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
             eLy = (shLy + pose.hand.y) / 2 - 0.2 * s;
           var ex = ox + eLx * cs - eLy * sn,
             ey = oy + eLx * sn + eLy * cs;
-          var sl = look.body;
-          g.strokeColor = this.hurtTint(red, Math.min(255, sl[0] + 6), Math.min(255, sl[1] + 8), Math.min(255, sl[2] + 12), Math.min(255, A + 30));
+          var sl = look.sleeve;
+          g.strokeColor = this.c(12, 12, 20, Math.min(255, A + 20));
+          g.lineWidth = 0.24 * s + FIGHT_FIGURE.sleeveEdge * 2;
+          g.moveTo(shx, shy);
+          g.quadraticCurveTo(ex, ey, hx, hy);
+          g.stroke();
+          g.strokeColor = this.hurtTint(red, sl[0], sl[1], sl[2], FIGHT_FIGURE.sleeveAlpha);
           g.lineWidth = 0.24 * s;
           g.moveTo(shx, shy);
           g.quadraticCurveTo(ex, ey, hx, hy);
+          g.stroke();
+          g.strokeColor = this.hurtTint(red, Math.min(255, sl[0] + 60), Math.min(255, sl[1] + 60), Math.min(255, sl[2] + 60), FIGHT_FIGURE.sleeveAlpha);
+          g.lineWidth = 0.05 * s;
+          g.moveTo(shx, shy + 0.06 * s);
+          g.quadraticCurveTo(ex, ey + 0.06 * s, hx, hy + 0.06 * s);
           g.stroke();
           g.fillColor = this.hurtTint(red, look.hand[0], look.hand[1], look.hand[2], Math.min(255, A + 50));
           g.circle(hx, hy, 0.11 * s);
@@ -26465,11 +28010,12 @@ System.register("chunks:///_virtual/run-text.ts", ['cc', './i18n.ts'], function 
         get headerDone() {
           return t('run.headerDone');
         },
+        /** "Fungal Caverns · Spore mist: -10% stamina regen"; only the name for a zone without an effect (build 36). */
         zone: function zone(name, debuff) {
-          return t('run.zone', {
+          return debuff ? t('run.zone', {
             name: name,
             debuff: debuff
-          });
+          }) : name;
         },
         beat: function beat(name, xp, gold, ore) {
           return t('run.beat', {
@@ -29179,8 +30725,8 @@ System.register("chunks:///_virtual/targets.ts", ['./rollupPluginModLoBabelHelpe
 
       /** Zones whose own monsters have targets on their own floors: the first zone's zone boss and zones 2 to 5. */
       var TARGET_ZONES = exports('TARGET_ZONES', [1, 2, 3, 4, 5]);
-      /** Zones 6 to 10: their zone boss on its own floor, and the monsters they meet again (zones 2 to 5's) as "id@floor"
-       * (which floors: the loop at the end). */
+      /** Zones 6 to 10: their zone boss on its own floor; their family and the bosses of zones 2 to 5 they meet again as
+       * "id@floor" (which floors: the loop at the end). */
       var DEEP_TARGET_ZONES = exports('DEEP_TARGET_ZONES', [6, 7, 8, 9, 10]);
 
       /** The checkpoint a run to floor n starts from (1, 11, 21 ...). */
@@ -29207,8 +30753,8 @@ System.register("chunks:///_virtual/targets.ts", ['./rollupPluginModLoBabelHelpe
             }, ZONE_PLACE_TARGETS[PLACES[Math.min(i, 3)]]);
           });
           for (var _iterator3 = _createForOfIteratorHelperLoose(z.bosses), _step3; !(_step3 = _iterator3()).done;) {
-            var _id = _step3.value;
-            ABYSS_TARGETS[_id] = _extends({
+            var _id3 = _step3.value;
+            ABYSS_TARGETS[_id3] = _extends({
               arrival: checkpointBefore(z.fromFloor)
             }, ZONE_PLACE_TARGETS.boss);
           }
@@ -29224,33 +30770,37 @@ System.register("chunks:///_virtual/targets.ts", ['./rollupPluginModLoBabelHelpe
         var z = _step2.value;
         if (DEEP_TARGET_ZONES.indexOf(z.id) < 0) continue;
         // Past the level cap a character grows only with the item level of its gear (about +6% HP per ten floors, measured)
-        // while a monster grows x1.34 HP and x1.28 damage per ten floors (outline 4.3): inside a deep zone its first floors
-        // are much easier than its last. So zones 6 to 9 are tuned where a monster meets the climber in the zone's middle
-        // ten floors (its first floor there, and the boss floor there); the Heart of the Abyss, whose sixteen are each met
-        // about once, at each one's first floor.
-        var from = z.family.length > 4 ? z.fromFloor : z.fromFloor + 10;
+        // while a monster grows x1.34 HP and x1.28 damage per ten floors (outline 4.3; eased inside a zone, data/floors.ts
+        // DEEP_FLOOR_EASING): each zone's own family and its reused bosses are tuned where they meet the climber in the
+        // zone's middle ten floors (each one's first floor there; a boss not met there, at its last floor before them).
+        var from = z.fromFloor + 10;
         var normal = 0,
           normalSeen = 0,
           bossSeen = 0;
+        var bossAt = {};
         for (var f = z.fromFloor; f < z.toFloor; f++) {
           var boss = f % 10 === 0;
           // the floor's monster, as core/floors.ts floorMonsterId picks it (family and bosses in turn)
-          var id = boss ? z.bosses[bossSeen++ % z.bosses.length] : z.family[normalSeen++ % z.family.length];
-          if (f < from) continue;
+          var _id = boss ? z.bosses[bossSeen++ % z.bosses.length] : z.family[normalSeen++ % z.family.length];
           if (boss) {
-            if ((f < from + 10 || z.family.length > 4) && !ABYSS_TARGETS[id + '@' + f]) ABYSS_TARGETS[id + '@' + f] = _extends({
-              arrival: checkpointBefore(f),
-              floor: f
-            }, ZONE_PLACE_TARGETS.boss);
-          } else if (normal < z.family.length) {
-            // each keeps the place it has in its own family (zones 2 to 5: first .. fourth)
-            var place = PLACES[Math.min(3, Math.floor(z.family.indexOf(id) * 4 / z.family.length))];
-            ABYSS_TARGETS[id + '@' + f] = _extends({
-              arrival: checkpointBefore(f),
-              floor: f
-            }, ZONE_PLACE_TARGETS[place]);
-            normal++;
+            if (!(_id in bossAt) || bossAt[_id] < from) bossAt[_id] = f;
+            continue;
           }
+          if (f < from || normal >= z.family.length) continue;
+          // each keeps its place in its family (first .. fourth)
+          var place = PLACES[Math.min(3, Math.floor(z.family.indexOf(_id) * 4 / z.family.length))];
+          ABYSS_TARGETS[_id + '@' + f] = _extends({
+            arrival: checkpointBefore(f),
+            floor: f
+          }, ZONE_PLACE_TARGETS[place]);
+          normal++;
+        }
+        for (var _i = 0, _Object$keys = Object.keys(bossAt); _i < _Object$keys.length; _i++) {
+          var _id2 = _Object$keys[_i];
+          ABYSS_TARGETS[_id2 + '@' + bossAt[_id2]] = _extends({
+            arrival: checkpointBefore(bossAt[_id2]),
+            floor: bossAt[_id2]
+          }, ZONE_PLACE_TARGETS.boss);
         }
         ABYSS_TARGETS[z.zoneBoss] = _extends({
           arrival: checkpointBefore(z.toFloor)
@@ -29608,9 +31158,130 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "monster.abyssalOne.attack.fury3": "Fury",
         "monster.abyssalOne.stage.0": "Lord",
         "monster.abyssalOne.stage.1": "Unbound",
+        // ---- zones 6 to 10: their families (build 37) ----
+        "monster.mireToad.name": "Mire Toad",
+        "monster.mireToad.desc": "A bloated marsh toad with little HP. Slams from above; a venom spit (purple) from below or the sides: dodge it.\nWhile it spits it opens fully: hit hard then. In the marsh every hit that lands poisons, so a quick kill is the clean one.",
+        "monster.mireToad.attack.slam": "Slam",
+        "monster.mireToad.attack.venomSpit": "Venom spit",
+        "monster.plagueRat.name": "Plague Rat",
+        "monster.plagueRat.desc": "A quick, sickly rat with short gaps. Bites from any side and strings of three nibbles from the straight sides.\nEvery nibble that lands is a poison stack: block or dodge all three, then strike. It covers the top or the bottom.",
+        "monster.plagueRat.attack.bite": "Bite",
+        "monster.plagueRat.attack.nibble1": "Nibble",
+        "monster.plagueRat.attack.nibble2": "Nibble",
+        "monster.plagueRat.attack.nibble3": "Nibble",
+        "monster.bogLeech.name": "Bog Leech",
+        "monster.bogLeech.desc": "A fat leech that latches on from below: three bites in a row (a PERFECT dodge breaks the string) and feinted lunges.\nIts tail whip from the side cannot be dodged: block or counter it. Its head is covered; its low body is open.",
+        "monster.bogLeech.attack.lunge": "Lunge",
+        "monster.bogLeech.attack.latch1": "Latch",
+        "monster.bogLeech.attack.latch2": "Latch",
+        "monster.bogLeech.attack.latch3": "Latch",
+        "monster.bogLeech.attack.tailWhip": "Tail whip",
+        "monster.marshWidow.name": "Marsh Widow",
+        "monster.marshWidow.desc": "A black widow of the marsh. Leg stabs from any side (some feinted), a venom web from above (purple: dodge), a fang from below that only a counter stops (white).\nIts guard turns between the straight sides and the corners; it covers a side you hit twice.",
+        "monster.marshWidow.attack.legStab": "Leg stab",
+        "monster.marshWidow.attack.venomWeb": "Venom web",
+        "monster.marshWidow.attack.fang": "Fang",
+        "monster.gloomBat.name": "Gloom Bat",
+        "monster.gloomBat.desc": "A bat that glides out of the dark: long poses, only red attacks, and a dive of three from above.\nIn the labyrinth a pose shows late; this one still leaves time to counter. Its rhythm is uneven.",
+        "monster.gloomBat.attack.swoop": "Swoop",
+        "monster.gloomBat.attack.dive1": "Dive",
+        "monster.gloomBat.attack.dive2": "Dive",
+        "monster.gloomBat.attack.dive3": "Dive",
+        "monster.shadowStalker.name": "Shadow Stalker",
+        "monster.shadowStalker.desc": "A beast of the dark. Half its corner claws are feints, and a feint's second pose is dark again: wait for the switch.\nIts pounce from above (purple) holds long and drops its guard; its tail sweep cannot be dodged.",
+        "monster.shadowStalker.attack.claw": "Claw",
+        "monster.shadowStalker.attack.pounce": "Pounce",
+        "monster.shadowStalker.attack.tailSweep": "Tail sweep",
+        "monster.duskCutthroat.name": "Dusk Cutthroat",
+        "monster.duskCutthroat.desc": "A quick blade: its cuts pose short, but only from the left or the right. Smoke from below (purple: dodge).\nStrike its guard and it jabs back at once. It covers the top or the bottom, and its centre.",
+        "monster.duskCutthroat.attack.cut": "Cut",
+        "monster.duskCutthroat.attack.smoke": "Smoke",
+        "monster.duskCutthroat.attack.jab": "Jab",
+        "monster.umbralKnight.name": "Umbral Knight",
+        "monster.umbralKnight.desc": "A knight of shadow: cuts from every side, and a string of three blows from one pose (left, right, above).\nIts thrust from above (white: counter) poses long enough to read in the dark. Clockwise guard; pommel riposte; covers a side you hit twice.",
+        "monster.umbralKnight.attack.cut": "Cut",
+        "monster.umbralKnight.attack.shade1": "Shadow blow",
+        "monster.umbralKnight.attack.shade2": "Shadow blow",
+        "monster.umbralKnight.attack.shade3": "Shadow blow",
+        "monster.umbralKnight.attack.thrust": "Thrust",
+        "monster.umbralKnight.attack.pommel": "Pommel strike",
+        "monster.shardCrab.name": "Shard Crab",
+        "monster.shardCrab.desc": "A crab of living crystal: it does not bleed. Pinches from the corners, a clamp from above (white: counter).\nIts shard spray (purple) comes from below and opens its lower shell. A counter cracks it: a long stun.",
+        "monster.shardCrab.attack.pinch": "Pinch",
+        "monster.shardCrab.attack.clamp": "Clamp",
+        "monster.shardCrab.attack.shardSpray": "Shard spray",
+        "monster.crystalWeaver.name": "Crystal Weaver",
+        "monster.crystalWeaver.desc": "A spider spinning crystal: it does not bleed. Its loom is always the same three blows: upper left, lower right, below.\nLeg stabs from the sides and corners; a crystal web from above (purple: dodge).",
+        "monster.crystalWeaver.attack.legStab": "Leg stab",
+        "monster.crystalWeaver.attack.loom1": "Loom",
+        "monster.crystalWeaver.attack.loom2": "Loom",
+        "monster.crystalWeaver.attack.loom3": "Loom",
+        "monster.crystalWeaver.attack.crystalWeb": "Crystal web",
+        "monster.mirrorKnight.name": "Mirror Knight",
+        "monster.mirrorKnight.desc": "Its mirror armour throws back what hits it: strike its guard and it nearly always bashes back at once. It does not bleed.\nIts guard turns clockwise: follow it and strike the open sides. A lance from above only a counter stops (white).",
+        "monster.mirrorKnight.attack.cut": "Cut",
+        "monster.mirrorKnight.attack.lance": "Lance",
+        "monster.mirrorKnight.attack.mirrorBash": "Mirror bash",
+        "monster.prismElemental.name": "Prism Elemental",
+        "monster.prismElemental.desc": "Living light that does not bleed. Its prism beam (purple) comes from any side: dodge it by its side.\nFlares from every side and a refraction (right, then left). Its guard turns between the straight sides and the corners.",
+        "monster.prismElemental.attack.flare": "Flare",
+        "monster.prismElemental.attack.prismBeam": "Prism beam",
+        "monster.prismElemental.attack.refract1": "Refraction",
+        "monster.prismElemental.attack.refract2": "Refraction",
+        "monster.rattlingSkeleton.name": "Rattling Skeleton",
+        "monster.rattlingSkeleton.desc": "Bones with a blade and a shield: it does not bleed. Cuts (some feinted), and a shield bash when you hit its guard.\nAt a fifth of its HP, where the Bone Kingdom raises it, it is Risen: quicker, with two-blow flurries. Save a finisher for then.",
+        "monster.rattlingSkeleton.attack.cut": "Cut",
+        "monster.rattlingSkeleton.attack.bash": "Shield bash",
+        "monster.rattlingSkeleton.attack.flurry1": "Flurry",
+        "monster.rattlingSkeleton.attack.flurry2": "Flurry",
+        "monster.rattlingSkeleton.stage.0": "Skeleton",
+        "monster.rattlingSkeleton.stage.1": "Risen",
+        "monster.ghoulHound.name": "Ghoul Hound",
+        "monster.ghoulHound.desc": "A starved dead hound: rakes from the sides and corners, feinted gnaws from below, a lunge from above (purple).\nIt bleeds, but getting up again stops the bleeding. Uneven rhythm; it covers a side you hit twice.",
+        "monster.ghoulHound.attack.rake": "Rake",
+        "monster.ghoulHound.attack.gnaw": "Gnaw",
+        "monster.ghoulHound.attack.lunge": "Lunge",
+        "monster.barrowWight.name": "Barrow Wight",
+        "monster.barrowWight.desc": "A crowned dead thing of the barrows: feinted claws, a grave grasp from left or right (purple), a drain from above (white). It does not bleed.\nIt covers six sides and moves often; a counter stuns it long. Unquiet at a fifth of its HP: more feints and grasps.",
+        "monster.barrowWight.attack.claw": "Claw",
+        "monster.barrowWight.attack.graveGrasp": "Grave grasp",
+        "monster.barrowWight.attack.drain": "Drain",
+        "monster.barrowWight.stage.0": "Wight",
+        "monster.barrowWight.stage.1": "Unquiet",
+        "monster.boneGolem.name": "Bone Golem",
+        "monster.boneGolem.desc": "A heap of bones without blood: heavy punches (twice the stamina to block), a bone sweep (no dodge), a slow grave slam (purple) that drops its guard.\nReassembled at a fifth of its HP, where it rises again: its punches come in pairs.",
+        "monster.boneGolem.attack.punch": "Punch",
+        "monster.boneGolem.attack.punch2": "Punch",
+        "monster.boneGolem.attack.boneSweep": "Bone sweep",
+        "monster.boneGolem.attack.graveSlam": "Grave slam",
+        "monster.boneGolem.stage.0": "Golem",
+        "monster.boneGolem.stage.1": "Reassembled",
+        "monster.voidHound.name": "Void Hound",
+        "monster.voidHound.desc": "A hound from the Heart: feinted bites from any side, a rake of three (left, right, above), a void bite from below (purple).\nUneven rhythm; covers a side you hit twice. Each floor here brings two of the deeper zones' effects.",
+        "monster.voidHound.attack.bite": "Bite",
+        "monster.voidHound.attack.rake1": "Rake",
+        "monster.voidHound.attack.rake2": "Rake",
+        "monster.voidHound.attack.rake3": "Rake",
+        "monster.voidHound.attack.voidBite": "Void bite",
+        "monster.heartspore.name": "Heartspore",
+        "monster.heartspore.desc": "A beating red fungus: heavy throbs from the straight sides (costly to block), two pulses from below (purple, each dodged by its side).\nIts tendrils from the sides only a counter stops (white). It covers the top or the bottom, and its centre.",
+        "monster.heartspore.attack.throb": "Throb",
+        "monster.heartspore.attack.pulse1": "Pulse",
+        "monster.heartspore.attack.pulse2": "Pulse",
+        "monster.heartspore.attack.tendril": "Tendril",
+        "monster.abyssHerald.name": "Abyss Herald",
+        "monster.abyssHerald.desc": "A herald of the Heart with a halberd: void cuts from every side, sweeps that cannot be dodged (some feinted), an impale from above (white).\nClockwise guard; covers a side you hit twice; grabs back when you hit its guard.",
+        "monster.abyssHerald.attack.voidCut": "Void cut",
+        "monster.abyssHerald.attack.sweep": "Sweep",
+        "monster.abyssHerald.attack.impale": "Impale",
+        "monster.abyssHerald.attack.grasp": "Grasp",
+        "monster.abyssWatcher.name": "Abyss Watcher",
+        "monster.abyssWatcher.desc": "A winged eye: its gaze (purple) comes from any side, dodged by its side. Slow gliding swoops from the corners, long enough to counter even in the dark.\nA dive from above only a counter stops (white). Uneven rhythm; covers a side you hit twice.",
+        "monster.abyssWatcher.attack.swoop": "Swoop",
+        "monster.abyssWatcher.attack.gaze": "Gaze",
+        "monster.abyssWatcher.attack.dive": "Dive",
         // ---- zones and traits (data/floors.ts ZONES ids, data/run.ts TRAITS ids) ----
         "zone.1.name": "Mossy Entrance",
-        "zone.1.debuff": "none (tutorial)",
         "zone.2.name": "Fungal Caverns",
         "zone.2.debuff": "Spore mist: -10% stamina regen",
         "zone.3.name": "Drowned Halls",
@@ -29618,17 +31289,17 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "zone.4.name": "Frost Depths",
         "zone.4.debuff": "Cold: stamina cost +15%",
         "zone.5.name": "Burning Forge",
-        "zone.5.debuff": "Heat: lose small HP over time",
+        "zone.5.debuff": "Heat: you slowly lose HP",
         "zone.6.name": "Poison Marsh",
-        "zone.6.debuff": "Poison each hit received",
+        "zone.6.debuff": "Toxic: every hit you take poisons you",
         "zone.7.name": "Shadow Labyrinth",
-        "zone.7.debuff": "Darkness: wind-up flashes shorter",
+        "zone.7.debuff": "Darkness: you see each wind-up later",
         "zone.8.name": "Crystal Spires",
-        "zone.8.debuff": "Reflected magic damage",
+        "zone.8.debuff": "Reflects magic: half your magic damage comes back",
         "zone.9.name": "Bone Kingdom",
-        "zone.9.debuff": "Enemies revive once at 20% HP",
+        "zone.9.debuff": "Revives once: a fallen enemy stands up again at 20% HP",
         "zone.10.name": "Heart of the Abyss",
-        "zone.10.debuff": "All of the above, mixed",
+        "zone.10.debuff": "Mixed: two other zones' effects on each floor",
         "trait.armored.name": "Armored",
         "trait.armored.text": "+{pct}% HP",
         "trait.fast.name": "Fast",
@@ -30197,7 +31868,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "house.furnNote": "Places {used}/{slots} · Comfort {comfort}. The merchant delivers; some pieces are only found in the Abyss.",
         "house.furnRow": "{name} · Comfort +{comfort}",
         "house.floorRow": "{name} (floor) · Comfort +{comfort}",
-        "house.setTag": "{set} ({n} pieces: +{bonus})",
+        "house.setTag": "{set} {have}/{n} (all {n}: +{bonus})",
         "house.foundTag": "found by clearing floor {floor}",
         "house.buy": "{gold} gold",
         "house.place": "Place",
@@ -30247,6 +31918,21 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "furniture.hickory.name": "Hickory floor",
         "furniture.stoneTile.name": "Stone tile floor",
         "furnitureSet.elvenGarden": "Elven Garden",
+        "furniture.mushroomStool.name": "Mushroom stool",
+        "furniture.mushroomLamp.name": "Mushroom lamp",
+        "furniture.sporeRug.name": "Spore rug",
+        "furniture.toadstoolTable.name": "Toadstool table",
+        "furniture.iceBench.name": "Ice bench",
+        "furniture.frostChandelier.name": "Frost chandelier",
+        "furniture.snowfurRug.name": "Snowfur rug",
+        "furniture.icicleMirror.name": "Icicle mirror",
+        "furniture.anvilDesk.name": "Anvil desk",
+        "furniture.emberHearth.name": "Ember hearth",
+        "furniture.brassGlobe.name": "Brass globe",
+        "furniture.ironBookshelf.name": "Iron bookshelf",
+        "furnitureSet.mushroomNook": "Mushroom Nook",
+        "furnitureSet.frostHall": "Frost Hall",
+        "furnitureSet.forgeStudy": "Forge Study",
         "training.dummy.name": "Training dummy",
         "training.fencing.name": "Fencing target",
         "training.desk.name": "Study desk",
@@ -30675,9 +32361,130 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "monster.abyssalOne.attack.fury3": "狂击",
         "monster.abyssalOne.stage.0": "主宰",
         "monster.abyssalOne.stage.1": "挣脱",
+        // ---- 第 6 到 10 区域的怪物家族（第 37 版）----
+        "monster.mireToad.name": "泥沼毒蟾",
+        "monster.mireToad.desc": "鼓胀的沼泽蟾蜍，生命不多。它从上方猛砸；从下方或两侧喷毒液（紫色）：闪避。\n喷毒时它完全不防守：这时狠狠地打。毒沼里每次被打中都会中毒，速战速决最干净。",
+        "monster.mireToad.attack.slam": "猛砸",
+        "monster.mireToad.attack.venomSpit": "毒液喷吐",
+        "monster.plagueRat.name": "瘟疫鼠",
+        "monster.plagueRat.desc": "又快又病的老鼠，出招间隔很短。它从任何方向咬，还会从正方向连啃三下。\n每被啃中一下就多一层中毒：三下都格挡或闪开，再出手。它护住上面或下面。",
+        "monster.plagueRat.attack.bite": "咬击",
+        "monster.plagueRat.attack.nibble1": "啃咬",
+        "monster.plagueRat.attack.nibble2": "啃咬",
+        "monster.plagueRat.attack.nibble3": "啃咬",
+        "monster.bogLeech.name": "沼泽水蛭",
+        "monster.bogLeech.desc": "肥大的水蛭，从下方咬住不放：一连三口（完美闪避能打断这一串），还有带假动作的突咬。\n从侧面的尾鞭闪不开：格挡或反击。它护住头，下半身不防守。",
+        "monster.bogLeech.attack.lunge": "突咬",
+        "monster.bogLeech.attack.latch1": "吸咬",
+        "monster.bogLeech.attack.latch2": "吸咬",
+        "monster.bogLeech.attack.latch3": "吸咬",
+        "monster.bogLeech.attack.tailWhip": "尾鞭",
+        "monster.marshWidow.name": "沼泽寡妇蛛",
+        "monster.marshWidow.desc": "毒沼里的黑寡妇。它从任何方向用腿刺（有的是假动作），从上方吐毒网（紫色：闪避），从下方的毒牙只能反击（白色）。\n它的防守在正方向和斜方向之间轮换；你连打同一边两次它就护上。",
+        "monster.marshWidow.attack.legStab": "腿刺",
+        "monster.marshWidow.attack.venomWeb": "毒网",
+        "monster.marshWidow.attack.fang": "毒牙",
+        "monster.gloomBat.name": "幽暗蝙蝠",
+        "monster.gloomBat.desc": "从黑暗里滑翔出来的蝙蝠：蓄力很长，只有红色攻击，还会从上方连扑三下。\n迷宫里姿势出现得晚；它的姿势出来后还来得及反击。它的节奏忽快忽慢。",
+        "monster.gloomBat.attack.swoop": "俯冲",
+        "monster.gloomBat.attack.dive1": "连扑",
+        "monster.gloomBat.attack.dive2": "连扑",
+        "monster.gloomBat.attack.dive3": "连扑",
+        "monster.shadowStalker.name": "暗影潜兽",
+        "monster.shadowStalker.desc": "黑暗里的野兽。它从斜方向的爪击一半是假动作，假动作的第二个姿势又会先藏在黑暗里：等它换边。\n从上方的飞扑（紫色）蓄力很长，扑时它不防守；它的尾巴横扫闪不开。",
+        "monster.shadowStalker.attack.claw": "爪击",
+        "monster.shadowStalker.attack.pounce": "飞扑",
+        "monster.shadowStalker.attack.tailSweep": "尾巴横扫",
+        "monster.duskCutthroat.name": "暮色刺客",
+        "monster.duskCutthroat.desc": "出刀很快：它的斩击蓄力短，但只从左边或右边来。从下方放烟（紫色：闪避）。\n打到它的防守，它马上戳回来。它护住上面或下面，还有中间。",
+        "monster.duskCutthroat.attack.cut": "斩击",
+        "monster.duskCutthroat.attack.smoke": "烟幕",
+        "monster.duskCutthroat.attack.jab": "戳刺",
+        "monster.umbralKnight.name": "幽影骑士",
+        "monster.umbralKnight.desc": "影子做成的骑士：从每个方向斩击，还有一个姿势连出三下（左、右、上）。\n从上方的直刺（白色：反击）蓄力够长，黑暗里也看得清。防守顺时针转；会用剑柄回击；你连打同一边两次它就护上。",
+        "monster.umbralKnight.attack.cut": "斩击",
+        "monster.umbralKnight.attack.shade1": "暗影击",
+        "monster.umbralKnight.attack.shade2": "暗影击",
+        "monster.umbralKnight.attack.shade3": "暗影击",
+        "monster.umbralKnight.attack.thrust": "直刺",
+        "monster.umbralKnight.attack.pommel": "剑柄击",
+        "monster.shardCrab.name": "碎晶蟹",
+        "monster.shardCrab.desc": "活水晶做成的螃蟹：不会流血。它从斜方向夹，从上方的钳夹（白色：反击）。\n从下方喷出晶片（紫色）时，下面的甲壳打开。反击会把它敲裂：眩晕很久。",
+        "monster.shardCrab.attack.pinch": "夹击",
+        "monster.shardCrab.attack.clamp": "钳夹",
+        "monster.shardCrab.attack.shardSpray": "晶片喷射",
+        "monster.crystalWeaver.name": "晶丝蛛",
+        "monster.crystalWeaver.desc": "吐水晶丝的蜘蛛：不会流血。它的织网永远是同样三下：左上、右下、下方。\n从两侧和斜方向腿刺；从上方吐水晶网（紫色：闪避）。",
+        "monster.crystalWeaver.attack.legStab": "腿刺",
+        "monster.crystalWeaver.attack.loom1": "织网",
+        "monster.crystalWeaver.attack.loom2": "织网",
+        "monster.crystalWeaver.attack.loom3": "织网",
+        "monster.crystalWeaver.attack.crystalWeb": "水晶网",
+        "monster.mirrorKnight.name": "镜甲骑士",
+        "monster.mirrorKnight.desc": "它的镜甲会把打来的弹回去：打到它的防守，它几乎每次都马上撞回来。它不会流血。\n它的防守顺时针转：跟着转，打没护的边。从上方的长枪只能反击（白色）。",
+        "monster.mirrorKnight.attack.cut": "斩击",
+        "monster.mirrorKnight.attack.lance": "长枪",
+        "monster.mirrorKnight.attack.mirrorBash": "镜盾撞击",
+        "monster.prismElemental.name": "棱镜元素",
+        "monster.prismElemental.desc": "活的光，不会流血。棱镜光束（紫色）从任何方向来：按它的方向闪避。\n从每个方向闪光，还有折射（先右后左）。它的防守在正方向和斜方向之间轮换。",
+        "monster.prismElemental.attack.flare": "闪光",
+        "monster.prismElemental.attack.prismBeam": "棱镜光束",
+        "monster.prismElemental.attack.refract1": "折射",
+        "monster.prismElemental.attack.refract2": "折射",
+        "monster.rattlingSkeleton.name": "咔嗒骷髅",
+        "monster.rattlingSkeleton.desc": "拿着刀和盾的骨头：不会流血。它斩击（有的是假动作），打到它的防守它会用盾撞你。\n生命剩五分之一时（白骨王国让它复活的地方）它变成“复苏”：更快，会连砍两下。留一个收尾的技能到那时。",
+        "monster.rattlingSkeleton.attack.cut": "斩击",
+        "monster.rattlingSkeleton.attack.bash": "盾击",
+        "monster.rattlingSkeleton.attack.flurry1": "乱砍",
+        "monster.rattlingSkeleton.attack.flurry2": "乱砍",
+        "monster.rattlingSkeleton.stage.0": "骷髅",
+        "monster.rattlingSkeleton.stage.1": "复苏",
+        "monster.ghoulHound.name": "食尸犬",
+        "monster.ghoulHound.desc": "饿瘦了的死狗：从两侧和斜方向抓，从下方啃咬（常是假动作），从上方扑咬（紫色）。\n它会流血，但复活起身时流血就停了。节奏忽快忽慢；你连打同一边两次它就护上。",
+        "monster.ghoulHound.attack.rake": "抓挠",
+        "monster.ghoulHound.attack.gnaw": "啃咬",
+        "monster.ghoulHound.attack.lunge": "扑咬",
+        "monster.barrowWight.name": "古墓尸妖",
+        "monster.barrowWight.desc": "古墓里戴着王冠的死物：爪击常是假动作，从左边或右边的墓穴之握（紫色），从上方的吸取（白色）。它不会流血。\n它护住六个方向而且换得勤；被反击后会眩晕很久。生命剩五分之一时“不安”：假动作和墓穴之握更多。",
+        "monster.barrowWight.attack.claw": "爪击",
+        "monster.barrowWight.attack.graveGrasp": "墓穴之握",
+        "monster.barrowWight.attack.drain": "吸取",
+        "monster.barrowWight.stage.0": "尸妖",
+        "monster.barrowWight.stage.1": "不安",
+        "monster.boneGolem.name": "白骨魔像",
+        "monster.boneGolem.desc": "一堆没有血的骨头：重拳（格挡要两倍体力）、白骨横扫（闪不开）、慢慢的墓地重砸（紫色），砸时它不防守。\n生命剩五分之一时（也是它复活的地方）“重组”：重拳一出就是两下。",
+        "monster.boneGolem.attack.punch": "重拳",
+        "monster.boneGolem.attack.punch2": "重拳",
+        "monster.boneGolem.attack.boneSweep": "白骨横扫",
+        "monster.boneGolem.attack.graveSlam": "墓地重砸",
+        "monster.boneGolem.stage.0": "魔像",
+        "monster.boneGolem.stage.1": "重组",
+        "monster.voidHound.name": "虚空猎犬",
+        "monster.voidHound.desc": "来自深渊之心的猎犬：从任何方向咬（常是假动作），连抓三下（左、右、上），从下方虚空咬（紫色）。\n节奏忽快忽慢；你连打同一边两次它就护上。这里每层都带着深处两个区域的效果。",
+        "monster.voidHound.attack.bite": "咬击",
+        "monster.voidHound.attack.rake1": "抓挠",
+        "monster.voidHound.attack.rake2": "抓挠",
+        "monster.voidHound.attack.rake3": "抓挠",
+        "monster.voidHound.attack.voidBite": "虚空咬",
+        "monster.heartspore.name": "心脉孢菇",
+        "monster.heartspore.desc": "会跳动的红色菌菇：从正方向重重地搏动（格挡很费体力），从下方连放两次脉冲（紫色，按各自的方向闪避）。\n从两侧伸来的触须只能反击（白色）。它护住上面或下面，还有中间。",
+        "monster.heartspore.attack.throb": "搏动",
+        "monster.heartspore.attack.pulse1": "脉冲",
+        "monster.heartspore.attack.pulse2": "脉冲",
+        "monster.heartspore.attack.tendril": "触须",
+        "monster.abyssHerald.name": "深渊使者",
+        "monster.abyssHerald.desc": "拿长戟的深渊之心使者：从每个方向虚空斩，横扫闪不开（有的是假动作），从上方的穿刺（白色）。\n防守顺时针转；你连打同一边两次它就护上；打到它的防守它会抓回来。",
+        "monster.abyssHerald.attack.voidCut": "虚空斩",
+        "monster.abyssHerald.attack.sweep": "横扫",
+        "monster.abyssHerald.attack.impale": "穿刺",
+        "monster.abyssHerald.attack.grasp": "抓握",
+        "monster.abyssWatcher.name": "深渊注视者",
+        "monster.abyssWatcher.desc": "长着翅膀的眼睛：凝视（紫色）从任何方向来，按它的方向闪避。从斜方向慢慢滑翔俯冲，黑暗里也来得及反击。\n从上方的俯扑只能反击（白色）。节奏忽快忽慢；你连打同一边两次它就护上。",
+        "monster.abyssWatcher.attack.swoop": "俯冲",
+        "monster.abyssWatcher.attack.gaze": "凝视",
+        "monster.abyssWatcher.attack.dive": "俯扑",
         // ---- zones and traits (data/floors.ts ZONES ids, data/run.ts TRAITS ids) ----
         "zone.1.name": "苔藓入口",
-        "zone.1.debuff": "无（新手区）",
         "zone.2.name": "菌菇洞窟",
         "zone.2.debuff": "孢子雾：体力恢复 -10%",
         "zone.3.name": "沉水大厅",
@@ -30685,17 +32492,17 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "zone.4.name": "霜冻深处",
         "zone.4.debuff": "寒冷：体力消耗 +15%",
         "zone.5.name": "烈焰熔炉",
-        "zone.5.debuff": "炎热：持续少量掉血",
+        "zone.5.debuff": "炎热：生命缓慢流失",
         "zone.6.name": "毒沼",
-        "zone.6.debuff": "每次被击中都会中毒",
+        "zone.6.debuff": "中毒：每次被击中都会中毒",
         "zone.7.name": "暗影迷宫",
-        "zone.7.debuff": "黑暗：蓄力提示更短",
+        "zone.7.debuff": "黑暗：蓄力动作更晚才看得见",
         "zone.8.name": "水晶尖塔",
-        "zone.8.debuff": "反弹魔法伤害",
+        "zone.8.debuff": "反弹魔法：魔法伤害的一半会反弹给你",
         "zone.9.name": "白骨王国",
-        "zone.9.debuff": "敌人会以 20% 生命复活一次",
+        "zone.9.debuff": "复活一次：倒下的敌人会以 20% 生命再站起来",
         "zone.10.name": "深渊之心",
-        "zone.10.debuff": "以上效果混合出现",
+        "zone.10.debuff": "混合：每层出现两种其他区域的效果",
         "trait.armored.name": "坚甲",
         "trait.armored.text": "生命 +{pct}%",
         "trait.fast.name": "迅捷",
@@ -31256,7 +33063,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "house.furnNote": "已摆 {used}/{slots} 件 · 舒适度 {comfort}。商人送货上门；有些家具只能在深渊里找到。",
         "house.furnRow": "{name} · 舒适度 +{comfort}",
         "house.floorRow": "{name}（地板）· 舒适度 +{comfort}",
-        "house.setTag": "{set}（{n} 件齐：+{bonus}）",
+        "house.setTag": "{set} {have}/{n}（{n} 件齐：+{bonus}）",
         "house.foundTag": "打通第 {floor} 层后得到",
         "house.buy": "{gold} 金币",
         "house.place": "摆上",
@@ -31306,6 +33113,21 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "furniture.hickory.name": "山核桃木地板",
         "furniture.stoneTile.name": "石砖地板",
         "furnitureSet.elvenGarden": "精灵花园",
+        "furniture.mushroomStool.name": "蘑菇凳",
+        "furniture.mushroomLamp.name": "蘑菇灯",
+        "furniture.sporeRug.name": "孢子地毯",
+        "furniture.toadstoolTable.name": "毒菇桌",
+        "furniture.iceBench.name": "冰长椅",
+        "furniture.frostChandelier.name": "霜冻吊灯",
+        "furniture.snowfurRug.name": "雪绒地毯",
+        "furniture.icicleMirror.name": "冰棱镜",
+        "furniture.anvilDesk.name": "铁砧书桌",
+        "furniture.emberHearth.name": "余烬火炉",
+        "furniture.brassGlobe.name": "黄铜地球仪",
+        "furniture.ironBookshelf.name": "铁书架",
+        "furnitureSet.mushroomNook": "蘑菇小角",
+        "furnitureSet.frostHall": "霜冻大厅",
+        "furnitureSet.forgeStudy": "熔炉书房",
         "training.dummy.name": "训练假人",
         "training.fencing.name": "击剑靶",
         "training.desk.name": "书桌",
