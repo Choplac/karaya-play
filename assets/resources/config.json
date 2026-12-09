@@ -1,0 +1,159 @@
+{
+    "importBase": "import",
+    "nativeBase": "native",
+    "name": "resources",
+    "deps": [],
+    "uuids": [
+        "094aa936-c6ec-4213-9b5c-a1cff343b68f",
+        "094bf583-0d05-4683-a99f-f2f00974e275",
+        "12a0a037-7a61-4f5e-a788-285cdca53bcf",
+        "19102de6-ec63-4853-b9fc-01fd823b9e48",
+        "1aed6d07-a668-488f-a15f-d0e7b778ccb9",
+        "339077a4-3644-495b-ac42-32cecbbc0654",
+        "3b8037a0-b081-4226-8b33-4f4884f98af4",
+        "781ce8cc-0c9e-4aa9-87e9-3ebf64a4624f",
+        "7d7d26ad-f0c4-4a1f-8257-469f0e39fa50",
+        "83b02ded-26cb-4a19-b77b-eb3990d02fe7",
+        "8b20fbed-31ab-49ab-85de-046021b13753",
+        "97cdbcfd-a708-4b03-a004-56376dc97a00",
+        "9c3fa8ee-6264-431e-bf5c-ea18d7e4af74",
+        "9d6b0f70-5878-43c7-b683-c7452a7318f5",
+        "a3a2be3a-d0e6-45ce-8b75-c9bb680cc9d2",
+        "a6c76179-1ec3-4408-b720-1482eb7580ef",
+        "bf489943-1334-4301-a307-e83a6a7ba8de",
+        "c3905b5f-106e-46f3-a036-e737daf40708",
+        "c3c59910-2b11-42a1-ba1a-d67dbd8afce2",
+        "cd27db7f-422b-477b-bcbf-9fa2f73bbe1c",
+        "d5bcc07a-86e9-42d6-a473-2bc6ba2cc55a",
+        "e373a2df-7523-41cf-b161-76b1ae25bdfa",
+        "e6d57583-c893-4cbd-bde4-bd9d35eedf49"
+    ],
+    "paths": {
+        "a6c76179-1ec3-4408-b720-1482eb7580ef": [
+            "audio/block_1",
+            "cc.AudioClip",
+            1
+        ],
+        "3b8037a0-b081-4226-8b33-4f4884f98af4": [
+            "audio/block_2",
+            "cc.AudioClip",
+            1
+        ],
+        "a3a2be3a-d0e6-45ce-8b75-c9bb680cc9d2": [
+            "audio/boss_roar",
+            "cc.AudioClip",
+            1
+        ],
+        "83b02ded-26cb-4a19-b77b-eb3990d02fe7": [
+            "audio/CREDITS",
+            "cc.TextAsset",
+            1
+        ],
+        "9c3fa8ee-6264-431e-bf5c-ea18d7e4af74": [
+            "audio/dodge",
+            "cc.AudioClip",
+            1
+        ],
+        "c3c59910-2b11-42a1-ba1a-d67dbd8afce2": [
+            "audio/guard_break",
+            "cc.AudioClip",
+            1
+        ],
+        "bf489943-1334-4301-a307-e83a6a7ba8de": [
+            "audio/hit_flesh_1",
+            "cc.AudioClip",
+            1
+        ],
+        "c3905b5f-106e-46f3-a036-e737daf40708": [
+            "audio/hit_flesh_2",
+            "cc.AudioClip",
+            1
+        ],
+        "8b20fbed-31ab-49ab-85de-046021b13753": [
+            "audio/hit_guard",
+            "cc.AudioClip",
+            1
+        ],
+        "d5bcc07a-86e9-42d6-a473-2bc6ba2cc55a": [
+            "audio/level_up",
+            "cc.AudioClip",
+            1
+        ],
+        "1aed6d07-a668-488f-a15f-d0e7b778ccb9": [
+            "audio/lose",
+            "cc.AudioClip",
+            1
+        ],
+        "19102de6-ec63-4853-b9fc-01fd823b9e48": [
+            "audio/monster_stagger",
+            "cc.AudioClip",
+            1
+        ],
+        "094bf583-0d05-4683-a99f-f2f00974e275": [
+            "audio/parry",
+            "cc.AudioClip",
+            1
+        ],
+        "9d6b0f70-5878-43c7-b683-c7452a7318f5": [
+            "audio/player_hurt",
+            "cc.AudioClip",
+            1
+        ],
+        "e6d57583-c893-4cbd-bde4-bd9d35eedf49": [
+            "audio/skill",
+            "cc.AudioClip",
+            1
+        ],
+        "e373a2df-7523-41cf-b161-76b1ae25bdfa": [
+            "audio/slash_1",
+            "cc.AudioClip",
+            1
+        ],
+        "781ce8cc-0c9e-4aa9-87e9-3ebf64a4624f": [
+            "audio/slash_2",
+            "cc.AudioClip",
+            1
+        ],
+        "094aa936-c6ec-4213-9b5c-a1cff343b68f": [
+            "audio/stab",
+            "cc.AudioClip",
+            1
+        ],
+        "12a0a037-7a61-4f5e-a788-285cdca53bcf": [
+            "audio/tap",
+            "cc.AudioClip",
+            1
+        ],
+        "339077a4-3644-495b-ac42-32cecbbc0654": [
+            "audio/win",
+            "cc.AudioClip",
+            1
+        ],
+        "7d7d26ad-f0c4-4a1f-8257-469f0e39fa50": [
+            "audio/windup",
+            "cc.AudioClip",
+            1
+        ],
+        "cd27db7f-422b-477b-bcbf-9fa2f73bbe1c": [
+            "audio/windup_parry_only",
+            "cc.AudioClip",
+            1
+        ],
+        "97cdbcfd-a708-4b03-a004-56376dc97a00": [
+            "audio/windup_unblockable",
+            "cc.AudioClip",
+            1
+        ]
+    },
+    "scenes": {},
+    "packs": {},
+    "versions": {
+        "import": [],
+        "native": []
+    },
+    "redirect": [],
+    "debug": true,
+    "extensionMap": {},
+    "hasPreloadScript": true,
+    "dependencyRelationships": {}
+}
