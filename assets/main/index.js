@@ -46,7 +46,7 @@ System.register("chunks:///_virtual/audio-settings.ts", ['./rollupPluginModLoBab
           files: ['block_1', 'block_2'],
           gain: 0.85
         },
-        parry: {
+        counter: {
           files: ['parry'],
           gain: 1
         },
@@ -70,7 +70,7 @@ System.register("chunks:///_virtual/audio-settings.ts", ['./rollupPluginModLoBab
           files: ['windup_unblockable'],
           gain: 0.7
         },
-        windupParryOnly: {
+        windupCounterOnly: {
           files: ['windup_parry_only'],
           gain: 0.6
         },
@@ -595,7 +595,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
           attacks: 0,
           hit: 0,
           blocked: 0,
-          parried: 0,
+          countered: 0,
           dodged: 0,
           guardBroken: 0,
           cancelled: 0,
@@ -604,6 +604,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
       }
       function addFight(a, events) {
         var stagger = null;
+        var counterHit = false;
         var line = function line(d) {
           return a.byDir[d] || (a.byDir[d] = emptyLine(d));
         };
@@ -627,8 +628,9 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               line(e.dir).damage += e.damage;
               a.damageTaken += e.damage;
               break;
-            case 'parried':
-              line(e.dir).parried++;
+            case 'countered':
+              line(e.dir).countered++;
+              counterHit = true;
               break;
             case 'guardBreak':
               line(e.dir).guardBroken++;
@@ -646,7 +648,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               if (e.perfect) a.perfectDodges++;
               break;
             case 'staggerStart':
-              // A stun during a parry stagger keeps counting as the stagger that is running.
+              // A stun during a counter stagger keeps counting as the stagger that is running.
               if (!stagger) stagger = e.reason;
               break;
             case 'staggerEnd':
@@ -654,11 +656,13 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               break;
             case 'strike':
               {
-                var src = e.skillId ? 'skill:' + e.skillId : e.attack;
+                // The counter's own slash (right after 'countered') is counted as 'counter'.
+                var src = counterHit ? 'counter' : e.skillId ? 'skill:' + e.skillId : e.attack;
+                counterHit = false;
                 a.bySource[src] = (a.bySource[src] || 0) + e.damage;
                 a.strikes++;
                 if (e.blocked) a.covered++;
-                if (stagger === 'parry') a.inParry += e.damage;else if (stagger === 'skill') a.inStun += e.damage;else if (stagger === 'dodge') a.inDodge += e.damage;
+                if (stagger === 'counter') a.inCounter += e.damage;else if (stagger === 'skill') a.inStun += e.damage;else if (stagger === 'dodge') a.inDodge += e.damage;
                 break;
               }
             case 'bleedHit':
@@ -692,7 +696,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               hpLost: 0,
               byDir: {},
               bySource: {},
-              inParry: 0,
+              inCounter: 0,
               inStun: 0,
               inDodge: 0,
               perfectDodges: 0,
@@ -760,7 +764,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
                 attacks: sum('attacks'),
                 hit: sum('hit'),
                 blocked: sum('blocked'),
-                parried: sum('parried'),
+                countered: sum('countered'),
                 dodged: sum('dodged'),
                 guardBroken: sum('guardBroken'),
                 cancelled: sum('cancelled')
@@ -769,7 +773,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               stageChangesPerFight: a.stages / n,
               attacksByDir: lines,
               damageBySource: a.bySource,
-              damageInParryStagger: a.inParry,
+              damageInCounterStagger: a.inCounter,
               damageInSkillStun: a.inStun,
               damageInDodgeOpening: a.inDodge,
               dodgesPerFight: {
@@ -833,7 +837,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
             out.push('- fight length: median ' + sec(c.lengthMedianMs) + ', 90th percentile ' + sec(c.lengthP90Ms));
             out.push('- HP lost per fight: ' + c.hpLostMean.toFixed(1) + ' (landed attack damage ' + c.attackDamageMean.toFixed(1) + ', the killing hit counted in full)');
             var pf = c.perFight;
-            out.push('- monster attacks per fight: ' + pf.attacks.toFixed(1) + ' (hit ' + pf.hit.toFixed(1) + ', blocked ' + pf.blocked.toFixed(1) + ', parried ' + pf.parried.toFixed(1) + ', dodged ' + pf.dodged.toFixed(1) + ', guard broken ' + pf.guardBroken.toFixed(1) + ', cancelled ' + pf.cancelled.toFixed(1) + '); feints ' + c.feintsPerFight.toFixed(1) + (c.stageChangesPerFight ? ', stage changes ' + c.stageChangesPerFight.toFixed(2) : ''));
+            out.push('- monster attacks per fight: ' + pf.attacks.toFixed(1) + ' (hit ' + pf.hit.toFixed(1) + ', blocked ' + pf.blocked.toFixed(1) + ', countered ' + pf.countered.toFixed(1) + ', dodged ' + pf.dodged.toFixed(1) + ', guard broken ' + pf.guardBroken.toFixed(1) + ', cancelled ' + pf.cancelled.toFixed(1) + '); feints ' + c.feintsPerFight.toFixed(1) + (c.stageChangesPerFight ? ', stage changes ' + c.stageChangesPerFight.toFixed(2) : ''));
             var dirs = c.attacksByDir.map(function (l) {
               return l.dir + ' ' + (l.attacks ? pct(l.hit / l.attacks) : '-') + ' landed, ' + (l.damage / Math.max(1, c.fights)).toFixed(1) + ' dmg/fight';
             }).join('; ');
@@ -844,7 +848,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               return k + ' ' + pct(c.damageBySource[k] / totalDmg);
             }).join(', ');
             out.push('- player damage by source: ' + src);
-            out.push('- player damage during parry staggers ' + pct(c.damageInParryStagger / totalDmg) + ', during skill stuns ' + pct(c.damageInSkillStun / totalDmg) + ', after perfect dodges ' + pct(c.damageInDodgeOpening / totalDmg) + '; strikes into a covered side ' + pct(c.coveredStrikeShare));
+            out.push('- player damage during counter staggers ' + pct(c.damageInCounterStagger / totalDmg) + ', during skill stuns ' + pct(c.damageInSkillStun / totalDmg) + ', after perfect dodges ' + pct(c.damageInDodgeOpening / totalDmg) + '; strikes into a covered side ' + pct(c.coveredStrikeShare));
             var dg = c.dodgesPerFight;
             out.push('- dodges per fight: perfect ' + dg.perfect.toFixed(2) + ', wrong side (hit) ' + dg.wrongSide.toFixed(2) + ', into an attack no dodge beats (hit) ' + dg.undodgeable.toFixed(2));
             var mk = c.mistakesPerFight;
@@ -931,6 +935,326 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
         out.push('');
         return out.join('\n');
       }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/blacksmith-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './gear2.ts', './gear.ts', './town.ts', './gear-view.ts', './blacksmith-text.ts'], function (exports) {
+  var _extends, cclegacy, GEAR, allPieces, upgradeCost, findPiece, pieceStats, statText, upgradePiece, pageOf, pieceShort, numberChanges, pieceView, BLACKSMITH_TEXT;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      GEAR = module.GEAR;
+    }, function (module) {
+      allPieces = module.allPieces;
+      upgradeCost = module.upgradeCost;
+      findPiece = module.findPiece;
+      pieceStats = module.pieceStats;
+      statText = module.statText;
+    }, function (module) {
+      upgradePiece = module.upgradePiece;
+    }, function (module) {
+      pageOf = module.pageOf;
+      pieceShort = module.pieceShort;
+      numberChanges = module.numberChanges;
+      pieceView = module.pieceView;
+    }, function (module) {
+      BLACKSMITH_TEXT = module.BLACKSMITH_TEXT;
+    }],
+    execute: function () {
+      exports({
+        blacksmithList: blacksmithList,
+        blacksmithPiece: blacksmithPiece,
+        pressUpgrade: pressUpgrade
+      });
+      cclegacy._RF.push({}, "e6e90L4cqlCpaAhhrA0+lIm", "blacksmith-model", undefined); // The blacksmith without the engine: every piece (worn first, then the bag; BLACKSMITH_PER_PAGE a page) with the
+      var BLACKSMITH_PER_PAGE = exports('BLACKSMITH_PER_PAGE', 8);
+      function costText(c) {
+        return c ? BLACKSMITH_TEXT.cost(c.gold, c.ore) : BLACKSMITH_TEXT.max;
+      }
+      function affordable(ch, c) {
+        return !!c && ch.gold >= c.gold && ch.inventory.ore >= c.ore;
+      }
+      function blacksmithList(c, page) {
+        var all = allPieces(c.inventory);
+        var pg = pageOf(all, page, BLACKSMITH_PER_PAGE);
+        return {
+          title: BLACKSMITH_TEXT.title,
+          sub: BLACKSMITH_TEXT.sub(c.gold, c.inventory.ore),
+          intro: BLACKSMITH_TEXT.intro,
+          empty: all.length ? '' : BLACKSMITH_TEXT.empty,
+          rows: pg.items.map(function (p) {
+            var cost = upgradeCost(p);
+            var worn = findPiece(c.inventory, p.id).where !== 'bag';
+            return {
+              id: p.id,
+              text: BLACKSMITH_TEXT.row(pieceShort(p) + (worn ? BLACKSMITH_TEXT.worn : ''), costText(cost)),
+              rarity: p.rarity,
+              affordable: affordable(c, cost)
+            };
+          }),
+          page: pg.page,
+          pages: pg.pages,
+          pageLine: BLACKSMITH_TEXT.page(pg.page + 1, pg.pages)
+        };
+      }
+      function blacksmithPiece(c, id) {
+        var f = findPiece(c.inventory, id);
+        if (!f) return null;
+        var cost = upgradeCost(f.piece);
+        var up = _extends({}, f.piece, {
+          upgrade: Math.min(GEAR.maxUpgrade, f.piece.upgrade + 1)
+        });
+        var worn = f.where !== 'bag';
+        var changes = [];
+        if (cost && worn) {
+          var _extends2;
+          var after = _extends({}, c, {
+            inventory: _extends({}, c.inventory, {
+              equipped: _extends({}, c.inventory.equipped, (_extends2 = {}, _extends2[f.where] = up, _extends2))
+            })
+          });
+          changes = numberChanges(c, after);
+        }
+        var lines = function lines(p) {
+          return pieceStats(p).map(function (l) {
+            return statText(l.stat, l.value);
+          });
+        };
+        return {
+          piece: pieceView(f.piece),
+          nowTitle: BLACKSMITH_TEXT.now,
+          now: lines(f.piece),
+          afterTitle: cost ? BLACKSMITH_TEXT.after(up.upgrade) : '',
+          after: cost ? lines(up) : [],
+          costLine: cost ? BLACKSMITH_TEXT.costLine(costText(cost)) : BLACKSMITH_TEXT.topped,
+          haveLine: BLACKSMITH_TEXT.have(c.gold, c.inventory.ore),
+          changesTitle: worn ? BLACKSMITH_TEXT.changesTitle : BLACKSMITH_TEXT.bagPieceNote,
+          changes: changes,
+          button: {
+            label: !cost ? BLACKSMITH_TEXT.topped : c.gold < cost.gold ? BLACKSMITH_TEXT["short"]('gold') : c.inventory.ore < cost.ore ? BLACKSMITH_TEXT["short"]('ore') : BLACKSMITH_TEXT.upgrade(up.upgrade),
+            enabled: affordable(c, cost)
+          }
+        };
+      }
+      function pressUpgrade(c, id) {
+        return upgradePiece(c, id);
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/blacksmith-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './rarity-color.ts', './ui-page.ts', './blacksmith-model.ts', './blacksmith-text.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressUpgrade, blacksmithPiece, blacksmithList, BLACKSMITH_TEXT;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      wrapText = module.wrapText;
+    }, function (module) {
+      rarityColor = module.rarityColor;
+    }, function (module) {
+      UI = module.UI;
+      UiPage = module.UiPage;
+    }, function (module) {
+      pressUpgrade = module.pressUpgrade;
+      blacksmithPiece = module.blacksmithPiece;
+      blacksmithList = module.blacksmithList;
+    }, function (module) {
+      BLACKSMITH_TEXT = module.BLACKSMITH_TEXT;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "c58c5vnQMhLK4bQe8IIHSp2", "blacksmith-page", undefined); // The blacksmith: every piece with the price of its next +1 (paged); tap one to see its numbers now and after,
+      var BlacksmithPage = exports('BlacksmithPage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(BlacksmithPage, _UiPage);
+        function BlacksmithPage(c, on, notice) {
+          var _this;
+          if (notice === void 0) {
+            notice = '';
+          }
+          _this = _UiPage.call(this) || this;
+          _this.page = 0;
+          _this.selected = null;
+          _this.c = c;
+          _this.on = on;
+          _this.notice = notice;
+          return _this;
+        }
+
+        /** Debug handles for browser checks. */
+        var _proto = BlacksmithPage.prototype;
+        _proto.select = function select(id) {
+          this.selected = id;
+          this.refresh();
+        };
+        _proto.upgrade = function upgrade() {
+          if (this.selected === null) return false;
+          var r = pressUpgrade(this.c, this.selected);
+          if (!r.ok) return false;
+          this.c = r.value;
+          this.notice = this.on.changed(this.c) ? '' : 'Could not save on this device.';
+          this.refresh();
+          return true;
+        };
+        _proto.build = function build() {
+          if (this.selected !== null && blacksmithPiece(this.c, this.selected)) this.buildPiece(this.selected);else {
+            this.selected = null;
+            this.buildList();
+          }
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -530, UI.red);
+        };
+        _proto.buildList = function buildList() {
+          var _this2 = this;
+          var v = blacksmithList(this.c, this.page);
+          this.page = v.page;
+          this.label(v.title, 44, 0, 600, UI.gold);
+          this.label(v.sub, 24, 0, 556, UI.gold);
+          this.block(wrapText(v.intro, 54), 20, 530, UI.dim, 0);
+          if (v.empty) this.label(wrapText(v.empty, 50), 22, 0, 300, UI.dim);
+          v.rows.forEach(function (r, i) {
+            var b = _this2.button(0, 420 - i * 62, 700, 56, r.text, function () {
+              return _this2.select(r.id);
+            }, {
+              size: 20
+            });
+            b.label.color = rarityColor(r.rarity);
+          });
+          if (v.pages > 1) {
+            this.button(-220, -150, 110, 60, '<', function () {
+              _this2.page -= 1;
+              _this2.refresh();
+            }, {
+              enabled: v.page > 0
+            });
+            this.label(v.pageLine, 22, 0, -150, UI.text);
+            this.button(220, -150, 110, 60, '>', function () {
+              _this2.page += 1;
+              _this2.refresh();
+            }, {
+              enabled: v.page < v.pages - 1
+            });
+          }
+          this.button(0, -430, 360, 80, BLACKSMITH_TEXT.back, function () {
+            return _this2.on.back();
+          }, {
+            primary: true,
+            size: 26
+          });
+        };
+        _proto.buildPiece = function buildPiece(id) {
+          var _this3 = this;
+          var v = blacksmithPiece(this.c, id);
+          this.label(v.piece.name, 38, 0, 596, rarityColor(v.piece.rarity));
+          this.label(v.piece.rarityLine, 22, 0, 552, UI.dim);
+          // Now (left) and after (right), one stat a row.
+          this.leftLabel(v.nowTitle, 22, -340, 506, UI.dim);
+          if (v.afterTitle) this.leftLabel(v.afterTitle, 22, 20, 506, UI.dim);
+          v.now.forEach(function (l, i) {
+            return _this3.leftLabel(l, 20, -340, 472 - i * 30, UI.text);
+          });
+          v.after.forEach(function (l, i) {
+            return _this3.leftLabel(l, 20, 20, 472 - i * 30, UI.green);
+          });
+          var y = 472 - Math.max(v.now.length, 1) * 30 - 14;
+          y = this.block(v.costLine, 26, y, UI.gold, 6);
+          y = this.block(v.haveLine, 22, y, UI.dim, 18);
+          y = this.block(wrapText(v.changesTitle, 50), 22, y, UI.dim, 8);
+          for (var _iterator = _createForOfIteratorHelperLoose(v.changes), _step; !(_step = _iterator()).done;) {
+            var l = _step.value;
+            y = this.block(wrapText(l, 50), 22, y, UI.cyan, 4);
+          }
+          this.button(0, -240, 480, 96, v.button.label, function () {
+            return _this3.upgrade();
+          }, {
+            primary: true,
+            enabled: v.button.enabled
+          });
+          this.button(0, -360, 300, 80, BLACKSMITH_TEXT.backToList, function () {
+            return _this3.select(null);
+          }, {
+            size: 26
+          });
+        };
+        _createClass(BlacksmithPage, [{
+          key: "character",
+          get: function get() {
+            return this.c;
+          }
+        }, {
+          key: "view",
+          get: function get() {
+            return this.selected === null ? blacksmithList(this.c, this.page) : blacksmithPiece(this.c, this.selected);
+          }
+        }]);
+        return BlacksmithPage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/blacksmith-text.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "eb2c8j4+cpD95NwPH287DX6", "blacksmith-text", undefined);
+      // Every player-facing string of the blacksmith page (blacksmith-model.ts), in one place so a language file can replace it.
+
+      var BLACKSMITH_TEXT = exports('BLACKSMITH_TEXT', {
+        title: 'Blacksmith',
+        sub: function sub(gold, ore) {
+          return 'Gold ' + gold + ' · Ore ' + ore;
+        },
+        intro: 'Each upgrade adds 10% to every number on the piece, up to +10. Pay in gold and ore from the Abyss.',
+        empty: 'You have no gear yet. Pieces drop in the Abyss; the merchant sells basic ones.',
+        row: function row(piece, cost) {
+          return piece + ' · ' + cost;
+        },
+        cost: function cost(gold, ore) {
+          return gold + ' gold, ' + ore + ' ore';
+        },
+        max: 'at the top (+10)',
+        worn: ' (worn)',
+        page: function page(n, of) {
+          return 'Page ' + n + ' / ' + of;
+        },
+        back: 'Back to town',
+        backToList: 'Back',
+        now: 'Now',
+        after: function after(n) {
+          return 'After +' + n;
+        },
+        costLine: function costLine(cost) {
+          return 'Costs ' + cost;
+        },
+        have: function have(gold, ore) {
+          return 'You have ' + gold + ' gold, ' + ore + ' ore';
+        },
+        changesTitle: 'Your fight numbers would change:',
+        bagPieceNote: 'This piece is in the bag: wear it to feel the upgrade.',
+        upgrade: function upgrade(n) {
+          return 'Upgrade to +' + n;
+        },
+        topped: 'This piece is at +10',
+        "short": function short(what) {
+          return 'Not enough ' + what;
+        },
+        done: function done(name) {
+          return 'Done: ' + name;
+        }
+      });
       cclegacy._RF.pop();
     }
   };
@@ -1043,8 +1367,8 @@ System.register("chunks:///_virtual/boot.ts", ['cc', './upright-cover.ts'], func
   };
 });
 
-System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './bots2.ts', './combat.ts', './skills.ts', './rng.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, cclegacy, createFight, nextTimerMs, step, comboWindowMs, skillUsable, botProfile, BOT_HUMAN, COMBAT, SKILLS, seedRng, nextRandom;
+System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './monster.ts', './bots2.ts', './combat.ts', './skills.ts', './rng.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, createFight, nextTimerMs, step, comboWindowMs, skillUsable, currentStage, attackHoldMs, attackById, fightPerfectMs, botProfile, BOT_HUMAN, COMBAT, SKILLS, seedRng, nextRandom;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -1057,6 +1381,11 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
       step = module.step;
       comboWindowMs = module.comboWindowMs;
       skillUsable = module.skillUsable;
+    }, function (module) {
+      currentStage = module.currentStage;
+      attackHoldMs = module.attackHoldMs;
+      attackById = module.attackById;
+      fightPerfectMs = module.fightPerfectMs;
     }, function (module) {
       botProfile = module.botProfile;
       BOT_HUMAN = module.BOT_HUMAN;
@@ -1121,7 +1450,8 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
             ignoredTell: 0,
             wrongTarget: 0,
             misreadKind: 0,
-            misreadDodge: 0
+            misreadDodge: 0,
+            fellForFeint: 0
           }
         };
         // The fight appearing on screen is a change like any other: the first move needs a reaction.
@@ -1188,10 +1518,12 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
             switch (e.type) {
               case 'windupStart':
                 b.belief.tell = {
+                  attackId: e.attackId,
                   dir: e.dir,
                   kind: e.kind,
                   dodge: e.dodge,
                   startedAtMs: e.atMs,
+                  strikeAtMs: e.strikeAtMs,
                   hitAtMs: e.hitAtMs,
                   seenAtMs: p.seenAtMs,
                   feintAtMs: null
@@ -1215,25 +1547,42 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
                   } else if (b.plan.readsDodge) b.plan.dodgeSide = sideFor(b, e.dodge);
                   if (b.plan.actAtMs < p.seenAtMs) b.plan.actAtMs = p.seenAtMs;
                 }
-                if (b.plan && (b.plan.action === 'block' || b.plan.action === 'parry')) {
+                if (b.plan && b.plan.action === 'counter' && b.plan.done) {
+                  // It swung at the fake side: that slash was a plain one and its strike gap runs. Block the new side.
+                  b.mistakes.fellForFeint++;
+                  b.plan.action = 'block';
+                }
+                if (b.plan && (b.plan.action === 'block' || b.plan.action === 'counter')) {
+                  var waited = b.plan.action === 'block' && b.plan.waitsFeint;
                   b.plan.dir = e.dir;
                   b.plan.feintAtMs = e.atMs;
-                  if (b.plan.action === 'block') {
-                    b.plan.done = false;
-                    b.plan.actAtMs = p.seenAtMs;
-                  } else if (b.plan.done) {
-                    b.plan.done = false;
-                    b.plan.actAtMs = p.seenAtMs;
+                  b.plan.done = false;
+                  b.plan.actAtMs = p.seenAtMs;
+                  // A counter aimed at the perfect window aims at the new pose's window.
+                  if (b.plan.action === 'counter' && b.plan.aimPerfect) {
+                    var at = Math.round(e.atMs + b.plan.holdMs - b.plan.perfectMs / 2 + normal(b, 0, b.profile.timing.sdMs * b.speed));
+                    if (at > b.plan.actAtMs) b.plan.actAtMs = at;
                   }
+                  // A bot that held back for a feint now counters the real side (if it still can, checked when acting).
+                  if (waited) b.plan.action = 'counter';
                 }
                 break;
               case 'windupCancelled':
                 b.belief.tell = null;
                 b.plan = null;
                 break;
+              case 'counterMiss':
+                // The slash did not counter (the screen says so): block the attack's side with what time is left.
+                if (b.plan && b.plan.action === 'counter' && e.reason !== 'late') {
+                  b.plan.action = 'block';
+                  b.plan.dir = e.attackDir;
+                  b.plan.done = false;
+                  b.plan.actAtMs = p.seenAtMs;
+                }
+                break;
               case 'monsterHit':
               case 'blocked':
-              case 'parried':
+              case 'countered':
               case 'dodged':
                 b.belief.tell = null;
                 b.plan = null;
@@ -1272,6 +1621,7 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
             dodgeCost: p.mods.staminaCostScale === 1 ? f.tuning.dodgeStaminaCost : Math.round(f.tuning.dodgeStaminaCost * p.mods.staminaCostScale),
             busyUntilMs: p.busyUntilMs,
             stunUntilMs: p.stunUntilMs,
+            offBalanceUntilMs: p.offBalanceUntilMs,
             combo: p.combo.map(function (c) {
               return c.input;
             })
@@ -1297,6 +1647,29 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         if (d === 'left' || d === 'right') return d;
         return chance(b, 0.5) ? 'left' : 'right';
       }
+
+      /** True if a counter could still work now as far as the bot can feel: stamina for a slash, no strike of its own
+       * since this pose began (one try per attack), and a free sword if the rules hold a counter back in the gap. */
+      function canCounter(b, v, t) {
+        if (v.player.stamina < COMBAT.staminaCost.slash) return false;
+        for (var i = b.log.length - 1; i >= 0; i--) {
+          var r = b.log[i];
+          if (r.atMs < t.startedAtMs + COMBAT.counter.graceMs) break;
+          if (r.command.kind === 'slash' || r.command.kind === 'stab') return false;
+        }
+        if (!COMBAT.counter.duringStrikeGap && v.player.busyUntilMs >= t.strikeAtMs - BOT_HUMAN.minGestureGapMs * b.speed) return false;
+        return true;
+      }
+
+      /** True if this attack (its pose, known from fighting the monster) may be a feint. */
+      function mayFeint(f, attackId) {
+        var st = currentStage(f);
+        if (!st.attacks.some(function (x) {
+          return x.id === attackId;
+        })) return false;
+        var fc = attackById(st, attackId).feintChance;
+        return !!fc && fc > 0;
+      }
       function makePlan(b, v, f) {
         var t = v.monster.tell;
         var prof = b.profile;
@@ -1308,40 +1681,67 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           done: false,
           feintAtMs: t.feintAtMs,
           dodgeSide: 'left',
-          readsDodge: true
+          readsDodge: true,
+          waitsFeint: false,
+          aimPerfect: false,
+          holdMs: 0,
+          perfectMs: 0
         };
         if (chance(b, prof.mistakes.ignoreTell)) {
           b.mistakes.ignoredTell++;
           return plan;
         }
         var w = prof.defense;
-        var total = w.parry + w.block + w.dodge;
+        var total = w.counter + w.block + w.dodge;
         var r = nextRandom(b) * total;
         var action = 'block';
-        if ((r -= w.parry) < 0) action = 'parry';else if ((r -= w.block) < 0) action = 'block';else action = 'dodge';
-        // A special tell (its own colour on screen): a bot that reads it answers the only way that works.
+        if ((r -= w.counter) < 0) action = 'counter';else if ((r -= w.block) < 0) action = 'block';else action = 'dodge';
+        // A special tell (its own colour on screen): a bot that reads it answers a way that works: white = counter,
+        // purple = counter or dodge (a block does nothing).
         if (t.kind !== 'normal') {
-          if (chance(b, prof.reads.tellKind)) action = t.kind === 'unblockable' ? 'dodge' : 'parry';else b.mistakes.misreadKind++;
+          if (chance(b, prof.reads.tellKind)) {
+            if (t.kind === 'counterOnly') action = 'counter';else if (action === 'block') action = chance(b, w.counter / Math.max(1e-9, w.counter + w.dodge)) ? 'counter' : 'dodge';
+          } else b.mistakes.misreadKind++;
         }
         // A dodge reads the tag on the tell (which side, or no dodge at all) with the profile's accuracy; misread,
-        // it goes to a random side. Read as "no dodge" (a sweep), the bot blocks instead.
+        // it goes to a random side. Read as "no dodge" (a sweep), the bot blocks instead (counters a white one).
         if (action === 'dodge') {
           plan.readsDodge = chance(b, prof.reads.dodgeSide);
           if (!plan.readsDodge) {
             b.mistakes.misreadDodge++;
             plan.dodgeSide = chance(b, 0.5) ? 'left' : 'right';
-          } else if (t.dodge === 'none') action = t.kind === 'parryOnly' ? 'parry' : 'block';else plan.dodgeSide = sideFor(b, t.dodge);
+          } else if (t.dodge === 'none') action = t.kind === 'counterOnly' ? 'counter' : 'block';else plan.dodgeSide = sideFor(b, t.dodge);
         }
         if (action === 'dodge' && v.player.stamina < v.player.dodgeCost) action = 'block';
-        if (action !== 'dodge' && v.player.stamina <= 0) return plan; // cannot block: takes the hit
+        // A counter needs a slash's stamina, its one try unused, and (when the rules hold it back) a free sword
+        // before the hold ends: else block (all felt on screen).
+        if (action === 'counter' && !canCounter(b, v, t)) action = 'block';
+        // A pose that may be a feint: a bot that knows it holds back (blocks) and counters only once it switches.
+        if (action === 'counter' && t.feintAtMs === null && mayFeint(f, t.attackId) && chance(b, prof.reads.feint)) {
+          action = 'block';
+          plan.waitsFeint = true;
+        }
+        if (action !== 'dodge' && action !== 'counter' && v.player.stamina <= 0) return plan; // cannot block: takes the hit
         plan.action = action;
         if (action !== 'dodge' && chance(b, prof.mistakes.wrongDir)) {
           b.mistakes.wrongDir++;
           plan.dir = neighbour(b, t.dir);
         }
         var sd = prof.timing.sdMs * b.speed;
-        // Parry: aim at the middle of the window the screen shows (the gold arc).
-        if (action === 'parry') plan.actAtMs = Math.round(t.hitAtMs - f.tuning.parryWindowMs / 2 + normal(b, 0, sd));else if (action === 'dodge') plan.actAtMs = Math.round(t.hitAtMs - prof.timing.dodgeAimBeforeHitMs + normal(b, 0, sd));
+        // Counter: aimed at the middle of the perfect window (the last part of the pose, as learned) with the profile's
+        // timing error, or swung as soon as the tell is seen (a normal counter) plus a hesitation.
+        if (action === 'counter') {
+          var st = currentStage(f);
+          if (st.attacks.some(function (x) {
+            return x.id === t.attackId;
+          })) {
+            plan.holdMs = attackHoldMs(f, attackById(st, t.attackId));
+            plan.perfectMs = fightPerfectMs(f, plan.holdMs);
+          }
+          plan.aimPerfect = plan.perfectMs > 0 && chance(b, prof.reads.perfect);
+          var poseStart = t.feintAtMs !== null ? t.feintAtMs : t.startedAtMs;
+          plan.actAtMs = plan.aimPerfect ? Math.round(poseStart + plan.holdMs - plan.perfectMs / 2 + normal(b, 0, sd)) : Math.round(v.timeMs + Math.abs(normal(b, 0, sd)));
+        } else if (action === 'dodge') plan.actAtMs = Math.round(t.hitAtMs - prof.timing.dodgeAimBeforeHitMs + normal(b, 0, sd));
         if (plan.actAtMs < v.timeMs) plan.actAtMs = v.timeMs;
         // Still in the last dodge's recovery when it would dodge: block instead (the button is still filling).
         if (action === 'dodge' && plan.actAtMs < v.player.dodgeReadyAtMs) {
@@ -1494,20 +1894,27 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         if (v.monster.tell && !b.plan) b.plan = makePlan(b, v, f);
         if (now < b.nextGestureAtMs) return wait(b.nextGestureAtMs);
         if (now < v.player.stunUntilMs) return wait(v.player.stunUntilMs);
+        if (now < v.player.offBalanceUntilMs) return wait(v.player.offBalanceUntilMs);
         var plan = b.plan;
         var defending = !!(plan && plan.action !== 'ignore' && v.monster.tell);
         if (plan && defending) {
           if (!plan.done) {
             if (now >= plan.actAtMs) {
               plan.done = true;
-              var command = plan.action === 'dodge' ? {
+              var action = plan.action;
+              // A counter that can no longer be made (try used, out of stamina, sword busy): block instead.
+              if (action === 'counter' && !canCounter(b, v, v.monster.tell)) action = plan.action = 'block';
+              var command = action === 'dodge' ? {
                 kind: 'dodge',
                 side: plan.dodgeSide
+              } : action === 'counter' ? {
+                kind: 'slash',
+                dir: plan.dir
               } : {
                 kind: 'blockStart',
                 dir: plan.dir
               };
-              b.combo = [];
+              if (action !== 'counter') b.combo = [];
               var followsFeintAtMs = plan.feintAtMs !== null && plan.dir === v.monster.tell.dir ? plan.feintAtMs : null;
               return {
                 command: command,
@@ -1515,17 +1922,6 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
                 answersTellAtMs: plan.tellStartedAtMs,
                 followsFeintAtMs: followsFeintAtMs,
                 wakeAtMs: now
-              };
-            }
-            // A parry needs a fresh hold: lift a block already held on that side first.
-            if (plan.action === 'parry' && v.player.block && v.player.block.dir === plan.dir) {
-              return {
-                command: {
-                  kind: 'blockStop'
-                },
-                why: 'reset',
-                answersTellAtMs: null,
-                wakeAtMs: plan.actAtMs
               };
             }
             var margin = prof.attack.duringWindupMarginMs;
@@ -1660,9 +2056,9 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
             extraMeanMs: 200
           },
           defense: {
-            block: 0.7,
-            dodge: 0.25,
-            parry: 0.05
+            block: 0.45,
+            counter: 0.4,
+            dodge: 0.15
           },
           timing: {
             dodgeAimBeforeHitMs: 175,
@@ -1670,7 +2066,9 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
           },
           reads: {
             tellKind: 0.6,
-            dodgeSide: 0.75
+            dodgeSide: 0.75,
+            feint: 0,
+            perfect: 0.15
           },
           mistakes: {
             wrongDir: 0.15,
@@ -1713,9 +2111,9 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
             extraMeanMs: 100
           },
           defense: {
-            block: 0.5,
-            parry: 0.35,
-            dodge: 0.15
+            block: 0.3,
+            counter: 0.6,
+            dodge: 0.1
           },
           timing: {
             dodgeAimBeforeHitMs: 175,
@@ -1723,7 +2121,9 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
           },
           reads: {
             tellKind: 0.85,
-            dodgeSide: 0.9
+            dodgeSide: 0.9,
+            feint: 0.1,
+            perfect: 0.5
           },
           mistakes: {
             wrongDir: 0.07,
@@ -1766,18 +2166,20 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
             extraMeanMs: 40
           },
           defense: {
-            parry: 0.8,
-            block: 0.15,
+            counter: 0.85,
+            block: 0.1,
             dodge: 0.05
           },
-          // Goes for the perfect dodge (inside the last 120 ms) and its counter window.
+          // Goes for the perfect dodge (inside the last 120 ms) and its opening.
           timing: {
             dodgeAimBeforeHitMs: 60,
             sdMs: 45
           },
           reads: {
             tellKind: 0.97,
-            dodgeSide: 0.98
+            dodgeSide: 0.98,
+            feint: 0.2,
+            perfect: 0.9
           },
           mistakes: {
             wrongDir: 0.02,
@@ -1822,7 +2224,7 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
           id: 'expert-blockOnly',
           defense: {
             block: 1,
-            parry: 0,
+            counter: 0,
             dodge: 0
           }
         }),
@@ -1830,8 +2232,28 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
           id: 'expert-dodgeOnly',
           defense: {
             block: 0,
-            parry: 0,
+            counter: 0,
             dodge: 1
+          }
+        }),
+        /** Always swings along the lit line at once, never waits for a feint: is "always counter" a win button? */
+        'expert-counterOnly': _extends({}, BOT_PROFILES.expert, {
+          id: 'expert-counterOnly',
+          defense: {
+            block: 0,
+            counter: 1,
+            dodge: 0
+          },
+          reads: _extends({}, BOT_PROFILES.expert.reads, {
+            feint: 0
+          })
+        }),
+        'beginner-counterOnly': _extends({}, BOT_PROFILES.beginner, {
+          id: 'beginner-counterOnly',
+          defense: {
+            block: 0,
+            counter: 1,
+            dodge: 0
           }
         }),
         'expert-noSkills': _extends({}, BOT_PROFILES.expert, {
@@ -1855,7 +2277,7 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
           id: 'beginner-blockOnly',
           defense: {
             block: 1,
-            parry: 0,
+            counter: 0,
             dodge: 0
           }
         }),
@@ -1890,6 +2312,14 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [{
+        build: 15,
+        date: '2026-12-08 22:51',
+        text: 'Counter: while the red line lights up, swipe along it. Just as it turns gold = PERFECT: it is stunned. Parry is gone. Slower monsters (floor 1: one attack every 2.5 s); the game starts at 1x again.'
+      }, {
+        build: 14,
+        date: '2026-12-08 22:51',
+        text: 'Karaya is a town now: enter the Abyss from a checkpoint, 3 to 5 duels a floor, HP carries over. Leave at a checkpoint to keep your loot; die and lose half. Gear drops; blacksmith, merchant, inventory.'
+      }, {
         build: 13,
         date: '2026-12-08 22:03',
         text: 'New view from behind you: the monster stands on the cave floor at eye level, bigger. Its claws and weapons fly at you; your slashes fly at it. Dodging steps you across the screen.'
@@ -1947,8 +2377,8 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
   };
 });
 
-System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './character2.ts', './combat.ts', './skills.ts', './tuning.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, cclegacy, playerStrikeGapMs, CHARACTER, GENDERS, RACES, PERK_COST_PER_RANK, STAT_IDS, SKILL_UNLOCKS, PERKS, COMBAT, SKILLS, DEFAULT_TUNING;
+System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './character2.ts', './combat.ts', './skills.ts', './tuning.ts', './gear.ts', './run-state.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, playerStrikeGapMs, CHARACTER, GENDERS, RACES, PERK_COST_PER_RANK, STAT_IDS, SKILL_UNLOCKS, PERKS, COMBAT, SKILLS, DEFAULT_TUNING, copyInventory, emptyInventory, gearFightBonuses, gearTotals, copyRun;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -1971,6 +2401,13 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
       SKILLS = module.SKILLS;
     }, function (module) {
       DEFAULT_TUNING = module.DEFAULT_TUNING;
+    }, function (module) {
+      copyInventory = module.copyInventory;
+      emptyInventory = module.emptyInventory;
+      gearFightBonuses = module.gearFightBonuses;
+      gearTotals = module.gearTotals;
+    }, function (module) {
+      copyRun = module.copyRun;
     }],
     execute: function () {
       exports({
@@ -2019,7 +2456,9 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
           appearance: _extends({}, c.appearance),
           stats: _extends({}, c.stats),
           perks: _extends({}, c.perks),
-          skills: _extends({}, c.skills)
+          skills: _extends({}, c.skills),
+          inventory: copyInventory(c.inventory),
+          run: c.run ? copyRun(c.run) : null
         });
       }
 
@@ -2085,7 +2524,9 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
           perks: perks,
           skills: unlockedSkills(1, {}),
           highestFloorCleared: 0,
-          gold: 0
+          gold: 0,
+          inventory: emptyInventory(),
+          run: null
         });
       }
 
@@ -2249,7 +2690,8 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
 
       /** Everything about the character that a fight uses; createFight reads every key (poisonImmune has no
        * monster to act against yet; strikeGapMs is for display). */
-      /** Turns a character into the inputs of createFight; pass with `{ seed, monsterId, ...toFightOptions(c) }`. */
+      /** Turns a character (stats, race, perks, skills and worn gear) into the inputs of createFight; pass with
+       * `{ seed, monsterId, ...toFightOptions(c) }`. */
       function toFightOptions(c) {
         var race = RACES[c.race];
         var per = CHARACTER.perStat;
@@ -2266,23 +2708,25 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
           var p = _step8.value;
           perkRanks[p] = c.perks[p];
         }
+        var gear = gearFightBonuses(gearTotals(c.inventory.equipped), race.armorScale);
         return {
           skillRanks: skillRanks,
           perkRanks: perkRanks,
           strikeGapMs: playerStrikeGapMs(DEFAULT_TUNING, perkRanks),
-          maxHp: Math.round((COMBAT.player.maxHp + above('vit') * per.vitMaxHp) * race.maxHpScale),
-          maxStamina: COMBAT.player.maxStamina + above('end') * per.endMaxStamina,
-          slashDamageScale: 1 + above('str') * per.strSlashDamage,
-          stabDamageScale: 1 + above('agi') * per.agiStabDamage,
-          skillDamageScale: 1 + above('int') * per.intSkillDamage,
-          critChanceBonus: above('agi') * per.agiCritChance,
-          staminaRegenScale: race.staminaRegenScale,
-          dodgeScale: race.dodgeScale,
+          maxHp: Math.round((COMBAT.player.maxHp + above('vit') * per.vitMaxHp + gear.maxHpAdd) * race.maxHpScale),
+          maxStamina: COMBAT.player.maxStamina + above('end') * per.endMaxStamina + gear.maxStaminaAdd,
+          slashDamageScale: 1 + above('str') * per.strSlashDamage + gear.slashAdd,
+          stabDamageScale: 1 + above('agi') * per.agiStabDamage + gear.stabAdd,
+          skillDamageScale: 1 + above('int') * per.intSkillDamage + gear.skillAdd,
+          critChanceBonus: above('agi') * per.agiCritChance + gear.critAdd,
+          staminaRegenScale: race.staminaRegenScale * gear.staminaRegenScale,
+          dodgeScale: race.dodgeScale * gear.dodgeScale,
           rageBelowHpShare: race.rageBelowHpShare,
           rageDamageBonus: race.rageDamageBonus,
           combatHpRegenPerSec: race.combatHpRegenPerSec,
           poisonImmune: race.poisonImmune,
-          coldDamageTakenScale: race.coldDamageTakenScale
+          coldDamageTakenScale: race.coldDamageTakenScale,
+          damageTakenScale: gear.damageTakenScale
         };
       }
       cclegacy._RF.pop();
@@ -2511,15 +2955,15 @@ System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHe
       var PERK_COST_PER_RANK = exports('PERK_COST_PER_RANK', 1); // agent
 
       /** Save format version written by core/save.ts. Raise it with a migration when the Character shape changes.
-       * 1: first; 2: gold (2026-12-08). */
-      var SAVE_VERSION = exports('SAVE_VERSION', 2);
+       * 1: first; 2: gold (2026-12-08); 3: inventory (gear, ore, potions) and the run in progress (2026-12-08). */
+      var SAVE_VERSION = exports('SAVE_VERSION', 3);
       cclegacy._RF.pop();
     }
   };
 });
 
-System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './combat2.ts', './character2.ts', './combat.ts', './skills.ts', './tuning.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, toFightOptions, PERK_IDS, spendStat, buyPerk, upgradeSkill, playerStrikeGapMs, STAT_IDS, PERK_COST_PER_RANK, CHARACTER, SKILL_UNLOCKS, PERKS, SKILLS, DEFAULT_TUNING;
+System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './combat2.ts', './character2.ts', './combat.ts', './skills.ts', './tuning.ts', './gear-view.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, toFightOptions, PERK_IDS, spendStat, buyPerk, upgradeSkill, playerStrikeGapMs, STAT_IDS, PERK_COST_PER_RANK, CHARACTER, SKILL_UNLOCKS, PERKS, SKILLS, DEFAULT_TUNING, fightNumbers;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -2544,6 +2988,8 @@ System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBa
       SKILLS = module.SKILLS;
     }, function (module) {
       DEFAULT_TUNING = module.DEFAULT_TUNING;
+    }, function (module) {
+      fightNumbers = module.fightNumbers;
     }],
     execute: function () {
       exports({
@@ -2637,8 +3083,15 @@ System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBa
             break;
           }
         }
+        var nums = fightNumbers(c);
+        var num = function num(k) {
+          return nums.find(function (n) {
+            return n.key === k;
+          }).text;
+        };
         return {
           header: c.name + ' · level ' + c.level + ' · HP ' + fo.maxHp + ' · Stamina ' + fo.maxStamina,
+          numbersLine: 'Slash ' + num('slash') + ' · Stab ' + num('stab') + ' · Skills ' + num('skill') + ' · Crit ' + num('crit') + ' · Damage taken ' + num('armor'),
           pointsLine: c.statPoints + ' stat point' + (c.statPoints === 1 ? '' : 's') + ' · ' + c.perkPoints + ' perk point' + (c.perkPoints === 1 ? '' : 's'),
           stats: stats,
           perks: perks,
@@ -2709,8 +3162,9 @@ System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBab
         _proto.build = function build() {
           var _this2 = this;
           var s = sheet(this.c);
-          this.label(s.header, 26, 0, 615, UI.text);
-          this.label(s.pointsLine, 28, 0, 572, UI.gold);
+          this.label(s.header, 26, 0, 622, UI.text);
+          this.label(s.numbersLine, 18, 0, 590, UI.dim);
+          this.label(s.pointsLine, 26, 0, 556, UI.gold);
           var y = 515;
           this.leftLabel('Stats (1 stat point each)', 24, -350, y, UI.dim);
           y -= 50;
@@ -2789,15 +3243,36 @@ System.register("chunks:///_virtual/climb.ts", ['cc'], function (exports) {
         /** A floor that took this many fights (tries + grinding) without a win counts as "stuck". */
         stuckAfterFights: 60,
         /** Floors climbed by default. */
-        floors: 10
+        floors: 10,
+        // ---- runs with gear (core/climb.ts runGearClimb) ----
+        /** Fights a run-with-gear climb plays (the report's "300 fights"). */
+        gearFights: 300,
+        /** How much one unit of each gear stat is worth when the bot compares pieces (1 HP = 1). */
+        gearWeights: {
+          hp: 1,
+          stamina: 0.5,
+          slash: 3,
+          stab: 2,
+          skill: 1.5,
+          crit: 3,
+          armor: 5,
+          regen: 0.5,
+          dodge: 1.5
+        },
+        /** Potions the bot buys before a run (before spending on upgrades). */
+        potionsWanted: 3,
+        /** Drinks a potion before a duel when HP is under this share of max. */
+        drinkBelowHpShare: 0.4,
+        /** After this many deaths in a row from the deepest checkpoint, one run from the checkpoint before it. */
+        dropBackAfterDeaths: 3
       });
       cclegacy._RF.pop();
     }
   };
 });
 
-System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './bots.ts', './character.ts', './climb.ts', './combat.ts', './floors2.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, runBotFight, spendStat, statPointsSpent, buyPerk, upgradeSkill, createCharacter, toFightOptions, CLIMB, PERKS, nextFloor, floorFightOptions, applyFloorResult, seedRng, nextInt;
+System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './bots.ts', './character.ts', './climb.ts', './combat.ts', './floors2.ts', './rng.ts', './gear2.ts', './gear.ts', './run.ts', './town.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, runBotFight, spendStat, statPointsSpent, buyPerk, upgradeSkill, createCharacter, toFightOptions, CLIMB, PERKS, nextFloor, floorFightOptions, applyFloorResult, seedRng, nextInt, SLOT_IDS, pieceStats, upgradeCost, checkpointFloors, startRun, nextDuel, leaveRun, maxHpOf, drinkPotion, duelFightOptions, loseDuel, winDuel, equip, sellPiece, buyPotion, merchantOffers, buyPiece, upgradePiece;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -2824,10 +3299,35 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
     }, function (module) {
       seedRng = module.seedRng;
       nextInt = module.nextInt;
+    }, function (module) {
+      SLOT_IDS = module.SLOT_IDS;
+    }, function (module) {
+      pieceStats = module.pieceStats;
+      upgradeCost = module.upgradeCost;
+    }, function (module) {
+      checkpointFloors = module.checkpointFloors;
+      startRun = module.startRun;
+      nextDuel = module.nextDuel;
+      leaveRun = module.leaveRun;
+      maxHpOf = module.maxHpOf;
+      drinkPotion = module.drinkPotion;
+      duelFightOptions = module.duelFightOptions;
+      loseDuel = module.loseDuel;
+      winDuel = module.winDuel;
+    }, function (module) {
+      equip = module.equip;
+      sellPiece = module.sellPiece;
+      buyPotion = module.buyPotion;
+      merchantOffers = module.merchantOffers;
+      buyPiece = module.buyPiece;
+      upgradePiece = module.upgradePiece;
     }],
     execute: function () {
       exports({
+        gearScore: gearScore,
         runClimb: runClimb,
+        runGearClimb: runGearClimb,
+        shopSensibly: shopSensibly,
         spendSensibly: spendSensibly
       });
       cclegacy._RF.push({}, "d22faf2NclPc4FZ+knfYVYc", "climb", undefined);
@@ -2902,9 +3402,9 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
           return won;
         };
         while (c.highestFloorCleared < target) {
-          var floor = nextFloor(c);
+          var _floor = nextFloor(c);
           var line = {
-            floor: floor,
+            floor: _floor,
             tries: 0,
             grindFights: 0,
             cleared: false,
@@ -2915,21 +3415,21 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
           while (true) {
             line.level = c.level;
             line.tries++;
-            if (fight(floor)) {
+            if (fight(_floor)) {
               line.cleared = true;
               break;
             }
             lossesInRow++;
             if (line.tries + line.grindFights >= CLIMB.stuckAfterFights) break;
-            if (lossesInRow >= CLIMB.grindAfterLosses && floor > 1) {
-              fight(floor - 1);
+            if (lossesInRow >= CLIMB.grindAfterLosses && _floor > 1) {
+              fight(_floor - 1);
               line.grindFights++;
               lossesInRow = 0;
             }
           }
           floors.push(line);
           if (!line.cleared) {
-            stuckAt = floor;
+            stuckAt = _floor;
             break;
           }
         }
@@ -2942,6 +3442,254 @@ System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelper
           floors: floors,
           character: c
         };
+      }
+
+      // ---- runs with gear: a simulated player in town and in the Abyss (outline 4.1, 5, 7) ----
+
+      /** A bot's worth of a piece: its lines x CLIMB.gearWeights. */
+      function gearScore(p) {
+        var s = 0;
+        for (var _iterator2 = _createForOfIteratorHelperLoose(pieceStats(p)), _step2; !(_step2 = _iterator2()).done;) {
+          var l = _step2.value;
+          s += l.value * (CLIMB.gearWeights[l.stat] || 0);
+        }
+        return s;
+      }
+
+      /**
+       * The bot in town: spend points; wear the best piece per slot; sell the rest; buy potions up to
+       * CLIMB.potionsWanted; buy the merchant's piece for an empty slot; then upgrade the worn piece with the cheapest
+       * next +1 while gold and ore last. Returns the new character and what it spent.
+       */
+
+      function shopSensibly(start) {
+        var c = spendSensibly(start);
+        var spent = {
+          upgrades: 0,
+          potions: 0,
+          gear: 0
+        };
+        var sold = 0;
+        // Wear the best of each slot.
+        for (var _iterator3 = _createForOfIteratorHelperLoose(SLOT_IDS), _step3; !(_step3 = _iterator3()).done;) {
+          var _slot = _step3.value;
+          var worn = c.inventory.equipped[_slot];
+          var best = null;
+          for (var _iterator7 = _createForOfIteratorHelperLoose(c.inventory.bag), _step7; !(_step7 = _iterator7()).done;) {
+            var _p = _step7.value;
+            if (_p.slot === _slot && (!best || gearScore(_p) > gearScore(best))) best = _p;
+          }
+          if (best && (!worn || gearScore(best) > gearScore(worn))) {
+            var _r4 = equip(c, best.id);
+            if (_r4.ok) c = _r4.value;
+          }
+        }
+        // Sell everything left in the bag.
+        for (var _iterator4 = _createForOfIteratorHelperLoose(c.inventory.bag.slice()), _step4; !(_step4 = _iterator4()).done;) {
+          var _p2 = _step4.value;
+          var _r5 = sellPiece(c, _p2.id);
+          if (_r5.ok) {
+            c = _r5.value.character;
+            sold += _r5.value.gold;
+          }
+        }
+        for (var i = 0; c.inventory.potions < CLIMB.potionsWanted && i < 10; i++) {
+          var r = buyPotion(c);
+          if (!r.ok) break;
+          spent.potions += c.gold - r.value.gold;
+          c = r.value;
+        }
+        for (var _iterator5 = _createForOfIteratorHelperLoose(merchantOffers(c)), _step5; !(_step5 = _iterator5()).done;) {
+          var o = _step5.value;
+          if (c.inventory.equipped[o.piece.slot]) continue;
+          var _r6 = buyPiece(c, o.piece.slot);
+          if (!_r6.ok) continue;
+          spent.gear += c.gold - _r6.value.character.gold;
+          c = _r6.value.character;
+          var e = equip(c, _r6.value.piece.id);
+          if (e.ok) c = e.value;
+        }
+        var shortOfGold = false;
+        var shortOfOre = false;
+        for (var guard = 0; guard < 200; guard++) {
+          var pick = null;
+          for (var _iterator6 = _createForOfIteratorHelperLoose(SLOT_IDS), _step6; !(_step6 = _iterator6()).done;) {
+            var slot = _step6.value;
+            var p = c.inventory.equipped[slot];
+            var cost = p ? upgradeCost(p) : null;
+            if (p && cost && (!pick || cost.gold < pick.gold)) pick = _extends({
+              id: p.id
+            }, cost);
+          }
+          if (!pick) break;
+          if (c.gold < pick.gold) {
+            shortOfGold = true;
+            break;
+          }
+          if (c.inventory.ore < pick.ore) {
+            shortOfOre = true;
+            break;
+          }
+          var _r3 = upgradePiece(c, pick.id);
+          if (!_r3.ok) break;
+          spent.upgrades += pick.gold;
+          c = _r3.value;
+        }
+        return {
+          character: c,
+          spent: spent,
+          sold: sold,
+          shortOfGold: shortOfGold,
+          shortOfOre: shortOfOre
+        };
+      }
+
+      /** A fresh character plays runs with gear for a number of fights. Deterministic from the seed. */
+      function runGearClimb(opts) {
+        var made = createCharacter({
+          name: 'Bot',
+          gender: 'male',
+          race: opts.race || 'human'
+        });
+        if (!made.ok) throw new Error(made.reason);
+        var c = made.value;
+        var budget = opts.fights || CLIMB.gearFights;
+        var rng = {
+          rng: seedRng(opts.seed)
+        };
+        var res = {
+          profile: opts.profile,
+          reached: 0,
+          level: 1,
+          fights: 0,
+          runs: 0,
+          deaths: 0,
+          deathsByFloor: {},
+          reachedAt: [],
+          gold: {
+            banked: 0,
+            lostOnDeath: 0,
+            upgrades: 0,
+            potions: 0,
+            gear: 0,
+            sold: 0,
+            left: 0,
+            inRun: 0
+          },
+          ore: {
+            banked: 0,
+            spent: 0,
+            left: 0
+          },
+          shortOfGold: 0,
+          shortOfOre: 0,
+          townVisits: 0,
+          piecesFound: {
+            common: 0,
+            rare: 0,
+            epic: 0,
+            legendary: 0,
+            abyssal: 0
+          },
+          upgrades: 0,
+          potionsDrunk: 0,
+          worn: [],
+          character: c
+        };
+        var deathsInRow = 0;
+        while (res.fights < budget) {
+          // Town.
+          var oreBefore = c.inventory.ore;
+          var shop = shopSensibly(c);
+          res.townVisits++;
+          c = shop.character;
+          res.ore.spent += oreBefore - c.inventory.ore;
+          res.gold.upgrades += shop.spent.upgrades;
+          res.gold.potions += shop.spent.potions;
+          res.gold.gear += shop.spent.gear;
+          res.gold.sold += shop.sold;
+          if (shop.shortOfGold) res.shortOfGold++;
+          if (shop.shortOfOre) res.shortOfOre++;
+          // Into the Abyss: the deepest checkpoint, or the one before after repeated deaths.
+          var cps = checkpointFloors(c);
+          var start = deathsInRow >= CLIMB.dropBackAfterDeaths && cps.length > 1 ? cps[cps.length - 2] : cps[cps.length - 1];
+          if (deathsInRow >= CLIMB.dropBackAfterDeaths) deathsInRow = 0;
+          if (res.fights >= budget) break;
+          var s = startRun(c, start, nextInt(rng, 1, 0x7ffffffe));
+          if (!s.ok) throw new Error(s.reason);
+          c = s.value;
+          res.runs++;
+          var end = null;
+          while (c.run) {
+            if (res.fights >= budget) break; // out of fights: the run's loot stays unbanked (reported apart)
+            var d = nextDuel(c);
+            if (!d) {
+              end = leaveRun(c);
+              break;
+            }
+            if (c.run.hp < maxHpOf(c) * CLIMB.drinkBelowHpShare) {
+              var p = drinkPotion(c);
+              if (p.ok) {
+                c = p.value;
+                res.potionsDrunk++;
+              }
+            }
+            var extra = duelFightOptions(c);
+            var r = runBotFight({
+              seed: d.spec.seed,
+              monsterId: d.spec.monsterId,
+              profile: opts.profile,
+              skillRanks: extra.skillRanks,
+              perkRanks: extra.perkRanks,
+              tuning: opts.tuning,
+              speed: opts.speed,
+              extra: extra
+            });
+            res.fights++;
+            if (res.fights % 50 === 0) res.reachedAt.push(c.highestFloorCleared);
+            if (r.winner !== 'player') {
+              res.deaths++;
+              res.deathsByFloor[d.floor] = (res.deathsByFloor[d.floor] || 0) + 1;
+              deathsInRow = start === cps[cps.length - 1] ? deathsInRow + 1 : 0;
+              end = loseDuel(c);
+              break;
+            }
+            var w = winDuel(c, r.fight.player.hp);
+            if (!w.ok) throw new Error(w.reason);
+            c = spendSensibly(w.value.character);
+            if (w.value.piece) res.piecesFound[w.value.piece.rarity]++;
+            // Bank at every checkpoint reached (a new one opens the next start).
+            if (w.value.checkpoint) {
+              end = leaveRun(c);
+              deathsInRow = 0;
+              break;
+            }
+          }
+          if (end) {
+            if (!end.ok) throw new Error(end.reason);
+            c = end.value.character;
+            res.gold.banked += end.value.banked.gold;
+            res.gold.lostOnDeath += end.value.lost.gold;
+            res.ore.banked += end.value.banked.ore;
+          }
+        }
+        for (var _iterator8 = _createForOfIteratorHelperLoose(SLOT_IDS), _step8; !(_step8 = _iterator8()).done;) {
+          var slot = _step8.value;
+          var _p3 = c.inventory.equipped[slot];
+          res.worn.push(_p3 ? _p3.rarity + ' ' + _p3.slot + ' +' + _p3.upgrade + ' (item level ' + _p3.level + ')' : '');
+        }
+        res.upgrades = 0;
+        for (var _iterator9 = _createForOfIteratorHelperLoose(SLOT_IDS), _step9; !(_step9 = _iterator9()).done;) {
+          var _slot2 = _step9.value;
+          res.upgrades += c.inventory.equipped[_slot2] ? c.inventory.equipped[_slot2].upgrade : 0;
+        }
+        res.reached = c.highestFloorCleared;
+        res.level = c.level;
+        res.gold.left = c.gold;
+        res.gold.inRun = c.run ? c.run.loot.gold : 0;
+        res.ore.left = c.inventory.ore;
+        res.character = c;
+        return res;
       }
       cclegacy._RF.pop();
     }
@@ -3061,13 +3809,40 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
         // agent
         coveredSideDamageFactor: 0.2,
         // agent: "blocked (little damage)" (outline)
-        parryWindowMs: 150,
-        // agent: a block that starts during the strike (Eric's 0.15 s) parries; outline said 0.3 s
-        parryStaggerMs: 1500,
-        // agent: the counter window after a parry
+        /**
+         * The counter (Eric, R-20261208-2216: "players only need to attack the same direction as the monster during
+         * the period when the monster's attack is being readied"). It replaced the timed parry. Every number and
+         * switch here is an agent's choice (guesses.md section 十五).
+         */
+        counter: {
+          /** Two kinds (Eric, R-20261208-2227): a normal counter (in the hold, before the perfect window) blocks the
+           * attack's damage and hits the monster; a perfect counter (in the last part of the hold, the perfect window)
+           * also stuns it and hits harder. */
+          damageMult: 1,
+          // agent: a normal counter lands as one slash (x this) on that side, through its guard, normal crit roll
+          perfectDamageMult: 2,
+          // agent: a perfect counter's slash x this (the "extra damage")
+          staggerMs: 1500,
+          // agent: a perfect counter stuns (staggers) the monster this long x its stage's staggerScale (the old parry's)
+          /** true: a counter is accepted even while the player's strike gap after his last slash or stab runs (the gap
+           * only holds back plain attacks). Measured: with false, a player who attacked just before the pose was locked
+           * out of the whole 0.7 s hold and blocked a white attack into a guard break (bots, 2026-12-08). What keeps the
+           * counter from being free is "one try per attack" (combat.ts counterable): any other strike during the wind-up,
+           * also a swing at a feint's fake side, uses it up. */
+          duringStrikeGap: true,
+          // agent
+          /** A strike in the first this-many ms of a wind-up does not use up its one try (about a human reaction: it was
+           * already on its way when the pose appeared). */
+          graceMs: 250,
+          // agent
+          /** A swing at a feint's fake side throws the player off balance this long: no strike, block or dodge (the
+           * real side's hold is 0.65 to 0.7 s, so a fooled player mostly takes the hit). 0 = no penalty. */
+          fooledMs: 400 // agent
+        },
+
         blockedHitDamageFactor: 0.25,
         // agent: a blocked monster hit still chips this share of its damage
-        /** Guard break: a block that runs out of stamina, or a plain block against a parry-only attack. */
+        /** Guard break: a block that runs out of stamina, or a plain block against a counter-only (white) attack. */
         guardBreak: {
           stunMs: 900,
           // agent: no attack, block or dodge for this long
@@ -3082,7 +3857,7 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
           perfectWindowMs: 120,
           // agent: a dodge started at most this long before the hit is perfect (within the 150 ms strike)
           exposedMs: 700,
-          // agent: a perfect dodge leaves the monster open (staggered) this long; a parry gives 1500
+          // agent: a perfect dodge leaves the monster open (staggered) this long; a counter gives 1500
           recoveryMs: 250 // agent: after a dodge ends, no new dodge for this long (no dodge spam)
         },
 
@@ -3094,51 +3869,106 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
       });
 
       /**
-       * Eric 2026-12-08: "when monster strikes, it will hold the pose for a while (0.25s) and then strike (0.15s).
-       * The monster's initial strike gaps is like (1s per strike) ... lv 50 monster strike gap is 0.3s per strike.
-       * Lv 100 monster strike gap is 0.1 s per strike."
+       * The monster's rhythm. Eric 2026-12-08 (R-20261208-1932): "when monster strikes, it will hold the pose for a while
+       * (0.25s) and then strike (0.15s) ... lv 50 monster strike gap is 0.3s per strike. Lv 100 monster strike gap is
+       * 0.1 s per strike." Eric 2026-12-08 (R-20261208-2216, after playing): "Please extend the reading time for the
+       * monster's attack appropriately ... The attack interval of the monsters on the first level is still too short
+       * ... Please extend it to 2.5 seconds per attack." His 0.25 s hold and 1 s level-1 gap are replaced.
+       * Both tables: between two points the time shrinks by the same factor per level; past the last point it keeps
+       * the last factor; levels in increasing order. Anyone can change a number here.
        */
       var MONSTER_TIMING = exports('MONSTER_TIMING', {
-        holdMs: 250,
-        // Eric 2026-12-08
-        strikeMs: 150,
-        // Eric 2026-12-08
-        /** Strike gap at these levels: a table anyone can change. Levels 1, 50, 100 are Eric's; the others are his
-         * assistant's suggested in-between points (guesses). Between two points the gap shrinks by the same factor
-         * per level (agent's choice); past the last point it keeps the last factor. Levels in increasing order. */
-        gapAnchors: [{
+        /** The hold (the tell: the time to read the attack and counter it). Eric gave no number for the longer hold:
+         * every point is a guess (level 1 = 0.7 s, shortening slowly). Never under holdMinMs. */
+        holdAnchors: [{
           level: 1,
-          gapMs: 1000
+          ms: 700
         },
-        // Eric 2026-12-08
+        // guess (R-20261208-2216 "extend the reading time")
         {
           level: 10,
-          gapMs: 800
+          ms: 620
         },
-        // guess: his assistant's timing chart
+        // guess
         {
           level: 25,
-          gapMs: 550
+          ms: 520
         },
-        // guess: his assistant's timing chart
+        // guess
         {
           level: 50,
-          gapMs: 300
+          ms: 420
+        },
+        // guess
+        {
+          level: 100,
+          ms: 320
+        } // guess
+        ],
+
+        /** The shortest hold at any level: still readable on a phone (guess). */
+        holdMinMs: 300,
+        strikeMs: 150,
+        // Eric 2026-12-08 (unchanged)
+        /** The perfect-counter window: the last this-many ms of the hold (Eric R-20261208-2227 asked for a perfect time;
+         * where it sits and how long it is are guesses). Never under perfectMinMs, never longer than the hold. */
+        perfectAnchors: [{
+          level: 1,
+          ms: 150
+        },
+        // guess. Measured with the bots (2026-12-08): with 250 ms a beginner who simply swung
+        // as soon as he saw the pose (about 0.45 s) landed in the window 60 % of the time, so "perfect" meant nothing.
+        {
+          level: 50,
+          ms: 120
+        },
+        // guess
+        {
+          level: 100,
+          ms: 100
+        } // guess
+        ],
+
+        /** The shortest perfect window at any level: still within a phone player's reach (guess). */
+        perfectMinMs: 90,
+        /** Strike gap (from a hit to the next attack's pose) at these levels. Eric's "2.5 seconds per attack" at level 1
+         * is read as the whole cycle, one attack every 2.5 s from the start of one to the start of the next (EricGame,
+         * 2026-12-08): gap = 2500 - hold 700 - strike 150 = 1650. Levels 50 and 100 are his older gap points, kept for
+         * now; 10 and 25 are guesses on the same-factor line between 1 and 50; 75 and 125 are his assistant's older
+         * chart points (guesses). The cycle per level is in docs/design-notes/timing-after-2216.md. */
+        gapAnchors: [{
+          level: 1,
+          ms: 1650
+        },
+        // Eric R-20261208-2216: 2.5 s per attack, hold and strike included
+        {
+          level: 10,
+          ms: 1200
+        },
+        // guess: on the line from 1.65 s (Lv1) to 0.3 s (Lv50)
+        {
+          level: 25,
+          ms: 720
+        },
+        // guess: same line
+        {
+          level: 50,
+          ms: 300
         },
         // Eric 2026-12-08
         {
           level: 75,
-          gapMs: 170
+          ms: 170
         },
         // guess: his assistant's timing chart
         {
           level: 100,
-          gapMs: 100
+          ms: 100
         },
         // Eric 2026-12-08
         {
           level: 125,
-          gapMs: 70
+          ms: 70
         } // guess: his assistant's timing chart
         ]
       });
@@ -3167,7 +3997,7 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
        * Which dodge beats an attack from each side (Eric's rule as told to him on 12-08, R-20261208-2120): a swing
        * from the screen's right (E, NE, SE) is dodged to the left, from the left (W, NW, SW) to the right; an
        * overhead chop (N) and a low strike (S) to either side. An attack marked `dodge: 'sweep'` in data/monsters.ts
-       * cannot be dodged at all; a parry-only attack never can. N and S as 'both' is the agent's reading of
+       * cannot be dodged at all; a counter-only attack never can. N and S as 'both' is the agent's reading of
        * "overhead chops and straight thrusts can be dodged to either side".
        */
       var DODGE = exports('DODGE', {
@@ -3188,7 +4018,7 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
 });
 
 System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat.ts', './skills.ts', './tuning.ts', './monster.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, COMBAT, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, monsterType, startGap, checkStage, onPlayerStrike, setGuard, feintSwitch, currentStage, gapEnd, gapMiddle, attackById, restoreGuardAfterAttack, afterAttack, naturalGuard, seedRng, nextRandom;
+  var _createForOfIteratorHelperLoose, cclegacy, COMBAT, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, monsterType, startGap, checkStage, onPlayerStrike, attackById, currentStage, attackHoldMs, fightPerfectMs, restoreGuardAfterAttack, setGuard, feintSwitch, gapEnd, gapMiddle, afterAttack, naturalGuard, seedRng, nextRandom;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -3207,13 +4037,15 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
       startGap = module.startGap;
       checkStage = module.checkStage;
       onPlayerStrike = module.onPlayerStrike;
+      attackById = module.attackById;
+      currentStage = module.currentStage;
+      attackHoldMs = module.attackHoldMs;
+      fightPerfectMs = module.fightPerfectMs;
+      restoreGuardAfterAttack = module.restoreGuardAfterAttack;
       setGuard = module.setGuard;
       feintSwitch = module.feintSwitch;
-      currentStage = module.currentStage;
       gapEnd = module.gapEnd;
       gapMiddle = module.gapMiddle;
-      attackById = module.attackById;
-      restoreGuardAfterAttack = module.restoreGuardAfterAttack;
       afterAttack = module.afterAttack;
       naturalGuard = module.naturalGuard;
     }, function (module) {
@@ -3249,7 +4081,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           dodgeMs: Math.max(1, Math.round(tuning.dodgeWindowMs * opt(opts.dodgeScale, 1) * opt(env.dodgeScale, 1))),
           rageBelowHpShare: opt(opts.rageBelowHpShare, 0),
           rageDamageBonus: opt(opts.rageDamageBonus, 0),
-          damageTakenScale: env.cold ? opt(opts.coldDamageTakenScale, 1) : 1
+          damageTakenScale: opt(opts.damageTakenScale, 1) * (env.cold ? opt(opts.coldDamageTakenScale, 1) : 1)
         };
       }
 
@@ -3306,7 +4138,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           winner: null,
           tuning: tuning,
           player: {
-            hp: maxHp,
+            hp: Math.max(1, Math.min(maxHp, Math.round(opt(opts.startHp, maxHp)))),
             maxHp: maxHp,
             stamina: maxStamina,
             maxStamina: maxStamina,
@@ -3323,7 +4155,8 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             mods: playerMods(opts, tuning),
             hpTick: hpTick(opts),
             skillUses: {},
-            wallUntilMs: 0
+            wallUntilMs: 0,
+            offBalanceUntilMs: 0
           },
           monster: {
             typeId: type.id,
@@ -3437,15 +4270,19 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         var p = f.player;
         var now = f.timeMs;
         if (c.kind !== 'blockStop' && now < p.stunUntilMs) return refuse(f, events, c.kind, 'stunned');
+        if (c.kind !== 'blockStop' && now < p.offBalanceUntilMs) return refuse(f, events, c.kind, 'offBalance');
         switch (c.kind) {
           case 'slash':
           case 'stab':
             {
               if (p.dodge) return refuse(f, events, c.kind, 'dodging');
-              if (now < p.busyUntilMs) return refuse(f, events, c.kind, 'busy');
+              var counters = c.kind === 'slash' && counterable(f, c.dir);
+              if (now < p.busyUntilMs && !(counters && COMBAT.counter.duringStrikeGap)) return refuse(f, events, c.kind, 'busy');
+              if (counters) return counter(f, c.dir, events);
               var input = c.kind === 'slash' ? c.dir : 'C';
               var skill = matchSkill(f, input);
               if (skill) {
+                spendCounter(f, input, events);
                 endBlock(f, events, 'attack');
                 fireSkill(f, skill, input, events);
                 if (!f.winner) checkStage(f, events);
@@ -3453,6 +4290,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
               }
               var price = cost(f, COMBAT.staminaCost[c.kind]);
               if (p.stamina < price) return refuse(f, events, c.kind, 'noStamina');
+              spendCounter(f, input, events);
               endBlock(f, events, 'attack');
               p.stamina -= price;
               p.lastActionAtMs = now;
@@ -3521,6 +4359,95 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
               return;
             }
         }
+      }
+
+      // ---------------- counter ----------------
+
+      /**
+       * True if a slash along `dir` now counters the monster's attack (Eric, R-20261208-2216: "players only need to
+       * attack the same direction as the monster during the period when the monster's attack is being readied"):
+       * an attack is being wound up, it is in its hold (before the strike starts), the pose is its real side (not a
+       * feint's first pose), the slash goes along that same side (not the opposite one), and the attack can be
+       * countered (`noCounter` unset), and no other strike was made during this wind-up (one try per attack: a swing
+       * at a feint's fake side or along a wrong line, a stab or a skill uses it up, after the first graceMs). Every attack kind can be: normal,
+       * purple (unblockable), white (counter-only).
+       */
+      function counterable(f, dir) {
+        var w = f.monster.windup;
+        if (!w || w.counterSpent || f.timeMs >= w.strikeAtMs || w.feintAtMs !== null || w.dir !== dir) return false;
+        return !attackById(currentStage(f), w.attackId).noCounter;
+      }
+
+      /**
+       * An accepted strike during a wind-up that is not a counter: this attack can no longer be countered (block or
+       * dodge it). A slash says why (counterMiss, before its own strike event); a stab or a skill just uses it up.
+       * Not in the first COMBAT.counter.graceMs of the wind-up (a strike already on its way when the pose appeared).
+       */
+      function spendCounter(f, input, events) {
+        var w = f.monster.windup;
+        // A strike in the pose's first graceMs was started before anyone could have seen the pose: it does not count.
+        if (!w || f.timeMs < w.startedAtMs + COMBAT.counter.graceMs) return;
+        var was = w.counterSpent;
+        w.counterSpent = true;
+        if (input === 'C') return;
+        var reason = f.timeMs >= w.strikeAtMs ? 'late' : was ? 'spent' : w.feintAtMs !== null && w.dir === input ? 'feint' : 'wrongLine';
+        // A swing at a feint's fake side throws the player off balance: no block, dodge or strike for a moment.
+        var offMs = reason === 'feint' ? COMBAT.counter.fooledMs : 0;
+        if (offMs > 0) f.player.offBalanceUntilMs = f.timeMs + offMs;
+        events.push({
+          type: 'counterMiss',
+          atMs: f.timeMs,
+          dir: input,
+          attackDir: w.dir,
+          reason: reason,
+          offBalanceUntilMs: f.player.offBalanceUntilMs
+        });
+      }
+
+      /**
+       * The counter (Eric, R-20261208-2216 and 2227). Costs a slash's stamina and starts the strike gap; the slash
+       * counts as a combo input; the monster does not read it as a repeat and cannot riposte it.
+       * - Perfect (in the last fightPerfectMs of the hold): the attack is broken off (no hit, its string ends), the
+       *   slash lands through the guard x counterPerfectDamageMult, and the monster is stunned for counterStaggerMs x
+       *   its stage's staggerScale.
+       * - Normal (earlier in the hold): the slash lands through the guard x COMBAT.counter.damageMult; the attack goes on
+       *   and, at its hit time, lands as a free block (no damage, no stamina); its string continues.
+       */
+      function counter(f, dir, events) {
+        var p = f.player;
+        var m = f.monster;
+        var now = f.timeMs;
+        var price = cost(f, COMBAT.staminaCost.slash);
+        if (p.stamina < price) return refuse(f, events, 'slash', 'noStamina');
+        var w = m.windup;
+        var hold = attackHoldMs(f, attackById(currentStage(f), w.attackId));
+        var perfect = now >= w.strikeAtMs - fightPerfectMs(f, hold);
+        endBlock(f, events, 'attack');
+        p.stamina -= price;
+        p.lastActionAtMs = now;
+        p.busyUntilMs = now + p.strikeGapMs;
+        p.combo.push({
+          input: dir,
+          atMs: now
+        });
+        trimCombo(f);
+        w.counterSpent = true;
+        if (perfect) m.windup = null;else w.countered = true;
+        events.push({
+          type: 'countered',
+          atMs: now,
+          dir: dir,
+          attackId: w.attackId,
+          kind: w.kind,
+          perfect: perfect
+        });
+        strike(f, 'slash', dir, perfect ? f.tuning.counterPerfectDamageMult : COMBAT.counter.damageMult, 0, true, null, events);
+        if (f.winner) return;
+        if (perfect) {
+          restoreGuardAfterAttack(f, w.attackId, events);
+          stagger(f, Math.round(f.tuning.counterStaggerMs * currentStage(f).staggerScale), 'counter', events);
+        }
+        checkStage(f, events);
       }
 
       // ---------------- skills ----------------
@@ -3746,7 +4673,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         return !covered;
       }
 
-      /** Monster staggered (stunned, or exposed after a perfect dodge): no attack, guard open, until now + ms. */
+      /** Monster staggered (countered, stunned, or exposed after a perfect dodge): no attack, guard open, until now + ms. */
       function stagger(f, ms, reason, events) {
         var m = f.monster;
         var now = f.timeMs;
@@ -3811,9 +4738,18 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           });
         };
         var blockedHere = !!p.block && p.block.dir === w.dir;
-        var parryHere = blockedHere && w.kind !== 'unblockable' && now - p.block.sinceMs <= f.tuning.parryWindowMs;
-        if (now <= p.wallUntilMs && w.kind !== 'unblockable' && !parryHere) {
-          // Iron Wall: a perfect block on every side (not against a purple, unblockable attack); a parry still parries.
+        if (w.countered) {
+          // A normal counter: the hit lands as a free block (Eric R-20261208-2227: "blocked the damage").
+          events.push({
+            type: 'blocked',
+            atMs: now,
+            dir: w.dir,
+            damage: 0,
+            staminaCost: 0,
+            countered: true
+          });
+        } else if (now <= p.wallUntilMs && w.kind !== 'unblockable') {
+          // Iron Wall: a perfect block on every side (not against a purple, unblockable attack).
           events.push({
             type: 'blocked',
             atMs: now,
@@ -3824,7 +4760,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           });
         } else if (p.dodge) {
           // Dodge by direction (Eric, R-20261208-2120): only a dodge to a side that beats the attack avoids it; a
-          // wrong-side dodge takes the full hit (no extra: a guess); a sweep or a parry-only attack cannot be dodged.
+          // wrong-side dodge takes the full hit (no extra: a guess); a sweep or a counter-only attack cannot be dodged.
           var cls = w.dodge;
           if (cls === 'none') hit(true, 'undodgeable');else if (cls !== 'both' && cls !== p.dodge.side) hit(true, 'wrongSide');else {
             var perfect = now - p.dodge.startedAtMs <= f.tuning.perfectDodgeWindowMs;
@@ -3836,24 +4772,17 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
               perfect: perfect
             });
             if (perfect && f.tuning.dodgeExposedMs > 0) {
-              // A perfect dodge leaves the monster open like a parry, shorter (no stage scale): the string ends.
+              // A perfect dodge leaves the monster open like a counter, shorter (no stage scale): the string ends.
               stagger(f, Math.round(f.tuning.dodgeExposedMs), 'dodge', events);
               return;
             }
           }
         } else if (blockedHere && w.kind === 'unblockable') {
           hit(true);
-        } else if (blockedHere && now - p.block.sinceMs <= f.tuning.parryWindowMs) {
-          events.push({
-            type: 'parried',
-            atMs: now,
-            dir: w.dir
-          });
-          stagger(f, Math.round(f.tuning.parryStaggerMs * currentStage(f).staggerScale), 'parry', events);
-          return;
         } else if (blockedHere) {
+          // A block is a block at any moment (the timed parry is gone, R-20261208-2216: the counter replaced it).
           var blockCost = cost(f, Math.round(f.tuning.blockStaminaCost * (attack.blockCostScale === undefined ? 1 : attack.blockCostScale)));
-          if (w.kind === 'parryOnly' || p.stamina < blockCost) {
+          if (w.kind === 'counterOnly' || p.stamina < blockCost) {
             var damage = Math.round(hitDamage * COMBAT.guardBreak.damageFactor);
             p.hp = Math.max(0, p.hp - damage);
             p.stamina = 0;
@@ -4204,12 +5133,14 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
 
       /**
        * Game speed: the fight clock runs at speed x real time; gestures stay in real time. Owner, 2026-12-08:
-       * "can you do 0.25x, 0.5x speed?". The default 0.5 is an agent's choice (he found 1x too hard).
+       * "can you do 0.25x, 0.5x speed?". The default is 1x again (agent's choice, 2026-12-08): after Eric's longer
+       * reading time and 2.5 s rhythm (R-20261208-2216) a level-1 pose at 1x lasts 0.7 s, longer than the old 0.5x
+       * pose (0.5 s real), and the beginner bot wins floors 1 to 3 at 1x. 0.25x and 0.5x stay as choices.
        */
       var FIGHT_SPEED = exports('FIGHT_SPEED', {
         choices: [0.25, 0.5, 1],
         labels: ['0.25x', '0.5x', '1x'],
-        "default": 0.5,
+        "default": 1,
         /** The row of speed buttons in the top-right corner: right edge, centre height, button size, gap. */
         rowRightX: 368,
         rowY: 636,
@@ -4259,7 +5190,7 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         flashBase: 0.65,
         flashSwing: 0.35,
         flashPeriodMs: 280,
-        /** The word on an attack line (PARRY, DODGE, PARRY!, COUNTER): this far out from the centre. */
+        /** The word on an attack line (COUNTER →, COUNTER →! on white, DODGE, RIPOSTE): this far out from the centre. */
         wordRadius: 284,
         wordFont: 22,
         /** The player's block: a bar across the line this far out, this long and thick. */
@@ -4285,11 +5216,14 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
           roarLine: [200, 30, 50, 120],
           normal: [255, 60, 60, 255],
           unblockable: [185, 90, 255, 255],
-          parryOnly: [255, 250, 225, 255],
-          /** A riposte ("Counter!"): orange instead of red. */
-          counter: [255, 160, 60, 255],
-          /** Parry now (the last parryWindowMs of a blockable attack). */
-          parryNow: [255, 215, 70, 255],
+          /** White: counter-only. */
+          counterOnly: [255, 250, 225, 255],
+          /** A riposte (it answers a hit on its guard): orange instead of red. */
+          riposte: [255, 160, 60, 255],
+          /** Counter now (the hold: swipe along this line); also the perfect-dodge moment's tag. */
+          counterNow: [255, 215, 70, 255],
+          /** The perfect-counter window (the last part of the pose): the whole line bright gold. */
+          perfectNow: [255, 240, 120, 255],
           feintGhost: [200, 200, 210, 200],
           block: [90, 220, 255, 230],
           guardBroken: [255, 90, 80, 230],
@@ -4385,10 +5319,10 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         /** Dodge: the figure slides this far sideways and tilts (radians). */
         dodgeLean: 45,
         dodgeTilt: 0.08,
-        /** Hit: shakes this many px for flinchMs; parry: the sword flashes gold for parryFlashMs. */
+        /** Hit: shakes this many px for flinchMs; counter: the sword flashes gold for counterFlashMs. */
         flinch: 9,
         flinchMs: 320,
-        parryFlashMs: 380,
+        counterFlashMs: 380,
         /** Guard broken: the sword drops to point down-right (kept above the HP bar). */
         stunAngle: -0.3
       });
@@ -4413,8 +5347,8 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
           /** The blow that kills the monster. */
           killMs: 150
         },
-        /** A parry: game time runs at `slowScale` for `slowMs` real ms after the hit pause. */
-        parry: {
+        /** A counter: game time runs at `slowScale` for `slowMs` real ms after the hit pause. */
+        counter: {
           slowScale: 0.3,
           slowMs: 280,
           flashMs: 140,
@@ -4455,7 +5389,7 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
             px: 4,
             ms: 100
           },
-          parry: {
+          counter: {
             px: 7,
             ms: 150
           },
@@ -4501,10 +5435,10 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
             x: 0.72,
             y: -1.05
           },
-          /** A blocked limb is held at your guard this long; a parried one is thrown back (x reach) and held. */
+          /** A blocked limb is held at your guard this long; a countered one is thrown back (x reach) and held. */
           blockedHoldMs: 120,
-          parryThrowReach: 1.25,
-          parryThrowMs: 220,
+          counterThrowReach: 1.25,
+          counterThrowMs: 220,
           /** Boss roar: the body swells by this share, pulsing; red rings spread out. */
           roarSwell: 0.08,
           roarRingMs: 600,
@@ -4556,7 +5490,7 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         /** Your dodge: the figure slides `travelPx` sideways (out fast, back slower) with ghost copies behind it. */
         /**
          * A perfect dodge (core: dodged with perfect, then a stagger with reason 'dodge'): a lighter slow motion than a
-         * parry's, a pale cyan flash, a small shake; the open monster is ringed in gold while it lasts.
+         * counter's, a pale cyan flash, a small shake; the open monster is ringed in gold while it lasts.
          */
         perfectDodge: {
           slowScale: 0.5,
@@ -4646,12 +5580,14 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         max: 4,
         step: 0.05,
         unit: 'x'
-      }, {
-        key: 'monsterHoldMs',
-        name: 'Monster pose hold (tell)',
+      },
+      // Hold and gap of a level-1 monster (R-20261208-2216); deeper monsters follow the level tables in proportion.
+      {
+        key: 'monsterHoldLv1Ms',
+        name: 'Monster pose hold, level 1 (counter time)',
         target: 'core',
-        min: 50,
-        max: 1500,
+        min: 100,
+        max: 2000,
         step: 10,
         unit: 'ms'
       }, {
@@ -4663,27 +5599,19 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         step: 10,
         unit: 'ms'
       }, {
-        key: 'monsterGapScale',
-        name: 'Monster gap between strikes',
+        key: 'monsterGapLv1Ms',
+        name: 'Monster gap between attacks, level 1',
         target: 'core',
-        min: 0.25,
-        max: 4,
-        step: 0.05,
-        unit: 'x'
+        min: 100,
+        max: 5000,
+        step: 50,
+        unit: 'ms'
       }, {
         key: 'playerStrikeGapMs',
         name: 'Your gap between strikes',
         target: 'core',
         min: 100,
         max: 1500,
-        step: 10,
-        unit: 'ms'
-      }, {
-        key: 'parryWindowMs',
-        name: 'Parry window',
-        target: 'core',
-        min: 50,
-        max: 1000,
         step: 10,
         unit: 'ms'
       }, {
@@ -4710,9 +5638,27 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         max: 4,
         step: 0.05,
         unit: 'x'
+      },
+      // The counter's two kinds (R-20261208-2227): the perfect window (last part of the hold) and its bonus.
+      {
+        key: 'counterPerfectLv1Ms',
+        name: 'Perfect counter window, level 1',
+        target: 'core',
+        min: 0,
+        max: 1000,
+        step: 10,
+        unit: 'ms'
       }, {
-        key: 'parryStaggerMs',
-        name: 'Monster stagger after a parry',
+        key: 'counterPerfectDamageMult',
+        name: 'Perfect counter damage',
+        target: 'core',
+        min: 1,
+        max: 5,
+        step: 0.1,
+        unit: 'x'
+      }, {
+        key: 'counterStaggerMs',
+        name: 'Monster stun after a perfect counter',
         target: 'core',
         min: 200,
         max: 4000,
@@ -4807,7 +5753,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         buttonW: 116,
         buttonH: 48,
         titleY: 615,
-        /** First slider row (its name line), and the distance between rows (44: twenty sliders and the sound row
+        /** First slider row (its name line), and the distance between rows (44: twenty-one sliders and the sound row
          * fit above the change list since the four dodge sliders). */
         firstRowY: 556,
         rowGap: 44,
@@ -4815,7 +5761,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         trackDy: 24,
         trackHalfW: 290,
         trackHitH: 40,
-        /** Knob and row-name size: with 21 rows 44 apart, a knob must not touch the next row's name, and the longest
+        /** Knob and row-name size: with 22 rows 44 apart, a knob must not touch the next row's name, and the longest
          * name ("Monster open after a perfect dodge ... (default ...)") must stay within the track's width. */
         knobRadius: 11,
         rowFont: 18,
@@ -5403,7 +6349,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
         recoilVector: recoilVector,
         strikeTier: strikeTier
       });
-      cclegacy._RF.push({}, "cefb5PooN5PuL5TRf2eD+4d", "feel-model", undefined); // Hit feel without the engine (tested by games/karaya/tests/feel-model.test.ts): hit pause, parry slow
+      cclegacy._RF.push({}, "cefb5PooN5PuL5TRf2eD+4d", "feel-model", undefined); // Hit feel without the engine (tested by games/karaya/tests/feel-model.test.ts): hit pause, counter slow
       var FF = FIGHT_FEEL;
       var clamp01 = function clamp01(v) {
         return v <= 0 ? 0 : v >= 1 ? 1 : v;
@@ -5529,14 +6475,14 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           this.forceLevel = null;
           this.stopUntilMs = 0;
           this.slowUntilMs = 0;
-          /** The running slow motion is a perfect dodge's (lighter) rather than a parry's. */
+          /** The running slow motion is a perfect dodge's (lighter) rather than a counter's. */
           this.perfectSlow = false;
           this.particles = [];
           /** Real time of the last whiff (a dodged strike) and its side; claw marks on you; Iron Wall stopping a hit. */
           this.whiff = null;
           this.clawAtMs = null;
           this.wallFlashAtMs = null;
-          /** A screen-wide flash (parry, victory) drawn over everything. */
+          /** A screen-wide flash (counter, victory) drawn over everything. */
           this.flash = null;
           this.vignette = null;
           /** A clang ring at the guard line (a strike into a covered side). */
@@ -5565,10 +6511,10 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           this.nextDropAtMs = 0;
         }
 
-        /** How fast game time runs now (x the game speed): 0 in a hit pause, slow after a parry, else 1. */;
+        /** How fast game time runs now (x the game speed): 0 in a hit pause, slow after a counter, else 1. */;
         _proto.timeScale = function timeScale(nowMs) {
           if (nowMs < this.stopUntilMs) return 0;
-          if (nowMs < this.slowUntilMs) return this.perfectSlow ? FF.perfectDodge.slowScale : FF.parry.slowScale;
+          if (nowMs < this.slowUntilMs) return this.perfectSlow ? FF.perfectDodge.slowScale : FF.counter.slowScale;
           return 1;
         };
         _proto.onEvent = function onEvent(e, nowMs) {
@@ -5602,17 +6548,25 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
                 this.burst('spark', at, n, FF.impact.sparkSpeed * (tier === 'hit' ? 1 : 1.4), FF.impact.sparkMs, tier === 'hit' ? WHITE : GOLD, tier === 'hit' ? 4 : 6, 0);
                 break;
               }
-            case 'parried':
+            case 'countered':
               {
+                if (!e.perfect) {
+                  // A normal counter (Eric R-20261208-2227): a lighter effect than the perfect one: no slow motion, no
+                  // screen flash, a block's shake and a few gold sparks.
+                  this.addShake(FF.shake.blocked, nowMs);
+                  this.burst('spark', blockPoint(e.dir), FF.block.sparks, FF.impact.sparkSpeed, FF.block.sparkMs, GOLD, 4, 0);
+                  break;
+                }
+                // A perfect counter: the old parry's feel (slow motion, gold flash, shake, many sparks).
                 this.perfectSlow = false;
-                this.slowUntilMs = Math.max(this.stopUntilMs, nowMs) + FF.parry.slowMs;
+                this.slowUntilMs = Math.max(this.stopUntilMs, nowMs) + FF.counter.slowMs;
                 this.flash = {
                   rgb: [255, 240, 180],
                   atMs: nowMs,
-                  ms: FF.parry.flashMs,
-                  alpha: FF.parry.flashAlpha
+                  ms: FF.counter.flashMs,
+                  alpha: FF.counter.flashAlpha
                 };
-                this.addShake(FF.shake.parry, nowMs);
+                this.addShake(FF.shake.counter, nowMs);
                 this.burst('spark', blockPoint(e.dir), FF.block.sparks + 4, FF.impact.sparkSpeed * 1.5, FF.block.sparkMs, GOLD, 6, 0);
                 break;
               }
@@ -5650,7 +6604,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
                 atMs: nowMs
               };
               if (e.perfect) {
-                // A perfect dodge: a short, lighter slow motion than a parry's, a pale cyan flash, a small shake.
+                // A perfect dodge: a short, lighter slow motion than a counter's, a pale cyan flash, a small shake.
                 var P = FF.perfectDodge;
                 this.slowUntilMs = Math.max(this.slowUntilMs, nowMs + P.slowMs);
                 this.perfectSlow = true;
@@ -6352,7 +7306,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           for (var i = 0; i < 3; i++) this.eventLabels.push(makeLabel(root, '', i === 0 ? 42 : 28, 0, FIGHT_LAYOUT.eventsY - (i === 0 ? 0 : 20 + i * 34), C_TEXT));
           this.comboLabel = makeLabel(root, '', 48, 0, FIGHT_LAYOUT.comboY, C_TEXT);
           this.skillsLabel = makeLabel(root, '', 20, 0, FIGHT_LAYOUT.comboY - 46, C_DIM);
-          this.hintLabel = makeLabel(root, 'Swipe = slash   ·   Tap the monster = stab\nHold on a side = block (as it strikes = parry)\nDodge: corner buttons or edge flick, away from the hit\nPurple = only a dodge · White = only a parry · no dodge = block', FIGHT_LAYOUT.hintFont, 0, FIGHT_LAYOUT.hintY, C_TEXT);
+          this.hintLabel = makeLabel(root, 'Swipe = slash   ·   Tap the monster = stab\nRed line: swipe along it = COUNTER (gold = PERFECT)\nHold a side = block · Dodge: corner buttons, away from the hit\nPurple = no block · White = only a counter · no dodge = block', FIGHT_LAYOUT.hintFont, 0, FIGHT_LAYOUT.hintY, C_TEXT);
           this.statusLabel = makeLabel(root, '', 28, FIGHT_LAYOUT.statusX, FIGHT_LAYOUT.statusY, C_CYAN);
           this.hpText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.playerHpY, C_TEXT);
           this.staminaText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.playerStaminaY, C_TEXT);
@@ -6509,7 +7463,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           var dt = dtSeconds * this.debugClockScale;
           // Holds are judged on the page clock of the frame START, the moment step() applies the commands
           // (see frame.ts); only the fight clock is scaled by the speed, and by the hit feel: 0 during a hit
-          // pause, slow after a parry (the core is stepped with dtMs 0 / less, never told; replays match the log).
+          // pause, slow after a counter (the core is stepped with dtMs 0 / less, never told; replays match the log).
           this.tune.update(dt * 1000);
           var sideways = uprightShown();
           var wasSideways = this.wasSideways;
@@ -6701,11 +7655,14 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
                 this.say((s ? s.name : e.skillId) + '!', C_GOLD);
                 break;
               }
-            case 'parried':
-              this.say('Parried!', C_GOLD);
+            case 'countered':
+              this.say(e.perfect ? 'PERFECT counter!' : 'Countered!', e.perfect ? C_GOLD : C_CYAN);
+              break;
+            case 'counterMiss':
+              this.say(e.reason === 'feint' ? 'Fake! It switched sides' : e.reason === 'late' ? 'Too late to counter' : 'Wrong line', C_DIM);
               break;
             case 'blocked':
-              this.say(e.wall ? 'Wall' : 'Blocked  (-' + e.staminaCost + ' stamina)', C_CYAN);
+              if (!e.countered) this.say(e.wall ? 'Wall' : 'Blocked  (-' + e.staminaCost + ' stamina)', C_CYAN);
               break;
             case 'bleedHit':
               this.popup('-' + e.damage, FIGHT_LAYOUT.monsterX + 70, FIGHT_LAYOUT.monsterY - 40, rgba(220, 40, 50), FIGHT_FEEL.numbers.bleedSize, 1.3);
@@ -6724,7 +7681,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               this.say(e.perfect ? 'Perfect dodge!' : 'Dodged', e.perfect ? C_GOLD : C_CYAN);
               break;
             case 'monsterHit':
-              this.say((e.dodgeMiss === 'wrongSide' ? 'Wrong way: dodge away from it  -' : e.dodgeMiss === 'undodgeable' && e.kind === 'normal' ? 'No dodge: block that  -' : e.guardIgnored ? e.kind === 'unblockable' ? "Can't block that  -" : 'Only a parry stops that  -' : 'Hit  -') + e.damage, C_RED);
+              this.say((e.dodgeMiss === 'wrongSide' ? 'Wrong way: dodge away from it  -' : e.dodgeMiss === 'undodgeable' && e.kind === 'normal' ? 'No dodge: block that  -' : e.guardIgnored ? e.kind === 'unblockable' ? "Can't block that  -" : 'Only a counter stops that  -' : 'Hit  -') + e.damage, C_RED);
               this.hurtPopup(e.dir, e.damage, 44);
               break;
             case 'refused':
@@ -6742,7 +7699,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               this.say('Guard back', C_CYAN);
               break;
             case 'windupStart':
-              if (e.riposte) this.say('Counter!', C_ORANGE);else if (e.kind === 'unblockable') this.say("Purple: can't be blocked, dodge!", C_PURPLE);else if (e.kind === 'parryOnly') this.say('White: only a parry stops it', rgba(255, 250, 225));
+              if (e.riposte) this.say('Riposte!', C_ORANGE);else if (e.kind === 'unblockable') this.say("Purple: can't be blocked: counter or dodge!", C_PURPLE);else if (e.kind === 'counterOnly') this.say('White: only a counter stops it', rgba(255, 250, 225));
               break;
             case 'windupFeint':
               this.say('Feint!', C_ORANGE);
@@ -6757,7 +7714,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               this.setMonsterName(this.displayName() + ' · ' + e.name);
               break;
             case 'staggerStart':
-              this.say(e.reason === 'parry' ? 'Staggered! Strike now' : e.reason === 'dodge' ? 'Open! Strike now' : 'Stunned!', C_GOLD);
+              this.say(e.reason === 'counter' ? 'Staggered! Strike now' : e.reason === 'dodge' ? 'Open! Strike now' : 'Stunned!', C_GOLD);
               break;
             case 'fightOver':
               // The death or victory moment plays first (FIGHT_FEEL.endingMs; a tap skips it), then the result.
@@ -7135,8 +8092,8 @@ System.register("chunks:///_virtual/fight-sounds.ts", ['cc'], function (exports)
             return [cue('skill')];
           case 'blocked':
             return [cue('block', e.wall ? 0.7 : 0.9)];
-          case 'parried':
-            return [cue('parry')];
+          case 'countered':
+            return e.perfect ? [cue('counter')] : [cue('counter', 0.55, 1.15)];
           case 'guardBreak':
             return [cue('guardBreak'), cue('playerHurt', hitVolume(e.damage))];
           case 'dodgeStart':
@@ -7147,12 +8104,12 @@ System.register("chunks:///_virtual/fight-sounds.ts", ['cc'], function (exports)
             return [cue('playerHurt', 0.4)];
           case 'windupStart':
             if (e.kind === 'unblockable') return [cue('windupUnblockable')];
-            if (e.kind === 'parryOnly') return [cue('windupParryOnly')];
+            if (e.kind === 'counterOnly') return [cue('windupCounterOnly')];
             return [cue('windup', e.riposte ? 1 : 0.8)];
           case 'windupFeint':
             return [cue('windup', 0.6, 1.15)];
           case 'staggerStart':
-            return [cue('monsterStagger', e.reason === 'parry' ? 1 : 0.7)];
+            return [cue('monsterStagger', e.reason === 'counter' ? 1 : 0.7)];
           case 'stageChange':
             return [cue('bossRoar')];
           case 'bleedHit':
@@ -7468,22 +8425,24 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
   };
 });
 
-System.register("chunks:///_virtual/flow.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './character.ts', './floors2.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './home-page.ts', './hub-page.ts', './result-model.ts', './result-page.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
-  var _extends, cclegacy, showPage, toFightOptions, nextFloor, floorInfo, floorFightOptions, applyFloorResult, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, HomePage, HubPage, SAVE_FAILED_TEXT, ResultPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
+System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './town-page.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
+  var cclegacy, showPage, startRun, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, winDuel, loseDuel, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, HomePage, InventoryPage, MerchantPage, SAVE_FAILED_TEXT, ResultPage, RunPage, TownPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
   return {
     setters: [function (module) {
-      _extends = module.extends;
-    }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       showPage = module.showPage;
     }, function (module) {
-      toFightOptions = module.toFightOptions;
+      startRun = module.startRun;
+      leaveRun = module.leaveRun;
+      giveUpRun = module.giveUpRun;
+      drinkPotion = module.drinkPotion;
+      nextDuel = module.nextDuel;
+      duelFightOptions = module.duelFightOptions;
+      winDuel = module.winDuel;
+      loseDuel = module.loseDuel;
     }, function (module) {
-      nextFloor = module.nextFloor;
-      floorInfo = module.floorInfo;
-      floorFightOptions = module.floorFightOptions;
-      applyFloorResult = module.applyFloorResult;
+      BlacksmithPage = module.BlacksmithPage;
     }, function (module) {
       CharSheetPage = module.CharSheetPage;
     }, function (module) {
@@ -7493,13 +8452,21 @@ System.register("chunks:///_virtual/flow.ts", ['./rollupPluginModLoBabelHelpers.
     }, function (module) {
       FIGHT_MONSTERS = module.FIGHT_MONSTERS;
     }, function (module) {
+      GatePage = module.GatePage;
+    }, function (module) {
       HomePage = module.HomePage;
     }, function (module) {
-      HubPage = module.HubPage;
+      InventoryPage = module.InventoryPage;
+    }, function (module) {
+      MerchantPage = module.MerchantPage;
     }, function (module) {
       SAVE_FAILED_TEXT = module.SAVE_FAILED_TEXT;
     }, function (module) {
       ResultPage = module.ResultPage;
+    }, function (module) {
+      RunPage = module.RunPage;
+    }, function (module) {
+      TownPage = module.TownPage;
     }, function (module) {
       TutorialPage = module.TutorialPage;
     }, function (module) {
@@ -7514,31 +8481,36 @@ System.register("chunks:///_virtual/flow.ts", ['./rollupPluginModLoBabelHelpers.
     execute: function () {
       cclegacy._RF.push({}, "4a50dpRpANIb5ph+IInnHwW", "flow", undefined);
       var character = null;
-      /** The floor the hub shows (kept while moving between pages). */
-      var hubFloor = 1;
       /** Shown on the next page when the last save failed. */
       var saveNotice = '';
-      /** Losses in a row on one floor (for the result page's tip); kept while the game is open, not saved. */
-      var lossStreak = {
-        floor: 0,
-        count: 0
-      };
+      /** Runs lost in a row (for the result page's tip); kept while the game is open, not saved. */
+      var deathsInRow = 0;
       /** The tutorial was offered in this session (so a device that cannot save does not show it every time). */
       var tutorialOffered = false;
+      /** The duel just won, shown on the run page until the next duel (not saved: after a reload the run page shows none). */
+      var lastDuel = null;
+      /** The checkpoint the gate showed last. */
+      var gateFloor;
       function save(c) {
         character = c;
         var ok = saveCharacter(c);
         saveNotice = ok ? '' : SAVE_FAILED_TEXT;
         return ok;
       }
+
+      /** A seed for a new run (page side: the core never draws its own randomness). */
+      function runSeed() {
+        return Math.floor(Math.random() * 0x7ffffffe) + 1 | 0;
+      }
       var flow = exports('flow', {
         /** The home page with the save on this device (if any) loaded as the character in play. */homePage: function homePage() {
           var loaded = loadCharacter();
           character = loaded.character;
+          lastDuel = null;
           var note = loaded.source === 'backup' ? 'Your last save was damaged: the one before it was loaded.' : '';
           return new HomePage(character, {
             continueGame: function continueGame() {
-              return flow.hub(nextFloorOf());
+              return flow.continueGame();
             },
             newGame: function newGame() {
               return flow.create();
@@ -7553,28 +8525,40 @@ System.register("chunks:///_virtual/flow.ts", ['./rollupPluginModLoBabelHelpers.
         home: function home() {
           showPage(flow.homePage());
         },
+        /** Continue: back into the run in progress, else the town. */continueGame: function continueGame() {
+          if (character && character.run) flow.run();else flow.town();
+        },
         create: function create() {
           showPage(new CreatePage({
             created: function created(c) {
               save(c);
-              flow.hub(1);
+              deathsInRow = 0;
+              flow.town();
             },
             back: function back() {
               return flow.home();
             }
           }));
         },
-        hub: function hub(floor) {
+        town: function town() {
           if (!character) return flow.home();
-          if (floor !== undefined) hubFloor = floor;
-          // A new character's first arrival at the hub: the tutorial first (once per device; Skip is always there).
+          if (character.run) return flow.run();
+          // A new character's first arrival in town: the tutorial first (once per device; Skip is always there).
           if (!tutorialOffered && character.highestFloorCleared === 0 && !tutorialSeen()) return flow.tutorial(function () {
-            return flow.hub();
+            return flow.town();
           });
-          var c = character;
-          showPage(new HubPage(c, hubFloor, {
-            fight: function fight(f) {
-              return flow.fight(f);
+          showPage(new TownPage(character, {
+            gate: function gate() {
+              return flow.gate();
+            },
+            inventory: function inventory() {
+              return flow.inventory();
+            },
+            blacksmith: function blacksmith() {
+              return flow.blacksmith();
+            },
+            merchant: function merchant() {
+              return flow.merchant();
             },
             character: function character() {
               return flow.sheet();
@@ -7587,6 +8571,105 @@ System.register("chunks:///_virtual/flow.ts", ['./rollupPluginModLoBabelHelpers.
             }
           }, saveNotice));
         },
+        /** Old name kept for debug scripts: the hub is the town now. */hub: function hub() {
+          flow.town();
+        },
+        gate: function gate(floor) {
+          if (!character) return flow.home();
+          if (character.run) return flow.run();
+          if (floor !== undefined) gateFloor = floor;
+          showPage(new GatePage(character, gateFloor, {
+            enter: function enter(f) {
+              return flow.enter(f);
+            },
+            back: function back() {
+              return flow.town();
+            }
+          }, saveNotice));
+        },
+        /** Starts a run at a checkpoint floor. */enter: function enter(floor) {
+          if (!character) return flow.home();
+          var r = startRun(character, floor, runSeed());
+          if (!r.ok) return flow.town();
+          gateFloor = floor;
+          lastDuel = null;
+          save(r.value);
+          flow.run();
+        },
+        /** The run page between duels. */run: function run() {
+          if (!character) return flow.home();
+          if (!character.run) return flow.town();
+          showPage(new RunPage(character, lastDuel, {
+            fight: function fight() {
+              return flow.duel();
+            },
+            potion: function potion() {
+              return flow.potion();
+            },
+            leave: function leave() {
+              return flow.endRun(leaveRun(character));
+            },
+            giveUp: function giveUp() {
+              return flow.endRun(giveUpRun(character));
+            },
+            character: function character() {
+              return flow.sheet();
+            }
+          }, saveNotice));
+        },
+        potion: function potion() {
+          if (!character) return flow.home();
+          var r = drinkPotion(character);
+          if (r.ok) save(r.value);
+          flow.run();
+        },
+        /** The next duel of the run on the fight page, with the HP carried. */duel: function duel() {
+          if (!character) return flow.home();
+          var d = nextDuel(character);
+          var fo = duelFightOptions(character);
+          if (!d || !fo) return flow.run();
+          showPage(new FightPage({
+            monsterId: d.spec.monsterId,
+            fight: fo,
+            title: 'Floor ' + d.floor + ' · duel ' + (d.index + 1) + '/' + d.count + ' · ' + d.monster.name,
+            onEnd: function onEnd(r) {
+              return r.won ? flow.duelWon(r.fight.player.hp) : flow.duelLost();
+            },
+            leave: {
+              label: 'Give up',
+              note: 'Giving up ends the run:\nyou keep your EXP but lose\nhalf of the run\'s loot.',
+              action: function action() {
+                return flow.duelLost();
+              }
+            }
+          }));
+        },
+        /** A won duel; also the debug handle: karaya.duelWon(hp) wins the next duel without fighting it. */duelWon: function duelWon(hpLeft) {
+          if (!character || !character.run) return flow.town();
+          var r = winDuel(character, hpLeft === undefined ? character.run.hp : hpLeft);
+          if (!r.ok) return flow.run();
+          lastDuel = r.value;
+          save(r.value.character);
+          flow.run();
+        },
+        /** A lost duel ends the run; also the debug handle karaya.duelLost(). */duelLost: function duelLost() {
+          if (!character || !character.run) return flow.town();
+          flow.endRun(loseDuel(character));
+        },
+        endRun: function endRun(r) {
+          if (!r.ok) return flow.run();
+          lastDuel = null;
+          deathsInRow = r.value.reason === 'left' ? 0 : deathsInRow + 1;
+          var saved = save(r.value.character);
+          showPage(new ResultPage(r.value, saved, {
+            gate: function gate() {
+              return flow.gate();
+            },
+            town: function town() {
+              return flow.town();
+            }
+          }, deathsInRow));
+        },
         sheet: function sheet() {
           if (!character) return flow.home();
           showPage(new CharSheetPage(character, {
@@ -7594,7 +8677,40 @@ System.register("chunks:///_virtual/flow.ts", ['./rollupPluginModLoBabelHelpers.
               return save(c);
             },
             back: function back() {
-              return flow.hub();
+              return flow.continueGame();
+            }
+          }, saveNotice));
+        },
+        inventory: function inventory() {
+          if (!character) return flow.home();
+          showPage(new InventoryPage(character, {
+            changed: function changed(c) {
+              return save(c);
+            },
+            back: function back() {
+              return flow.town();
+            }
+          }, saveNotice));
+        },
+        blacksmith: function blacksmith() {
+          if (!character) return flow.home();
+          showPage(new BlacksmithPage(character, {
+            changed: function changed(c) {
+              return save(c);
+            },
+            back: function back() {
+              return flow.town();
+            }
+          }, saveNotice));
+        },
+        merchant: function merchant() {
+          if (!character) return flow.home();
+          showPage(new MerchantPage(character, {
+            changed: function changed(c) {
+              return save(c);
+            },
+            back: function back() {
+              return flow.town();
             }
           }, saveNotice));
         },
@@ -7607,63 +8723,16 @@ System.register("chunks:///_virtual/flow.ts", ['./rollupPluginModLoBabelHelpers.
             }
           }));
         },
-        /** A floor fight with the character's fight options and the floor's monster and zone. */fight: function fight(floor) {
-          if (!character) return flow.home();
-          var c = character;
-          var info = floorInfo(floor);
-          hubFloor = floor;
-          var fo = floorFightOptions(floor);
-          showPage(new FightPage({
-            monsterId: fo.monsterId,
-            fight: _extends({}, toFightOptions(c), fo),
-            title: 'Floor ' + floor + ' · ' + info.name,
-            onEnd: function onEnd(r) {
-              return flow.result(floor, r.won);
-            },
-            leave: {
-              label: 'Give up',
-              note: 'Giving up counts as a loss:\nyou keep your EXP and can try again.',
-              action: function action() {
-                return flow.result(floor, false);
-              }
-            }
-          }));
-        },
-        result: function result(floor, won) {
-          if (!character) return flow.home();
-          var out = applyFloorResult(character, floor, won);
-          if (!out.ok) return flow.hub();
-          var saved = save(out.value.character);
-          hubFloor = out.value.next;
-          if (won) lossStreak = {
-            floor: 0,
-            count: 0
-          };else lossStreak = {
-            floor: floor,
-            count: lossStreak.floor === floor ? lossStreak.count + 1 : 1
-          };
-          showPage(new ResultPage(out.value, saved, {
-            next: function next(f) {
-              return flow.fight(f);
-            },
-            retry: function retry(f) {
-              return flow.fight(f);
-            },
-            hub: function hub() {
-              return flow.hub();
-            }
-          }, won ? 0 : lossStreak.count));
-        },
-        /** The old pick-any-monster fight with today's standard fighter, no rewards, and Back to hub. */practice: function practice() {
+        /** The old pick-any-monster fight with today's standard fighter, no rewards, and Back to town. */practice: function practice() {
           showPage(new FightPage({
             monsterId: FIGHT_MONSTERS[0],
             onBack: function onBack() {
-              return flow.hub();
+              return flow.town();
             },
             leave: {
-              label: 'Back to hub',
+              label: 'Back to town',
               action: function action() {
-                return flow.hub();
+                return flow.town();
               }
             }
           }));
@@ -7673,9 +8742,6 @@ System.register("chunks:///_virtual/flow.ts", ['./rollupPluginModLoBabelHelpers.
           return character;
         }
       });
-      function nextFloorOf() {
-        return character ? nextFloor(character) : 1;
-      }
 
       // Debug handle for the browser build (checks drive the loop from the console). Never read by game code.
       globalThis.karaya = flow;
@@ -7735,7 +8801,7 @@ System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers
        * Runs one frame. `pageClockMs` is the page clock at the START of the frame: step() applies the commands
        * at the fight time of the frame start, so holds are judged at that moment too. A block therefore never
        * starts less than holdMs (real) after the finger landed, at any speed and however long the frame is,
-       * and a late press is never turned into a parry. The scaled frame time is what goes into the log, so
+       * and a late press is never judged earlier than it happened. The scaled frame time is what goes into the log, so
        * replayFight() reproduces the fight.
        */
       function runFightFrame(fight, gestures, pending, log, pageClockMs, realDtMs, speed, maxFrameMs) {
@@ -7751,6 +8817,989 @@ System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers
         });
         return step(fight, commands, dtMs);
       }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/gate-model.ts", ['cc', './character2.ts', './run2.ts', './floors2.ts', './run.ts', './gate-text.ts'], function (exports) {
+  var cclegacy, CHARACTER, RUN, zoneOf, checkpointFloors, GATE_TEXT;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      CHARACTER = module.CHARACTER;
+    }, function (module) {
+      RUN = module.RUN;
+    }, function (module) {
+      zoneOf = module.zoneOf;
+    }, function (module) {
+      checkpointFloors = module.checkpointFloors;
+    }, function (module) {
+      GATE_TEXT = module.GATE_TEXT;
+    }],
+    execute: function () {
+      exports({
+        gateFloor: gateFloor,
+        gateView: gateView,
+        stepGate: stepGate
+      });
+      cclegacy._RF.push({}, "a4d12u5+TpNT4tMStTVA3fm", "gate-model", undefined); // The Abyss gate without the engine: which checkpoint a run starts from, what the floors ahead hold and the run's
+      /** The checkpoint shown: the asked one if open, else the deepest open one. */
+      function gateFloor(c, asked) {
+        var cps = checkpointFloors(c);
+        return asked !== undefined && cps.includes(asked) ? asked : cps[cps.length - 1];
+      }
+
+      /** The checkpoint after pressing < (-1) or > (+1). */
+      function stepGate(c, floor, delta) {
+        var cps = checkpointFloors(c);
+        var i = Math.max(0, cps.indexOf(gateFloor(c, floor)) + delta);
+        return cps[Math.min(cps.length - 1, i)];
+      }
+      function gateView(c, asked) {
+        var floor = gateFloor(c, asked);
+        var cps = checkpointFloors(c);
+        var i = cps.indexOf(floor);
+        var z = zoneOf(floor);
+        var to = Math.min(CHARACTER.floorCount, floor + RUN.checkpointEvery - 1);
+        return {
+          floor: floor,
+          title: GATE_TEXT.title,
+          startLine: GATE_TEXT.startAt(floor),
+          zoneLine: GATE_TEXT.zone(z.name, z.debuff),
+          floorsLine: GATE_TEXT.floors(floor, to, to),
+          note: GATE_TEXT.checkpointNote,
+          rules: GATE_TEXT.rules(Math.round(RUN.hpBackAfterWin * 100), Math.round(RUN.deathLossShare * 100)),
+          potionLine: GATE_TEXT.potions(c.inventory.potions),
+          canPrev: i > 0,
+          canNext: i < cps.length - 1,
+          enterLabel: GATE_TEXT.enter(floor),
+          backLabel: GATE_TEXT.back
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/gate-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './ui-page.ts', './gate-model.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, UI, UiPage, gateView, stepGate;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      wrapText = module.wrapText;
+    }, function (module) {
+      UI = module.UI;
+      UiPage = module.UiPage;
+    }, function (module) {
+      gateView = module.gateView;
+      stepGate = module.stepGate;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "bd7d9nXv2BKt72QXvLrfJ6J", "gate-page", undefined); // The Abyss gate: pick the checkpoint floor to start from (< >), read the run's rules, enter or go back.
+      var GatePage = exports('GatePage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(GatePage, _UiPage);
+        function GatePage(c, floor, on, notice) {
+          var _this;
+          if (notice === void 0) {
+            notice = '';
+          }
+          _this = _UiPage.call(this) || this;
+          _this.c = c;
+          _this.floor = floor;
+          _this.on = on;
+          _this.notice = notice;
+          return _this;
+        }
+
+        /** Debug handle for browser checks. */
+        var _proto = GatePage.prototype;
+        _proto.go = function go() {
+          this.on.enter(gateView(this.c, this.floor).floor);
+        };
+        _proto.build = function build() {
+          var _this2 = this;
+          var v = gateView(this.c, this.floor);
+          this.floor = v.floor;
+          this.label(v.title, 48, 0, 600, UI.gold);
+          this.label(v.startLine, 34, 0, 500, UI.text);
+          this.button(-310, 500, 90, 66, '<', function () {
+            _this2.floor = stepGate(_this2.c, v.floor, -1);
+            _this2.refresh();
+          }, {
+            enabled: v.canPrev
+          });
+          this.button(310, 500, 90, 66, '>', function () {
+            _this2.floor = stepGate(_this2.c, v.floor, 1);
+            _this2.refresh();
+          }, {
+            enabled: v.canNext
+          });
+          var y = 430;
+          y = this.block(wrapText(v.zoneLine, 46), 22, y, UI.dim, 14);
+          y = this.block(wrapText(v.floorsLine, 46), 22, y, UI.text, 14);
+          y = this.block(wrapText(v.note, 50), 20, y, UI.dim, 26);
+          for (var _iterator = _createForOfIteratorHelperLoose(v.rules), _step; !(_step = _iterator()).done;) {
+            var r = _step.value;
+            y = this.block(wrapText(r, 50), 22, y, UI.text, 16);
+          }
+          this.block(wrapText(v.potionLine, 50), 22, y - 6, UI.cyan, 0);
+          this.button(0, -250, 500, 104, v.enterLabel, function () {
+            return _this2.go();
+          }, {
+            primary: true
+          });
+          this.button(0, -380, 360, 80, v.backLabel, function () {
+            return _this2.on.back();
+          }, {
+            size: 26
+          });
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -480, UI.red);
+        };
+        _createClass(GatePage, [{
+          key: "view",
+          get: function get() {
+            return gateView(this.c, this.floor);
+          }
+        }]);
+        return GatePage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/gate-text.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "798b2kVxNBPFIpFQ9K5E331", "gate-text", undefined);
+      // Every player-facing string of the Abyss gate page (gate-model.ts), in one place so a language file can replace it.
+
+      var GATE_TEXT = exports('GATE_TEXT', {
+        title: 'The Abyss gate',
+        startAt: function startAt(floor) {
+          return 'Start at floor ' + floor;
+        },
+        checkpointNote: 'Runs start on floor 1 and on the floor after every boss you have beaten.',
+        zone: function zone(name, debuff) {
+          return name + ' · zone effect: ' + debuff;
+        },
+        floors: function floors(from, to, boss) {
+          return 'Floors ' + from + ' to ' + to + ': 3 to 5 duels a floor, the boss on floor ' + boss + '.';
+        },
+        rules: function rules(hpBackPct, lossPct) {
+          return ['HP carries over from duel to duel; a won duel gives back ' + hpBackPct + '% of your max HP.', 'Gold, ore and gear wait in the run until you leave at a checkpoint (floor 1, 11, 21 ...): then you keep everything.', 'Die (or give up) and you keep your EXP but lose ' + lossPct + '% of the run\'s gold, ore and gear.'];
+        },
+        potions: function potions(n) {
+          return n > 0 ? 'You carry ' + n + ' healing potion' + (n === 1 ? '' : 's') + '.' : 'You carry no healing potions (the merchant sells them).';
+        },
+        enter: function enter(floor) {
+          return 'Enter at floor ' + floor;
+        },
+        back: 'Back to town'
+      });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/gear-text.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "7e73dn1vApDy73ItEFKBhgp", "gear-text", undefined);
+      // Every player-facing string of the shared gear lines (pages/common/gear-view.ts), in one place so a language
+      // file can replace it later. Stat names come from core/data/gear.ts (GEAR_STATS), piece names from core/gear.ts.
+
+      var GEAR_TEXT = exports('GEAR_TEXT', {
+        slot: {
+          weapon: 'Weapon',
+          armor: 'Armor',
+          helmet: 'Helmet',
+          gloves: 'Gloves',
+          boots: 'Boots',
+          ring: 'Ring'
+        },
+        empty: '(empty)',
+        itemLevel: function itemLevel(level) {
+          return 'item level ' + level;
+        },
+        /** "Rare · item level 4" */
+        rarityLine: function rarityLine(rarity, level) {
+          return rarity + ' · item level ' + level;
+        },
+        /** The fight numbers a page shows (labels of gear-view.ts fightNumbers). */
+        number: {
+          maxHp: 'Max HP',
+          maxStamina: 'Max stamina',
+          slash: 'Slash damage',
+          stab: 'Stab damage',
+          skill: 'Skill damage',
+          crit: 'Crit chance bonus',
+          armor: 'Damage taken',
+          regen: 'Stamina regen',
+          dodge: 'Dodge time'
+        },
+        /** "Max HP 120 -> 135 (+15)" */
+        change: function change(label, before, after, diff) {
+          return label + ' ' + before + ' -> ' + after + ' (' + diff + ')';
+        },
+        noChange: 'No change to your fight numbers.',
+        wornNow: 'Worn now',
+        inBag: 'In the bag'
+      });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/gear-view.ts", ['cc', './character.ts', './gear2.ts', './gear.ts', './gear-text.ts'], function (exports) {
+  var cclegacy, toFightOptions, RARITIES, pieceName, pieceStats, statText, GEAR_TEXT;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      toFightOptions = module.toFightOptions;
+    }, function (module) {
+      RARITIES = module.RARITIES;
+    }, function (module) {
+      pieceName = module.pieceName;
+      pieceStats = module.pieceStats;
+      statText = module.statText;
+    }, function (module) {
+      GEAR_TEXT = module.GEAR_TEXT;
+    }],
+    execute: function () {
+      exports({
+        fightNumbers: fightNumbers,
+        numberChanges: numberChanges,
+        pageOf: pageOf,
+        pieceShort: pieceShort,
+        pieceView: pieceView
+      });
+      cclegacy._RF.push({}, "e7e9evxGgZM1Z/Uz8jfxMuj", "gear-view", undefined);
+      function pieceView(p) {
+        return {
+          name: pieceName(p),
+          rarity: p.rarity,
+          rarityLine: GEAR_TEXT.rarityLine(RARITIES[p.rarity].name, p.level),
+          lines: pieceStats(p).map(function (l) {
+            return statText(l.stat, l.value);
+          })
+        };
+      }
+
+      /** "Rare Rusty Sword +2" in one line (lists). */
+      function pieceShort(p) {
+        return RARITIES[p.rarity].name + ' ' + pieceName(p);
+      }
+      var pctText = function pctText(x, sign) {
+        if (sign === void 0) {
+          sign = true;
+        }
+        var v = Math.round(x * 1000) / 10;
+        return (sign && v >= 0 ? '+' : '') + v + '%';
+      };
+
+      /** The fight numbers of a character (stats, race, gear): what the sheet and the compare lines show. */
+      function fightNumbers(c) {
+        var o = toFightOptions(c);
+        var n = function n(key, value, text) {
+          return {
+            key: key,
+            label: GEAR_TEXT.number[key],
+            value: value,
+            text: text
+          };
+        };
+        return [n('maxHp', o.maxHp, String(o.maxHp)), n('maxStamina', o.maxStamina, String(o.maxStamina)), n('slash', o.slashDamageScale, pctText(o.slashDamageScale - 1)), n('stab', o.stabDamageScale, pctText(o.stabDamageScale - 1)), n('skill', o.skillDamageScale, pctText(o.skillDamageScale - 1)), n('crit', o.critChanceBonus, pctText(o.critChanceBonus)), n('armor', o.damageTakenScale, pctText(o.damageTakenScale, false)), n('regen', o.staminaRegenScale, pctText(o.staminaRegenScale - 1)), n('dodge', o.dodgeScale, pctText(o.dodgeScale - 1))];
+      }
+
+      /** The fight numbers that differ between two characters, as "Max HP 120 -> 135 (+15)" lines. */
+      function numberChanges(before, after) {
+        var a = fightNumbers(before);
+        var b = fightNumbers(after);
+        var out = [];
+        for (var i = 0; i < a.length; i++) {
+          if (Math.abs(a[i].value - b[i].value) < 1e-9) continue;
+          var d = b[i].value - a[i].value;
+          var diff = a[i].key === 'maxHp' || a[i].key === 'maxStamina' ? (d > 0 ? '+' : '') + Math.round(d) : pctText(d);
+          out.push(GEAR_TEXT.change(a[i].label, a[i].text, b[i].text, diff));
+        }
+        return out;
+      }
+
+      /** Text colour of a rarity (r, g, b): grey, blue, purple, orange, red. */
+      var RARITY_RGB = exports('RARITY_RGB', {
+        common: [200, 200, 210],
+        rare: [90, 160, 255],
+        epic: [190, 110, 255],
+        legendary: [255, 165, 60],
+        abyssal: [255, 70, 90]
+      });
+
+      /** One page of a list: the items on page `page` (0-based, clamped) and how many pages there are. */
+      function pageOf(items, page, perPage) {
+        var pages = Math.max(1, Math.ceil(items.length / perPage));
+        var p = Math.max(0, Math.min(pages - 1, Math.floor(Number.isFinite(page) ? page : 0)));
+        return {
+          items: items.slice(p * perPage, p * perPage + perPage),
+          page: p,
+          pages: pages
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './gear2.ts', './rng.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, SLOTS, RARITIES, GEAR, GEAR_STATS, MATERIAL_WORDS, SLOT_IDS, MERCHANT, RARITY_IDS, GEAR_STAT_IDS, nextInt, nextRandom;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      SLOTS = module.SLOTS;
+      RARITIES = module.RARITIES;
+      GEAR = module.GEAR;
+      GEAR_STATS = module.GEAR_STATS;
+      MATERIAL_WORDS = module.MATERIAL_WORDS;
+      SLOT_IDS = module.SLOT_IDS;
+      MERCHANT = module.MERCHANT;
+      RARITY_IDS = module.RARITY_IDS;
+      GEAR_STAT_IDS = module.GEAR_STAT_IDS;
+    }, function (module) {
+      nextInt = module.nextInt;
+      nextRandom = module.nextRandom;
+    }],
+    execute: function () {
+      exports({
+        allPieces: allPieces,
+        copyInventory: copyInventory,
+        copyPiece: copyPiece,
+        emptyInventory: emptyInventory,
+        findPiece: findPiece,
+        gearFightBonuses: gearFightBonuses,
+        gearTotals: gearTotals,
+        merchantPrice: merchantPrice,
+        merchantStock: merchantStock,
+        pieceName: pieceName,
+        pieceStats: pieceStats,
+        readInventory: readInventory,
+        readPiece: readPiece,
+        rollDrop: rollDrop,
+        rollOre: rollOre,
+        rollPiece: rollPiece,
+        rollRarity: rollRarity,
+        sellPrice: sellPrice,
+        statText: statText,
+        upgradeCost: upgradeCost,
+        zeroTotals: zeroTotals
+      });
+      cclegacy._RF.push({}, "390c3XgpUpERJgc7apKhUaq", "gear", undefined);
+
+      /** A piece before it has an id (a drop, a merchant offer). */
+
+      var MAX_ORE = exports('MAX_ORE', 999999);
+      function emptyInventory() {
+        return {
+          equipped: {
+            weapon: null,
+            armor: null,
+            helmet: null,
+            gloves: null,
+            boots: null,
+            ring: null
+          },
+          bag: [],
+          nextId: 1,
+          ore: 0,
+          potions: 0
+        };
+      }
+      function copyPiece(p) {
+        return _extends({}, p, {
+          extras: p.extras.map(function (e) {
+            return _extends({}, e);
+          })
+        });
+      }
+      function copyInventory(inv) {
+        var equipped = {};
+        for (var _iterator = _createForOfIteratorHelperLoose(SLOT_IDS), _step; !(_step = _iterator()).done;) {
+          var s = _step.value;
+          equipped[s] = inv.equipped[s] ? copyPiece(inv.equipped[s]) : null;
+        }
+        return {
+          equipped: equipped,
+          bag: inv.bag.map(copyPiece),
+          nextId: inv.nextId,
+          ore: inv.ore,
+          potions: inv.potions
+        };
+      }
+
+      // ---- what a piece gives ----
+
+      /** Prices and stats grow with item level: 1 + (level - 1) x growth. */
+      function levelFactor(level, growth) {
+        return 1 + (Math.max(1, level) - 1) * growth;
+      }
+      function roundStat(stat, v) {
+        return GEAR_STATS[stat].percent ? Math.round(v * 10) / 10 : Math.round(v);
+      }
+
+      /** The full value of `stat` as a main line on a piece of this rarity, level and upgrade (not rounded). */
+      function mainValue(stat, rarity, level, upgrade) {
+        var d = GEAR_STATS[stat];
+        return d.unit * levelFactor(level, d.perLevel) * RARITIES[rarity].power * (1 + upgrade * GEAR.upgradeStep);
+      }
+
+      /** The piece's lines: the slot's main stat first, then the extras. */
+      function pieceStats(p) {
+        var main = SLOTS[p.slot].main;
+        var out = [{
+          stat: main,
+          value: roundStat(main, mainValue(main, p.rarity, p.level, p.upgrade)),
+          main: true
+        }];
+        for (var _iterator2 = _createForOfIteratorHelperLoose(p.extras), _step2; !(_step2 = _iterator2()).done;) {
+          var e = _step2.value;
+          var share = GEAR.extraShare * (GEAR.extraRollMin + (1 - GEAR.extraRollMin) * (e.roll / 100));
+          out.push({
+            stat: e.stat,
+            value: roundStat(e.stat, mainValue(e.stat, p.rarity, p.level, p.upgrade) * share),
+            main: false
+          });
+        }
+        return out;
+      }
+
+      /** "Rusty Sword +2" (the rarity is shown apart, in its colour). */
+      function pieceName(p) {
+        var zone = Math.min(MATERIAL_WORDS.length - 1, Math.floor((Math.max(1, p.level) - 1) / 25));
+        return MATERIAL_WORDS[zone] + ' ' + SLOTS[p.slot].name + (p.upgrade > 0 ? ' +' + p.upgrade : '');
+      }
+
+      /** "+12 Max HP", "+5.5% Slash damage". */
+      function statText(stat, value) {
+        var d = GEAR_STATS[stat];
+        return (value >= 0 ? '+' : '') + value + (d.percent ? '%' : '') + ' ' + d.name;
+      }
+      function zeroTotals() {
+        var t = {};
+        for (var _iterator3 = _createForOfIteratorHelperLoose(GEAR_STAT_IDS), _step3; !(_step3 = _iterator3()).done;) {
+          var s = _step3.value;
+          t[s] = 0;
+        }
+        return t;
+      }
+
+      /** Every worn piece's lines added up, each stat at most its cap. */
+      function gearTotals(equipped) {
+        var t = zeroTotals();
+        for (var _iterator4 = _createForOfIteratorHelperLoose(SLOT_IDS), _step4; !(_step4 = _iterator4()).done;) {
+          var s = _step4.value;
+          var p = equipped[s];
+          if (!p) continue;
+          for (var _iterator6 = _createForOfIteratorHelperLoose(pieceStats(p)), _step6; !(_step6 = _iterator6()).done;) {
+            var l = _step6.value;
+            t[l.stat] += l.value;
+          }
+        }
+        for (var _iterator5 = _createForOfIteratorHelperLoose(GEAR_STAT_IDS), _step5; !(_step5 = _iterator5()).done;) {
+          var _s = _step5.value;
+          t[_s] = Math.min(GEAR_STATS[_s].cap, roundStat(_s, t[_s]));
+        }
+        return t;
+      }
+
+      /** What worn gear changes in a fight (character.ts toFightOptions adds these to the stats and the race). */
+
+      function gearFightBonuses(totals, armorScale) {
+        if (armorScale === void 0) {
+          armorScale = 1;
+        }
+        var armor = Math.min(GEAR_STATS.armor.cap, totals.armor * armorScale);
+        return {
+          maxHpAdd: totals.hp,
+          maxStaminaAdd: totals.stamina,
+          slashAdd: totals.slash / 100,
+          stabAdd: totals.stab / 100,
+          skillAdd: totals.skill / 100,
+          critAdd: totals.crit / 100,
+          damageTakenScale: 1 - armor / 100,
+          staminaRegenScale: 1 + totals.regen / 100,
+          dodgeScale: 1 + totals.dodge / 100
+        };
+      }
+
+      // ---- prices ----
+
+      function sellPrice(p) {
+        return Math.max(1, Math.round(GEAR.sellBase * levelFactor(p.level, GEAR.priceLevelGrowth) * RARITIES[p.rarity].sellMult * (1 + GEAR.sellPerUpgrade * p.upgrade)));
+      }
+
+      /** Blacksmith price of the next +1, or null at the top. */
+      function upgradeCost(p) {
+        if (p.upgrade >= GEAR.maxUpgrade) return null;
+        var n = p.upgrade + 1;
+        var r = RARITIES[p.rarity];
+        return {
+          gold: Math.round(GEAR.upgradeGoldBase * n * levelFactor(p.level, GEAR.priceLevelGrowth) * r.costMult),
+          ore: GEAR.upgradeOrePerStep * n * r.oreMult
+        };
+      }
+
+      /** The merchant's basic gear: one Common piece per slot at this item level (no extras, so nothing is random). */
+      function merchantStock(level) {
+        var lvl = clampLevel(level);
+        return SLOT_IDS.map(function (slot) {
+          return {
+            slot: slot,
+            rarity: 'common',
+            level: lvl,
+            upgrade: 0,
+            extras: []
+          };
+        });
+      }
+      function merchantPrice(p) {
+        return sellPrice(p) * MERCHANT.gearPriceMult;
+      }
+      function clampLevel(level) {
+        return Math.max(1, Math.min(GEAR.maxItemLevel, Math.floor(Number.isFinite(level) ? level : 1)));
+      }
+
+      // ---- drops ----
+
+      /** A random piece of this rarity and item level: any slot, its extras drawn from the slot's list. */
+      function rollPiece(rng, rarity, level, slot) {
+        var s = slot || SLOT_IDS[nextInt(rng, 0, SLOT_IDS.length - 1)];
+        var pool = SLOTS[s].extras.slice();
+        var extras = [];
+        var n = Math.min(RARITIES[rarity].extraLines, pool.length);
+        for (var i = 0; i < n; i++) {
+          var _k = nextInt(rng, 0, pool.length - 1);
+          extras.push({
+            stat: pool[_k],
+            roll: nextInt(rng, 0, 100)
+          });
+          pool.splice(_k, 1);
+        }
+        return {
+          slot: s,
+          rarity: rarity,
+          level: clampLevel(level),
+          upgrade: 0,
+          extras: extras
+        };
+      }
+
+      /** The rarity of a drop on this floor: weights from data, non-common ones growing with depth. */
+      function rollRarity(rng, floor) {
+        var grow = 1 + (Math.max(1, floor) - 1) * GEAR.depthRareGrowth;
+        var w = RARITY_IDS.map(function (r) {
+          return RARITIES[r].weight * (r === 'common' ? 1 : grow);
+        });
+        var x = nextRandom(rng) * w.reduce(function (a, b) {
+          return a + b;
+        }, 0);
+        for (var i = 0; i < w.length; i++) {
+          x -= w[i];
+          if (x < 0) return RARITY_IDS[i];
+        }
+        return RARITY_IDS[RARITY_IDS.length - 1];
+      }
+      function rarityAtLeast(r, min) {
+        return RARITY_IDS.indexOf(r) >= RARITY_IDS.indexOf(min) ? r : min;
+      }
+      function bump(r, steps) {
+        return RARITY_IDS[Math.min(RARITY_IDS.length - 1, RARITY_IDS.indexOf(r) + steps)];
+      }
+
+      /** The piece a won duel drops, or null. Bosses always drop (higher rarity); `findScale` is the race's (Dwarf). */
+      function rollDrop(rng, floor, kind, findScale) {
+        if (findScale === void 0) {
+          findScale = 1;
+        }
+        if (kind === 'normal' && !(nextRandom(rng) < GEAR.dropChance * findScale)) return null;
+        var rarity = rollRarity(rng, floor);
+        if (kind !== 'normal') rarity = bump(rarity, GEAR.bossRarityBump);
+        if (kind === 'zoneBoss') rarity = rarityAtLeast(rarity, GEAR.zoneBossMinRarity);
+        return rollPiece(rng, rarity, floor);
+      }
+
+      /** Ore from a won duel: base + 1 per GEAR.oreFloorsPerExtra floors, x3 for a boss, x the race's find scale
+       * (the fraction rounds up by chance, so a Dwarf's +20% shows on average). */
+      function rollOre(rng, floor, kind, findScale) {
+        if (findScale === void 0) {
+          findScale = 1;
+        }
+        var base = (GEAR.oreBase + Math.floor(Math.max(1, floor) / GEAR.oreFloorsPerExtra)) * (kind === 'normal' ? 1 : GEAR.bossOreMult);
+        var x = base * findScale;
+        var whole = Math.floor(x);
+        return whole + (nextRandom(rng) < x - whole ? 1 : 0);
+      }
+
+      // ---- reading a stored inventory (never throws; drops or clamps what is wrong) ----
+
+      function isObj(v) {
+        return typeof v === 'object' && v !== null && !Array.isArray(v);
+      }
+      function finite(v) {
+        return typeof v === 'number' && Number.isFinite(v) ? v : null;
+      }
+      function clampI(n, min, max) {
+        var i = Math.floor(n);
+        return i < min ? min : i > max ? max : i;
+      }
+
+      /** A legal piece from stored data, or null when it cannot be one. Numbers are clamped; extras that are not
+       * allowed for the slot, repeated or beyond the rarity's count are dropped; missing extras stay missing. */
+      function readPiece(d) {
+        if (!isObj(d)) return null;
+        var id = finite(d.id);
+        if (id === null || id < 1 || id > 1e9) return null;
+        if (typeof d.slot !== 'string' || !SLOT_IDS.includes(d.slot)) return null;
+        if (typeof d.rarity !== 'string' || !RARITY_IDS.includes(d.rarity)) return null;
+        var level = finite(d.level);
+        var upgrade = finite(d.upgrade);
+        if (level === null || upgrade === null) return null;
+        var slot = d.slot;
+        var rarity = d.rarity;
+        var extras = [];
+        if (Array.isArray(d.extras)) {
+          var _loop = function _loop() {
+              var e = _step7.value;
+              if (extras.length >= RARITIES[rarity].extraLines) return 0; // break
+              if (!isObj(e) || typeof e.stat !== 'string') return 1; // continue
+              var stat = e.stat;
+              if (!SLOTS[slot].extras.includes(stat) || extras.some(function (x) {
+                return x.stat === stat;
+              })) return 1; // continue
+              var roll = finite(e.roll);
+              if (roll === null) return 1; // continue
+              extras.push({
+                stat: stat,
+                roll: clampI(roll, 0, 100)
+              });
+            },
+            _ret;
+          for (var _iterator7 = _createForOfIteratorHelperLoose(d.extras), _step7; !(_step7 = _iterator7()).done;) {
+            _ret = _loop();
+            if (_ret === 0) break;
+            if (_ret === 1) continue;
+          }
+        }
+        return {
+          id: Math.floor(id),
+          slot: slot,
+          rarity: rarity,
+          level: clampI(level, 1, GEAR.maxItemLevel),
+          upgrade: clampI(upgrade, 0, GEAR.maxUpgrade),
+          extras: extras
+        };
+      }
+
+      /** A legal inventory from stored data: bad pieces dropped, a piece in the wrong slot moved to the bag,
+       * repeated ids dropped, the bag cut to its size, counts clamped, nextId above every id. Never fails. */
+      function readInventory(d) {
+        var inv = emptyInventory();
+        if (!isObj(d)) return inv;
+        var seen = new Set();
+        var take = function take(raw) {
+          var p = readPiece(raw);
+          if (!p || seen.has(p.id)) return null;
+          seen.add(p.id);
+          return p;
+        };
+        var toBag = [];
+        if (isObj(d.equipped)) {
+          for (var _iterator8 = _createForOfIteratorHelperLoose(SLOT_IDS), _step8; !(_step8 = _iterator8()).done;) {
+            var s = _step8.value;
+            var p = take(d.equipped[s]);
+            if (!p) continue;
+            if (p.slot === s) inv.equipped[s] = p;else toBag.push(p);
+          }
+        }
+        if (Array.isArray(d.bag)) {
+          for (var _iterator9 = _createForOfIteratorHelperLoose(d.bag.slice(0, GEAR.bagSize * 4)), _step9; !(_step9 = _iterator9()).done;) {
+            var raw = _step9.value;
+            var _p = take(raw);
+            if (_p) toBag.push(_p);
+          }
+        }
+        inv.bag = toBag.slice(0, GEAR.bagSize);
+        var maxId = 0;
+        for (var _i = 0, _allPieces = allPieces(inv); _i < _allPieces.length; _i++) {
+          var _p2 = _allPieces[_i];
+          maxId = Math.max(maxId, _p2.id);
+        }
+        var nextId = finite(d.nextId);
+        inv.nextId = Math.max(maxId + 1, nextId === null ? 1 : clampI(nextId, 1, 2e9));
+        var ore = finite(d.ore);
+        inv.ore = ore === null ? 0 : clampI(ore, 0, MAX_ORE);
+        var potions = finite(d.potions);
+        inv.potions = potions === null ? 0 : clampI(potions, 0, MERCHANT.potionMax);
+        return inv;
+      }
+
+      /** Worn pieces then the bag. */
+      function allPieces(inv) {
+        var out = [];
+        for (var _iterator10 = _createForOfIteratorHelperLoose(SLOT_IDS), _step10; !(_step10 = _iterator10()).done;) {
+          var s = _step10.value;
+          if (inv.equipped[s]) out.push(inv.equipped[s]);
+        }
+        return out.concat(inv.bag);
+      }
+      function findPiece(inv, id) {
+        for (var _iterator11 = _createForOfIteratorHelperLoose(SLOT_IDS), _step11; !(_step11 = _iterator11()).done;) {
+          var s = _step11.value;
+          if (inv.equipped[s] && inv.equipped[s].id === id) return {
+            piece: inv.equipped[s],
+            where: s
+          };
+        }
+        var p = inv.bag.find(function (x) {
+          return x.id === id;
+        });
+        return p ? {
+          piece: p,
+          where: 'bag'
+        } : null;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/gear2.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "8b62d8mK05BHLQaNQlsru/P", "gear", undefined); // Gear numbers: slots, rarities, what a piece gives, drops, the blacksmith, the merchant. "outline" = Eric's
+      // Karaya outline v0.2 (section 5: the six slots, the five rarities, "upgrade: materials from the Abyss + gold at
+      // the Karaya blacksmith"; 4.3: "rare drop chance rises with depth"; 7: blacksmith, merchant "buy potions").
+      // EVERY number below is an agent's guess (games/karaya/docs/guesses.md, section 十五) and only a starting value.
+      // See games/karaya/docs/components/gear/USE.md.
+      /** outline 5: weapon, armor, helmet, gloves, boots, ring (this order on every page). */
+      var SLOT_IDS = exports('SLOT_IDS', ['weapon', 'armor', 'helmet', 'gloves', 'boots', 'ring']);
+      /** outline 5: Common -> Rare -> Epic -> Legendary -> Abyssal. */
+      var RARITY_IDS = exports('RARITY_IDS', ['common', 'rare', 'epic', 'legendary', 'abyssal']);
+      var GEAR_STAT_IDS = exports('GEAR_STAT_IDS', ['hp', 'stamina', 'slash', 'stab', 'skill', 'crit', 'armor', 'regen', 'dodge']);
+      var RARITIES = exports('RARITIES', {
+        common: {
+          name: 'Common',
+          power: 1,
+          extraLines: 0,
+          weight: 70,
+          sellMult: 1,
+          costMult: 1,
+          oreMult: 1
+        },
+        rare: {
+          name: 'Rare',
+          power: 1.5,
+          extraLines: 1,
+          weight: 24,
+          sellMult: 3,
+          costMult: 1.5,
+          oreMult: 1
+        },
+        epic: {
+          name: 'Epic',
+          power: 2.2,
+          extraLines: 2,
+          weight: 5,
+          sellMult: 8,
+          costMult: 2.5,
+          oreMult: 2
+        },
+        legendary: {
+          name: 'Legendary',
+          power: 3.2,
+          extraLines: 3,
+          weight: 0.9,
+          sellMult: 20,
+          costMult: 4,
+          oreMult: 3
+        },
+        abyssal: {
+          name: 'Abyssal',
+          power: 4.5,
+          extraLines: 3,
+          weight: 0.1,
+          sellMult: 50,
+          costMult: 6,
+          oreMult: 4
+        }
+      });
+      /** What each stat does in a fight is in core/gear.ts gearFightBonuses. */
+      var GEAR_STATS = exports('GEAR_STATS', {
+        hp: {
+          name: 'Max HP',
+          percent: false,
+          unit: 10,
+          perLevel: 0.05,
+          cap: 100000
+        },
+        stamina: {
+          name: 'Max stamina',
+          percent: false,
+          unit: 6,
+          perLevel: 0.02,
+          cap: 300
+        },
+        slash: {
+          name: 'Slash damage',
+          percent: true,
+          unit: 5,
+          perLevel: 0.02,
+          cap: 200
+        },
+        stab: {
+          name: 'Stab damage',
+          percent: true,
+          unit: 5,
+          perLevel: 0.02,
+          cap: 200
+        },
+        skill: {
+          name: 'Skill damage',
+          percent: true,
+          unit: 5,
+          perLevel: 0.02,
+          cap: 200
+        },
+        crit: {
+          name: 'Crit chance',
+          percent: true,
+          unit: 2,
+          perLevel: 0.01,
+          cap: 40
+        },
+        armor: {
+          name: 'Armor',
+          percent: true,
+          unit: 3,
+          perLevel: 0.015,
+          cap: 60
+        },
+        regen: {
+          name: 'Stamina regen',
+          percent: true,
+          unit: 6,
+          perLevel: 0.01,
+          cap: 150
+        },
+        dodge: {
+          name: 'Dodge time',
+          percent: true,
+          unit: 5,
+          perLevel: 0.01,
+          cap: 40
+        }
+      });
+      var SLOTS = exports('SLOTS', {
+        weapon: {
+          name: 'Sword',
+          main: 'slash',
+          extras: ['stab', 'crit', 'skill']
+        },
+        armor: {
+          name: 'Mail',
+          main: 'armor',
+          extras: ['hp', 'regen', 'stamina']
+        },
+        helmet: {
+          name: 'Helm',
+          main: 'hp',
+          extras: ['armor', 'skill', 'stamina']
+        },
+        gloves: {
+          name: 'Gloves',
+          main: 'stab',
+          extras: ['crit', 'slash', 'stamina']
+        },
+        boots: {
+          name: 'Boots',
+          main: 'dodge',
+          extras: ['stamina', 'regen', 'hp']
+        },
+        ring: {
+          name: 'Ring',
+          main: 'crit',
+          extras: ['skill', 'regen', 'hp', 'slash']
+        }
+      });
+
+      /** The word before the slot name by item level: one per zone of 25 floors (outline 4.2's zones). */
+      var MATERIAL_WORDS = exports('MATERIAL_WORDS', ['Rusty', 'Fungal', 'Drowned', 'Frost', 'Forged', 'Marsh', 'Shadow', 'Crystal', 'Bone', 'Heartstone']);
+      var GEAR = exports('GEAR', {
+        /** Item level = the floor it dropped on (or the merchant's floor): 1..250. */
+        maxItemLevel: 250,
+        /** An extra line gives this share of a main stat of the same piece, x a roll between rollMin and 1. */
+        extraShare: 0.5,
+        extraRollMin: 0.6,
+        /** Blacksmith: +0 .. +maxUpgrade; each + adds upgradeStep to every number on the piece (+10 = x2). */
+        maxUpgrade: 10,
+        upgradeStep: 0.1,
+        /** Pieces kept in town (the bag; worn pieces do not count). */
+        bagSize: 24,
+        /** Pieces carried in one run; a drop beyond it is sold on the spot into the run's gold. */
+        runLootMax: 12,
+        /** A won normal duel drops a piece with this chance (x the race's find scale, Dwarf +20%). */
+        dropChance: 0.25,
+        /** A floor boss always drops, one rarity higher than rolled; a zone boss (25, 50, 75...) at least zoneBossMinRarity. */
+        bossRarityBump: 1,
+        zoneBossMinRarity: 'epic',
+        /** outline 4.3 "rare drop chance rises with depth": every non-common weight x (1 + (floor - 1) x this). */
+        depthRareGrowth: 0.03,
+        /** Ore (the blacksmith's material) per won duel: base + 1 per oreFloorsPerExtra floors, x bossOreMult for a boss. */
+        oreBase: 1,
+        oreFloorsPerExtra: 25,
+        bossOreMult: 3,
+        /** Sell price = sellBase x item level factor x rarity sellMult x (1 + sellPerUpgrade x upgrade). */
+        sellBase: 4,
+        sellPerUpgrade: 0.5,
+        /** Blacksmith, from +u to +u+1: gold = upgradeGoldBase x (u + 1) x item level factor x costMult; ore = upgradeOrePerStep x (u + 1) x oreMult. Always succeeds. */
+        upgradeGoldBase: 15,
+        upgradeOrePerStep: 2,
+        /** Item level factor for prices: 1 + (level - 1) x this. */
+        priceLevelGrowth: 0.05
+      });
+
+      /** The merchant (outline 7: "buy potions"; basic gear and selling loot are an agent's reading). */
+      var MERCHANT = exports('MERCHANT', {
+        /** Healing potion: drunk between duels of a run, heals this share of max HP. */
+        potionHeal: 0.4,
+        potionPrice: 30,
+        /** Most potions carried. */
+        potionMax: 5,
+        /** Basic gear: one Common piece per slot at the item level of the deepest checkpoint; price = its sell price x this. */
+        gearPriceMult: 5
+      });
       cclegacy._RF.pop();
     }
   };
@@ -8249,220 +10298,299 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/hub-model.ts", ['cc', './character.ts', './character2.ts', './floors2.ts'], function (exports) {
-  var cclegacy, toFightOptions, xpToNext, CHARACTER, RACES, STAT_IDS, nextFloor, floorInfo, canFight;
+System.register("chunks:///_virtual/inventory-model.ts", ['cc', './gear2.ts', './gear.ts', './town.ts', './gear-text.ts', './gear-view.ts', './inventory-text.ts'], function (exports) {
+  var cclegacy, GEAR, SLOT_IDS, findPiece, unequip, equip, GEAR_TEXT, pageOf, pieceShort, numberChanges, pieceView, INVENTORY_TEXT;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
-      toFightOptions = module.toFightOptions;
-      xpToNext = module.xpToNext;
+      GEAR = module.GEAR;
+      SLOT_IDS = module.SLOT_IDS;
     }, function (module) {
-      CHARACTER = module.CHARACTER;
-      RACES = module.RACES;
-      STAT_IDS = module.STAT_IDS;
+      findPiece = module.findPiece;
     }, function (module) {
-      nextFloor = module.nextFloor;
-      floorInfo = module.floorInfo;
-      canFight = module.canFight;
+      unequip = module.unequip;
+      equip = module.equip;
+    }, function (module) {
+      GEAR_TEXT = module.GEAR_TEXT;
+    }, function (module) {
+      pageOf = module.pageOf;
+      pieceShort = module.pieceShort;
+      numberChanges = module.numberChanges;
+      pieceView = module.pieceView;
+    }, function (module) {
+      INVENTORY_TEXT = module.INVENTORY_TEXT;
     }],
     execute: function () {
       exports({
-        clampFloor: clampFloor,
-        defaultFloor: defaultFloor,
-        hubView: hubView,
-        stepFloor: stepFloor
+        inventoryList: inventoryList,
+        inventoryPiece: inventoryPiece,
+        pressPiece: pressPiece
       });
-      cclegacy._RF.push({}, "fd34esqW69LWK+Qt2Kj2Dcs", "hub-model", undefined);
-      /** The floor the hub opens on: the deepest open floor. */
-      function defaultFloor(c) {
-        return nextFloor(c);
-      }
-
-      /** A floor the selector may show: 1 .. the deepest open floor. */
-      function clampFloor(c, floor) {
-        var max = nextFloor(c);
-        if (!Number.isFinite(floor)) return max;
-        return Math.max(1, Math.min(max, Math.round(floor)));
-      }
-
-      /** The floor after pressing "<" (-1) or ">" (+1); stays inside the open floors. */
-      function stepFloor(c, floor, delta) {
-        return clampFloor(c, clampFloor(c, floor) + delta);
-      }
-      function hubView(c, floorAsked) {
-        var floor = clampFloor(c, floorAsked);
-        var info = floorInfo(floor);
-        var fo = toFightOptions(c);
-        var next = xpToNext(c.level);
-        var atCap = c.level >= CHARACTER.levelCap;
-        var pts = [];
-        if (c.statPoints > 0) pts.push(c.statPoints + ' stat point' + (c.statPoints === 1 ? '' : 's'));
-        if (c.perkPoints > 0) pts.push(c.perkPoints + ' perk point' + (c.perkPoints === 1 ? '' : 's'));
+      cclegacy._RF.push({}, "0d9e3rJCyBDZq9cj4+H75mn", "inventory-model", undefined); // The inventory page without the engine: worn pieces, the bag (in pages of BAG_PER_PAGE), and one piece in detail
+      var BAG_PER_PAGE = exports('BAG_PER_PAGE', 6);
+      function inventoryList(c, page) {
+        var pg = pageOf(c.inventory.bag, page, BAG_PER_PAGE);
         return {
-          floor: floor,
-          floorLine: 'Floor ' + floor + ' of ' + CHARACTER.floorCount + ' · ' + info.zone.name,
-          floorState: floor > c.highestFloorCleared ? 'New floor' : 'Cleared: replay for EXP and gold',
-          monsterLine: (info.boss ? 'BOSS · ' : '') + info.name + ' · level ' + info.level + ' · ' + info.maxHp + ' HP',
-          boss: info.boss,
-          description: info.description,
-          zoneLine: 'Zone effect: ' + info.zone.debuff + (info.zone.environment === null ? ' (not in the game yet)' : ''),
-          nameLine: c.name + ' · ' + RACES[c.race].name + ' ' + c.gender,
-          levelLine: 'Level ' + c.level,
-          xpLine: atCap ? 'EXP: max level' : 'EXP ' + c.xp + ' / ' + next,
-          xpShare: atCap ? 1 : Math.max(0, Math.min(1, c.xp / next)),
-          bodyLine: 'HP ' + fo.maxHp + ' · Stamina ' + fo.maxStamina + ' · Strike gap ' + (fo.strikeGapMs / 1000).toFixed(2) + ' s',
-          statsLine: STAT_IDS.map(function (s) {
-            return s.toUpperCase() + ' ' + c.stats[s];
-          }).join('  '),
-          goldLine: 'Gold ' + c.gold,
-          pointsLine: pts.length ? pts.join(' and ') + ' to spend' : '',
-          canPrev: floor > 1,
-          canNext: floor < nextFloor(c),
-          canFight: canFight(c, floor)
+          title: INVENTORY_TEXT.title,
+          sub: INVENTORY_TEXT.sub(c.inventory.bag.length, GEAR.bagSize, c.gold),
+          wornTitle: INVENTORY_TEXT.worn,
+          worn: SLOT_IDS.map(function (s) {
+            var p = c.inventory.equipped[s];
+            return {
+              id: p ? p.id : null,
+              text: INVENTORY_TEXT.slotRow(GEAR_TEXT.slot[s], p ? pieceShort(p) : GEAR_TEXT.empty),
+              rarity: p ? p.rarity : null
+            };
+          }),
+          bagTitle: INVENTORY_TEXT.bag,
+          bag: pg.items.map(function (p) {
+            return {
+              id: p.id,
+              text: pieceShort(p),
+              rarity: p.rarity
+            };
+          }),
+          bagEmpty: c.inventory.bag.length ? '' : INVENTORY_TEXT.bagEmpty,
+          page: pg.page,
+          pages: pg.pages,
+          pageLine: INVENTORY_TEXT.page(pg.page + 1, pg.pages)
         };
+      }
+      /** One piece in detail, or null if it is not in the inventory. */
+      function inventoryPiece(c, id) {
+        var f = findPiece(c.inventory, id);
+        if (!f) return null;
+        var worn = f.where !== 'bag';
+        var after = worn ? unequip(c, f.piece.slot) : equip(c, id);
+        var changes = after.ok ? numberChanges(c, after.value) : [];
+        var other = c.inventory.equipped[f.piece.slot];
+        var bagFull = worn && c.inventory.bag.length >= GEAR.bagSize;
+        return {
+          piece: pieceView(f.piece),
+          where: worn ? GEAR_TEXT.wornNow : GEAR_TEXT.inBag,
+          worn: worn,
+          compareLine: worn ? '' : other ? INVENTORY_TEXT.compareWith(pieceShort(other)) : INVENTORY_TEXT.compareEmpty,
+          changesTitle: worn ? INVENTORY_TEXT.offChangesTitle : INVENTORY_TEXT.changesTitle,
+          changes: changes.length ? changes : [GEAR_TEXT.noChange],
+          button: {
+            label: worn ? INVENTORY_TEXT.unequip : INVENTORY_TEXT.equip,
+            enabled: after.ok,
+            note: bagFull ? INVENTORY_TEXT.bagFull : ''
+          }
+        };
+      }
+
+      /** The detail page's button: wear a bag piece, or take off a worn one. */
+      function pressPiece(c, id) {
+        var f = findPiece(c.inventory, id);
+        if (!f) return {
+          ok: false,
+          reason: 'no such piece'
+        };
+        return f.where === 'bag' ? equip(c, id) : unequip(c, f.piece.slot);
       }
       cclegacy._RF.pop();
     }
   };
 });
 
-System.register("chunks:///_virtual/hub-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './portrait.ts', './hit.ts', './ui-page.ts', './hub-model.ts'], function (exports) {
-  var _inheritsLoose, _createClass, cclegacy, drawPortrait, wrapText, UI, rgba, UiPage, hubView, stepFloor;
+System.register("chunks:///_virtual/inventory-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './rarity-color.ts', './ui-page.ts', './inventory-model.ts', './inventory-text.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressPiece, inventoryPiece, inventoryList, INVENTORY_TEXT;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
       _createClass = module.createClass;
     }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
-      drawPortrait = module.drawPortrait;
-    }, function (module) {
       wrapText = module.wrapText;
     }, function (module) {
+      rarityColor = module.rarityColor;
+    }, function (module) {
       UI = module.UI;
-      rgba = module.rgba;
       UiPage = module.UiPage;
     }, function (module) {
-      hubView = module.hubView;
-      stepFloor = module.stepFloor;
+      pressPiece = module.pressPiece;
+      inventoryPiece = module.inventoryPiece;
+      inventoryList = module.inventoryList;
+    }, function (module) {
+      INVENTORY_TEXT = module.INVENTORY_TEXT;
     }],
     execute: function () {
-      cclegacy._RF.push({}, "5ef56vdHRxNI4Z638M1ok/Y", "hub-page", undefined); // The hub between fights: the floor to fight (selector over the open floors, the monster and its lines), the
-      /** Font sizes and line widths for the monster's lines, largest first; the space they may take (agent's layout). */
-      var DESC_FITS = [{
-        size: 21,
-        chars: 52
-      }, {
-        size: 18,
-        chars: 62
-      }, {
-        size: 16,
-        chars: 70
-      }, {
-        size: 14,
-        chars: 80
-      }];
-      var DESC_MAX_H = 140;
-      var HubPage = exports('HubPage', /*#__PURE__*/function (_UiPage) {
-        _inheritsLoose(HubPage, _UiPage);
-        function HubPage(c, floor, on, notice) {
+      cclegacy._RF.push({}, "3336bEHesxMhYKEvN9Qhkpi", "inventory-page", undefined); // The inventory: worn pieces and the bag (paged); tap a piece to see it compared with the worn one and what
+      var InventoryPage = exports('InventoryPage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(InventoryPage, _UiPage);
+        function InventoryPage(c, on, notice) {
           var _this;
           if (notice === void 0) {
             notice = '';
           }
           _this = _UiPage.call(this) || this;
+          _this.page = 0;
+          /** The piece shown in detail, or null for the lists. */
+          _this.selected = null;
           _this.c = c;
-          _this.floor = floor;
           _this.on = on;
           _this.notice = notice;
           return _this;
         }
 
-        /** Debug handle for browser checks: the floor shown. */
-        var _proto = HubPage.prototype;
+        /** Debug handles for browser checks. */
+        var _proto = InventoryPage.prototype;
+        _proto.select = function select(id) {
+          this.selected = id;
+          this.refresh();
+        };
+        _proto.wearOrTakeOff = function wearOrTakeOff() {
+          if (this.selected === null) return false;
+          var r = pressPiece(this.c, this.selected);
+          if (!r.ok) return false;
+          this.c = r.value;
+          this.notice = this.on.changed(this.c) ? '' : 'Could not save on this device.';
+          this.refresh();
+          return true;
+        };
         _proto.build = function build() {
+          if (this.selected !== null && inventoryPiece(this.c, this.selected)) this.buildPiece(this.selected);else {
+            this.selected = null;
+            this.buildList();
+          }
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -530, UI.red);
+        };
+        _proto.buildList = function buildList() {
           var _this2 = this;
-          var v = hubView(this.c, this.floor);
-          this.floor = v.floor;
-          this.label(v.floorLine, 30, 0, 610, UI.gold);
-          this.label(v.floorState, 22, 0, 572, v.floorState === 'New floor' ? UI.cyan : UI.dim);
-          this.button(-310, 512, 90, 66, '<', function () {
-            _this2.floor = stepFloor(_this2.c, _this2.floor, -1);
-            _this2.refresh();
-          }, {
-            enabled: v.canPrev
+          var v = inventoryList(this.c, this.page);
+          this.page = v.page;
+          this.label(v.title, 44, 0, 600, UI.gold);
+          this.label(v.sub, 22, 0, 556, UI.dim);
+          this.label(v.wornTitle, 22, 0, 514, UI.dim);
+          v.worn.forEach(function (r, i) {
+            var b = _this2.button(0, 470 - i * 60, 680, 54, r.text, function () {
+              if (r.id !== null) _this2.select(r.id);
+            }, {
+              enabled: r.id !== null,
+              size: 22
+            });
+            if (r.rarity) b.label.color = rarityColor(r.rarity);
           });
-          this.button(310, 512, 90, 66, '>', function () {
-            _this2.floor = stepFloor(_this2.c, _this2.floor, 1);
-            _this2.refresh();
-          }, {
-            enabled: v.canNext
+          this.label(v.bagTitle, 22, 0, 112, UI.dim);
+          if (v.bagEmpty) this.label(wrapText(v.bagEmpty, 50), 22, 0, 30, UI.dim);
+          v.bag.forEach(function (r, i) {
+            var b = _this2.button(0, 70 - i * 60, 680, 54, r.text, function () {
+              if (r.id !== null) _this2.select(r.id);
+            }, {
+              size: 22
+            });
+            if (r.rarity) b.label.color = rarityColor(r.rarity);
           });
-          var name = this.label(v.monsterLine, 26, 0, 512, v.boss ? UI.red : UI.text);
-          name.fontSize = Math.min(26, Math.floor(500 / (0.55 * v.monsterLine.length)));
-          // The monster's lines between its name (y 512) and the zone line (y 330): a long one (the boss) gets smaller
-          // type so it never runs over them (it did on floor 10 at every phone size).
-          var desc = v.description.join(' ');
-          var fit = DESC_FITS.find(function (f) {
-            return wrapText(desc, f.chars).split('\n').length * Math.round(f.size * 1.25) <= DESC_MAX_H;
-          }) || DESC_FITS[DESC_FITS.length - 1];
-          this.label(wrapText(desc, fit.chars), fit.size, 0, 421, UI.dim);
-          this.label(v.zoneLine, 20, 0, 330, UI.dim);
-          this.button(0, 250, 480, 104, 'Fight floor ' + v.floor, function () {
-            return _this2.on.fight(_this2.floor);
+          if (v.pages > 1) {
+            this.button(-220, -318, 110, 60, '<', function () {
+              _this2.page -= 1;
+              _this2.refresh();
+            }, {
+              enabled: v.page > 0
+            });
+            this.label(v.pageLine, 22, 0, -318, UI.text);
+            this.button(220, -318, 110, 60, '>', function () {
+              _this2.page += 1;
+              _this2.refresh();
+            }, {
+              enabled: v.page < v.pages - 1
+            });
+          }
+          this.button(0, -430, 360, 80, INVENTORY_TEXT.back, function () {
+            return _this2.on.back();
           }, {
             primary: true,
-            enabled: v.canFight
+            size: 26
           });
-          this.leftLabel(v.nameLine, 26, -120, 140, UI.text);
-          this.leftLabel(v.levelLine, 30, -120, 100, UI.gold);
-          this.leftLabel(v.xpLine, 20, -120, 30, UI.text);
-          this.leftLabel(v.bodyLine, 20, -120, -10, UI.text);
-          this.leftLabel(v.statsLine, 22, -120, -50, UI.text);
-          this.leftLabel(v.goldLine, 24, -120, -90, UI.gold);
-          if (v.pointsLine) this.leftLabel(v.pointsLine, 22, -120, -130, UI.cyan);
-          this.button(0, -230, 480, 90, v.pointsLine ? 'Character (points to spend)' : 'Character', function () {
-            return _this2.on.character();
-          }, {
-            primary: !!v.pointsLine
-          });
-          this.button(0, -335, 480, 80, 'Practice (any monster, no rewards)', function () {
-            return _this2.on.practice();
-          }, {
-            size: 24
-          });
-          this.button(-250, -440, 180, 64, 'Home', function () {
-            return _this2.on.home();
-          }, {
-            size: 24
-          });
-          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -540, UI.red);
         };
-        _proto.drawExtra = function drawExtra(g) {
-          var v = hubView(this.c, this.floor);
-          g.fillColor = UI.panel;
-          g.roundRect(-360, -170, 720, 350, 18);
-          g.fill();
-          // EXP bar under the level line
-          g.fillColor = rgba(45, 45, 58);
-          g.roundRect(-120, 50, 460, 16, 6);
-          g.fill();
-          if (v.xpShare > 0) {
-            g.fillColor = rgba(140, 110, 255);
-            g.roundRect(-120, 50, 460 * v.xpShare, 16, 6);
-            g.fill();
+        _proto.buildPiece = function buildPiece(id) {
+          var _this3 = this;
+          var v = inventoryPiece(this.c, id);
+          this.label(v.piece.name, 38, 0, 596, rarityColor(v.piece.rarity));
+          this.label(v.piece.rarityLine + ' · ' + v.where, 22, 0, 552, UI.dim);
+          var y = 512;
+          for (var _iterator = _createForOfIteratorHelperLoose(v.piece.lines), _step; !(_step = _iterator()).done;) {
+            var l = _step.value;
+            y = this.block(l, 26, y, UI.text, 4);
           }
-          drawPortrait(g, -240, -10, 0.55, this.c.race, this.c.gender, this.c.appearance);
+          y -= 18;
+          if (v.compareLine) y = this.block(wrapText(v.compareLine, 50), 22, y, UI.dim, 10);
+          y = this.block(v.changesTitle, 22, y, UI.dim, 8);
+          for (var _iterator2 = _createForOfIteratorHelperLoose(v.changes), _step2; !(_step2 = _iterator2()).done;) {
+            var _l = _step2.value;
+            y = this.block(wrapText(_l, 50), 22, y, UI.cyan, 4);
+          }
+          if (v.button.note) this.block(wrapText(v.button.note, 50), 20, -150, UI.red, 0);
+          this.button(0, -240, 480, 96, v.button.label, function () {
+            return _this3.wearOrTakeOff();
+          }, {
+            primary: true,
+            enabled: v.button.enabled
+          });
+          this.button(0, -360, 300, 80, INVENTORY_TEXT.backToList, function () {
+            return _this3.select(null);
+          }, {
+            size: 26
+          });
         };
-        _createClass(HubPage, [{
-          key: "selectedFloor",
+        _createClass(InventoryPage, [{
+          key: "character",
           get: function get() {
-            return this.floor;
+            return this.c;
+          }
+        }, {
+          key: "view",
+          get: function get() {
+            return this.selected === null ? inventoryList(this.c, this.page) : inventoryPiece(this.c, this.selected);
           }
         }]);
-        return HubPage;
+        return InventoryPage;
       }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/inventory-text.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "ae999TeYmJM04Jg1/mEflh6", "inventory-text", undefined);
+      // Every player-facing string of the inventory page (inventory-model.ts), in one place so a language file can replace it.
+
+      var INVENTORY_TEXT = exports('INVENTORY_TEXT', {
+        title: 'Inventory',
+        sub: function sub(bag, size, gold) {
+          return 'Bag ' + bag + ' / ' + size + ' · Gold ' + gold;
+        },
+        worn: 'Worn (tap one to see it)',
+        bag: 'Bag (tap one to compare and wear it)',
+        bagEmpty: 'The bag is empty. Gear drops in the Abyss; the merchant sells basic pieces.',
+        slotRow: function slotRow(slot, piece) {
+          return slot + ': ' + piece;
+        },
+        page: function page(n, of) {
+          return 'Page ' + n + ' / ' + of;
+        },
+        back: 'Back to town',
+        backToList: 'Back',
+        equip: 'Wear it',
+        unequip: 'Take it off',
+        compareWith: function compareWith(worn) {
+          return 'Instead of: ' + worn;
+        },
+        compareEmpty: 'Nothing worn there now.',
+        changesTitle: 'Your fight numbers would change:',
+        offChangesTitle: 'Taking it off would change:',
+        bagFull: 'The bag is full: sell something at the merchant first.'
+      });
       cclegacy._RF.pop();
     }
   };
@@ -8716,12 +10844,16 @@ System.register("chunks:///_virtual/limb-pose.ts", ['./rollupPluginModLoBabelHel
 });
 
 System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './config.ts', './dodge-buttons.ts'], function (exports) {
-  var cclegacy, naturalGuard, FIGHT_LINES, DODGE_UI;
+  var cclegacy, naturalGuard, currentStage, fightPerfectMs, attackHoldMs, attackById, FIGHT_LINES, DODGE_UI;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       naturalGuard = module.naturalGuard;
+      currentStage = module.currentStage;
+      fightPerfectMs = module.fightPerfectMs;
+      attackHoldMs = module.attackHoldMs;
+      attackById = module.attackById;
     }, function (module) {
       FIGHT_LINES = module.FIGHT_LINES;
     }, function (module) {
@@ -8729,6 +10861,7 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
     }],
     execute: function () {
       exports({
+        counterWord: counterWord,
         crossStyle: crossStyle,
         dodgeTagText: dodgeTagText,
         emptyLinesMemory: emptyLinesMemory,
@@ -8773,6 +10906,15 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
         };
       }
 
+      /** The perfect-counter window of this wind-up's attack in this fight (core fightPerfectMs). */
+      function perfectMs(f, attackId) {
+        var st = currentStage(f);
+        if (!st.attacks.some(function (x) {
+          return x.id === attackId;
+        })) return 0;
+        return fightPerfectMs(f, attackHoldMs(f, attackById(st, attackId)));
+      }
+
       /** What one line shows. `base` is the guard; the other fields are layers drawn on top. */
 
       /** What the page remembers from events, for the lines (fight times unless named real). */
@@ -8781,7 +10923,7 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
         return {
           switchedAtMs: null,
           feintFrom: null,
-          counterStartedAtMs: null,
+          riposteStartedAtMs: null,
           guardBreak: null,
           roar: null
         };
@@ -8807,8 +10949,9 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
               kind: w.kind,
               phase: ph.phase,
               p: ph.p,
-              parryNow: w.kind !== 'unblockable' && left <= f.tuning.parryWindowMs,
-              counter: mem.counterStartedAtMs === w.startedAtMs,
+              counterNow: ph.phase === 'hold',
+              perfectNow: ph.phase === 'hold' && (ph.feintPose ? w.feintAtMs : w.strikeAtMs) - f.timeMs <= perfectMs(f, w.attackId),
+              riposte: mem.riposteStartedAtMs === w.startedAtMs,
               dodge: w.dodge,
               perfectDodgeNow: w.dodge !== 'none' && left <= f.tuning.perfectDodgeWindowMs
             };
@@ -8841,11 +10984,27 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
         return [c[0], c[1], c[2], Math.round(Math.max(0, Math.min(255, a)))];
       };
 
-      /** The tell colour of an attack (the fight page's colour meanings: red, purple, white; orange = counter). */
-      function tellColor(kind, counter) {
-        if (counter && kind === 'normal') return C.counter;
-        return kind === 'unblockable' ? C.unblockable : kind === 'parryOnly' ? C.parryOnly : C.normal;
+      /** The tell colour of an attack (the fight page's colour meanings: red, purple, white; orange = riposte). */
+      function tellColor(kind, riposte) {
+        if (riposte && kind === 'normal') return C.riposte;
+        return kind === 'unblockable' ? C.unblockable : kind === 'counterOnly' ? C.counterOnly : C.normal;
       }
+
+      /** The word on an attack line: where to swipe while it can be countered ("COUNTER →", the arrow pointing along
+       * the line, the way to swipe), "COUNTER!" on a white (counter-only) line, DODGE on purple in the strike. */
+      function counterWord(dir) {
+        return 'COUNTER ' + ARROWS[dir];
+      }
+      var ARROWS = {
+        N: '↑',
+        NE: '↗',
+        E: '→',
+        SE: '↘',
+        S: '↓',
+        SW: '↙',
+        W: '←',
+        NW: '↖'
+      };
 
       /** Style of one line. `flash` is 0..1 (the page's flashing clock): attack lines in the hold flash with it. */
       function lineStyle(s, flash) {
@@ -8883,7 +11042,7 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
         }
         var a = s.attack;
         if (a) {
-          var col = tellColor(a.kind, a.counter);
+          var col = tellColor(a.kind, a.riposte);
           if (a.phase === 'hold') {
             var alpha = 255 * (L.flashBase + L.flashSwing * (2 * flash - 1));
             line = withAlpha(col, alpha);
@@ -8893,28 +11052,29 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
             width = L.strikeWidth;
           }
           head = withAlpha(col, 255);
-          if (a.parryNow && a.kind === 'normal') {
-            line = withAlpha(C.parryNow, 245);
-            head = C.parryNow;
+          if (a.counterNow) head = C.counterNow;
+          if (a.perfectNow) {
+            line = withAlpha(C.perfectNow, 250);
+            head = C.perfectNow;
+            width = L.holdMaxWidth + 2;
           }
-          if (a.parryNow && a.kind === 'parryOnly') head = C.parryNow;
-          if (a.kind === 'unblockable') {
+          if (a.perfectNow) {
+            word = 'PERFECT ' + ARROWS[s.dir];
+            wordColor = C.perfectNow;
+          } else if (a.counterNow) {
+            word = counterWord(s.dir) + (a.kind === 'counterOnly' ? '!' : '');
+            wordColor = a.kind === 'counterOnly' ? C.counterOnly : C.counterNow;
+          } else if (a.kind === 'unblockable') {
             word = 'DODGE';
             wordColor = C.unblockable;
-          } else if (a.kind === 'parryOnly') {
-            word = 'PARRY!';
-            wordColor = a.parryNow ? C.parryNow : C.parryOnly;
-          } else if (a.parryNow) {
-            word = 'PARRY';
-            wordColor = C.parryNow;
-          } else if (a.counter) {
-            word = 'COUNTER';
-            wordColor = C.counter;
+          } else if (a.riposte) {
+            word = 'RIPOSTE';
+            wordColor = C.riposte;
           }
         }
         var dodgeTag = a ? {
           text: dodgeTagText(a.dodge),
-          color: a.dodge === 'none' ? DODGE_UI.noDodge : a.perfectDodgeNow ? C.parryNow : DODGE_UI.tag,
+          color: a.dodge === 'none' ? DODGE_UI.noDodge : a.perfectDodgeNow ? C.counterNow : DODGE_UI.tag,
           side: a.dodge,
           perfectNow: a.perfectDodgeNow
         } : null;
@@ -9021,7 +11181,7 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
           switch (e.type) {
             case 'windupStart':
               this.mem.switchedAtMs = null;
-              this.mem.counterStartedAtMs = e.riposte ? e.atMs : null;
+              this.mem.riposteStartedAtMs = e.riposte ? e.atMs : null;
               break;
             case 'windupFeint':
               this.mem.switchedAtMs = e.atMs;
@@ -9217,9 +11377,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './climb2.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './monsters.ts', './skills.ts', './targets.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './monster.ts', './rng.ts', './save.ts', './types.ts', './flow.ts', './main.ts', './charsheet-model.ts', './charsheet-page.ts', './hit.ts', './portrait.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-view.ts', './pause-menu.ts', './player-pose.ts', './player-view.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './home-model.ts', './home-page.ts', './hub-model.ts', './hub-page.ts', './result-model.ts', './result-page.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './climb2.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './monsters.ts', './run2.ts', './skills.ts', './targets.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './monster.ts', './rng.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-view.ts', './pause-menu.ts', './player-pose.ts', './player-view.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './home-model.ts', './home-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
@@ -9240,6 +11400,354 @@ System.register("chunks:///_virtual/main.ts", ['cc', './boot.ts', './flow.ts'], 
       // The game opens on the home page (Continue / New game); flow.ts moves between the pages.
       startGame(function () {
         return flow.homePage();
+      });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/merchant-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './gear2.ts', './gear.ts', './town.ts', './gear-view.ts', './merchant-text.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, MERCHANT, GEAR, pieceStats, statText, sellPrice, buyPotion, merchantOffers, buyPiece, merchantLevel, sellPiece, pieceShort, pageOf, MERCHANT_TEXT;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      MERCHANT = module.MERCHANT;
+      GEAR = module.GEAR;
+    }, function (module) {
+      pieceStats = module.pieceStats;
+      statText = module.statText;
+      sellPrice = module.sellPrice;
+    }, function (module) {
+      buyPotion = module.buyPotion;
+      merchantOffers = module.merchantOffers;
+      buyPiece = module.buyPiece;
+      merchantLevel = module.merchantLevel;
+      sellPiece = module.sellPiece;
+    }, function (module) {
+      pieceShort = module.pieceShort;
+      pageOf = module.pageOf;
+    }, function (module) {
+      MERCHANT_TEXT = module.MERCHANT_TEXT;
+    }],
+    execute: function () {
+      exports({
+        merchantView: merchantView,
+        pressMerchant: pressMerchant
+      });
+      cclegacy._RF.push({}, "03856/nTQtNMpti4PEXoK3n", "merchant-model", undefined); // The merchant without the engine (outline 7: "buy potions"; basic gear and selling loot are an agent's reading):
+      var SELL_PER_PAGE = exports('SELL_PER_PAGE', 7);
+      /** `armed` = the bag piece whose Sell was pressed once (the next press sells it). */
+      function merchantView(c, tab, page, armed) {
+        if (page === void 0) {
+          page = 0;
+        }
+        if (armed === void 0) {
+          armed = null;
+        }
+        var tabs = ['buy', 'sell'].map(function (id) {
+          return {
+            id: id,
+            label: id === 'buy' ? MERCHANT_TEXT.buyTab : MERCHANT_TEXT.sellTab,
+            selected: id === tab
+          };
+        });
+        if (tab === 'buy') {
+          var rows = [{
+            text: MERCHANT_TEXT.potion(Math.round(MERCHANT.potionHeal * 100), c.inventory.potions, MERCHANT.potionMax),
+            rarity: null,
+            button: MERCHANT_TEXT.price(MERCHANT.potionPrice),
+            enabled: buyPotion(c).ok,
+            press: {
+              kind: 'potion'
+            }
+          }];
+          for (var _iterator = _createForOfIteratorHelperLoose(merchantOffers(c)), _step; !(_step = _iterator()).done;) {
+            var o = _step.value;
+            var main = pieceStats(o.piece)[0];
+            rows.push({
+              text: MERCHANT_TEXT.gear(pieceShort(o.piece), statText(main.stat, main.value)),
+              rarity: o.piece.rarity,
+              button: MERCHANT_TEXT.price(o.price),
+              enabled: buyPiece(c, o.piece.slot).ok,
+              press: {
+                kind: 'piece',
+                slot: o.piece.slot
+              }
+            });
+          }
+          return {
+            title: MERCHANT_TEXT.title,
+            sub: MERCHANT_TEXT.sub(c.gold),
+            tabs: tabs,
+            note: MERCHANT_TEXT.basicNote(merchantLevel(c)),
+            rows: rows,
+            empty: '',
+            page: 0,
+            pages: 1,
+            pageLine: ''
+          };
+        }
+        var pg = pageOf(c.inventory.bag, page, SELL_PER_PAGE);
+        return {
+          title: MERCHANT_TEXT.title,
+          sub: MERCHANT_TEXT.sub(c.gold),
+          tabs: tabs,
+          note: MERCHANT_TEXT.sellNote,
+          rows: pg.items.map(function (p) {
+            return {
+              text: pieceShort(p),
+              rarity: p.rarity,
+              button: armed === p.id ? MERCHANT_TEXT.sellSure(sellPrice(p)) : MERCHANT_TEXT.sellButton(sellPrice(p)),
+              enabled: true,
+              press: {
+                kind: 'sell',
+                id: p.id
+              }
+            };
+          }),
+          empty: c.inventory.bag.length ? '' : MERCHANT_TEXT.sellEmpty,
+          page: pg.page,
+          pages: pg.pages,
+          pageLine: MERCHANT_TEXT.page(pg.page + 1, pg.pages)
+        };
+      }
+
+      /** Does one press: buy a potion or a piece, or sell a bag piece. Returns the new character and the line to show. */
+      function pressMerchant(c, p) {
+        if (p.kind === 'potion') {
+          var _r = buyPotion(c);
+          return _r.ok ? {
+            ok: true,
+            value: {
+              character: _r.value,
+              message: MERCHANT_TEXT.bought(MERCHANT_TEXT.potionName)
+            }
+          } : _r;
+        }
+        if (p.kind === 'piece') {
+          if (c.inventory.bag.length >= GEAR.bagSize) return {
+            ok: false,
+            reason: MERCHANT_TEXT.bagFull
+          };
+          var _r2 = buyPiece(c, p.slot);
+          return _r2.ok ? {
+            ok: true,
+            value: {
+              character: _r2.value.character,
+              message: MERCHANT_TEXT.bought(pieceShort(_r2.value.piece))
+            }
+          } : _r2;
+        }
+        var piece = c.inventory.bag.find(function (x) {
+          return x.id === p.id;
+        });
+        var r = sellPiece(c, p.id);
+        return r.ok ? {
+          ok: true,
+          value: {
+            character: r.value.character,
+            message: MERCHANT_TEXT.sold(piece ? pieceShort(piece) : '', r.value.gold)
+          }
+        } : r;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/merchant-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './rarity-color.ts', './ui-page.ts', './merchant-model.ts', './merchant-text.ts'], function (exports) {
+  var _inheritsLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressMerchant, merchantView, MERCHANT_TEXT;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      wrapText = module.wrapText;
+    }, function (module) {
+      rarityColor = module.rarityColor;
+    }, function (module) {
+      UI = module.UI;
+      UiPage = module.UiPage;
+    }, function (module) {
+      pressMerchant = module.pressMerchant;
+      merchantView = module.merchantView;
+    }, function (module) {
+      MERCHANT_TEXT = module.MERCHANT_TEXT;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "18fe5o0doZKPIABi048BA45", "merchant-page", undefined); // The merchant: Buy (healing potions, basic gear) and Sell (bag pieces; Sell asks once: "Sure?"). Every trade is
+      var MerchantPage = exports('MerchantPage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(MerchantPage, _UiPage);
+        function MerchantPage(c, on, notice) {
+          var _this;
+          if (notice === void 0) {
+            notice = '';
+          }
+          _this = _UiPage.call(this) || this;
+          _this.tab = 'buy';
+          _this.page = 0;
+          _this.armed = null;
+          _this.message = '';
+          _this.c = c;
+          _this.on = on;
+          _this.notice = notice;
+          return _this;
+        }
+
+        /** Debug handles for browser checks. */
+        var _proto = MerchantPage.prototype;
+        _proto.showTab = function showTab(t) {
+          this.tab = t;
+          this.page = 0;
+          this.armed = null;
+          this.message = '';
+          this.refresh();
+        };
+        _proto.press = function press(p) {
+          if (p.kind === 'sell' && this.armed !== p.id) {
+            this.armed = p.id;
+            this.refresh();
+            return false;
+          }
+          this.armed = null;
+          var r = pressMerchant(this.c, p);
+          if (!r.ok) {
+            this.message = r.reason;
+            this.refresh();
+            return false;
+          }
+          this.c = r.value.character;
+          this.message = r.value.message;
+          this.notice = this.on.changed(this.c) ? '' : 'Could not save on this device.';
+          this.refresh();
+          return true;
+        };
+        _proto.build = function build() {
+          var _this2 = this;
+          var v = merchantView(this.c, this.tab, this.page, this.armed);
+          this.page = v.page;
+          this.label(v.title, 44, 0, 600, UI.gold);
+          this.label(v.sub, 26, 0, 552, UI.gold);
+          v.tabs.forEach(function (t, i) {
+            return _this2.button(i === 0 ? -130 : 130, 486, 230, 66, t.label, function () {
+              return _this2.showTab(t.id);
+            }, {
+              selected: t.selected,
+              size: 28
+            });
+          });
+          this.block(wrapText(v.note, 56), 19, 440, UI.dim, 0);
+          if (v.empty) this.label(v.empty, 22, 0, 300, UI.dim);
+          v.rows.forEach(function (r, i) {
+            var y = 350 - i * 74;
+            var l = _this2.leftLabel(wrapText(r.text, 36), 20, -350, y, r.rarity ? rarityColor(r.rarity) : UI.text);
+            l.lineHeight = 24;
+            _this2.button(275, y, 170, 60, r.button, function () {
+              return _this2.press(r.press);
+            }, {
+              enabled: r.enabled,
+              size: 22,
+              primary: _this2.armed !== null && r.press.kind === 'sell' && r.press.id === _this2.armed
+            });
+          });
+          if (v.pages > 1) {
+            this.button(-220, -200, 110, 60, '<', function () {
+              _this2.page -= 1;
+              _this2.armed = null;
+              _this2.refresh();
+            }, {
+              enabled: v.page > 0
+            });
+            this.label(v.pageLine, 22, 0, -200, UI.text);
+            this.button(220, -200, 110, 60, '>', function () {
+              _this2.page += 1;
+              _this2.armed = null;
+              _this2.refresh();
+            }, {
+              enabled: v.page < v.pages - 1
+            });
+          }
+          if (this.message) this.label(wrapText(this.message, 54), 22, 0, -290, UI.cyan);
+          this.button(0, -430, 360, 80, MERCHANT_TEXT.back, function () {
+            return _this2.on.back();
+          }, {
+            primary: true,
+            size: 26
+          });
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -530, UI.red);
+        };
+        _createClass(MerchantPage, [{
+          key: "character",
+          get: function get() {
+            return this.c;
+          }
+        }, {
+          key: "view",
+          get: function get() {
+            return merchantView(this.c, this.tab, this.page, this.armed);
+          }
+        }]);
+        return MerchantPage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/merchant-text.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "ab915PvjhZCpL4T4ZcRhhw2", "merchant-text", undefined);
+      // Every player-facing string of the merchant page (merchant-model.ts), in one place so a language file can replace it.
+
+      var MERCHANT_TEXT = exports('MERCHANT_TEXT', {
+        title: 'Merchant',
+        sub: function sub(gold) {
+          return 'Gold ' + gold;
+        },
+        buyTab: 'Buy',
+        sellTab: 'Sell',
+        potion: function potion(healPct, have, max) {
+          return 'Healing potion: +' + healPct + '% HP between duels (you carry ' + have + '/' + max + ')';
+        },
+        gear: function gear(piece, line) {
+          return piece + ': ' + line;
+        },
+        price: function price(gold) {
+          return gold + ' gold';
+        },
+        basicNote: function basicNote(level) {
+          return 'Basic gear of item level ' + level + ' (your deepest checkpoint). Wear it in the inventory.';
+        },
+        sellNote: 'Only pieces in the bag can be sold; take a piece off first to sell it.',
+        sellEmpty: 'Nothing in the bag to sell.',
+        sellButton: function sellButton(gold) {
+          return 'Sell ' + gold;
+        },
+        sellSure: function sellSure(gold) {
+          return 'Sure? ' + gold;
+        },
+        page: function page(n, of) {
+          return 'Page ' + n + ' / ' + of;
+        },
+        back: 'Back to town',
+        bought: function bought(what) {
+          return 'Bought: ' + what;
+        },
+        sold: function sold(what, gold) {
+          return 'Sold ' + what + ' for ' + gold + ' gold';
+        },
+        potionName: 'a healing potion',
+        bagFull: 'The bag is full: sell something first.'
       });
       cclegacy._RF.pop();
     }
@@ -9352,7 +11860,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           this.lastRealMs = 0;
           /** The limb that struck last (the wind-up is gone once the hit lands). */
           this.lastSlot = null;
-          /** After the hit: the limb at your edge, caught at your guard, thrown back by a parry or carried past you by a dodge (screen tip). */
+          /** After the hit: the limb at your edge, caught at your guard, thrown back by a counter or carried past you by a dodge (screen tip). */
           this.heldLimb = null;
           /** Real time the monster died (collapse and fade). */
           this.diedAtMs = null;
@@ -9421,14 +11929,15 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           else if (e.type === 'blocked') at(this.lastSlot, strikeEnd('guard', e.dir, r), FM.blockedHoldMs);else if (e.type === 'guardBreak') at(this.lastSlot, strikeEnd('guard', e.dir, r), FM.blockedHoldMs);
           // A hit ends big at your edge on its side.
           else if (e.type === 'monsterHit') at(this.lastSlot, strikeEnd('hit', e.dir, r, e.dodgeMiss ? this.playerShiftX : 0), FIGHT_LIMBS.hitHoldMs);
-          // A parry throws the limb back past where it was pulled to, farther away.
-          else if (e.type === 'parried') {
+          // A perfect counter throws the limb back past where it was pulled to, farther away (a normal counter lets
+          // the strike come on: it ends caught at your guard, the 'blocked' that follows).
+          else if (e.type === 'countered' && e.perfect) {
             var p = pullPoint(e.dir, r);
             at(this.lastSlot, {
-              x: p.x * FM.parryThrowReach,
-              y: p.y * FM.parryThrowReach,
+              x: p.x * FM.counterThrowReach,
+              y: p.y * FM.counterThrowReach,
               d: holdDepthScale() * 0.85
-            }, FM.parryThrowMs);
+            }, FM.counterThrowMs);
           }
           // A dodged strike carries on through the spot you left.
           else if (e.type === 'dodged') at(this.lastSlot, pastTip(e.dir, r), FIGHT_FEEL.dodge.whiffMs);else if (e.type === 'death' && e.who === 'monster') this.diedAtMs = realMs;
@@ -10336,13 +12845,19 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
       exports({
         afterAttack: afterAttack,
         attackById: attackById,
+        attackHoldMs: attackHoldMs,
         checkStage: checkStage,
         currentStage: currentStage,
         dodgeClassOf: dodgeClassOf,
         feintSwitch: feintSwitch,
+        fightGapMs: fightGapMs,
+        fightHoldMs: fightHoldMs,
+        fightPerfectMs: fightPerfectMs,
         gapEnd: gapEnd,
         gapMiddle: gapMiddle,
         levelGapMs: levelGapMs,
+        levelHoldMs: levelHoldMs,
+        levelPerfectMs: levelPerfectMs,
         monsterType: monsterType,
         naturalGuard: naturalGuard,
         onPlayerStrike: onPlayerStrike,
@@ -10370,37 +12885,74 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
       }
 
       /**
-       * Which dodge beats this attack when it strikes from `dir` (types.ts DodgeClass): a parry-only attack and a
+       * Which dodge beats this attack when it strikes from `dir` (types.ts DodgeClass): a counter-only attack and a
        * sweep never; a fixed class as set; by default from the side (data/combat.ts DODGE.byDir).
        */
       function dodgeClassOf(a, dir) {
-        if (a.kind === 'parryOnly') return 'none';
+        if (a.kind === 'counterOnly') return 'none';
         var d = a.dodge === undefined ? 'byDir' : a.dodge;
         if (d === 'sweep') return 'none';
         if (d === 'byDir') return DODGE.byDir[dir];
         return d;
       }
 
-      /** Strike gap of a monster level: through Eric's anchor points, the same factor per level in between. */
-      function levelGapMs(level) {
-        var pts = MONSTER_TIMING.gapAnchors;
-        if (level <= pts[0].level) return pts[0].gapMs;
+      /** A time from a level table (data/combat.ts MONSTER_TIMING): through its points, the same factor per level in
+       * between, the last factor past the last point. */
+      function levelCurveMs(pts, level) {
+        if (level <= pts[0].level) return pts[0].ms;
         for (var i = 1; i < pts.length; i++) {
           var a = pts[i - 1];
           var b = pts[i];
           if (level <= b.level || i === pts.length - 1) {
-            var perLevel = Math.pow(b.gapMs / a.gapMs, 1 / (b.level - a.level));
-            return a.gapMs * Math.pow(perLevel, level - a.level);
+            var perLevel = Math.pow(b.ms / a.ms, 1 / (b.level - a.level));
+            return a.ms * Math.pow(perLevel, level - a.level);
           }
         }
-        return pts[pts.length - 1].gapMs;
+        return pts[pts.length - 1].ms;
+      }
+
+      /** Strike gap of a monster level (untuned): the gap table. */
+      function levelGapMs(level) {
+        return levelCurveMs(MONSTER_TIMING.gapAnchors, level);
+      }
+
+      /** Hold (the tell) of a monster level (untuned): the hold table, never under holdMinMs. */
+      function levelHoldMs(level) {
+        return Math.max(MONSTER_TIMING.holdMinMs, levelCurveMs(MONSTER_TIMING.holdAnchors, level));
+      }
+
+      /** This fight's hold at the monster's level: the tuning's level-1 hold, scaled along the hold table. */
+      function fightHoldMs(f) {
+        return f.tuning.monsterHoldLv1Ms * levelHoldMs(f.monster.level) / levelHoldMs(1);
+      }
+
+      /** This fight's gap at the monster's level: the tuning's level-1 gap, scaled along the gap table. */
+      function fightGapMs(f) {
+        return f.tuning.monsterGapLv1Ms * levelGapMs(f.monster.level) / levelGapMs(1);
+      }
+
+      /** Perfect-counter window of a monster level (untuned): the table, never under perfectMinMs. */
+      function levelPerfectMs(level) {
+        return Math.max(MONSTER_TIMING.perfectMinMs, levelCurveMs(MONSTER_TIMING.perfectAnchors, level));
+      }
+
+      /** One pose's hold of this attack in this fight (the level's hold x the attack's holdScale x the wind-up scale). */
+      function attackHoldMs(f, a) {
+        return Math.max(0, Math.round(fightHoldMs(f) * (a.holdScale === undefined ? 1 : a.holdScale) * f.tuning.monsterWindupScale));
+      }
+
+      /** This fight's perfect-counter window (the last part of a pose's hold): the tuning's level-1 window along the
+       * table, x the wind-up scale, never longer than `holdMs`. */
+      function fightPerfectMs(f, holdMs) {
+        var ms = f.tuning.counterPerfectLv1Ms * levelPerfectMs(f.monster.level) / levelPerfectMs(1) * f.tuning.monsterWindupScale;
+        return Math.max(0, Math.min(holdMs, Math.round(ms)));
       }
 
       /** The gap after an attack (or at the start): recover until its middle, then idle until its end. */
       function startGap(f) {
         var m = f.monster;
         var st = currentStage(f);
-        var gap = levelGapMs(m.level) * st.gapScale * f.tuning.monsterGapScale;
+        var gap = fightGapMs(f) * st.gapScale;
         if (st.gapJitter > 0) gap *= 1 + st.gapJitter * nextRandom(f);
         var total = Math.max(1, Math.round(gap));
         var half = Math.floor(total / 2);
@@ -10512,7 +13064,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         var m = f.monster;
         var now = f.timeMs;
         var scale = f.tuning.monsterWindupScale;
-        var hold = Math.max(0, Math.round(f.tuning.monsterHoldMs * (a.holdScale === undefined ? 1 : a.holdScale) * scale));
+        var hold = attackHoldMs(f, a);
         var strike = Math.max(1, Math.round(f.tuning.monsterStrikeMs * (a.strikeScale === undefined ? 1 : a.strikeScale) * scale));
         var side = dir !== undefined ? dir : pick(f, a.dirs);
         var feint = !!a.feintChance && a.dirs.length > 1 && nextRandom(f) < a.feintChance;
@@ -10529,7 +13081,9 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
           startedAtMs: now,
           feintAtMs: feint ? now + hold : null,
           strikeAtMs: strikeAtMs,
-          hitAtMs: hitAtMs
+          hitAtMs: hitAtMs,
+          counterSpent: false,
+          countered: false
         };
         if (a.guardDuring) setGuard(f, a.guardDuring, 'attack', events);
         events.push({
@@ -10575,7 +13129,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         if (a && a.guardDuring && f.monster.phase !== 'staggered') setGuard(f, st.guardSets[f.monster.guardSetIndex], 'attack', events);
       }
 
-      /** After an attack has landed (not parried): the next hit of its string, or the gap. */
+      /** After an attack has landed (not countered): the next hit of its string, or the gap. */
       function afterAttack(f, attackId, events) {
         var st = currentStage(f);
         var a = st.attacks.find(function (x) {
@@ -10674,15 +13228,16 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
       cclegacy = module.cclegacy;
     }],
     execute: function () {
-      cclegacy._RF.push({}, "3d82dML5+dHjq+4ycdFJ95x", "monsters", undefined); // Monsters of floors 1 to 10, one per floor; floor 10 is a boss with two stages. Names, looks (limbs too), attack sets,
+      cclegacy._RF.push({}, "3d82dML5+dHjq+4ycdFJ95x", "monsters", undefined); // Monsters of floors 1 to 10, one per floor (damage of floors 4 to 6 raised after the slower 2.5 s rhythm of
+      // R-20261208-2216, measured with the bots: toad, spider and golem had become harmless); floor 10 is a boss with two stages. Names, looks (limbs too), attack sets,
       // guards, HP and damage are an agent's guesses until Eric sets them (outline v0.1 sections 3.2, 4 and 9).
-      // Timing follows Eric's rule (2026-12-08): hold 0.25 s, strike 0.15 s, then the level's strike gap
-      // (data/combat.ts). Levels are the outline's "monster level = floor x 0.5" rounded up (a guess for floors
-      // 1..10). Any `holdScale`, `strikeScale` or `gapScale` other than 1 deviates from Eric's times: marked
+      // Timing follows the hold and gap tables (data/combat.ts MONSTER_TIMING; Eric R-20261208-2216: longer reading
+      // time, 2.5 s per attack at level 1). A slash along the attack's side during its hold counters it. Levels are the outline's "monster level = floor x 0.5" rounded up (a guess for floors
+      // 1..10). Any `holdScale`, `strikeScale` or `gapScale` other than 1 deviates from the tables: marked
       // "deviation" below, for him to rule on. How to add a monster: docs/components/monsters/USE.md.
       // Dodge (Eric, R-20261208-2120): every attack is dodged by its side by default (data/combat.ts DODGE.byDir:
       // from the right -> dodge left, from the left -> dodge right, from above or below -> either side); an attack
-      // marked `dodge: 'sweep'` is a wide sweep no dodge escapes (block or parry it). Which attacks are sweeps is an
+      // marked `dodge: 'sweep'` is a wide sweep no dodge escapes (block or counter it). Which attacks are sweeps is an
       // agent's choice.
       var STRAIGHT = ['N', 'E', 'S', 'W'];
       var DIAGONAL = ['NE', 'SE', 'SW', 'NW'];
@@ -10861,7 +13416,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           name: 'Spore Toad',
           floor: 4,
           level: 2,
-          description: ['Its belly slam is heavy: a plain block costs a lot of stamina, so parry or dodge it.', 'It spits spores low (purple): that cannot be blocked, only dodged.', 'Its belly (the centre) is always covered: slash its sides.'],
+          description: ['Its belly slam is heavy: a plain block costs a lot of stamina, so counter or dodge it.', 'It spits spores low (purple): that cannot be blocked: counter it or dodge.', 'Its belly (the centre) is always covered: slash its sides.'],
           looks: {
             shape: 'toad',
             color: [150, 130, 70],
@@ -10879,22 +13434,22 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           maxHp: 410,
           stages: [stage({
             attacks: [
-            // deviation: the slam holds its pose twice as long (0.5 s), because it is the heavy attack.
+            // deviation: the slam holds its pose 1.3x as long (0.9 s), because it is the heavy attack.
             {
               id: 'slam',
               name: 'Belly slam',
               weight: 3,
               dirs: ['N', 'NW', 'NE'],
-              damage: 8,
+              damage: 14,
               kind: 'normal',
-              holdScale: 2,
+              holdScale: 1.3,
               blockCostScale: 1.5
             }, {
               id: 'spit',
               name: 'Spore spit',
               weight: 1,
               dirs: ['S', 'SW', 'SE'],
-              damage: 6,
+              damage: 12,
               kind: 'unblockable'
             }],
             guardSets: g(['C', 'N'], ['C', 'S'], ['C', 'W', 'E']),
@@ -10907,7 +13462,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           name: 'Tunnel Spider',
           floor: 5,
           level: 3,
-          description: ['Bites twice from any side, quickly one after another, then sweeps a leg across low: that sweep cannot be dodged, block it.', 'Shoots web from above (purple): dodge it.', 'It covers either its four straight sides or its four corners and swaps every time: strike the other kind.'],
+          description: ['Bites twice from any side, quickly one after another, then sweeps a leg across low: that sweep cannot be dodged, block it.', 'Shoots web from above (purple): counter it or dodge.', 'It covers either its four straight sides or its four corners and swaps every time: strike the other kind.'],
           looks: {
             shape: 'spider',
             color: [70, 60, 60],
@@ -10926,14 +13481,14 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               name: 'Bite',
               weight: 2,
               dirs: ALL,
-              damage: 10,
+              damage: 14,
               kind: 'normal'
             }, {
               id: 'triple1',
               name: 'Triple bite',
               weight: 2,
               dirs: ALL,
-              damage: 7,
+              damage: 10,
               kind: 'normal',
               then: 'triple2'
             }, {
@@ -10941,7 +13496,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               name: 'Triple bite',
               weight: 0,
               dirs: ALL,
-              damage: 7,
+              damage: 10,
               kind: 'normal',
               then: 'triple3'
             },
@@ -10951,7 +13506,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               name: 'Leg sweep',
               weight: 0,
               dirs: ['W', 'E', 'SW', 'SE'],
-              damage: 7,
+              damage: 10,
               kind: 'normal',
               dodge: 'sweep'
             }, {
@@ -10959,7 +13514,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               name: 'Web',
               weight: 1,
               dirs: ['N', 'NE', 'NW'],
-              damage: 12,
+              damage: 16,
               kind: 'unblockable'
             }],
             guardSets: g(['NE', 'SE', 'SW', 'NW'], ['N', 'E', 'S', 'W']),
@@ -10972,7 +13527,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           name: 'Stone Golem',
           floor: 6,
           level: 3,
-          description: ['Slow, heavy punches from above; blocking them costs double stamina. Its arm sweep from the side cannot be dodged: block or parry it. Its guard is wide: three sides and the centre.', 'When it raises both arms (purple, a long pose) it drops its whole guard: hit it, then dodge the slam, which cannot be blocked.', 'Stone does not bleed.'],
+          description: ['Slow, heavy punches from above; blocking them costs double stamina. Its arm sweep from the side cannot be dodged: block or counter it. Its guard is wide: three sides and the centre.', 'When it raises both arms (purple, a long pose) it drops its whole guard: hit it, then counter or dodge the slam, which cannot be blocked.', 'Stone does not bleed.'],
           looks: {
             shape: 'golem',
             color: [130, 125, 120],
@@ -10993,7 +13548,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               name: 'Punch',
               weight: 2,
               dirs: ['N', 'NW', 'NE'],
-              damage: 8,
+              damage: 14,
               kind: 'normal',
               blockCostScale: 2
             },
@@ -11003,20 +13558,20 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               name: 'Arm sweep',
               weight: 1,
               dirs: ['W', 'E'],
-              damage: 8,
+              damage: 14,
               kind: 'normal',
               blockCostScale: 2,
               dodge: 'sweep'
             },
-            // deviation: the slam holds 2.5x Eric's pose (0.625 s): the opening the player is meant to use.
+            // deviation: the slam holds 1.5x the table's pose (about 1 s): the opening the player is meant to use.
             {
               id: 'slam',
               name: 'Ground slam',
               weight: 1,
               dirs: ['N', 'S'],
-              damage: 12,
+              damage: 20,
               kind: 'unblockable',
-              holdScale: 2.5,
+              holdScale: 1.5,
               guardDuring: []
             }],
             guardSets: g(['N', 'NE', 'NW', 'C'], ['W', 'NW', 'SW', 'C'], ['E', 'NE', 'SE', 'C']),
@@ -11087,7 +13642,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           name: 'Deep Serpent',
           floor: 8,
           level: 4,
-          description: ['Lunges low from below and feints often.', 'Its coil from the side (gold-white) can only be parried: a plain block is crushed and a dodge does not get away. Wait for the strike, then hold.', 'It keeps its head (top) covered; its low body is always open.'],
+          description: ['Lunges low from below and feints often.', 'Its coil from the side (white) can only be countered: a plain block is crushed and a dodge does not get away. Slash along its line while it coils.', 'It keeps its head (top) covered; its low body is always open.'],
           looks: {
             shape: 'serpent',
             color: [60, 120, 130],
@@ -11112,16 +13667,13 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               damage: 36,
               kind: 'normal',
               feintChance: 0.2
-            },
-            // deviation: the coil holds 1.6x Eric's pose (0.4 s) so a parry is learnable.
-            {
+            }, {
               id: 'coil',
               name: 'Coil',
               weight: 1,
               dirs: ['W', 'E'],
               damage: 14,
-              kind: 'parryOnly',
-              holdScale: 1.6
+              kind: 'counterOnly'
             }],
             guardSets: g(['N', 'NE', 'NW'], ['N', 'C', 'NE'], ['N', 'C', 'NW']),
             guardChangeChance: 0.5,
@@ -11133,7 +13685,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           name: 'Abyss Wraith',
           floor: 9,
           level: 5,
-          description: ['Most of its claws are feints: wait for the second pose. Its void grasp (purple) cannot be blocked: dodge.', 'It covers all but two sides and moves its guard almost every breath; it covers a side you hit twice.', 'A parried wraith stays stunned almost twice as long: parrying is the way to beat it. It has no blood to bleed.'],
+          description: ['Most of its claws are feints: wait for the second pose. Its void grasp (purple) cannot be blocked: dodge.', 'It covers all but two sides and moves its guard almost every breath; it covers a side you hit twice.', 'A countered wraith stays stunned almost twice as long: countering is the way to beat it. It has no blood to bleed.'],
           looks: {
             shape: 'wraith',
             color: [140, 120, 190],
@@ -11176,7 +13728,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           name: 'Mossgate Warden',
           floor: 10,
           level: 5,
-          description: ['Boss of the first ten floors. First stage: halberd sweeps from the sides (some feinted; no dodge escapes a sweep: block or parry it), a thrust from above that can only be parried (gold-white), and a pommel answer when you hit its guard, which turns clockwise.', 'At half health it enrages: faster, strings of three blows, a ground quake from below (purple: dodge) and a guard that jumps and covers what you repeat.', 'Save stamina for the second stage and parry the thrust: it opens the Warden for a long counter.'],
+          description: ['Boss of the first ten floors. First stage: halberd sweeps from the sides (some feinted; no dodge escapes a sweep: block or counter it), a thrust from above that can only be countered (white), and a pommel answer when you hit its guard, which turns clockwise.', 'At half health it enrages: faster, strings of three blows, a ground quake from below (purple: dodge) and a guard that jumps and covers what you repeat.', 'Save stamina for the second stage and counter the thrust: it leaves the Warden open for a long time.'],
           looks: {
             shape: 'warden',
             color: [90, 110, 70],
@@ -11188,6 +13740,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               strikeWith: 'right'
             }
           },
+          // Damage lowered 20 % after the counter replaced the parry (R-20261208-2216): measured with the bots.
           maxHp: 1250,
           stages: [stage({
             name: 'Warden',
@@ -11196,26 +13749,23 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               name: 'Halberd sweep',
               weight: 3,
               dirs: ['W', 'E', 'SW', 'SE'],
-              damage: 45,
+              damage: 36,
               kind: 'normal',
               feintChance: 0.3,
               dodge: 'sweep'
-            },
-            // deviation: the thrust holds 1.6x Eric's pose (0.4 s) so a parry is learnable.
-            {
+            }, {
               id: 'thrust',
               name: 'Thrust',
               weight: 1,
               dirs: ['N', 'NE', 'NW'],
-              damage: 59,
-              kind: 'parryOnly',
-              holdScale: 1.6
+              damage: 47,
+              kind: 'counterOnly'
             }, {
               id: 'pommel',
               name: 'Pommel strike',
               weight: 0,
               dirs: ['N'],
-              damage: 34,
+              damage: 27,
               kind: 'normal'
             }],
             guardSets: g(['N', 'NE', 'NW', 'C'], ['E', 'NE', 'SE'], ['S', 'SE', 'SW', 'C'], ['W', 'SW', 'NW']),
@@ -11233,7 +13783,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               name: 'Fury',
               weight: 2,
               dirs: ALL,
-              damage: 34,
+              damage: 27,
               kind: 'normal',
               then: 'fury2'
             }, {
@@ -11241,7 +13791,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               name: 'Fury',
               weight: 0,
               dirs: ALL,
-              damage: 34,
+              damage: 27,
               kind: 'normal',
               then: 'fury3'
             }, {
@@ -11249,14 +13799,14 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               name: 'Fury',
               weight: 0,
               dirs: ALL,
-              damage: 44,
+              damage: 35,
               kind: 'normal'
             }, {
               id: 'sweep',
               name: 'Halberd sweep',
               weight: 2,
               dirs: ['W', 'E', 'SW', 'SE'],
-              damage: 49,
+              damage: 39,
               kind: 'normal',
               feintChance: 0.5,
               dodge: 'sweep'
@@ -11265,24 +13815,21 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               name: 'Ground quake',
               weight: 1,
               dirs: ['S', 'SW', 'SE'],
-              damage: 66,
+              damage: 53,
               kind: 'unblockable'
-            },
-            // deviation: as in stage one.
-            {
+            }, {
               id: 'thrust',
               name: 'Thrust',
               weight: 1,
               dirs: ['N', 'NE', 'NW'],
-              damage: 66,
-              kind: 'parryOnly',
-              holdScale: 1.6
+              damage: 53,
+              kind: 'counterOnly'
             }, {
               id: 'pommel',
               name: 'Pommel strike',
               weight: 0,
               dirs: ['N'],
-              damage: 37,
+              damage: 30,
               kind: 'normal'
             }],
             guardSets: g(['N', 'NE', 'NW', 'C', 'E'], ['E', 'NE', 'SE', 'S'], ['S', 'SE', 'SW', 'C', 'W'], ['W', 'SW', 'NW', 'N']),
@@ -11308,8 +13855,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
 
       /**
        * The tutorial's training dummy (pages/tutorial): never on a floor (floor 0), never in the practice list. It
-       * attacks only as the tutorial scripts it (createFight `script`): a plain swing, a purple (dodge only) and a
-       * white (parry only) strike, each 1 damage so a new player cannot lose. Its guard never moves: the top three
+       * attacks only as the tutorial scripts it (createFight `script`): a plain swing, a purple (no block) and a
+       * white (counter only) strike, a feinted swing, each 1 damage so a new player cannot lose. Its guard never moves: the top three
        * sides are covered (blue), the rest and the centre are open (yellow). All numbers are an agent's choice.
        */
       var TRAINING_DUMMY_ID = exports('TRAINING_DUMMY_ID', 'trainingDummy');
@@ -11347,7 +13894,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
             damage: 1,
             kind: 'unblockable'
           },
-          // A wide sweep: no dodge escapes it (block or parry); for the fight page's checks and later lessons.
+          // A wide sweep: no dodge escapes it (block or counter); for the fight page's checks and later lessons.
           {
             id: 'sweep',
             name: 'Sweep',
@@ -11362,7 +13909,17 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
             weight: 0,
             dirs: ALL,
             damage: 1,
-            kind: 'parryOnly'
+            kind: 'counterOnly'
+          },
+          // Always a feint between the two straight sides (the tutorial's fake lesson).
+          {
+            id: 'feint',
+            name: 'Trick swing',
+            weight: 0,
+            dirs: ['W', 'E'],
+            damage: 1,
+            kind: 'normal',
+            feintChance: 1
           }],
           guardSets: g(['N', 'NE', 'NW']),
           guardChangeChance: 0
@@ -11661,7 +14218,7 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './config.ts', './ge
           guardGrip: guardGrip,
           bladeScale: bladeScale,
           swing: swing,
-          parryFlash: fade(i.parryAtMs, i.nowMs, F.parryFlashMs),
+          counterFlash: fade(i.counterAtMs, i.nowMs, F.counterFlashMs),
           hurt: hurt
         };
       }
@@ -11742,7 +14299,7 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
           this.g = void 0;
           this.lastAttack = null;
           this.hitAtMs = null;
-          this.parryAtMs = null;
+          this.counterAtMs = null;
           this.blockHitAtMs = null;
           this.bounceAtMs = null;
           this.outcome = null;
@@ -11765,7 +14322,7 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
         _proto.reset = function reset() {
           this.lastAttack = null;
           this.hitAtMs = null;
-          this.parryAtMs = null;
+          this.counterAtMs = null;
           this.blockHitAtMs = null;
           this.bounceAtMs = null;
           this.outcome = null;
@@ -11781,7 +14338,7 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
               atMs: realMs
             };
             this.bounceAtMs = e.blocked && !e.skillId ? realMs : null;
-          } else if (e.type === 'monsterHit' || e.type === 'guardBreak') this.hitAtMs = realMs;else if (e.type === 'parried') this.parryAtMs = realMs;else if (e.type === 'blocked') this.blockHitAtMs = realMs;else if (e.type === 'fightOver') this.outcome = {
+          } else if (e.type === 'monsterHit' || e.type === 'guardBreak') this.hitAtMs = realMs;else if (e.type === 'countered') this.counterAtMs = realMs;else if (e.type === 'blocked') this.blockHitAtMs = realMs;else if (e.type === 'fightOver') this.outcome = {
             won: e.winner === 'player',
             atMs: realMs
           };
@@ -11803,7 +14360,7 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
             dodgeSide: p.dodge ? p.dodge.side : null,
             stunned: p.stunUntilMs > f.timeMs,
             hitAtMs: this.hitAtMs,
-            parryAtMs: this.parryAtMs,
+            counterAtMs: this.counterAtMs,
             dodgeShift: this.dodgeX,
             blockHitAtMs: this.blockHitAtMs,
             bounceAtMs: this.bounceAtMs,
@@ -11934,7 +14491,7 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
             g.lineTo(b1.x, b1.y);
             g.stroke();
           }
-          var gold = pose.parryFlash;
+          var gold = pose.counterFlash;
           if (gold > 0) {
             g.strokeColor = rgba(255, 215, 70, Math.round(200 * gold));
             g.lineWidth = 22;
@@ -12266,97 +14823,93 @@ System.register("chunks:///_virtual/portrait.ts", ['cc'], function (exports) {
   };
 });
 
-System.register("chunks:///_virtual/result-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './floors2.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, CHARACTER, SKILL_UNLOCKS, floorInfo;
+System.register("chunks:///_virtual/rarity-color.ts", ['cc', './gear-view.ts'], function (exports) {
+  var cclegacy, Color, RARITY_RGB;
   return {
     setters: [function (module) {
-      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      cclegacy = module.cclegacy;
+      Color = module.Color;
     }, function (module) {
+      RARITY_RGB = module.RARITY_RGB;
+    }],
+    execute: function () {
+      exports('rarityColor', rarityColor);
+      cclegacy._RF.push({}, "3e239j6HmBFAKujH2vHUMcI", "rarity-color", undefined);
+      function rarityColor(r) {
+        var c = RARITY_RGB[r];
+        return new Color(c[0], c[1], c[2], 255);
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/result-model.ts", ['cc', './run.ts', './gear-view.ts', './result-text.ts'], function (exports) {
+  var cclegacy, checkpointFloors, pieceShort, RESULT_TEXT;
+  return {
+    setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
-      CHARACTER = module.CHARACTER;
-      SKILL_UNLOCKS = module.SKILL_UNLOCKS;
+      checkpointFloors = module.checkpointFloors;
     }, function (module) {
-      floorInfo = module.floorInfo;
+      pieceShort = module.pieceShort;
+    }, function (module) {
+      RESULT_TEXT = module.RESULT_TEXT;
     }],
     execute: function () {
       exports({
         resultView: resultView,
         stuckTip: stuckTip
       });
-      cclegacy._RF.push({}, "90ec80P9gJIZaf4q89zaIoA", "result-model", undefined);
-      /** Losses in a row on one floor before the result page shows the tip (agent's choice). */
+      cclegacy._RF.push({}, "90ec80P9gJIZaf4q89zaIoA", "result-model", undefined); // What the result page says when a run ends (left at a checkpoint, died, gave up), and which buttons it offers,
+      /** Deaths in a row before the result page shows the tip (agent's choice). */
       var STUCK_TIP_AFTER = exports('STUCK_TIP_AFTER', 3);
+      var SAVE_FAILED_TEXT = exports('SAVE_FAILED_TEXT', RESULT_TEXT.saveFailed);
 
       /**
-       * What to try after losing the same floor `lossesInRow` times: replay an earlier floor for EXP, spend unspent
-       * points, play slower. '' below STUCK_TIP_AFTER. Text only: it changes nothing.
+       * What to try after dying `deathsInRow` times in a row: an earlier checkpoint, unspent points, the blacksmith and
+       * potions, a slower speed. '' below STUCK_TIP_AFTER. Text only: it changes nothing.
        */
-      function stuckTip(c, floor, lossesInRow) {
-        if (lossesInRow < STUCK_TIP_AFTER) return '';
+      function stuckTip(c, startFloor, deathsInRow) {
+        if (deathsInRow < STUCK_TIP_AFTER) return '';
         var tips = [];
-        if (floor > 1) tips.push('Replay floor ' + (floor - 1) + ' (Hub, <) for EXP and come back stronger.');
+        var earlier = checkpointFloors(c).filter(function (f) {
+          return f < startFloor;
+        });
+        if (earlier.length) tips.push(RESULT_TEXT.tipEarlier(earlier[earlier.length - 1]));
         var pts = c.statPoints + c.perkPoints;
-        if (pts > 0) tips.push('You have ' + pts + ' unspent point' + (pts === 1 ? '' : 's') + ': spend them on the Character page.');
-        tips.push('Slow the fight down: the 0.25x button at the top right, or Tune.');
-        return 'Stuck? ' + tips.join(' ');
+        if (pts > 0) tips.push(RESULT_TEXT.tipPoints(pts));
+        tips.push(RESULT_TEXT.tipGear);
+        tips.push(RESULT_TEXT.tipSlow);
+        return RESULT_TEXT.stuck + ' ' + tips.join(' ');
       }
-      var SAVE_FAILED_TEXT = exports('SAVE_FAILED_TEXT', 'Could not save on this device. Progress since the last save may be lost.');
-      function skillName(id) {
-        var u = SKILL_UNLOCKS.find(function (s) {
-          return s.id === id;
-        });
-        return u ? u.name + ' (' + u.combo + ')' : id;
-      }
-      function resultView(o, saved, lossesInRow) {
-        if (lossesInRow === void 0) {
-          lossesInRow = 0;
+      var names = function names(xs) {
+        return xs.map(pieceShort).join(', ');
+      };
+      function resultView(e, saved, deathsInRow) {
+        if (deathsInRow === void 0) {
+          deathsInRow = 0;
         }
-        var info = floorInfo(o.floor);
-        var warning = saved ? '' : SAVE_FAILED_TEXT;
-        var tip = o.won ? '' : stuckTip(o.character, o.floor, lossesInRow);
-        if (!o.won) {
-          return {
-            title: 'You fell',
-            won: false,
-            lines: ['Floor ' + o.floor + ': ' + info.name + ' won this time.', 'You keep all your EXP and gold.', 'Try the floor again, or go back to the hub.'],
-            buttons: [{
-              id: 'retry',
-              label: 'Retry floor ' + o.floor
-            }, {
-              id: 'hub',
-              label: 'Hub'
-            }],
-            warning: warning,
-            tip: tip
-          };
-        }
-        var c = o.character;
-        var lines = ['Floor ' + o.floor + ' cleared' + (o.firstClear ? ' (first time)' : ''), '+' + o.xpGained + ' EXP   +' + o.goldGained + ' gold'];
-        if (o.levelsGained > 0) {
-          lines.push('Level up! Now level ' + c.level + ' (+' + o.levelsGained * CHARACTER.statPointsPerLevel + ' stat points, +' + o.levelsGained * CHARACTER.perkPointsPerLevel + ' perk point' + (o.levelsGained > 1 ? 's' : '') + ')');
-        }
-        for (var _iterator = _createForOfIteratorHelperLoose(o.skillsUnlocked), _step; !(_step = _iterator()).done;) {
-          var id = _step.value;
-          lines.push('New skill: ' + skillName(id));
-        }
-        if (o.bossPerkPoints > 0) lines.push('Boss beaten for the first time: +' + o.bossPerkPoints + ' perk point');
-        var last = o.floor >= CHARACTER.floorCount;
-        var buttons = last ? [] : [{
-          id: 'next',
-          label: 'Next: floor ' + o.next
-        }];
-        buttons.push({
-          id: 'hub',
-          label: 'Hub'
-        });
+        var left = e.reason === 'left';
+        var lines = [RESULT_TEXT.reached(e.startFloor, e.floor, e.floorsCleared, e.duelsWon), RESULT_TEXT.expKept, RESULT_TEXT.banked(e.banked.gold, e.banked.ore, e.banked.pieces.length)];
+        if (!left) lines.push(RESULT_TEXT.lost(e.lost.gold, e.lost.ore, e.lost.pieces.length));
+        if (e.banked.pieces.length) lines.push(RESULT_TEXT.newPieces(names(e.banked.pieces)));
+        if (e.lost.pieces.length) lines.push(RESULT_TEXT.lostPieces(names(e.lost.pieces)));
+        if (e.soldForSpace.count) lines.push(RESULT_TEXT.soldForSpace(e.soldForSpace.count, e.soldForSpace.gold));
+        var cps = checkpointFloors(e.character);
         return {
-          title: 'Victory',
-          won: true,
+          title: left ? RESULT_TEXT.titleLeft : e.reason === 'died' ? RESULT_TEXT.titleDied : RESULT_TEXT.titleGaveUp,
+          won: left,
           lines: lines,
-          buttons: buttons,
-          warning: warning,
-          tip: tip
+          buttons: [{
+            id: 'gate',
+            label: RESULT_TEXT.again(cps[cps.length - 1])
+          }, {
+            id: 'town',
+            label: RESULT_TEXT.town
+          }],
+          warning: saved ? '' : RESULT_TEXT.saveFailed,
+          tip: left ? '' : stuckTip(e.character, e.startFloor, deathsInRow)
         };
       }
       cclegacy._RF.pop();
@@ -12383,68 +14936,135 @@ System.register("chunks:///_virtual/result-page.ts", ['./rollupPluginModLoBabelH
       resultView = module.resultView;
     }],
     execute: function () {
-      cclegacy._RF.push({}, "b35585PUJBBULh0S2WL6Z0V", "result-page", undefined); // After a floor fight: a win shows EXP, gold, level-ups, new skills and the floor cleared (Next floor / Hub);
+      cclegacy._RF.push({}, "b35585PUJBBULh0S2WL6Z0V", "result-page", undefined); // When a run ends: left at a checkpoint (everything banked), died or gave up (EXP kept, half the run's loot lost):
+      /** Font size of the lines by how many rows they take (agent's layout): they stay above the buttons. */
+      var LINE_FITS = [{
+        size: 26,
+        chars: 42,
+        rows: 12
+      }, {
+        size: 22,
+        chars: 50,
+        rows: 15
+      }, {
+        size: 19,
+        chars: 58,
+        rows: 18
+      }];
       var ResultPage = exports('ResultPage', /*#__PURE__*/function (_UiPage) {
         _inheritsLoose(ResultPage, _UiPage);
-        /** `lossesInRow`: losses on this floor in a row, this one included (the stuck tip shows from 3). */
-        function ResultPage(outcome, saved, on, lossesInRow) {
+        /** `deathsInRow`: runs lost in a row, this one included (the stuck tip shows from 3). */
+        function ResultPage(end, saved, on, deathsInRow) {
           var _this;
-          if (lossesInRow === void 0) {
-            lossesInRow = 0;
+          if (deathsInRow === void 0) {
+            deathsInRow = 0;
           }
           _this = _UiPage.call(this) || this;
-          _this.outcome = outcome;
+          _this.end = end;
           _this.saved = saved;
           _this.on = on;
-          _this.lossesInRow = lossesInRow;
+          _this.deathsInRow = deathsInRow;
           return _this;
         }
         var _proto = ResultPage.prototype;
         _proto.enter = function enter(root) {
           _UiPage.prototype.enter.call(this, root);
-          if (this.outcome.levelsGained > 0) playSound('levelUp'); // once, when the page opens (platform/audio.ts)
+          if (this.end.reason === 'left' && this.end.banked.gold > 0) playSound('levelUp'); // once, when the page opens
         }
 
         /** Debug handle for browser checks. */;
         _proto.press = function press(id) {
-          if (id === 'next') this.on.next(this.outcome.next);else if (id === 'retry') this.on.retry(this.outcome.floor);else this.on.hub();
+          this.on[id]();
         };
         _proto.build = function build() {
           var _this2 = this;
-          var v = resultView(this.outcome, this.saved, this.lossesInRow);
-          this.label(v.title, 90, 0, 470, v.won ? UI.gold : UI.red);
-          // Long lines (a level-up, a skill with its combo) are wrapped so they never run off a narrow phone.
-          var y = 360;
+          var v = resultView(this.end, this.saved, this.deathsInRow);
+          this.label(v.title, 72, 0, 540, v.won ? UI.gold : UI.red);
+          var rows = function rows(f) {
+            return [].concat(v.lines, [v.warning, v.tip]).filter(function (l) {
+              return l;
+            }).reduce(function (n, l) {
+              return n + wrapText(l, f.chars).split('\n').length;
+            }, 0);
+          };
+          var fit = LINE_FITS.find(function (f) {
+            return rows(f) <= f.rows;
+          }) || LINE_FITS[LINE_FITS.length - 1];
+          var y = 440;
           v.lines.forEach(function (line, i) {
-            return y = _this2.block(wrapText(line, i === 0 ? 34 : 38), i === 0 ? 32 : 28, y, i === 0 ? UI.text : UI.text, 18);
+            return y = _this2.block(wrapText(line, fit.chars), fit.size, y, i === 3 && !v.won ? UI.red : UI.text, 12);
           });
-          y -= 10;
-          if (v.warning) y = this.block(wrapText(v.warning, 50), 22, y, UI.red, 14);
-          if (v.tip) this.block(wrapText(v.tip, 50), 22, y, UI.cyan, 14);
+          if (v.warning) y = this.block(wrapText(v.warning, fit.chars), fit.size - 2, y, UI.red, 10);
+          if (v.tip) this.block(wrapText(v.tip, fit.chars), fit.size - 2, y, UI.cyan, 10);
           v.buttons.forEach(function (b, i) {
-            return _this2.button(0, -270 - i * 125, 480, 104, b.label, function () {
+            return _this2.button(0, -300 - i * 120, 480, 100, b.label, function () {
               return _this2.press(b.id);
             }, {
               primary: i === 0
             });
           });
-        }
-
-        /** A label of one or more lines whose top is at `top`; returns the top for the next one, `gap` below. */;
-        _proto.block = function block(text, size, top, color, gap) {
-          var lines = text.split('\n').length;
-          var lh = Math.round(size * 1.25);
-          this.label(text, size, 0, top - lines * lh / 2, color);
-          return top - lines * lh - gap;
         };
         _createClass(ResultPage, [{
           key: "view",
           get: function get() {
-            return resultView(this.outcome, this.saved, this.lossesInRow);
+            return resultView(this.end, this.saved, this.deathsInRow);
           }
         }]);
         return ResultPage;
       }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/result-text.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "660baCHPP9JeJSyJJ/ETmEo", "result-text", undefined);
+      // Every player-facing string of the result page (result-model.ts), in one place so a language file can replace it.
+
+      var RESULT_TEXT = exports('RESULT_TEXT', {
+        titleLeft: 'Back in Karaya',
+        titleDied: 'You fell',
+        titleGaveUp: 'You gave up',
+        reached: function reached(start, floor, cleared, duels) {
+          return 'From floor ' + start + ' to floor ' + floor + ': ' + cleared + ' floor' + (cleared === 1 ? '' : 's') + ' cleared, ' + duels + ' duel' + (duels === 1 ? '' : 's') + ' won.';
+        },
+        expKept: 'You keep all the EXP you won.',
+        banked: function banked(gold, ore, pieces) {
+          return 'Banked: ' + gold + ' gold, ' + ore + ' ore, ' + pieces + ' piece' + (pieces === 1 ? '' : 's') + '.';
+        },
+        lost: function lost(gold, ore, pieces) {
+          return 'Lost (half the run\'s loot): ' + gold + ' gold, ' + ore + ' ore, ' + pieces + ' piece' + (pieces === 1 ? '' : 's') + '.';
+        },
+        lostPieces: function lostPieces(names) {
+          return 'Pieces lost: ' + names;
+        },
+        newPieces: function newPieces(names) {
+          return 'New in your bag: ' + names;
+        },
+        soldForSpace: function soldForSpace(count, gold) {
+          return 'Your bag was full: ' + count + ' piece' + (count === 1 ? '' : 's') + ' sold for ' + gold + ' gold.';
+        },
+        town: 'Town',
+        again: function again(floor) {
+          return 'Abyss gate (floor ' + floor + ')';
+        },
+        saveFailed: 'Could not save on this device. Progress since the last save may be lost.',
+        stuck: 'Stuck?',
+        tipEarlier: function tipEarlier(floor) {
+          return 'Start from floor ' + floor + ' at the Abyss gate for EXP and loot, and come back stronger.';
+        },
+        tipPoints: function tipPoints(n) {
+          return 'You have ' + n + ' unspent point' + (n === 1 ? '' : 's') + ': spend them on the Character page.';
+        },
+        tipGear: 'Upgrade your gear at the blacksmith and take potions from the merchant.',
+        tipSlow: 'Slow the fight down: the 0.25x button at the top right, or Tune.'
+      });
       cclegacy._RF.pop();
     }
   };
@@ -12488,6 +15108,1018 @@ System.register("chunks:///_virtual/rng.ts", ['cc'], function (exports) {
       function pick(holder, list) {
         return list[Math.floor(nextRandom(holder) * list.length)];
       }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './gear2.ts', './floors2.ts', './run.ts', './gear-view.ts', './run-text.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, CHARACTER, SKILL_UNLOCKS, MERCHANT, zoneOf, nextDuel, maxHpOf, atCheckpoint, pieceShort, RUN_TEXT;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      CHARACTER = module.CHARACTER;
+      SKILL_UNLOCKS = module.SKILL_UNLOCKS;
+    }, function (module) {
+      MERCHANT = module.MERCHANT;
+    }, function (module) {
+      zoneOf = module.zoneOf;
+    }, function (module) {
+      nextDuel = module.nextDuel;
+      maxHpOf = module.maxHpOf;
+      atCheckpoint = module.atCheckpoint;
+    }, function (module) {
+      pieceShort = module.pieceShort;
+    }, function (module) {
+      RUN_TEXT = module.RUN_TEXT;
+    }],
+    execute: function () {
+      exports('runView', runView);
+      cclegacy._RF.push({}, "29b2b/DnrFKvLWasnlkqum+", "run-model", undefined); // The run page without the engine: between two duels of a run it shows what the last duel gave (duel and floor
+      var RUN_PIECES_SHOWN = exports('RUN_PIECES_SHOWN', 4);
+      function skillName(id) {
+        var u = SKILL_UNLOCKS.find(function (s) {
+          return s.id === id;
+        });
+        return u ? u.name + ' (' + u.combo + ')' : id;
+      }
+
+      /** `last` = the duel just won (null right after entering or a reload); `confirmGiveUp` = Give up was pressed once. */
+      function runView(c, last, confirmGiveUp) {
+        if (confirmGiveUp === void 0) {
+          confirmGiveUp = false;
+        }
+        var run = c.run;
+        var d = nextDuel(c);
+        var max = maxHpOf(c);
+        var outcome = [];
+        if (last) {
+          outcome.push(RUN_TEXT.beat(last.monsterName, last.xpGained, last.gold, last.ore));
+          if (last.piece) outcome.push(RUN_TEXT.found(pieceShort(last.piece)));
+          if (last.soldOnSpot > 0) outcome.push(RUN_TEXT.soldOnSpot(last.soldOnSpot));
+          if (last.hpBack > 0) outcome.push(RUN_TEXT.hpBack(last.hpBack));
+          if (last.levelsGained > 0) outcome.push(RUN_TEXT.levelUp(last.character.level));
+          for (var _iterator = _createForOfIteratorHelperLoose(last.skillsUnlocked), _step; !(_step = _iterator()).done;) {
+            var id = _step.value;
+            outcome.push(RUN_TEXT.newSkill(skillName(id)));
+          }
+          if (last.floorCleared !== null) outcome.push(RUN_TEXT.floorCleared(last.floorCleared, last.firstClear));
+          if (last.bossPerkPoints > 0) outcome.push(RUN_TEXT.bossPerk(last.bossPerkPoints));
+        }
+        var checkpoint = atCheckpoint(run);
+        var banner = !d ? RUN_TEXT.complete : checkpoint ? run.duelsWon > 0 ? RUN_TEXT.checkpoint : RUN_TEXT.start : '';
+        var shown = run.loot.gear.slice(0, RUN_PIECES_SHOWN).map(function (p) {
+          return {
+            text: pieceShort(p),
+            piece: p
+          };
+        });
+        if (run.loot.gear.length > RUN_PIECES_SHOWN) shown.push({
+          text: RUN_TEXT.morePieces(run.loot.gear.length - RUN_PIECES_SHOWN),
+          piece: null
+        });
+        var heal = Math.min(max - run.hp, Math.round(max * MERCHANT.potionHeal));
+        var pts = c.statPoints + c.perkPoints;
+        var buttons = [];
+        if (d) buttons.push({
+          id: 'fight',
+          label: RUN_TEXT.fight(d.index + 1, d.count),
+          enabled: true,
+          primary: true
+        });
+        buttons.push({
+          id: 'potion',
+          label: c.inventory.potions > 0 ? RUN_TEXT.potion(Math.max(0, heal), c.inventory.potions) : RUN_TEXT.noPotion,
+          enabled: c.inventory.potions > 0 && run.hp < max && !!d,
+          primary: false
+        });
+        if (checkpoint) buttons.push({
+          id: 'leave',
+          label: RUN_TEXT.leave,
+          enabled: true,
+          primary: !d
+        });else buttons.push({
+          id: 'giveUp',
+          label: confirmGiveUp ? RUN_TEXT.giveUpSure : RUN_TEXT.giveUp,
+          enabled: true,
+          primary: false
+        });
+        buttons.push({
+          id: 'character',
+          label: pts > 0 ? RUN_TEXT.characterPoints : RUN_TEXT.character,
+          enabled: true,
+          primary: false
+        });
+        var zone = zoneOf(Math.min(run.floor, CHARACTER.floorCount));
+        return {
+          header: d ? RUN_TEXT.header(d.floor, d.index + 1, d.count) : RUN_TEXT.headerDone,
+          zoneLine: RUN_TEXT.zone(zone.name, zone.debuff),
+          outcome: outcome,
+          banner: banner,
+          hp: run.hp,
+          maxHp: max,
+          hpLine: RUN_TEXT.hp(run.hp, max),
+          nextLine: d ? (d.spec.kind !== 'normal' ? RUN_TEXT.boss : '') + RUN_TEXT.next(d.monster.name, d.monster.level, d.monster.maxHp) : '',
+          boss: !!d && d.spec.kind !== 'normal',
+          traitsLine: d && d.monster.traits.length ? RUN_TEXT.traits(d.monster.traits.map(function (t) {
+            return t.name + ' (' + t.text + ')';
+          }).join(', ')) : '',
+          description: d ? d.monster.description.join(' ') : '',
+          lootLine: RUN_TEXT.loot(run.loot.gold, run.loot.ore, run.loot.gear.length),
+          pieces: shown,
+          buttons: buttons
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rarity-color.ts', './hit.ts', './ui-page.ts', './run-model.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, rarityColor, wrapText, UI, rgba, UiPage, runView;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      rarityColor = module.rarityColor;
+    }, function (module) {
+      wrapText = module.wrapText;
+    }, function (module) {
+      UI = module.UI;
+      rgba = module.rgba;
+      UiPage = module.UiPage;
+    }, function (module) {
+      runView = module.runView;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "3c5d7N2A/RAsJRg4BRJqwXD", "run-page", undefined); // The run page between duels: the last duel's result (and a cleared floor), HP carried, the next duel, the loot
+      /** Font size of the outcome lines by how many rows they take (agent's layout): they stay in 525 .. 345. */
+      var OUTCOME_FITS = [{
+        size: 22,
+        chars: 50,
+        rows: 6
+      }, {
+        size: 19,
+        chars: 58,
+        rows: 7
+      }, {
+        size: 17,
+        chars: 64,
+        rows: 8
+      }];
+      var RunPage = exports('RunPage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(RunPage, _UiPage);
+        function RunPage(c, last, on, notice) {
+          var _this;
+          if (notice === void 0) {
+            notice = '';
+          }
+          _this = _UiPage.call(this) || this;
+          _this.confirmGiveUp = false;
+          _this.c = c;
+          _this.last = last;
+          _this.on = on;
+          _this.notice = notice;
+          return _this;
+        }
+
+        /** Debug handle for browser checks. */
+        var _proto = RunPage.prototype;
+        _proto.press = function press(id) {
+          if (id === 'giveUp' && !this.confirmGiveUp) {
+            this.confirmGiveUp = true;
+            this.refresh();
+            return;
+          }
+          this.on[id]();
+        };
+        _proto.build = function build() {
+          var _this2 = this;
+          var v = runView(this.c, this.last, this.confirmGiveUp);
+          this.label(v.header, 34, 0, 602, UI.gold);
+          this.label(wrapText(v.zoneLine, 56), 20, 0, 562, UI.dim);
+          var rows = function rows(fit) {
+            return v.outcome.reduce(function (n, l) {
+              return n + wrapText(l, fit.chars).split('\n').length;
+            }, 0) + (v.banner ? 1 : 0);
+          };
+          var fit = OUTCOME_FITS.find(function (f) {
+            return rows(f) <= f.rows;
+          }) || OUTCOME_FITS[OUTCOME_FITS.length - 1];
+          var y = 532;
+          for (var _iterator = _createForOfIteratorHelperLoose(v.outcome), _step; !(_step = _iterator()).done;) {
+            var line = _step.value;
+            y = this.block(wrapText(line, fit.chars), fit.size, y, UI.green, 2);
+          }
+          if (v.banner) this.block(wrapText(v.banner, fit.chars), fit.size, y - 4, UI.gold, 0);
+          this.label(v.hpLine, 22, 0, 300, UI.text);
+          if (v.nextLine) {
+            var n = this.label(v.nextLine, 24, 0, 248, v.boss ? UI.red : UI.text);
+            n.fontSize = Math.min(24, Math.floor(700 / (0.55 * v.nextLine.length)));
+            var ty = 214;
+            if (v.traitsLine) {
+              this.label(wrapText(v.traitsLine, 60), 18, 0, ty, UI.red);
+              ty -= 30;
+            }
+            var desc = wrapText(v.description, 64).split('\n').slice(0, ty < 214 ? 2 : 3).join('\n');
+            this.block(desc, 18, ty + 10, UI.dim, 0);
+          }
+          this.label(v.lootLine, 22, 0, 98, UI.gold);
+          v.pieces.forEach(function (p, i) {
+            var l = _this2.label(p.text, 20, 0, 66 - i * 25, UI.text);
+            if (p.piece) l.color = rarityColor(p.piece.rarity);
+          });
+          var ys = [-128, -232, -322, -408];
+          v.buttons.forEach(function (b, i) {
+            return _this2.button(0, ys[i], 520, i === 0 ? 96 : 80, b.label, function () {
+              return _this2.press(b.id);
+            }, {
+              enabled: b.enabled,
+              primary: b.primary,
+              size: i === 0 ? 32 : 24
+            });
+          });
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -490, UI.red);
+        };
+        _proto.drawExtra = function drawExtra(g) {
+          var v = runView(this.c, this.last, this.confirmGiveUp);
+          g.fillColor = UI.panel;
+          g.roundRect(-360, 120, 720, 220, 18);
+          g.fill();
+          g.roundRect(-360, -40, 720, 160, 18);
+          g.fill();
+          g.fillColor = rgba(60, 30, 30);
+          g.roundRect(-250, 318, 500, 14, 6);
+          g.fill();
+          g.fillColor = rgba(80, 200, 100);
+          g.roundRect(-250, 318, 500 * Math.max(0, Math.min(1, v.hp / v.maxHp)), 14, 6);
+          g.fill();
+        };
+        _createClass(RunPage, [{
+          key: "view",
+          get: function get() {
+            return runView(this.c, this.last, this.confirmGiveUp);
+          }
+        }]);
+        return RunPage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/run-state.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc'], function (exports) {
+  var _extends, cclegacy;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      exports('copyRun', copyRun);
+      cclegacy._RF.push({}, "36009JFIFJEeIwbJQSwfIqm", "run-state", undefined); // The shape of a run in progress, kept on the character (Character.run) and in the save. The rules that change it
+      // are in run.ts; this file has no rules so character.ts can copy a run without importing run.ts.
+      // See games/karaya/docs/components/run/USE.md.
+      /** A copy that shares nothing (a run is plain data). */
+      function copyRun(r) {
+        return _extends({}, r, {
+          plan: r.plan.map(function (d) {
+            return _extends({}, d, {
+              traits: d.traits.slice()
+            });
+          }),
+          loot: {
+            gold: r.loot.gold,
+            ore: r.loot.ore,
+            gear: r.loot.gear.map(function (p) {
+              return _extends({}, p, {
+                extras: p.extras.map(function (e) {
+                  return _extends({}, e);
+                })
+              });
+            })
+          }
+        });
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/run-text.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "6266aWAAGFA6rEn4TJVJ0mv", "run-text", undefined);
+      // Every player-facing string of the run page (run-model.ts), in one place so a language file can replace it.
+
+      var RUN_TEXT = exports('RUN_TEXT', {
+        header: function header(floor, duel, count) {
+          return 'Floor ' + floor + ' · duel ' + duel + ' of ' + count;
+        },
+        headerDone: 'The deepest floor is behind you',
+        zone: function zone(name, debuff) {
+          return name + ' · ' + debuff;
+        },
+        beat: function beat(name, xp, gold, ore) {
+          return 'You beat ' + name + ': +' + xp + ' EXP, +' + gold + ' gold, +' + ore + ' ore';
+        },
+        found: function found(piece) {
+          return 'Found: ' + piece;
+        },
+        soldOnSpot: function soldOnSpot(gold) {
+          return 'Your run loot is full: a piece was sold on the spot for ' + gold + ' gold';
+        },
+        hpBack: function hpBack(n) {
+          return n > 0 ? '+' + n + ' HP back' : '';
+        },
+        floorCleared: function floorCleared(floor, first) {
+          return 'Floor ' + floor + ' cleared' + (first ? ' (first time)' : '') + '!';
+        },
+        bossPerk: function bossPerk(n) {
+          return 'Boss beaten for the first time: +' + n + ' perk point' + (n === 1 ? '' : 's');
+        },
+        levelUp: function levelUp(level) {
+          return 'Level up! Now level ' + level;
+        },
+        newSkill: function newSkill(name) {
+          return 'New skill: ' + name;
+        },
+        checkpoint: 'Checkpoint: leave now and keep everything.',
+        start: 'You stand at the checkpoint. The first duel waits below.',
+        complete: 'You have cleared every floor. Leave to bank your loot.',
+        hp: function hp(_hp, max) {
+          return 'Your HP ' + _hp + ' / ' + max;
+        },
+        next: function next(name, level, hp) {
+          return 'Next: ' + name + ' · level ' + level + ' · ' + hp + ' HP';
+        },
+        boss: 'BOSS · ',
+        traits: function traits(list) {
+          return 'Traits: ' + list;
+        },
+        loot: function loot(gold, ore, pieces) {
+          return 'Loot this run: ' + gold + ' gold · ' + ore + ' ore · ' + pieces + ' piece' + (pieces === 1 ? '' : 's');
+        },
+        morePieces: function morePieces(n) {
+          return '... and ' + n + ' more';
+        },
+        fight: function fight(duel, count) {
+          return 'Fight: duel ' + duel + ' of ' + count;
+        },
+        potion: function potion(heal, left) {
+          return 'Drink a potion (+' + heal + ' HP, ' + left + ' left)';
+        },
+        noPotion: 'No potions (buy them in town)',
+        leave: 'Leave: keep everything',
+        giveUp: 'Give up (lose half the loot)',
+        giveUpSure: 'Sure? Give up and lose half',
+        character: 'Character',
+        characterPoints: 'Character (points to spend)'
+      });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './floors.ts', './gear2.ts', './monsters.ts', './run2.ts', './floors2.ts', './gear.ts', './rng.ts', './run-state.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, monsterLevelForFloor, toFightOptions, copyCharacter, addWin, markFloorCleared, isBossFloor, addGold, CHARACTER, RACES, FLOORS, GEAR, MERCHANT, MONSTER_ORDER, MONSTERS, RUN, TRAIT_IDS, TRAITS, RUN_CONFIG, floorInfo, zoneOf, roman, rollDrop, rollOre, MAX_ORE, sellPrice, nextInt, seedRng, copyRun;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      monsterLevelForFloor = module.monsterLevelForFloor;
+      toFightOptions = module.toFightOptions;
+      copyCharacter = module.copyCharacter;
+      addWin = module.addWin;
+      markFloorCleared = module.markFloorCleared;
+      isBossFloor = module.isBossFloor;
+      addGold = module.addGold;
+    }, function (module) {
+      CHARACTER = module.CHARACTER;
+      RACES = module.RACES;
+    }, function (module) {
+      FLOORS = module.FLOORS;
+    }, function (module) {
+      GEAR = module.GEAR;
+      MERCHANT = module.MERCHANT;
+    }, function (module) {
+      MONSTER_ORDER = module.MONSTER_ORDER;
+      MONSTERS = module.MONSTERS;
+    }, function (module) {
+      RUN = module.RUN;
+      TRAIT_IDS = module.TRAIT_IDS;
+      TRAITS = module.TRAITS;
+      RUN_CONFIG = module.RUN_CONFIG;
+    }, function (module) {
+      floorInfo = module.floorInfo;
+      zoneOf = module.zoneOf;
+      roman = module.roman;
+    }, function (module) {
+      rollDrop = module.rollDrop;
+      rollOre = module.rollOre;
+      MAX_ORE = module.MAX_ORE;
+      sellPrice = module.sellPrice;
+    }, function (module) {
+      nextInt = module.nextInt;
+      seedRng = module.seedRng;
+    }, function (module) {
+      copyRun = module.copyRun;
+    }],
+    execute: function () {
+      exports({
+        atCheckpoint: atCheckpoint,
+        checkpointFloors: checkpointFloors,
+        drinkPotion: drinkPotion,
+        duelCount: duelCount,
+        duelFightOptions: duelFightOptions,
+        duelGold: duelGold,
+        duelLoot: duelLoot,
+        duelMonster: duelMonster,
+        duelPool: duelPool,
+        giveUpRun: giveUpRun,
+        isCheckpointFloor: isCheckpointFloor,
+        isZoneBossFloor: isZoneBossFloor,
+        leaveRun: leaveRun,
+        loseDuel: loseDuel,
+        makePlan: makePlan,
+        maxHpOf: maxHpOf,
+        nextDuel: nextDuel,
+        readRun: readRun,
+        startRun: startRun,
+        traitCount: traitCount,
+        winDuel: winDuel
+      });
+      cclegacy._RF.push({}, "d24cag6QdNFkLONq8QqGZ49", "run", undefined);
+      var fail = function fail(reason) {
+        return {
+          ok: false,
+          reason: reason
+        };
+      };
+
+      // ---- checkpoints ----
+
+      function isCheckpointFloor(floor) {
+        return Number.isInteger(floor) && floor >= 1 && floor <= CHARACTER.floorCount && (floor - 1) % RUN.checkpointEvery === 0;
+      }
+
+      /** Floors a run may start on: 1, and the floor after every boss this character has beaten. */
+      function checkpointFloors(c) {
+        var out = [];
+        for (var f = 1; f <= CHARACTER.floorCount && f - 1 <= c.highestFloorCleared; f += RUN.checkpointEvery) out.push(f);
+        return out;
+      }
+
+      /** True when the run may be left with everything kept: before the first duel of a checkpoint floor, or after the last floor. */
+      function atCheckpoint(run) {
+        if (run.floor > CHARACTER.floorCount) return true;
+        return run.duel === 0 && isCheckpointFloor(run.floor);
+      }
+      function isZoneBossFloor(floor) {
+        return floor > 0 && floor % RUN.zoneBossEvery === 0;
+      }
+
+      // ---- the duels of a floor ----
+
+      /** Duels on this floor (outline: 3 to 5). */
+      function duelCount(floor, config) {
+        if (config === void 0) {
+          config = RUN_CONFIG;
+        }
+        return config.duelsByPlace[(floor - 1) % config.duelsByPlace.length];
+      }
+
+      /** Traits each monster on this floor gets (outline 4.3: +1 every 25 floors). */
+      function traitCount(floor) {
+        return Math.floor((floor - 1) / RUN.traitEvery);
+      }
+
+      /** Hand-made non-boss monsters the earlier duels of a floor may be (its place and up to poolPlacesBack before). */
+      function duelPool(floor) {
+        var place = (floor - 1) % MONSTER_ORDER.length + 1;
+        return MONSTER_ORDER.filter(function (id) {
+          var f = MONSTERS[id].floor;
+          return f <= place && f >= place - RUN.poolPlacesBack && f % CHARACTER.bossEvery !== 0;
+        });
+      }
+
+      /** The duels of one floor, drawn from `rng`. */
+      function makePlan(floor, rng, config) {
+        if (config === void 0) {
+          config = RUN_CONFIG;
+        }
+        var n = Math.max(1, duelCount(floor, config));
+        var pool = duelPool(floor);
+        var own = floorInfo(floor).monsterId;
+        var out = [];
+        for (var i = 0; i < n; i++) {
+          var last = i === n - 1;
+          var monsterId = last || pool.length === 0 ? own : pool[nextInt(rng, 0, pool.length - 1)];
+          var kind = 'normal';
+          if (last && isZoneBossFloor(floor)) kind = 'zoneBoss';else if (last && isBossFloor(floor)) kind = 'boss';
+          var traits = [];
+          for (var t = 0; t < traitCount(floor); t++) traits.push(TRAIT_IDS[nextInt(rng, 0, TRAIT_IDS.length - 1)]);
+          out.push({
+            monsterId: kind === 'zoneBoss' ? bossMonsterId() : monsterId,
+            kind: kind,
+            traits: traits,
+            seed: nextInt(rng, 1, 0x7ffffffe)
+          });
+        }
+        return out;
+      }
+
+      /** The hand-made floor-10 boss: zone bosses reuse it, scaled (a guess until zone bosses are made). */
+      function bossMonsterId() {
+        return MONSTER_ORDER.find(function (id) {
+          return MONSTERS[id].floor === CHARACTER.bossEvery;
+        }) || MONSTER_ORDER[MONSTER_ORDER.length - 1];
+      }
+      /** A hand-made monster on a floor: the outline's growth from its own floor (as floors.ts does for floors 11+),
+       * a zone boss's extra, and its traits. */
+      function duelMonster(floor, spec) {
+        var type = MONSTERS[spec.monsterId];
+        var tier = Math.floor((floor - 1) / MONSTER_ORDER.length) + 1;
+        var steps = Math.max(0, floor - type.floor);
+        var hpScale = Math.pow(FLOORS.hpGrowth, steps);
+        var damageScale = Math.pow(FLOORS.damageGrowth, steps);
+        var level = tier > 1 ? monsterLevelForFloor(floor) : type.level;
+        if (spec.kind === 'zoneBoss') {
+          hpScale *= RUN.zoneBossHpScale;
+          damageScale *= RUN.zoneBossDamageScale;
+          level = Math.max(level, monsterLevelForFloor(floor));
+        }
+        for (var _iterator = _createForOfIteratorHelperLoose(spec.traits), _step; !(_step = _iterator()).done;) {
+          var t = _step.value;
+          var d = TRAITS[t];
+          hpScale *= d.hpScale || 1;
+          damageScale *= d.damageScale || 1;
+          level += d.levelAdd || 0;
+        }
+        var options = {
+          monsterId: type.id
+        };
+        if (hpScale !== 1 || damageScale !== 1 || level !== type.level) options.monster = {
+          level: level,
+          hpScale: hpScale,
+          damageScale: damageScale
+        };
+        var env = zoneOf(floor).environment;
+        if (env && Object.keys(env).length > 0) options.environment = _extends({}, env);
+        var base = tier > 1 ? type.name + ' ' + roman(tier) : type.name;
+        return {
+          monsterId: type.id,
+          kind: spec.kind,
+          name: spec.kind === 'zoneBoss' ? 'Zone boss: ' + base : base,
+          level: level,
+          maxHp: Math.max(1, Math.round(type.maxHp * hpScale)),
+          traits: spec.traits.map(function (id) {
+            return {
+              id: id,
+              name: TRAITS[id].name,
+              text: TRAITS[id].text
+            };
+          }),
+          description: type.description.slice(),
+          options: options
+        };
+      }
+
+      /** Gold for a won duel: outline x 1.03^(floor - 1); a boss x3; the race's gold scale (Human +10%). */
+      function duelGold(race, floor, kind) {
+        var base = FLOORS.goldBase * Math.pow(FLOORS.goldGrowth, floor - 1) * (kind === 'normal' ? 1 : FLOORS.bossGoldMult);
+        return Math.round(base * RACES[race].goldScale);
+      }
+
+      // ---- a run ----
+
+      /** Max HP with today's stats and gear. */
+      function maxHpOf(c) {
+        return toFightOptions(c).maxHp;
+      }
+      function newRun(c, floor, seed, config) {
+        var rng = {
+          rng: seedRng(seed)
+        };
+        var plan = makePlan(floor, rng, config);
+        return {
+          startFloor: floor,
+          floor: floor,
+          duel: 0,
+          plan: plan,
+          hp: maxHpOf(c),
+          rng: rng.rng,
+          loot: {
+            gold: 0,
+            ore: 0,
+            gear: []
+          },
+          duelsWon: 0,
+          floorsCleared: 0
+        };
+      }
+
+      /** Enters the Abyss at a checkpoint floor with full HP. `seed` fixes every duel and drop of the run. */
+      function startRun(c, floor, seed, config) {
+        if (config === void 0) {
+          config = RUN_CONFIG;
+        }
+        if (c.run) return fail('already in a run');
+        if (!checkpointFloors(c).includes(floor)) return fail('floor ' + floor + ' is not an open checkpoint');
+        var out = copyCharacter(c);
+        out.run = newRun(c, floor, Number.isFinite(seed) ? seed : 1, config);
+        return {
+          ok: true,
+          value: out
+        };
+      }
+
+      /** The duel to fight next, or null (not in a run, or the last floor is done). */
+      function nextDuel(c) {
+        var r = c.run;
+        if (!r || r.floor > CHARACTER.floorCount || r.duel >= r.plan.length) return null;
+        var spec = r.plan[r.duel];
+        return {
+          floor: r.floor,
+          index: r.duel,
+          count: r.plan.length,
+          spec: spec,
+          monster: duelMonster(r.floor, spec)
+        };
+      }
+
+      /** createFight options of the next duel: the character, the monster, the zone, the carried HP. */
+      function duelFightOptions(c) {
+        var d = nextDuel(c);
+        if (!d || !c.run) return null;
+        return _extends({}, toFightOptions(c), d.monster.options, {
+          startHp: c.run.hp
+        });
+      }
+
+      /** The loot of one won duel, fixed by the duel's seed. */
+      function duelLoot(race, floor, spec) {
+        var rng = {
+          rng: seedRng(spec.seed ^ 0x2545f491)
+        };
+        var find = RACES[race].findScale;
+        var piece = rollDrop(rng, floor, spec.kind, find);
+        var ore = rollOre(rng, floor, spec.kind, find);
+        return {
+          gold: duelGold(race, floor, spec.kind),
+          ore: ore,
+          piece: piece
+        };
+      }
+      /**
+       * A won duel: EXP now (kept whatever happens), the duel's gold, ore and piece into the run's loot, HP carried with
+       * RUN.hpBackAfterWin of max HP back; after the floor's last duel the floor is cleared (a boss's first clear gives
+       * a perk point) and the next floor's duels are drawn.
+       */
+      function winDuel(c, hpLeft, config) {
+        if (config === void 0) {
+          config = RUN_CONFIG;
+        }
+        var d = nextDuel(c);
+        if (!d || !c.run) return fail('no duel to win');
+        var w = addWin(c, {
+          monsterLevel: d.monster.level,
+          boss: d.spec.kind !== 'normal'
+        });
+        var out = w.character;
+        var run = copyRun(c.run);
+        var loot = duelLoot(c.race, d.floor, d.spec);
+        run.loot.gold = Math.min(CHARACTER.goldMax, run.loot.gold + loot.gold);
+        run.loot.ore = Math.min(MAX_ORE, run.loot.ore + loot.ore);
+        var soldOnSpot = 0;
+        if (loot.piece) {
+          if (run.loot.gear.length < GEAR.runLootMax) run.loot.gear.push(loot.piece);else {
+            soldOnSpot = sellPrice(loot.piece);
+            run.loot.gold = Math.min(CHARACTER.goldMax, run.loot.gold + soldOnSpot);
+          }
+        }
+        run.duelsWon += 1;
+        run.duel += 1;
+        var floorCleared = null;
+        var firstClear = false;
+        var bossPerkPoints = 0;
+        if (run.duel >= run.plan.length) {
+          floorCleared = d.floor;
+          firstClear = d.floor > out.highestFloorCleared;
+          var before = out.perkPoints;
+          var m = markFloorCleared(out, d.floor);
+          if (!m.ok) return m;
+          out = m.value;
+          bossPerkPoints = out.perkPoints - before;
+          run.floorsCleared += 1;
+          run.floor = d.floor + 1;
+          run.duel = 0;
+          var rng = {
+            rng: run.rng
+          };
+          run.plan = run.floor <= CHARACTER.floorCount ? makePlan(run.floor, rng, config) : [];
+          run.rng = rng.rng;
+        }
+        var max = maxHpOf(out);
+        var left = Math.max(1, Math.min(max, Math.floor(Number.isFinite(hpLeft) ? hpLeft : 1)));
+        var hpBack = Math.min(max - left, Math.round(max * RUN.hpBackAfterWin));
+        run.hp = left + hpBack;
+        out.run = run;
+        return {
+          ok: true,
+          value: _extends({}, w, {
+            character: out,
+            floor: d.floor,
+            monsterName: d.monster.name,
+            kind: d.spec.kind,
+            gold: loot.gold,
+            ore: loot.ore,
+            piece: soldOnSpot > 0 ? null : loot.piece,
+            soldOnSpot: soldOnSpot,
+            hp: run.hp,
+            hpBack: hpBack,
+            floorCleared: floorCleared,
+            firstClear: firstClear,
+            bossPerkPoints: bossPerkPoints,
+            checkpoint: atCheckpoint(run),
+            complete: run.floor > CHARACTER.floorCount
+          })
+        };
+      }
+
+      /** Drinks a healing potion between duels (MERCHANT.potionHeal of max HP). */
+      function drinkPotion(c) {
+        if (!c.run) return fail('not in a run');
+        if (c.inventory.potions < 1) return fail('no potions');
+        var max = maxHpOf(c);
+        if (c.run.hp >= max) return fail('HP is full');
+        var out = copyCharacter(c);
+        out.inventory.potions -= 1;
+        out.run.hp = Math.min(max, out.run.hp + Math.round(max * MERCHANT.potionHeal));
+        return {
+          ok: true,
+          value: out
+        };
+      }
+      /** Moves loot into town: gold, ore, pieces into the bag; a piece with no room in the bag is sold. */
+      function bank(c, loot) {
+        var out = copyCharacter(c);
+        var pieces = [];
+        var sold = {
+          count: 0,
+          gold: 0
+        };
+        for (var _iterator2 = _createForOfIteratorHelperLoose(loot.gear), _step2; !(_step2 = _iterator2()).done;) {
+          var spec = _step2.value;
+          if (out.inventory.bag.length < GEAR.bagSize) {
+            var p = _extends({}, spec, {
+              extras: spec.extras.map(function (e) {
+                return _extends({}, e);
+              }),
+              id: out.inventory.nextId
+            });
+            out.inventory.nextId += 1;
+            out.inventory.bag.push(p);
+            pieces.push(p);
+          } else {
+            sold.count += 1;
+            sold.gold += sellPrice(spec);
+          }
+        }
+        var goldBefore = out.gold;
+        out = addGold(out, loot.gold + sold.gold);
+        out.inventory.ore = Math.min(MAX_ORE, out.inventory.ore + loot.ore);
+        return {
+          character: out,
+          pieces: pieces,
+          sold: sold,
+          gold: out.gold - goldBefore
+        };
+      }
+      function endRun(c, reason) {
+        if (!c.run) return fail('not in a run');
+        var run = c.run;
+        var keep = {
+          gold: run.loot.gold,
+          ore: run.loot.ore,
+          gear: run.loot.gear.slice()
+        };
+        var lost = {
+          gold: 0,
+          ore: 0,
+          pieces: []
+        };
+        if (reason !== 'left') {
+          lost.gold = Math.floor(run.loot.gold * RUN.deathLossShare);
+          lost.ore = Math.floor(run.loot.ore * RUN.deathLossShare);
+          keep.gold -= lost.gold;
+          keep.ore -= lost.ore;
+          // Which pieces are lost: drawn from the run's own random state (no reload changes it).
+          var rng = {
+            rng: run.rng ^ 0x68e31da4
+          };
+          var n = Math.floor(run.loot.gear.length * RUN.deathLossShare);
+          for (var i = 0; i < n; i++) lost.pieces.push(keep.gear.splice(nextInt(rng, 0, keep.gear.length - 1), 1)[0]);
+        }
+        var inTown = copyCharacter(c);
+        inTown.run = null;
+        var b = bank(inTown, keep);
+        return {
+          ok: true,
+          value: {
+            character: b.character,
+            reason: reason,
+            startFloor: run.startFloor,
+            floor: Math.min(run.floor, CHARACTER.floorCount),
+            floorsCleared: run.floorsCleared,
+            duelsWon: run.duelsWon,
+            banked: {
+              gold: b.gold,
+              ore: keep.ore,
+              pieces: b.pieces
+            },
+            lost: lost,
+            soldForSpace: b.sold
+          }
+        };
+      }
+
+      /** Leaves at a checkpoint: everything is banked (outline: "keep everything"). */
+      function leaveRun(c) {
+        if (!c.run) return fail('not in a run');
+        if (!atCheckpoint(c.run)) return fail('you can only leave at a checkpoint');
+        return endRun(c, 'left');
+      }
+
+      /** A lost duel ends the run: EXP stays (it was added duel by duel), half the loot is lost (outline). */
+      function loseDuel(c) {
+        return endRun(c, 'died');
+      }
+
+      /** Giving up away from a checkpoint counts as a death (an agent's choice: the outline only lets you leave at one). */
+      function giveUpRun(c) {
+        return endRun(c, 'gaveUp');
+      }
+
+      // ---- reading a stored run (never throws; a run that cannot be legal is dropped) ----
+
+      function isObj(v) {
+        return typeof v === 'object' && v !== null && !Array.isArray(v);
+      }
+      function _int(v) {
+        return typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : null;
+      }
+      function readSpec(d) {
+        if (!isObj(d)) return null;
+        if (typeof d.monsterId !== 'string' || !MONSTER_ORDER.includes(d.monsterId)) return null;
+        if (d.kind !== 'normal' && d.kind !== 'boss' && d.kind !== 'zoneBoss') return null;
+        var seed = _int(d.seed);
+        if (seed === null || !Array.isArray(d.traits) || d.traits.length > 20) return null;
+        var traits = [];
+        for (var _iterator3 = _createForOfIteratorHelperLoose(d.traits), _step3; !(_step3 = _iterator3()).done;) {
+          var t = _step3.value;
+          if (typeof t !== 'string' || !TRAIT_IDS.includes(t)) return null;
+          traits.push(t);
+        }
+        return {
+          monsterId: d.monsterId,
+          kind: d.kind,
+          traits: traits,
+          seed: seed | 0
+        };
+      }
+
+      /**
+       * The run of a loaded character, or null when there is none or it cannot be legal (an unknown monster, a floor
+       * beyond the next open one, a duel past the plan...). Numbers are clamped; loot pieces are read like bag pieces
+       * (core/gear.ts readPiece) and cut to GEAR.runLootMax. `readPieceSpec` is passed in to keep one piece reader.
+       */
+      function readRun(d, c, readPieceSpec) {
+        if (!isObj(d)) return null;
+        var floor = _int(d.floor);
+        var startFloor = _int(d.startFloor);
+        var duel = _int(d.duel);
+        var hp = _int(d.hp);
+        var rng = _int(d.rng);
+        if (floor === null || startFloor === null || duel === null || hp === null || rng === null) return null;
+        if (!isCheckpointFloor(startFloor) || startFloor - 1 > c.highestFloorCleared) return null;
+        if (floor < startFloor || floor > c.highestFloorCleared + 1 || floor > CHARACTER.floorCount + 1) return null;
+        if (!Array.isArray(d.plan) || d.plan.length > 10) return null;
+        var plan = [];
+        for (var _iterator4 = _createForOfIteratorHelperLoose(d.plan), _step4; !(_step4 = _iterator4()).done;) {
+          var s = _step4.value;
+          var spec = readSpec(s);
+          if (!spec) return null;
+          plan.push(spec);
+        }
+        if (floor <= CHARACTER.floorCount ? plan.length < 1 || duel < 0 || duel >= plan.length : plan.length !== 0 || duel !== 0) return null;
+        if (!isObj(d.loot)) return null;
+        var gold = _int(d.loot.gold);
+        var ore = _int(d.loot.ore);
+        if (gold === null || ore === null || !Array.isArray(d.loot.gear)) return null;
+        var gear = [];
+        for (var _iterator5 = _createForOfIteratorHelperLoose(d.loot.gear.slice(0, GEAR.runLootMax)), _step5; !(_step5 = _iterator5()).done;) {
+          var _raw = _step5.value;
+          var p = readPieceSpec(_raw);
+          if (p) gear.push(p);
+        }
+        var won = _int(d.duelsWon);
+        var cleared = _int(d.floorsCleared);
+        return {
+          startFloor: startFloor,
+          floor: floor,
+          duel: duel,
+          plan: plan,
+          hp: Math.max(1, Math.min(maxHpOf(c), hp)),
+          rng: rng | 0,
+          loot: {
+            gold: Math.max(0, Math.min(CHARACTER.goldMax, gold)),
+            ore: Math.max(0, Math.min(MAX_ORE, ore)),
+            gear: gear
+          },
+          duelsWon: won === null ? 0 : Math.max(0, Math.min(100000, won)),
+          floorsCleared: Math.max(0, Math.min(floor - startFloor, cleared === null ? 0 : cleared))
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/run2.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "da8cbUt9uFBbqyIvCynMB/M", "run", undefined); // Run numbers: a run is one trip into the Abyss from a checkpoint (core/run.ts). "outline" = Eric's Karaya outline
+      // v0.2 section 4.1 ("Each floor = 3 to 5 duels. Every 10th floor = boss. Floor 25, 50, 75... = zone boss.
+      // Checkpoints every 10 floors ... Leave any time at a checkpoint and keep everything. Die and you keep EXP but
+      // lose 50% of the unbanked loot from that run.") and 4.3 ("+1 random monster trait every 25 floors"); "Eric" =
+      // his prototype (docs/design/reference/eric-prototype/: a won fight gives back 30% HP). Everything else is an
+      // agent's guess (games/karaya/docs/guesses.md, section 十五). See games/karaya/docs/components/run/USE.md.
+      /** The game's runs (outline: 3 to 5 duels; how many on which floor is a guess). */
+      var RUN_CONFIG = exports('RUN_CONFIG', {
+        duelsByPlace: [3, 3, 3, 4, 4, 4, 4, 5, 5, 3]
+      });
+      /** The first slice's "one duel per floor", kept as data so tests and tools can still play it. */
+      var SINGLE_DUEL_CONFIG = exports('SINGLE_DUEL_CONFIG', {
+        duelsByPlace: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+      });
+      var RUN = exports('RUN', {
+        /** outline: checkpoints every 10 floors (runs start on floor 1, 11, 21 ...: the floor after a beaten boss). */
+        checkpointEvery: 10,
+        /** outline: floors 25, 50, 75 ... are zone bosses. */
+        zoneBossEvery: 25,
+        /** outline: die and lose 50% of the run's unbanked loot (gold, ore and pieces each lose this share, rounded down). */
+        deathLossShare: 0.5,
+        /** HP is carried from duel to duel; a won duel gives back this share of max HP (Eric's prototype: 30%). */
+        hpBackAfterWin: 0.3,
+        /** Duels before the last on a floor draw from the hand-made monsters of this floor's place and up to this many
+         * places before it (so floor 4 can meet the rat, the bat, the goblin and the toad). */
+        poolPlacesBack: 3,
+        /** A zone boss is the floor-10 boss scaled to its floor, with HP and damage x these. */
+        zoneBossHpScale: 1.3,
+        zoneBossDamageScale: 1.1,
+        /** outline 4.3: +1 random monster trait every 25 floors (floors 26-50: one, 51-75: two, ...). */
+        traitEvery: 25
+      });
+      /** The traits a fight can already show with today's monster options (outline names armored, fast, poison, regen,
+       * feint...; "brutal" is an agent's addition; poison, regen and feint need combat work: not built). */
+      var TRAITS = exports('TRAITS', {
+        armored: {
+          name: 'Armored',
+          text: '+25% HP',
+          hpScale: 1.25
+        },
+        fast: {
+          name: 'Fast',
+          text: 'strikes sooner (as if 10 levels higher)',
+          levelAdd: 10
+        },
+        brutal: {
+          name: 'Brutal',
+          text: '+20% damage',
+          damageScale: 1.2
+        }
+      });
+      var TRAIT_IDS = exports('TRAIT_IDS', Object.keys(TRAITS));
       cclegacy._RF.pop();
     }
   };
@@ -12585,8 +16217,8 @@ System.register("chunks:///_virtual/save-slot.ts", ['cc', './save.ts', './storag
   };
 });
 
-System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './combat.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, cleanName, statPointsSpent, statPointsEarned, perkPointsSpent, APPEARANCE_KEYS, xpToNext, PERK_IDS, perkPointsEarned, SAVE_VERSION, GENDERS, RACES, CHARACTER, STAT_IDS, SKILL_UNLOCKS, PERKS;
+System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './combat.ts', './gear.ts', './run.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, cleanName, statPointsSpent, statPointsEarned, perkPointsSpent, APPEARANCE_KEYS, xpToNext, PERK_IDS, perkPointsEarned, SAVE_VERSION, GENDERS, RACES, CHARACTER, STAT_IDS, SKILL_UNLOCKS, PERKS, readInventory, readPiece, readRun;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -12611,6 +16243,11 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
       SKILL_UNLOCKS = module.SKILL_UNLOCKS;
     }, function (module) {
       PERKS = module.PERKS;
+    }, function (module) {
+      readInventory = module.readInventory;
+      readPiece = module.readPiece;
+    }, function (module) {
+      readRun = module.readRun;
     }],
     execute: function () {
       exports({
@@ -12620,14 +16257,27 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
       });
       cclegacy._RF.push({}, "11d4eval6VFRZV/xnYUsQ15", "save", undefined);
 
-      /** Longest save string accepted (a real one is well under 1 KB). */
-      var MAX_SAVE_LENGTH = 20000;
+      /** Longest save string accepted (a full bag, worn gear and a run's loot are about 6 KB). */
+      var MAX_SAVE_LENGTH = 200000;
       /** One step per old version: MIGRATIONS[n] turns a version-n character into a version-(n + 1) one. */
       var MIGRATIONS = {
         // 1 -> 2: gold arrives; an old character starts with none.
         1: function _(old) {
           return isObject(old) ? _extends({}, old, {
             gold: 0
+          }) : old;
+        },
+        // 2 -> 3: gear, ore and potions arrive (an old character has none) and runs (an old character is in town).
+        2: function _(old) {
+          return isObject(old) ? _extends({}, old, {
+            inventory: {
+              equipped: {},
+              bag: [],
+              nextId: 1,
+              ore: 0,
+              potions: 0
+            },
+            run: null
           }) : old;
         }
       };
@@ -12724,23 +16374,44 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
         var goldN = num(d.gold);
         if (goldN === null) return bad('gold');
         var gold = clampInt(goldN, 0, CHARACTER.goldMax);
+        var inventory = readInventory(d.inventory);
+        var c = {
+          name: name,
+          gender: d.gender,
+          race: race,
+          appearance: appearance,
+          level: level,
+          xp: xp,
+          stats: stats,
+          statPoints: statPoints,
+          perkPoints: perkPoints,
+          perks: perks,
+          skills: skills,
+          highestFloorCleared: highestFloorCleared,
+          gold: gold,
+          inventory: inventory,
+          run: null
+        };
+        c.run = readRun(d.run, c, readPieceSpec);
         return {
           ok: true,
-          value: {
-            name: name,
-            gender: d.gender,
-            race: race,
-            appearance: appearance,
-            level: level,
-            xp: xp,
-            stats: stats,
-            statPoints: statPoints,
-            perkPoints: perkPoints,
-            perks: perks,
-            skills: skills,
-            highestFloorCleared: highestFloorCleared,
-            gold: gold
-          }
+          value: c
+        };
+      }
+
+      /** A run's loot piece (no id yet): read like a bag piece. */
+      function readPieceSpec(raw) {
+        if (!isObject(raw)) return null;
+        var p = readPiece(_extends({}, raw, {
+          id: 1
+        }));
+        if (!p) return null;
+        return {
+          slot: p.slot,
+          rarity: p.rarity,
+          level: p.level,
+          upgrade: p.upgrade,
+          extras: p.extras
         };
       }
       function bad(reason) {
@@ -13891,13 +17562,14 @@ System.register("chunks:///_virtual/targets.ts", ['cc'], function (exports) {
     }],
     execute: function () {
       cclegacy._RF.push({}, "629dcTFYmdEaJBcb80PL0RI", "targets", undefined); // Balance targets: the win share each bot profile should reach per monster, and how long an average
-      // player's fight should last. ALL are guesses (EricGame session's brief of 2026-12-08, in-between floors
-      // filled in by an agent), not Eric's words. They assume a FRESH LEVEL-1 CHARACTER WITH NO UPGRADES (all three
-      // MVP skills at rank 1, no perks); leveling (a later item) will shift them. Measured at the game's default
-      // speed (BALANCE_SPEED, the fight page's default 0.5x): the bots' human times are real time, so at 0.5x they
-      // are half as long in fight time. Checked by tests/balance-targets.test.ts and tools/balance.ts.
+      // player's fight should last. ALL are guesses (an agent's, re-stated 2026-12-08 for the counter of Eric's
+      // R-20261208-2216/2227 and his 2.5 s rhythm), not Eric's words. They assume a FRESH LEVEL-1 CHARACTER WITH NO
+      // UPGRADES (all three MVP skills at rank 1, no perks); leveling shifts them. Measured at 1x (BALANCE_SPEED): the
+      // game is meant to be playable at normal speed now ("It's difficult for ordinary players to react", Eric), so
+      // floors 1 to 3 must be comfortable for a beginner at 1x. Checked by tests/balance-targets.test.ts and
+      // tools/balance.ts.
       /** Game speed the targets are measured at (the fight page's default, pages/fight/config.ts FIGHT_SPEED). */
-      var BALANCE_SPEED = exports('BALANCE_SPEED', 0.5);
+      var BALANCE_SPEED = exports('BALANCE_SPEED', 1);
 
       /** Tolerances the balance test allows around each range (reduced fight count, any seed). */
       var TARGET_TOLERANCE = exports('TARGET_TOLERANCE', {
@@ -13905,7 +17577,7 @@ System.register("chunks:///_virtual/targets.ts", ['cc'], function (exports) {
         lengthMs: 8000
       });
       var WIN_TARGETS = exports('WIN_TARGETS', {
-        // floor 1: beginner about 90 %+ (brief)
+        // floors 1-3: a beginner at 1x wins almost always (Eric: ordinary players must manage)
         mossRat: {
           win: {
             beginner: [0.9, 1],
@@ -13914,11 +17586,21 @@ System.register("chunks:///_virtual/targets.ts", ['cc'], function (exports) {
           },
           length: {
             profile: 'average',
-            ms: [20000, 40000]
+            ms: [15000, 40000]
           }
         },
-        // floors 2-3: in between (agent)
         caveBat: {
+          win: {
+            beginner: [0.9, 1],
+            average: [0.97, 1],
+            expert: [0.99, 1]
+          },
+          length: {
+            profile: 'average',
+            ms: [15000, 40000]
+          }
+        },
+        caveGoblin: {
           win: {
             beginner: [0.8, 0.97],
             average: [0.95, 1],
@@ -13929,23 +17611,12 @@ System.register("chunks:///_virtual/targets.ts", ['cc'], function (exports) {
             ms: [20000, 40000]
           }
         },
-        caveGoblin: {
-          win: {
-            beginner: [0.7, 0.9],
-            average: [0.92, 1],
-            expert: [0.98, 1]
-          },
-          length: {
-            profile: 'average',
-            ms: [20000, 40000]
-          }
-        },
-        // floors 4-6: beginner about 50-70 %, average 85 %+ (brief)
+        // floors 4-6: the beginner starts to lose; the average player still wins
         sporeToad: {
           win: {
-            beginner: [0.5, 0.7],
-            average: [0.85, 1],
-            expert: [0.97, 1]
+            beginner: [0.8, 0.97],
+            average: [0.95, 1],
+            expert: [0.98, 1]
           },
           length: {
             profile: 'average',
@@ -13954,9 +17625,9 @@ System.register("chunks:///_virtual/targets.ts", ['cc'], function (exports) {
         },
         tunnelSpider: {
           win: {
-            beginner: [0.5, 0.7],
-            average: [0.85, 1],
-            expert: [0.97, 1]
+            beginner: [0.3, 0.55],
+            average: [0.93, 1],
+            expert: [0.98, 1]
           },
           length: {
             profile: 'average',
@@ -13965,63 +17636,464 @@ System.register("chunks:///_virtual/targets.ts", ['cc'], function (exports) {
         },
         stoneGolem: {
           win: {
-            beginner: [0.5, 0.7],
-            average: [0.85, 1],
-            expert: [0.95, 1]
+            beginner: [0.45, 0.7],
+            average: [0.93, 1],
+            expert: [0.98, 1]
           },
           length: {
             profile: 'average',
             ms: [20000, 40000]
           }
         },
-        // floors 7-8: in between (agent)
+        // floors 7-9: feints and mixed attack kinds; the beginner mostly loses, the average player starts to
         hollowKnight: {
           win: {
-            beginner: [0.3, 0.5],
-            average: [0.7, 0.85],
-            expert: [0.93, 1]
+            beginner: [0.35, 0.6],
+            average: [0.9, 1],
+            expert: [0.97, 1]
           },
           length: {
             profile: 'average',
-            ms: [20000, 40000]
+            ms: [20000, 45000]
           }
         },
         deepSerpent: {
           win: {
-            beginner: [0.25, 0.45],
-            average: [0.6, 0.75],
-            expert: [0.92, 1]
+            beginner: [0.1, 0.3],
+            average: [0.78, 0.93],
+            expert: [0.95, 1]
           },
           length: {
             profile: 'average',
-            ms: [20000, 40000]
+            ms: [15000, 40000]
           }
         },
-        // floor 9: beginner under 25 %, average about 50-60 %, expert 90 %+ (brief)
         abyssWraith: {
           win: {
-            beginner: [0, 0.25],
-            average: [0.5, 0.6],
-            expert: [0.9, 1]
+            beginner: [0, 0.1],
+            average: [0.5, 0.7],
+            expert: [0.95, 1]
           },
           length: {
             profile: 'average',
-            ms: [20000, 40000]
+            ms: [20000, 45000]
           }
         },
-        // floor 10 boss: average under 35 %, expert about 60-75 % (brief); fight 60-90 s
+        // floor 10 boss: hard for a fresh level-1 character: the average player does not win, the expert about half
         mossgateWarden: {
           win: {
-            beginner: [0, 0.1],
-            average: [0, 0.35],
-            expert: [0.6, 0.75]
+            beginner: [0, 0.05],
+            average: [0, 0.1],
+            expert: [0.4, 0.65]
           },
           length: {
             profile: 'expert',
-            ms: [60000, 90000]
+            ms: [55000, 90000]
           }
         }
       });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './character2.ts', './gear2.ts', './gear-view.ts', './town-text.ts'], function (exports) {
+  var cclegacy, xpToNext, CHARACTER, RACES, SLOT_IDS, GEAR, fightNumbers, TOWN_TEXT;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      xpToNext = module.xpToNext;
+    }, function (module) {
+      CHARACTER = module.CHARACTER;
+      RACES = module.RACES;
+    }, function (module) {
+      SLOT_IDS = module.SLOT_IDS;
+      GEAR = module.GEAR;
+    }, function (module) {
+      fightNumbers = module.fightNumbers;
+    }, function (module) {
+      TOWN_TEXT = module.TOWN_TEXT;
+    }],
+    execute: function () {
+      exports('townView', townView);
+      cclegacy._RF.push({}, "baaeavJ37FLv7zW/TSwvSCC", "town-model", undefined);
+      function townView(c) {
+        var next = xpToNext(c.level);
+        var atCap = c.level >= CHARACTER.levelCap;
+        var nums = fightNumbers(c);
+        var num = function num(k) {
+          return nums.find(function (n) {
+            return n.key === k;
+          }).text;
+        };
+        var worn = SLOT_IDS.filter(function (s) {
+          return c.inventory.equipped[s];
+        }).length;
+        var points = TOWN_TEXT.points(c.statPoints, c.perkPoints);
+        return {
+          title: TOWN_TEXT.title,
+          subtitle: TOWN_TEXT.subtitle,
+          nameLine: c.name + ' · ' + RACES[c.race].name + ' ' + c.gender,
+          levelLine: TOWN_TEXT.level(c.level),
+          xpLine: atCap ? TOWN_TEXT.xpMax : TOWN_TEXT.xp(c.xp, next),
+          xpShare: atCap ? 1 : Math.max(0, Math.min(1, c.xp / next)),
+          bodyLine: TOWN_TEXT.body(Number(num('maxHp')), Number(num('maxStamina')), num('armor')),
+          purseLine: TOWN_TEXT.purse(c.gold, c.inventory.ore, c.inventory.potions),
+          deepestLine: TOWN_TEXT.deepest(c.highestFloorCleared),
+          pointsLine: points,
+          places: [{
+            id: 'gate',
+            label: TOWN_TEXT.gate,
+            primary: true
+          }, {
+            id: 'inventory',
+            label: TOWN_TEXT.inventory(worn, c.inventory.bag.length, GEAR.bagSize),
+            primary: false
+          }, {
+            id: 'blacksmith',
+            label: TOWN_TEXT.blacksmith,
+            primary: false
+          }, {
+            id: 'merchant',
+            label: TOWN_TEXT.merchant,
+            primary: false
+          }, {
+            id: 'character',
+            label: points ? TOWN_TEXT.characterPoints : TOWN_TEXT.character,
+            primary: !!points
+          }],
+          small: [{
+            id: 'practice',
+            label: TOWN_TEXT.practice
+          }, {
+            id: 'home',
+            label: TOWN_TEXT.home
+          }]
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './portrait.ts', './ui-page.ts', './town-model.ts'], function (exports) {
+  var _inheritsLoose, _createClass, cclegacy, wrapText, drawPortrait, UI, rgba, UiPage, townView;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      wrapText = module.wrapText;
+    }, function (module) {
+      drawPortrait = module.drawPortrait;
+    }, function (module) {
+      UI = module.UI;
+      rgba = module.rgba;
+      UiPage = module.UiPage;
+    }, function (module) {
+      townView = module.townView;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "e0500aLEotLm67ikD/0wQEn", "town-page", undefined); // The town of Karaya between runs: the character, gold, ore and potions, and the places: the Abyss gate,
+      var TownPage = exports('TownPage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(TownPage, _UiPage);
+        function TownPage(c, on, notice) {
+          var _this;
+          if (notice === void 0) {
+            notice = '';
+          }
+          _this = _UiPage.call(this) || this;
+          _this.c = c;
+          _this.on = on;
+          _this.notice = notice;
+          return _this;
+        }
+
+        /** Debug handle for browser checks. */
+        var _proto = TownPage.prototype;
+        _proto.press = function press(p) {
+          this.on[p]();
+        };
+        _proto.build = function build() {
+          var _this2 = this;
+          var v = townView(this.c);
+          this.label(v.title, 56, 0, 600, UI.gold);
+          this.label(v.subtitle, 24, 0, 552, UI.dim);
+          this.leftLabel(v.nameLine, 24, -150, 490, UI.text);
+          this.leftLabel(v.levelLine, 28, -150, 452, UI.gold);
+          this.leftLabel(v.xpLine, 20, -150, 386, UI.text);
+          this.leftLabel(v.bodyLine, 20, -150, 352, UI.text);
+          this.leftLabel(v.purseLine, 22, -150, 316, UI.gold);
+          this.leftLabel(v.deepestLine, 20, -150, 280, UI.dim);
+          if (v.pointsLine) this.label(v.pointsLine, 22, 0, 222, UI.cyan);
+          v.places.forEach(function (p, i) {
+            return _this2.button(0, 150 - i * 100, 500, 86, p.label, function () {
+              return _this2.press(p.id);
+            }, {
+              primary: p.primary,
+              size: 28
+            });
+          });
+          v.small.forEach(function (p, i) {
+            return _this2.button(i === 0 ? -130 : 130, -360, 230, 70, p.label, function () {
+              return _this2.press(p.id);
+            }, {
+              size: 24
+            });
+          });
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -450, UI.red);
+        };
+        _proto.drawExtra = function drawExtra(g) {
+          var v = townView(this.c);
+          g.fillColor = UI.panel;
+          g.roundRect(-360, 258, 720, 262, 18);
+          g.fill();
+          g.fillColor = rgba(45, 45, 58);
+          g.roundRect(-150, 406, 480, 14, 6);
+          g.fill();
+          if (v.xpShare > 0) {
+            g.fillColor = rgba(140, 110, 255);
+            g.roundRect(-150, 406, 480 * v.xpShare, 14, 6);
+            g.fill();
+          }
+          drawPortrait(g, -265, 372, 0.42, this.c.race, this.c.gender, this.c.appearance);
+        };
+        _createClass(TownPage, [{
+          key: "view",
+          get: function get() {
+            return townView(this.c);
+          }
+        }]);
+        return TownPage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/town-text.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "d365e1KwRpFQ48+xECDlw3z", "town-text", undefined);
+      // Every player-facing string of the town page (town-model.ts), in one place so a language file can replace it.
+
+      var TOWN_TEXT = exports('TOWN_TEXT', {
+        title: 'Karaya',
+        subtitle: 'The town above the Abyss',
+        level: function level(n) {
+          return 'Level ' + n;
+        },
+        xp: function xp(_xp, next) {
+          return 'EXP ' + _xp + ' / ' + next;
+        },
+        xpMax: 'EXP: max level',
+        body: function body(hp, stamina, taken) {
+          return 'HP ' + hp + ' · Stamina ' + stamina + ' · Damage taken ' + taken;
+        },
+        purse: function purse(gold, ore, potions) {
+          return 'Gold ' + gold + ' · Ore ' + ore + ' · Potions ' + potions;
+        },
+        deepest: function deepest(floor) {
+          return floor > 0 ? 'Deepest floor cleared: ' + floor : 'The Abyss waits: no floor cleared yet';
+        },
+        points: function points(stat, perk) {
+          var p = [];
+          if (stat > 0) p.push(stat + ' stat point' + (stat === 1 ? '' : 's'));
+          if (perk > 0) p.push(perk + ' perk point' + (perk === 1 ? '' : 's'));
+          return p.length ? p.join(' and ') + ' to spend' : '';
+        },
+        gate: 'Abyss gate',
+        inventory: function inventory(worn, bag, size) {
+          return 'Inventory (' + worn + ' worn, bag ' + bag + '/' + size + ')';
+        },
+        blacksmith: 'Blacksmith',
+        merchant: 'Merchant',
+        character: 'Character',
+        characterPoints: 'Character (points to spend)',
+        practice: 'Practice',
+        home: 'Home'
+      });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/town.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './gear2.ts', './gear.ts', './run.ts'], function (exports) {
+  var _extends, cclegacy, copyCharacter, addGold, GEAR, MERCHANT, findPiece, sellPrice, upgradeCost, merchantStock, merchantPrice, checkpointFloors;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      copyCharacter = module.copyCharacter;
+      addGold = module.addGold;
+    }, function (module) {
+      GEAR = module.GEAR;
+      MERCHANT = module.MERCHANT;
+    }, function (module) {
+      findPiece = module.findPiece;
+      sellPrice = module.sellPrice;
+      upgradeCost = module.upgradeCost;
+      merchantStock = module.merchantStock;
+      merchantPrice = module.merchantPrice;
+    }, function (module) {
+      checkpointFloors = module.checkpointFloors;
+    }],
+    execute: function () {
+      exports({
+        buyPiece: buyPiece,
+        buyPotion: buyPotion,
+        equip: equip,
+        merchantLevel: merchantLevel,
+        merchantOffers: merchantOffers,
+        sellPiece: sellPiece,
+        unequip: unequip,
+        upgradePiece: upgradePiece
+      });
+      cclegacy._RF.push({}, "180f90q7ltJiqrfClalLGS+", "town", undefined);
+      var fail = function fail(reason) {
+        return {
+          ok: false,
+          reason: reason
+        };
+      };
+      var ok = function ok(value) {
+        return {
+          ok: true,
+          value: value
+        };
+      };
+      function inTown(c) {
+        return c.run ? 'not during a run' : null;
+      }
+
+      /** Wears a piece from the bag; the piece worn in that slot (if any) goes into the bag in its place. */
+      function equip(c, id) {
+        var why = inTown(c);
+        if (why) return fail(why);
+        var f = findPiece(c.inventory, id);
+        if (!f) return fail('no such piece');
+        if (f.where !== 'bag') return fail('already worn');
+        var out = copyCharacter(c);
+        var i = out.inventory.bag.findIndex(function (p) {
+          return p.id === id;
+        });
+        var piece = out.inventory.bag[i];
+        var old = out.inventory.equipped[piece.slot];
+        out.inventory.bag.splice(i, 1);
+        if (old) out.inventory.bag.splice(i, 0, old);
+        out.inventory.equipped[piece.slot] = piece;
+        return ok(out);
+      }
+
+      /** Takes off the piece in a slot into the bag (needs a free place in the bag). */
+      function unequip(c, slot) {
+        var why = inTown(c);
+        if (why) return fail(why);
+        var p = c.inventory.equipped[slot];
+        if (!p) return fail('nothing worn there');
+        if (c.inventory.bag.length >= GEAR.bagSize) return fail('the bag is full');
+        var out = copyCharacter(c);
+        out.inventory.bag.push(out.inventory.equipped[slot]);
+        out.inventory.equipped[slot] = null;
+        return ok(out);
+      }
+
+      /** Sells a piece from the bag (worn pieces are taken off first) for its sell price. */
+      function sellPiece(c, id) {
+        var why = inTown(c);
+        if (why) return fail(why);
+        var f = findPiece(c.inventory, id);
+        if (!f) return fail('no such piece');
+        if (f.where !== 'bag') return fail('take it off first');
+        var gold = sellPrice(f.piece);
+        var out = addGold(copyCharacter(c), gold);
+        out.inventory.bag = out.inventory.bag.filter(function (p) {
+          return p.id !== id;
+        });
+        return ok({
+          character: out,
+          gold: out.gold - c.gold
+        });
+      }
+
+      /** The blacksmith: +1 on a worn or bagged piece for gold and ore (always succeeds; an agent's choice). */
+      function upgradePiece(c, id) {
+        var why = inTown(c);
+        if (why) return fail(why);
+        var f = findPiece(c.inventory, id);
+        if (!f) return fail('no such piece');
+        var cost = upgradeCost(f.piece);
+        if (!cost) return fail('already at +' + GEAR.maxUpgrade);
+        if (c.gold < cost.gold) return fail('not enough gold');
+        if (c.inventory.ore < cost.ore) return fail('not enough ore');
+        var out = copyCharacter(c);
+        out.gold -= cost.gold;
+        out.inventory.ore -= cost.ore;
+        var g = findPiece(out.inventory, id);
+        g.piece.upgrade += 1;
+        return ok(out);
+      }
+
+      /** The item level of the merchant's basic gear: the deepest checkpoint this character has opened. */
+      function merchantLevel(c) {
+        var cps = checkpointFloors(c);
+        return cps[cps.length - 1];
+      }
+
+      /** What the merchant sells today: one Common piece per slot at merchantLevel. */
+      function merchantOffers(c) {
+        return merchantStock(merchantLevel(c)).map(function (piece) {
+          return {
+            piece: piece,
+            price: merchantPrice(piece)
+          };
+        });
+      }
+
+      /** Buys the merchant's piece for a slot into the bag. */
+      function buyPiece(c, slot) {
+        var why = inTown(c);
+        if (why) return fail(why);
+        var offer = merchantOffers(c).find(function (o) {
+          return o.piece.slot === slot;
+        });
+        if (!offer) return fail('not for sale');
+        if (c.gold < offer.price) return fail('not enough gold');
+        if (c.inventory.bag.length >= GEAR.bagSize) return fail('the bag is full');
+        var out = copyCharacter(c);
+        out.gold -= offer.price;
+        var piece = _extends({}, offer.piece, {
+          extras: [],
+          id: out.inventory.nextId
+        });
+        out.inventory.nextId += 1;
+        out.inventory.bag.push(piece);
+        return ok({
+          character: out,
+          piece: piece
+        });
+      }
+
+      /** Buys one healing potion (MERCHANT.potionPrice; at most MERCHANT.potionMax carried). */
+      function buyPotion(c) {
+        var why = inTown(c);
+        if (why) return fail(why);
+        if (c.inventory.potions >= MERCHANT.potionMax) return fail('you carry the most potions you can');
+        if (c.gold < MERCHANT.potionPrice) return fail('not enough gold');
+        var out = copyCharacter(c);
+        out.gold -= MERCHANT.potionPrice;
+        out.inventory.potions += 1;
+        return ok(out);
+      }
       cclegacy._RF.pop();
     }
   };
@@ -14453,15 +18525,16 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         return {
           gameSpeed: FIGHT_SPEED["default"],
           monsterWindupScale: DEFAULT_TUNING.monsterWindupScale,
-          monsterHoldMs: DEFAULT_TUNING.monsterHoldMs,
+          monsterHoldLv1Ms: DEFAULT_TUNING.monsterHoldLv1Ms,
           monsterStrikeMs: DEFAULT_TUNING.monsterStrikeMs,
-          monsterGapScale: DEFAULT_TUNING.monsterGapScale,
+          monsterGapLv1Ms: DEFAULT_TUNING.monsterGapLv1Ms,
           playerStrikeGapMs: DEFAULT_TUNING.playerStrikeGapMs,
-          parryWindowMs: DEFAULT_TUNING.parryWindowMs,
           blockStaminaCost: DEFAULT_TUNING.blockStaminaCost,
           playerDamageScale: DEFAULT_TUNING.playerDamageScale,
           monsterDamageScale: DEFAULT_TUNING.monsterDamageScale,
-          parryStaggerMs: DEFAULT_TUNING.parryStaggerMs,
+          counterStaggerMs: DEFAULT_TUNING.counterStaggerMs,
+          counterPerfectLv1Ms: DEFAULT_TUNING.counterPerfectLv1Ms,
+          counterPerfectDamageMult: DEFAULT_TUNING.counterPerfectDamageMult,
           staminaRegenScale: DEFAULT_TUNING.staminaRegenScale,
           dodgeWindowMs: DEFAULT_TUNING.dodgeWindowMs,
           perfectDodgeWindowMs: DEFAULT_TUNING.perfectDodgeWindowMs,
@@ -14503,7 +18576,7 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         return String(Math.round(v * 100) / 100);
       }
 
-      /** One line per changed value, in slider order: "Parry window: 300 ms → 450 ms". */
+      /** One line per changed value, in slider order: "Monster strike: 150 ms → 200 ms". */
       function changedLines(values) {
         var d = defaultTuneValues();
         var out = [];
@@ -14524,15 +18597,16 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
       function coreTuning(values) {
         return {
           monsterWindupScale: values.monsterWindupScale,
-          monsterHoldMs: values.monsterHoldMs,
+          monsterHoldLv1Ms: values.monsterHoldLv1Ms,
           monsterStrikeMs: values.monsterStrikeMs,
-          monsterGapScale: values.monsterGapScale,
+          monsterGapLv1Ms: values.monsterGapLv1Ms,
           playerStrikeGapMs: values.playerStrikeGapMs,
-          parryWindowMs: values.parryWindowMs,
           blockStaminaCost: values.blockStaminaCost,
           playerDamageScale: values.playerDamageScale,
           monsterDamageScale: values.monsterDamageScale,
-          parryStaggerMs: values.parryStaggerMs,
+          counterStaggerMs: values.counterStaggerMs,
+          counterPerfectLv1Ms: values.counterPerfectLv1Ms,
+          counterPerfectDamageMult: values.counterPerfectDamageMult,
           staminaRegenScale: values.staminaRegenScale,
           dodgeWindowMs: values.dodgeWindowMs,
           perfectDodgeWindowMs: values.perfectDodgeWindowMs,
@@ -14557,7 +18631,8 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         return fightRunning ? 'a new fight starts when you close' : 'fight changes apply to the next fight';
       }
 
-      /** Saved values on top of the defaults; unknown keys, non-numbers and broken JSON are ignored. */
+      /** Saved values on top of the defaults; unknown keys, non-numbers and broken JSON are ignored (so values saved
+       * by older builds under removed keys, e.g. parryWindowMs, monsterHoldMs, monsterGapScale, do nothing). */
       function loadTuneValues(storage) {
         var values = defaultTuneValues();
         var raw = storage.get(TUNE_STORAGE_KEY);
@@ -14609,15 +18684,16 @@ System.register("chunks:///_virtual/tuning.ts", ['./rollupPluginModLoBabelHelper
       cclegacy._RF.push({}, "cff69GEg5xEToXBeisEy0Rj", "tuning", undefined); // Default feel numbers of a fight: exactly today's values from data/combat.ts (scales are 1). The tune
       var DEFAULT_TUNING = exports('DEFAULT_TUNING', Object.freeze({
         monsterWindupScale: 1,
-        monsterHoldMs: MONSTER_TIMING.holdMs,
+        monsterHoldLv1Ms: MONSTER_TIMING.holdAnchors[0].ms,
         monsterStrikeMs: MONSTER_TIMING.strikeMs,
-        monsterGapScale: 1,
+        monsterGapLv1Ms: MONSTER_TIMING.gapAnchors[0].ms,
         playerStrikeGapMs: PLAYER_TIMING.strikeGapMs,
-        parryWindowMs: COMBAT.parryWindowMs,
         blockStaminaCost: COMBAT.staminaCost.blockPerHit,
         playerDamageScale: 1,
         monsterDamageScale: 1,
-        parryStaggerMs: COMBAT.parryStaggerMs,
+        counterStaggerMs: COMBAT.counter.staggerMs,
+        counterPerfectLv1Ms: MONSTER_TIMING.perfectAnchors[0].ms,
+        counterPerfectDamageMult: COMBAT.counter.perfectDamageMult,
         staminaRegenScale: 1,
         dodgeWindowMs: COMBAT.dodgeMs,
         perfectDodgeWindowMs: COMBAT.dodge.perfectWindowMs,
@@ -14698,6 +18774,7 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
           note: '',
           reeling: false,
           windupKind: null,
+          feinted: false,
           comboDone: 0,
           skillId: skillId
         };
@@ -14729,8 +18806,7 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
         if (l && l.slow) {
           opts.tuning = {
             monsterWindupScale: TUTORIAL.slow.windupScale,
-            monsterGapScale: TUTORIAL.slow.gapScale,
-            parryWindowMs: TUTORIAL.slow.parryWindowMs,
+            monsterGapLv1Ms: TUTORIAL.slow.gapLv1Ms,
             perfectDodgeWindowMs: TUTORIAL.slow.perfectDodgeWindowMs
           };
         }
@@ -14766,7 +18842,13 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
           var e = _step2.value;
           var l = currentLesson(s);
           if (!l) return false;
-          if (e.type === 'windupStart') s.windupKind = e.kind;
+          // The free block that ends an attack hit by a normal counter is part of the counter, not a block.
+          if (e.type === 'blocked' && e.countered) continue;
+          if (e.type === 'windupStart') {
+            s.windupKind = e.kind;
+            s.feinted = false;
+          }
+          if (e.type === 'windupFeint') s.feinted = true;
           switch (l.goal) {
             case 'openSlash':
               if (e.type === 'strike' && e.attack === 'slash' && !e.skillId) {
@@ -14788,21 +18870,24 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
               }
               break;
             case 'block':
-              if (e.type === 'blocked' || e.type === 'parried') {
-                if (done(s, e.type === 'parried' ? 'You even parried it!' : 'Blocked.')) return true;
+              if (e.type === 'blocked' || e.type === 'countered') {
+                if (done(s, e.type === 'countered' ? 'You even countered it!' : 'Blocked.')) return true;
               } else if (e.type === 'monsterHit') s.note = 'It hit you. Hold on the red side before it strikes.';
               break;
-            case 'parryCounter':
-              if (e.type === 'parried') {
-                s.reeling = true;
-                s.note = 'Parried! Now slash it!';
-              } else if (e.type === 'strike' && s.reeling && !e.blocked) {
-                s.reeling = false;
-                if (done(s, 'Parry and counter: the best answer.')) return true;
-              } else if (e.type === 'staggerEnd' && s.reeling) {
-                s.reeling = false;
-                s.note = 'Parried, but slash sooner while it reels.';
-              } else if (e.type === 'blocked') s.note = 'That was a block: you held too early. Lift and press just as it strikes.';else if (e.type === 'monsterHit') s.note = 'Too late. Press on the side just as it strikes.';
+            case 'counter':
+              if (e.type === 'countered') {
+                if (done(s, e.perfect ? 'Countered, even perfectly!' : 'Countered: no damage to you, a hit on it.')) return true;
+              } else if (e.type === 'counterMiss') s.note = e.reason === 'late' ? 'Too late: it was already striking. Swipe while the line lights up.' : 'Wrong line. Swipe along the RED line, toward its arrow.';else if (e.type === 'blocked') s.note = 'That was a block. This time swipe along the red line.';else if (e.type === 'monsterHit') s.note = 'Swipe along the red line before it strikes.';
+              break;
+            case 'counterPerfect':
+              if (e.type === 'countered' && e.perfect) {
+                if (done(s, 'PERFECT! It is stunned: hit it now.')) return true;
+              } else if (e.type === 'countered') s.note = 'A counter, but early. Wait until the line turns gold.';else if (e.type === 'counterMiss') s.note = e.reason === 'late' ? 'Too late: it was striking. Swipe as soon as it turns gold.' : 'Swipe along the line that turns gold.';else if (e.type === 'monsterHit' || e.type === 'blocked') s.note = 'Wait for the gold, then swipe along the line.';
+              break;
+            case 'counterFeint':
+              if (e.type === 'countered' && s.feinted) {
+                if (done(s, 'You saw through the fake.')) return true;
+              } else if (e.type === 'counterMiss' && e.reason === 'feint') s.note = 'That was the fake side: it jumped. Wait for the jump.';else if (e.type === 'counterMiss') s.note = e.reason === 'late' ? 'Too late: swipe while the new line lights up.' : 'Swipe along the line it jumped to.';else if (e.type === 'monsterHit' || e.type === 'blocked') s.note = 'Wait for the line to jump, then swipe along the new one.';
               break;
             case 'dodge':
               if (e.type === 'dodged') {
@@ -14822,21 +18907,21 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
                 s.note = 'Perfect! Now slash it!';
               } else if (e.type === 'dodged') s.note = 'Dodged, but early. Wait until it strikes (gold).';else if (e.type === 'strike' && s.reeling && !e.blocked) {
                 s.reeling = false;
-                if (done(s, 'Perfect dodge and counter.')) return true;
+                if (done(s, 'Perfect dodge, then a hit.')) return true;
               } else if (e.type === 'staggerEnd' && s.reeling) {
                 s.reeling = false;
                 s.note = 'Perfect, but slash sooner while it is open.';
               } else if (e.type === 'monsterHit') s.note = e.dodgeMiss === 'wrongSide' ? 'From the left = dodge RIGHT (→).' : 'Too late. Press → just as it strikes.';
               break;
-            case 'parryWhite':
-              if (e.type === 'parried' && s.windupKind === 'parryOnly') {
-                if (done(s, 'Parried the white strike.')) return true;
-              } else if (e.type === 'guardBreak') s.note = 'A plain block breaks against white. Press right as it strikes.';else if (e.type === 'monsterHit') s.note = 'Too late. Press on the side right as it strikes.';
+            case 'counterWhite':
+              if (e.type === 'countered' && e.kind === 'counterOnly') {
+                if (done(s, 'Countered the white strike.')) return true;
+              } else if (e.type === 'guardBreak') s.note = 'A block breaks against white. Swipe along the white line.';else if (e.type === 'counterMiss') s.note = 'Wrong line or too late. Swipe along the white line while it glows.';else if (e.type === 'monsterHit') s.note = 'White goes through a dodge too. Swipe along the white line.';
               break;
             case 'defendRealSpeed':
-              if (e.type === 'blocked' || e.type === 'parried' || e.type === 'dodged') {
-                if (done(s, 'That is the real speed. Well done.')) return true;
-              } else if (e.type === 'monsterHit') s.note = 'It is fast now. Watch for the red line and hold that side.';
+              if (e.type === 'blocked' || e.type === 'countered' || e.type === 'dodged') {
+                if (done(s, e.type === 'countered' ? 'A counter at the real speed. Well done.' : 'That is the real speed. Well done.')) return true;
+              } else if (e.type === 'monsterHit') s.note = 'Watch for the red line and swipe along it (or hold that side).';
               break;
             case 'skill':
               {
@@ -15301,12 +19386,11 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
       // the three-input combo of the first skill
       /** Where the page points: a line (swipe along it), the side to hold, the centre, the screen edges, the combo. */
       var TUTORIAL = exports('TUTORIAL', {
-        /** Slow lessons: hold and strike x this (Eric's 0.25 s hold becomes 1 s), gaps x gapScale, and the parry
-         * window is this long (the real one is 150 ms). */
+        /** Slow lessons: hold and strike x windupScale (the 0.7 s level-1 hold becomes 1.4 s), the level-1 gap this
+         * long, the perfect dodge window this long (the real one is 120 ms). */
         slow: {
-          windupScale: 4,
-          gapScale: 1.5,
-          parryWindowMs: 300,
+          windupScale: 2,
+          gapLv1Ms: 2500,
           perfectDodgeWindowMs: 300
         },
         /** The "Good!" line after a lesson is done, in real ms, before the next lesson's fight starts. */
@@ -15358,16 +19442,42 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
           dir: 'W'
         }
       }, {
-        goal: 'parryCounter',
-        text: 'Block right as it strikes = a parry.\nThen slash at once while it reels.',
-        need: 1,
+        goal: 'counter',
+        text: 'Better: COUNTER. While the red line lights up,\nswipe along it, toward its arrow: no damage.',
+        need: 2,
         script: [{
           attackId: 'swing',
           dir: 'E'
         }],
         slow: true,
         target: {
-          kind: 'hold',
+          kind: 'swipe',
+          dir: 'E'
+        }
+      }, {
+        goal: 'counterPerfect',
+        text: 'PERFECT counter: wait until the line turns\nGOLD, then swipe along it. It stuns the dummy.',
+        need: 1,
+        script: [{
+          attackId: 'swing',
+          dir: 'S'
+        }],
+        slow: true,
+        target: {
+          kind: 'swipe',
+          dir: 'S'
+        }
+      }, {
+        goal: 'counterFeint',
+        text: 'A fake: the red line jumps to the other side.\nWait for the jump, then counter the new line.',
+        need: 1,
+        script: [{
+          attackId: 'feint',
+          dir: 'W'
+        }],
+        slow: true,
+        target: {
+          kind: 'swipe',
           dir: 'E'
         }
       }, {
@@ -15410,8 +19520,8 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
           side: 'right'
         }
       }, {
-        goal: 'parryWhite',
-        text: 'White must be parried: a plain block breaks.\nHold the side right as it strikes.',
+        goal: 'counterWhite',
+        text: 'White cannot be blocked or dodged:\ncounter it. Swipe along the white line.',
         need: 1,
         script: [{
           attackId: 'white',
@@ -15419,12 +19529,12 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }],
         slow: true,
         target: {
-          kind: 'hold',
+          kind: 'swipe',
           dir: 'NE'
         }
       }, {
         goal: 'defendRealSpeed',
-        text: 'Now at the real speed: block, parry\nor dodge the red line.',
+        text: 'Now at the real speed: counter the red\nline (or block, or dodge).',
         need: 1,
         script: [{
           attackId: 'swing',
@@ -15432,7 +19542,7 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }],
         slow: false,
         target: {
-          kind: 'hold',
+          kind: 'swipe',
           dir: 'SW'
         }
       }, {
@@ -15469,16 +19579,16 @@ System.register("chunks:///_virtual/types.ts", ['cc'], function () {
       /** What the page sends. Block is held: blockStart when the finger goes down, blockStop when it lifts. */
       // ---- data shapes (values live in data/*.ts) ----
       /**
-       * How a monster attack may be answered. 'normal': block, parry or dodge. 'unblockable': only a dodge avoids
-       * it (a held block does nothing, a parry is impossible). 'parryOnly': only a parry stops it (a plain block
-       * is broken, a dodge does not get far enough).
+       * How a monster attack may be answered. 'normal': block, counter or dodge. 'unblockable' (purple): a dodge or a
+       * counter (a held block does nothing). 'counterOnly' (white): only a counter in its hold stops it (a plain
+       * block is broken, a dodge does not get far enough).
        */
       /** A dodge to one side: the player steps to the screen's left or right. */
       /**
        * Which dodge beats an attack as it comes (Eric, R-20261208-2120, as told to him on 12-08): 'left' / 'right' =
        * only a dodge to that side (a swing from the screen's right is dodged to the left), 'both' = either side
-       * (an overhead chop, a straight thrust, a low strike), 'none' = no dodge at all (a wide sweep; block or parry
-       * it). A parry-only attack is always 'none' (a dodge does not get far enough).
+       * (an overhead chop, a straight thrust, a low strike), 'none' = no dodge at all (a wide sweep; block or counter
+       * it). A counter-only attack is always 'none' (a dodge does not get far enough).
        */
       /**
        * How an attack's dodge class is set in the data: 'byDir' (the default) = from the side it strikes from
@@ -15486,8 +19596,9 @@ System.register("chunks:///_virtual/types.ts", ['cc'], function () {
        */
       /**
        * One monster attack. Timing (Eric, 2026-12-08): the monster holds the pose (the tell) for the hold time,
-       * then strikes (the strike time); the hit lands at the end of the strike. Hold and strike are the fight's
-       * tuning values (data/combat.ts MONSTER_TIMING) x this attack's scales.
+       * then strikes (the strike time); the hit lands at the end of the strike. The hold is its level's hold
+       * (data/combat.ts MONSTER_TIMING, the tuning's level-1 value) and the strike the tuning's, x this attack's
+       * scales. During the hold a slash along the attack's side counters it (Eric, R-20261208-2216).
        */
       /** One scripted monster attack (createFight `script`, used by the tutorial): which attack, from which side. */
       /** How the monster fights in one stage (a boss has two; others one). */
@@ -15508,8 +19619,11 @@ System.register("chunks:///_virtual/types.ts", ['cc'], function () {
        */
       // ---- events ----
       /** 'recovering': a dodge in its recovery after the last dodge (player.dodgeReadyAtMs). */
-      /** Why the monster is staggered: a parry, a skill's stun, a perfect dodge. */
-      /** Why a dodge that was on did not avoid a hit: the wrong side, or an attack no dodge beats (sweep, parry-only). */
+      /** Why the monster is staggered: a counter, a skill's stun, a perfect dodge. */
+      /** Why a slash during a wind-up did not counter it: the pose was a feint's first (fake) side, the slash went
+       * along another line than the attack's, the hold was over (the strike had started), or an earlier strike during
+       * this wind-up had used up its one try. */
+      /** Why a dodge that was on did not avoid a hit: the wrong side, or an attack no dodge beats (sweep, counter-only). */
       /** One recorded step, for replays: what step() was called with. */
       cclegacy._RF.pop();
     }
@@ -15628,6 +19742,22 @@ System.register("chunks:///_virtual/ui-page.ts", ['./rollupPluginModLoBabelHelpe
           l.horizontalAlign = HorizontalTextAlignment.LEFT;
           l.node.getComponent(UITransform).setAnchorPoint(0, 0.5);
           return l;
+        }
+
+        /** Centred text of one or more lines whose top is at `top`; returns the top for the next block, `gap` below. */;
+        _proto.block = function block(text, size, top, color, gap) {
+          var lines = text.split('\n').length;
+          var lh = Math.round(size * 1.25);
+          this.label(text, size, 0, top - lines * lh / 2, color);
+          return top - lines * lh - gap;
+        }
+
+        /** Like block, but left-aligned at x. */;
+        _proto.leftBlock = function leftBlock(text, size, x, top, color, gap) {
+          var lines = text.split('\n').length;
+          var lh = Math.round(size * 1.25);
+          this.leftLabel(text, size, x, top - lines * lh / 2, color);
+          return top - lines * lh - gap;
         };
         _proto.button = function button(x, y, w, h, text, action, opts) {
           if (opts === void 0) {
@@ -15824,7 +19954,7 @@ System.register("chunks:///_virtual/upright.ts", ['cc'], function (exports) {
       cclegacy._RF.push({}, "6a132ZDrttDVJgVqNHtigcw", "upright", undefined);
       // When a phone is held sideways, without the engine: the size check behind the "Turn your phone upright" cover
       // (upright-cover.ts), tested in node (games/karaya/tests/frame.test.ts). See
-      // games/karaya/docs/components/hub/USE.md ("Menu pages").
+      // games/karaya/docs/components/town/USE.md ("Menu pages").
 
       /**
        * "Turn your phone upright" cover (review 1: sideways the panels' text was tiny). A landscape window smaller
