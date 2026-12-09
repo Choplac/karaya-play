@@ -1348,12 +1348,19 @@ System.register("chunks:///_virtual/boot.ts", ['cc', './upright-cover.ts'], func
         uprightCover.build(canvasNode, DESIGN_W / 2, DESIGN_H / 2);
         return r;
       }
+
+      // Debug handle for automated checks (browser and the WeChat simulator): the page on screen. Never read by game code.
+      globalThis.karayaPage = function () {
+        return current;
+      };
       var started = false;
       function startGame(first) {
         director.on(Director.EVENT_AFTER_SCENE_LAUNCH, function () {
           if (started) return;
           started = true;
-          profiler.hideStats(); // the debug build's FPS box covered the player's bars
+          // The debug build's FPS box covered the player's bars. The profiler engine module is switched off for
+          // the WeChat size limit (settings/v2/packages/engine.json), so `profiler` may not exist at all.
+          if (profiler) profiler.hideStats();
           root = buildCanvas();
           showPage(first());
           director.on(Director.EVENT_BEFORE_UPDATE, function () {
@@ -2312,6 +2319,10 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [{
+        build: 16,
+        date: '2026-12-08 23:56',
+        text: 'Abyss fights use the normal rules: Tune sliders under "Practice only" work in Practice and the tutorial. Your sword dims after a strike and flashes when ready. Brighter lines; controls help on a "?" button.'
+      }, {
         build: 15,
         date: '2026-12-08 22:51',
         text: 'Counter: while the red line lights up, swipe along it. Just as it turns gold = PERFECT: it is stunned. Parry is gone. Slower monsters (floor 1: one attack every 2.5 s); the game starts at 1x again.'
@@ -2994,6 +3005,7 @@ System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBa
     execute: function () {
       exports({
         applySheetAction: applySheetAction,
+        fitDetail: fitDetail,
         sheet: sheet
       });
       cclegacy._RF.push({}, "4d812XoUJ9I3ItyOHfR+KRQ", "charsheet-model", undefined);
@@ -3109,13 +3121,43 @@ System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBa
         };
         return upgradeSkill(c, a.id);
       }
+
+      /** Characters of a row's detail line that fit beside its button (font 18, from x -350 to the button), and
+       * without a button (to the right edge). Measured at 390 wide (review 2: a long skill line ran under Upgrade). */
+      var SHEET_DETAIL_CHARS = exports('SHEET_DETAIL_CHARS', {
+        withButton: 54,
+        withoutButton: 72
+      });
+
+      /**
+       * A row's detail fitted to its width: one line when it fits, else broken after " · " (what it does / what an
+       * upgrade adds), else word-wrapped. At most two lines for the rows the page draws.
+       */
+      function fitDetail(detail, hasButton) {
+        var max = hasButton ? SHEET_DETAIL_CHARS.withButton : SHEET_DETAIL_CHARS.withoutButton;
+        if (detail.length <= max) return [detail];
+        var cut = detail.lastIndexOf(' · ', max);
+        if (cut > 0 && detail.length - cut - 3 <= max) return [detail.slice(0, cut), detail.slice(cut + 3)];
+        var words = detail.split(' ');
+        var out = [];
+        var line = '';
+        for (var _iterator2 = _createForOfIteratorHelperLoose(words), _step2; !(_step2 = _iterator2()).done;) {
+          var w = _step2.value;
+          if (line && line.length + 1 + w.length > max) {
+            out.push(line);
+            line = w;
+          } else line = line ? line + ' ' + w : w;
+        }
+        if (line) out.push(line);
+        return out;
+      }
       cclegacy._RF.pop();
     }
   };
 });
 
 System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './ui-page.ts', './charsheet-model.ts'], function (exports) {
-  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, UI, UiPage, applySheetAction, sheet;
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, UI, UiPage, applySheetAction, sheet, fitDetail;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -3131,6 +3173,7 @@ System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBab
     }, function (module) {
       applySheetAction = module.applySheetAction;
       sheet = module.sheet;
+      fitDetail = module.fitDetail;
     }],
     execute: function () {
       cclegacy._RF.push({}, "2871d20p3xG2pWSJSbOtOzD", "charsheet-page", undefined); // The character page: spend stat points on the five stats, perk points on Quick Hands and skill ranks; each
@@ -3199,7 +3242,9 @@ System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBab
         _proto.row = function row(r, y) {
           var _this3 = this;
           this.leftLabel(r.title, 26, -350, y + 12, UI.text);
-          this.leftLabel(r.detail, 18, -350, y - 18, UI.dim);
+          // A detail too long for one line beside the button gets two smaller lines (fitDetail; review 2).
+          var lines = fitDetail(r.detail, !!r.button);
+          if (lines.length === 1) this.leftLabel(lines[0], 18, -350, y - 18, UI.dim);else this.leftLabel(lines.slice(0, 2).join('\n'), 16, -350, y - 28, UI.dim);
           if (r.button && r.action) {
             var a = r.action;
             this.button(290, y, 130, 58, r.button, function () {
@@ -5110,6 +5155,8 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         ringRadius: 255,
         markerRadius: 30,
         monsterBarY: 590,
+        /** The duel's tags under the HP bar ("Zone boss · Armored · Fast"). */
+        tagsY: 556,
         /** Width the monster's name may take, centred (between the Tune button and the speed row). */
         nameMaxWidth: 280,
         /** Event lines on the floor under the monster; the combo arrows and skills under them; the hint over you. */
@@ -5126,7 +5173,7 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         barWidth: 500,
         /** Frames longer than this are cut to it (a frozen tab must not swallow a whole wind-up). */
         maxFrameMs: 250,
-        /** How long the controls hint stays, and how long it fades. */
+        /** How long the controls hint stays once shown (hint-model.ts), and how long it fades. */
         hintMs: 7000,
         hintFadeMs: 1000
       });
@@ -5193,6 +5240,8 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         /** The word on an attack line (COUNTER →, COUNTER →! on white, DODGE, RIPOSTE): this far out from the centre. */
         wordRadius: 284,
         wordFont: 22,
+        /** Room kept between a tag and the screen edge (the arena shakes up to about 10 px). */
+        tagMargin: 16,
         /** The player's block: a bar across the line this far out, this long and thick. */
         blockBarAt: 0.72,
         blockBarLength: 54,
@@ -5204,11 +5253,16 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         feintGhostMs: 450,
         /** A slash streak across the monster / a stab ring, real ms. */
         playerFxMs: 300,
+        /**
+         * Idle lines are thin and see-through (Eric's prototype), but must read on a phone: review 2 found them very
+         * faint, so the idle alphas went up (open 60 -> 105, its head 100 -> 150, guarded 110 -> 150, its head
+         * 170 -> 200); the width stays 3 px. Agent's choice.
+         */
         colors: {
-          openLine: [255, 230, 80, 60],
-          openHead: [255, 70, 70, 100],
-          guardLine: [90, 150, 255, 110],
-          guardHead: [110, 170, 255, 170],
+          openLine: [255, 230, 80, 105],
+          openHead: [255, 70, 70, 150],
+          guardLine: [90, 150, 255, 150],
+          guardHead: [110, 170, 255, 200],
           /** Monster staggered: everything open, brighter (strike now). */
           staggerLine: [255, 225, 90, 150],
           staggerHead: [255, 215, 70, 220],
@@ -5324,7 +5378,15 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         flinchMs: 320,
         counterFlashMs: 380,
         /** Guard broken: the sword drops to point down-right (kept above the HP bar). */
-        stunAngle: -0.3
+        stunAngle: -0.3,
+        /**
+         * Strike readiness (outline 3.4 "show when the next strike is ready (sword glows)"; review 2). During your strike
+         * gap the sword at rest is lowered by up to gapDroop radians and dimmed to gapBladeAlpha, rising as the gap runs
+         * out; when the gap ends it flashes bright for readyFlashMs (fight time). Agent's choices.
+         */
+        gapDroop: 0.45,
+        gapBladeAlpha: 120,
+        readyFlashMs: 240
       });
 
       /**
@@ -5564,10 +5626,19 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
 
       /** Where the slider's value goes: the fight core (new fight), or the fight page (at once). */
 
+      /**
+       * Which fights a slider's value reaches (review 2, recommended default, a guess for Eric): 'comfort' values (game
+       * speed, gesture sizes, shake, hit pause) apply in every fight; 'rules' values (damage, timing, stamina, counter,
+       * dodge) apply only in Practice and the tutorial. A fight that gives rewards (a duel of an Abyss run) uses the
+       * game's own rule values, so the panel cannot make a floor easier. Game speed below 1x stays allowed there: it is
+       * an accessibility setting (owner, 2026-12-08: "can you do 0.25x, 0.5x speed? really hard to react").
+       */
+
       var TUNE_SLIDERS = exports('TUNE_SLIDERS', [{
         key: 'gameSpeed',
         name: 'Game speed',
         target: 'page',
+        group: 'comfort',
         min: 0.1,
         max: 2,
         step: 0.05,
@@ -5576,6 +5647,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'monsterWindupScale',
         name: 'Monster wind-up (tell) time',
         target: 'core',
+        group: 'rules',
         min: 0.25,
         max: 4,
         step: 0.05,
@@ -5586,6 +5658,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'monsterHoldLv1Ms',
         name: 'Monster pose hold, level 1 (counter time)',
         target: 'core',
+        group: 'rules',
         min: 100,
         max: 2000,
         step: 10,
@@ -5594,6 +5667,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'monsterStrikeMs',
         name: 'Monster strike',
         target: 'core',
+        group: 'rules',
         min: 50,
         max: 800,
         step: 10,
@@ -5602,6 +5676,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'monsterGapLv1Ms',
         name: 'Monster gap between attacks, level 1',
         target: 'core',
+        group: 'rules',
         min: 100,
         max: 5000,
         step: 50,
@@ -5610,6 +5685,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'playerStrikeGapMs',
         name: 'Your gap between strikes',
         target: 'core',
+        group: 'rules',
         min: 100,
         max: 1500,
         step: 10,
@@ -5618,6 +5694,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'blockStaminaCost',
         name: 'Block stamina cost per hit',
         target: 'core',
+        group: 'rules',
         min: 0,
         max: 40,
         step: 1,
@@ -5626,6 +5703,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'playerDamageScale',
         name: 'Your damage',
         target: 'core',
+        group: 'rules',
         min: 0.25,
         max: 4,
         step: 0.05,
@@ -5634,6 +5712,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'monsterDamageScale',
         name: 'Monster damage',
         target: 'core',
+        group: 'rules',
         min: 0,
         max: 4,
         step: 0.05,
@@ -5644,6 +5723,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'counterPerfectLv1Ms',
         name: 'Perfect counter window, level 1',
         target: 'core',
+        group: 'rules',
         min: 0,
         max: 1000,
         step: 10,
@@ -5652,6 +5732,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'counterPerfectDamageMult',
         name: 'Perfect counter damage',
         target: 'core',
+        group: 'rules',
         min: 1,
         max: 5,
         step: 0.1,
@@ -5660,6 +5741,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'counterStaggerMs',
         name: 'Monster stun after a perfect counter',
         target: 'core',
+        group: 'rules',
         min: 200,
         max: 4000,
         step: 100,
@@ -5668,6 +5750,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'staminaRegenScale',
         name: 'Stamina regen',
         target: 'core',
+        group: 'rules',
         min: 0.25,
         max: 4,
         step: 0.05,
@@ -5678,6 +5761,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'dodgeWindowMs',
         name: 'Dodge time',
         target: 'core',
+        group: 'rules',
         min: 100,
         max: 1000,
         step: 10,
@@ -5686,6 +5770,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'perfectDodgeWindowMs',
         name: 'Perfect dodge window',
         target: 'core',
+        group: 'rules',
         min: 0,
         max: 400,
         step: 10,
@@ -5694,6 +5779,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'dodgeExposedMs',
         name: 'Monster open after a perfect dodge',
         target: 'core',
+        group: 'rules',
         min: 0,
         max: 3000,
         step: 100,
@@ -5702,6 +5788,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'dodgeStaminaCost',
         name: 'Dodge stamina cost',
         target: 'core',
+        group: 'rules',
         min: 0,
         max: 40,
         step: 1,
@@ -5710,6 +5797,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'swipeMinDist',
         name: 'Swipe length for a slash',
         target: 'page',
+        group: 'comfort',
         min: FLOORS.swipeMinDist,
         max: 200,
         step: SWIPE_STEP,
@@ -5718,6 +5806,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'holdMs',
         name: 'Hold time for a block',
         target: 'page',
+        group: 'comfort',
         min: FLOORS.holdMs,
         max: 400,
         step: HOLD_STEP,
@@ -5728,6 +5817,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'screenShake',
         name: 'Screen shake',
         target: 'page',
+        group: 'comfort',
         min: 0,
         max: FIGHT_FEEL.sliderMax,
         step: 0.05,
@@ -5736,11 +5826,22 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         key: 'hitPause',
         name: 'Hit pause',
         target: 'page',
+        group: 'comfort',
         min: 0,
         max: FIGHT_FEEL.sliderMax,
         step: 0.05,
         unit: 'x'
       }]);
+
+      /** The panel's words about the two groups (a language file can replace them). */
+      var TUNE_TEXT = exports('TUNE_TEXT', {
+        rulesHeading: 'Practice only',
+        rulesNote: 'Practice and the tutorial use these; Abyss fights keep the normal rules.',
+        rulesLocked: 'Greyed: this fight gives rewards, so it keeps the normal rules.',
+        more: function more(n) {
+          return '... and ' + n + ' more (Copy copies all)';
+        }
+      });
 
       /** The device storage key (JSON of changed values). */
       var TUNE_STORAGE_KEY = exports('TUNE_STORAGE_KEY', 'karaya.tune.v1');
@@ -5753,20 +5854,23 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         buttonW: 116,
         buttonH: 48,
         titleY: 615,
-        /** First slider row (its name line), and the distance between rows (44: twenty-one sliders and the sound row
-         * fit above the change list since the four dodge sliders). */
+        /** First slider row (its name line), and the distance between rows (42: twenty-one sliders, the sound row and
+         * the "Practice only" heading fit above the change list). Rows: the comfort sliders, the sound row, the
+         * heading, the rule sliders (tune-values.ts tuneRows). */
         firstRowY: 556,
-        rowGap: 44,
+        rowGap: 42,
+        /** Height of the "Practice only" heading (a title line and one line saying where the values apply). */
+        headingH: 56,
         /** The track sits this far under the row's name line; touches within trackHitH/2 of it grab the slider. */
-        trackDy: 24,
+        trackDy: 22,
         trackHalfW: 290,
         trackHitH: 40,
         /** Knob and row-name size: with 22 rows 44 apart, a knob must not touch the next row's name, and the longest
          * name ("Monster open after a perfect dodge ... (default ...)") must stay within the track's width. */
         knobRadius: 11,
         rowFont: 18,
-        /** The change list: top line and line height (font 19). */
-        changesTopY: -300,
+        /** The change list: line height (font 19). It starts under the last row (TUNE_SOUND_ROW.changesGap) and shows
+         * as many lines as fit above the bottom buttons; the rest is "... and n more" (Copy copies all). */
         changesLineH: 24,
         /** Bottom buttons: Reset all, Copy, Close. */
         buttonsY: -590,
@@ -5783,7 +5887,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
        * feel number, so Reset all and the change list leave it alone (agent's choice).
        */
       var TUNE_SOUND_ROW = exports('TUNE_SOUND_ROW', {
-        /** Space kept between the sound track and the change list below it. */
+        /** Space kept between the last slider track and the change list below it. */
         changesGap: 40,
         /** Half height of the name line's tap area (the on/off switch). */
         toggleHitHalfH: 20
@@ -7062,8 +7166,8 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './skills.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, comboWindowMs, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_MONSTERS, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonRect, runFightFrame, speedButtonAt, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, coreTuning;
+System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './skills.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, comboWindowMs, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_MONSTERS, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonRect, runFightFrame, speedButtonAt, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, FIGHT_HINT, hintAlpha;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -7140,7 +7244,12 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       tuneValues = module.tuneValues;
     }, function (module) {
       coreChanged = module.coreChanged;
-      coreTuning = module.coreTuning;
+      fightTuning = module.fightTuning;
+    }, function (module) {
+      inside = module.inside;
+    }, function (module) {
+      FIGHT_HINT = module.FIGHT_HINT;
+      hintAlpha = module.hintAlpha;
     }],
     execute: function () {
       cclegacy._RF.push({}, "b8aefOA/D9OG5NKsVJASLM1", "fight-page", undefined);
@@ -7198,7 +7307,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       /**
        * How the page is opened. Only monsterId: the standalone fight (end screen with Fight again and the monster
        * list). With onEnd (a floor of the Abyss): no end-screen buttons; onEnd is called a moment after the fight
-       * ends. With onBack (practice from the hub): the end screen also has "Back to hub".
+       * ends. With onBack (practice from the town): the end screen also has "Back to town".
        */
 
       /** Real time between the end of a floor fight and onEnd, so "You win" / "You died" is seen (agent). */
@@ -7252,7 +7361,6 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.log = [];
           /** Page clock (real time since the page opened), for gestures and animations. Not the fight clock. */
           this.clockMs = 0;
-          this.fightStartedAtClockMs = 0;
           this.flash = null;
           this.popups = [];
           this.eventLines = [];
@@ -7263,6 +7371,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.comboLabel = void 0;
           this.skillsLabel = void 0;
           this.hintLabel = void 0;
+          /** The 'start' hint was shown once on this page (a restart does not show it again). */
+          this.hintStarted = false;
           this.statusLabel = void 0;
           this.hpText = void 0;
           this.staminaText = void 0;
@@ -7278,6 +7388,19 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           /** How this page was opened (FightPageOptions). */
           this.opts = void 0;
           this.endSent = false;
+          /** Page clock at which onEnd is called (a reward fight's end screen), or null. A page-clock time, not a timer:
+           * nothing can fire after exit(), and no panel can open while it is pending. */
+          this.endCallAtMs = null;
+          this.endCall = null;
+          /** The page has been left (exit): update does nothing more. */
+          this.left = false;
+          /** Something of the opener's covers the fight (the tutorial's "Training done"): no panel, no Pause, no "?". */
+          this.covered = false;
+          /** The monster's tags under its HP bar. */
+          this.tagsLabel = void 0;
+          /** The "?" button's label, and the page clock when the hint was last opened (null = not shown). */
+          this.helpLabel = void 0;
+          this.hintFromMs = null;
           this.opts = typeof arg === 'string' ? {
             monsterId: arg
           } : arg;
@@ -7302,11 +7425,13 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.monsterView.buildFront(this.arena);
           this.monsterName = makeLabel(root, '', 34, 0, FIGHT_LAYOUT.monsterBarY + 44, C_TEXT);
           this.monsterHpText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.monsterBarY, C_TEXT);
+          this.tagsLabel = makeLabel(root, this.opts.tags || '', 20, 0, FIGHT_LAYOUT.tagsY, C_ORANGE);
           this.monsterState = makeLabel(root, '', 26, FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY + 135, C_GOLD);
           for (var i = 0; i < 3; i++) this.eventLabels.push(makeLabel(root, '', i === 0 ? 42 : 28, 0, FIGHT_LAYOUT.eventsY - (i === 0 ? 0 : 20 + i * 34), C_TEXT));
           this.comboLabel = makeLabel(root, '', 48, 0, FIGHT_LAYOUT.comboY, C_TEXT);
           this.skillsLabel = makeLabel(root, '', 20, 0, FIGHT_LAYOUT.comboY - 46, C_DIM);
-          this.hintLabel = makeLabel(root, 'Swipe = slash   ·   Tap the monster = stab\nRed line: swipe along it = COUNTER (gold = PERFECT)\nHold a side = block · Dodge: corner buttons, away from the hit\nPurple = no block · White = only a counter · no dodge = block', FIGHT_LAYOUT.hintFont, 0, FIGHT_LAYOUT.hintY, C_TEXT);
+          this.hintLabel = makeLabel(root, FIGHT_HINT.text, FIGHT_LAYOUT.hintFont, 0, FIGHT_LAYOUT.hintY, C_TEXT);
+          this.helpLabel = makeLabel(root, '?', 30, FIGHT_HINT.button.x, FIGHT_HINT.button.y, C_TEXT);
           this.statusLabel = makeLabel(root, '', 28, FIGHT_LAYOUT.statusX, FIGHT_LAYOUT.statusY, C_CYAN);
           this.hpText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.playerHpY, C_TEXT);
           this.staminaText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.playerStaminaY, C_TEXT);
@@ -7345,7 +7470,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             var back = this.opts.onBack;
             if (back) {
               var _y = P.firstRowY - Math.ceil(FIGHT_MONSTERS.length / P.columns) * (P.buttonH + P.gapY) - 10;
-              this.buttons.push(this.makeButton(0, _y, 380, 80, 'Back to hub', function () {
+              this.buttons.push(this.makeButton(0, _y, 380, 80, 'Back to town', function () {
                 return back();
               }));
             }
@@ -7366,6 +7491,10 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.startFight(this.monsterId);
         };
         _proto.exit = function exit() {
+          this.left = true;
+          this.endCallAtMs = null;
+          this.endCall = null;
+          this.endingUntilMs = null;
           input.off(Input.EventType.TOUCH_START, this.onTouchStart, this);
           input.off(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
           input.off(Input.EventType.TOUCH_END, this.onTouchEnd, this);
@@ -7381,23 +7510,38 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
 
         /** Opens the tune panel: the fight pauses, a held block is let go (sent when the fight resumes). */;
         _proto.openTune = function openTune() {
-          if (this.tune.isOpen) return;
+          if (this.tune.isOpen || !this.panelsAllowed()) return;
           this.letGoForPanel();
-          this.tune.open(!this.fight.winner);
+          this.tune.open(!this.fight.winner, !!this.opts.rewardFight);
         }
 
         /** Opens the What's new panel: the fight pauses, a held block is let go (sent when the fight resumes). */;
         _proto.openNews = function openNews() {
-          if (this.news.isOpen) return;
+          if (this.news.isOpen || !this.panelsAllowed()) return;
           this.letGoForPanel();
           this.news.open();
         }
 
         /** Opens the pause menu: the fight pauses, a held block is let go (sent when the fight resumes). */;
         _proto.openPause = function openPause() {
-          if (this.pause.isOpen || this.fight.winner) return;
+          if (this.pause.isOpen || this.fight.winner || !this.panelsAllowed()) return;
           this.letGoForPanel();
           this.pause.open();
+        }
+
+        /**
+         * False during the victory/defeat moment, while a reward fight waits to hand over its result, and while the
+         * opener covers the fight: a panel opened then would be pulled away (or hidden under the cover).
+         */;
+        _proto.panelsAllowed = function panelsAllowed() {
+          return this.endingUntilMs === null && this.endCallAtMs === null && !this.covered;
+        }
+
+        /** The opener covers the fight (true) or uncovers it: no panel, Pause, "?" or dodge button while covered. */;
+        _proto.setCovered = function setCovered(on) {
+          if (this.covered === on) return;
+          this.covered = on;
+          if (on) this.letGoForPanel();
         }
 
         /** A new fight with these createFight options on top of opts.fight (and its monster, if given). */;
@@ -7415,7 +7559,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         /** The panel closed: new swipe and hold thresholds at once; changed fight rules start a new fight. */;
         _proto.onTuneClosed = function onTuneClosed(openedWith) {
           this.gestures = new Gestures(tunedInput(), FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY, FIGHT_LAYOUT.halfW);
-          if (!this.fight.winner && coreChanged(openedWith, tuneValues())) this.startFight(this.monsterId);
+          // A reward fight never restarts (its rules are the game's own; Reset all there only changes Practice's).
+          if (!this.opts.rewardFight && !this.fight.winner && coreChanged(openedWith, tuneValues())) this.startFight(this.monsterId);
         };
         _proto.startFight = function startFight(monsterId) {
           var _this2 = this;
@@ -7425,10 +7570,12 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.pending = [];
           this.log = [];
           var extra = _extends({}, this.opts.fight || {}, this.fightExtra || {});
+          // A duel uses the run's seed for its own monster (replayable); Practice and other monsters a random one.
+          var seed = this.opts.seed !== undefined && monsterId === this.opts.monsterId ? this.opts.seed : Math.floor(Math.random() * 0x7fffffff);
           this.fight = createFight(_extends({}, extra, {
-            seed: Math.floor(Math.random() * 0x7fffffff),
+            seed: seed,
             monsterId: monsterId,
-            tuning: _extends({}, coreTuning(tuneValues()), extra.tuning || {})
+            tuning: _extends({}, fightTuning(tuneValues(), !this.opts.rewardFight), extra.tuning || {})
           }));
           // Only the skills this fighter knows, three to a line (all ten would run off a phone screen).
           var known = SKILLS.filter(function (k) {
@@ -7451,15 +7598,20 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.flash = null;
           this.feel.reset();
           this.endingUntilMs = null;
+          this.endCallAtMs = null;
+          this.endCall = null;
           this.skipArmed = false;
+          // The controls hint: from the first fight's start only where the opener asks for it ('start'); else on "?".
+          this.hintFromMs = (this.opts.hint || 'button') === 'start' && !this.hintStarted ? this.clockMs : null;
+          this.hintStarted = true;
           this.monsterView.reset();
           this.linesView.reset();
           this.playerView.reset();
           this.overlay.active = false;
           this.setMonsterName(this.displayName());
-          this.fightStartedAtClockMs = this.clockMs;
         };
         _proto.update = function update(dtSeconds) {
+          if (this.left) return;
           var dt = dtSeconds * this.debugClockScale;
           // Holds are judged on the page clock of the frame START, the moment step() applies the commands
           // (see frame.ts); only the fight clock is scaled by the speed, and by the hit feel: 0 during a hit
@@ -7468,7 +7620,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           var sideways = uprightShown();
           var wasSideways = this.wasSideways;
           this.wasSideways = sideways;
-          this.pause.showButton(!this.fight.winner && !this.tune.isOpen && !this.news.isOpen); // never over a panel
+          this.pause.showButton(!this.fight.winner && !this.tune.isOpen && !this.news.isOpen && !this.covered); // never over a panel
           if (sideways && !wasSideways) this.letGoForPanel();
           var tv = tuneValues();
           this.feel.shakeStrength = tv.screenShake;
@@ -7486,6 +7638,13 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.feel.frame(dt * 1000, this.clockMs, this.fight);
           if (this.endingUntilMs !== null && this.clockMs >= this.endingUntilMs) this.finishEnding();
           this.draw(dt * 1000);
+          if (this.endCallAtMs !== null && this.clockMs >= this.endCallAtMs && this.endCall) {
+            // Last: the opener may show another page (this one's exit runs then).
+            var call = this.endCall;
+            this.endCallAtMs = null;
+            this.endCall = null;
+            call();
+          }
         }
 
         /** The death or victory moment is over (or a tap skipped it): the result screen. */;
@@ -7540,6 +7699,12 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           }
           if (this.opts.claimTouch && this.opts.claimTouch(p.x, p.y)) {
             this.speedTouches[id] = true;
+            return;
+          }
+          if (this.helpShown() && inside(FIGHT_HINT.button, p.x, p.y)) {
+            // The "?" button: the controls hint on or off; the gestures never see this finger.
+            this.speedTouches[id] = true;
+            this.hintFromMs = this.hintFromMs !== null && hintAlpha(this.clockMs - this.hintFromMs) > 0 ? null : this.clockMs;
             return;
           }
           if (this.fight.winner) {
@@ -7786,13 +7951,14 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             this.resultInfo.string = '';
             var fight = this.fight,
               log = this.log;
-            setTimeout(function () {
+            this.endCall = function () {
               return onEnd({
                 won: won,
                 fight: fight,
                 log: log
               });
-            }, CAMPAIGN_END_DELAY_MS);
+            };
+            this.endCallAtMs = this.clockMs + CAMPAIGN_END_DELAY_MS;
           }
         }
 
@@ -7818,11 +7984,12 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.playerView.update(f, this.clockMs, this.feel.level);
           this.feelView.update(this.feel, f, this.clockMs, this.playerView.offsetX);
           this.drawDodgeBand(g, f);
-          this.dodgeButtons.setVisible(!this.overlay.active);
+          this.dodgeButtons.setVisible(!this.overlay.active && !this.covered);
           this.dodgeButtons.update(f);
           this.drawPlayer(g, f);
           this.drawTexts(f);
           this.drawSpeed(g);
+          this.drawHelp(g);
           this.drawPopups(frameMs);
           if (this.flash && this.clockMs < this.flash.untilMs) {
             var a = Math.round(90 * (this.flash.untilMs - this.clockMs) / 250);
@@ -7906,16 +8073,37 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           var stunned = f.player.stunUntilMs > f.timeMs;
           this.statusLabel.string = stunned ? 'GUARD BROKEN' : d ? 'Dodging ' + (d.side === 'left' ? '←' : '→') : b ? 'Blocking ' + ARROW[b.dir] : ' ';
           this.statusLabel.color = stunned ? C_RED : C_CYAN;
-          var shown = this.clockMs - this.fightStartedAtClockMs;
-          var fade = Math.max(0, Math.min(1, (FIGHT_LAYOUT.hintMs - shown) / FIGHT_LAYOUT.hintFadeMs));
-          this.hintLabel.node.active = fade > 0 && !this.opts.hideHint;
+          var fade = this.hintFromMs === null || this.overlay.active || this.covered ? 0 : hintAlpha(this.clockMs - this.hintFromMs);
+          this.hintLabel.node.active = fade > 0;
           this.hintLabel.color = rgba(235, 235, 240, Math.round(255 * fade));
+          this.tagsLabel.node.active = !this.overlay.active && this.monsterId === this.opts.monsterId;
         }
 
         /** The boss roars: a later stage began and its intro is still running. */;
         _proto.isRoaring = function isRoaring(f) {
           var m = f.monster;
           return m.stage > 0 && !m.windup && m.phase === 'idle' && f.timeMs < this.stageAtMs + MONSTERS[m.typeId].stages[m.stage].introMs;
+        }
+
+        /** The "?" button shows in fights opened with the 'button' hint (Practice), while the fight runs. */;
+        _proto.helpShown = function helpShown() {
+          return (this.opts.hint || 'button') === 'button' && !this.fight.winner && !this.covered;
+        }
+
+        /** The "?" button under Pause (lit while the hint shows). */;
+        _proto.drawHelp = function drawHelp(g) {
+          var on = this.helpShown();
+          this.helpLabel.node.active = on;
+          if (!on) return;
+          var b = FIGHT_HINT.button;
+          var lit = this.hintFromMs !== null && hintAlpha(this.clockMs - this.hintFromMs) > 0;
+          g.fillColor = lit ? rgba(70, 70, 92) : rgba(45, 45, 58);
+          g.strokeColor = lit ? C_GOLD : rgba(110, 110, 130);
+          g.lineWidth = lit ? 3 : 2;
+          g.roundRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 12);
+          g.fill();
+          g.stroke();
+          this.helpLabel.color = lit ? C_GOLD : C_TEXT;
         }
 
         /** The speed row, top right: the current speed is a gold button with dark text. */;
@@ -8425,8 +8613,8 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
   };
 });
 
-System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './town-page.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
-  var cclegacy, showPage, startRun, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, winDuel, loseDuel, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, HomePage, InventoryPage, MerchantPage, SAVE_FAILED_TEXT, ResultPage, RunPage, TownPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
+System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './run-model.ts', './town-page.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
+  var cclegacy, showPage, startRun, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, winDuel, loseDuel, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, HomePage, InventoryPage, MerchantPage, SAVE_FAILED_TEXT, ResultPage, RunPage, duelFightTexts, TownPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -8466,6 +8654,8 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', '.
     }, function (module) {
       RunPage = module.RunPage;
     }, function (module) {
+      duelFightTexts = module.duelFightTexts;
+    }, function (module) {
       TownPage = module.TownPage;
     }, function (module) {
       TutorialPage = module.TutorialPage;
@@ -8491,6 +8681,8 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', '.
       var lastDuel = null;
       /** The checkpoint the gate showed last. */
       var gateFloor;
+      /** The first-time tutorial just ended: the next duel shows the controls hint at its start (once; not saved). */
+      var hintNextDuel = false;
       function save(c) {
         character = c;
         var ok = saveCharacter(c);
@@ -8507,7 +8699,9 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', '.
           var loaded = loadCharacter();
           character = loaded.character;
           lastDuel = null;
-          var note = loaded.source === 'backup' ? 'Your last save was damaged: the one before it was loaded.' : '';
+          var note = loaded.source !== 'backup' ? '' : loaded.unreadable === 'newer' ? 'Your save is from a newer version of the game: the one before it was loaded.' : 'Your last save was damaged: the one before it was loaded.';
+          // A save that cannot be read at all: the page says what it found and New game asks first (save-slot.ts keeps
+          // the unreadable text under its own key before the new character replaces it).
           return new HomePage(character, {
             continueGame: function continueGame() {
               return flow.continueGame();
@@ -8518,9 +8712,9 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', '.
             howToPlay: function howToPlay() {
               return flow.tutorial(function () {
                 return flow.home();
-              });
+              }, 'home');
             }
-          }, note);
+          }, note, loaded.source === 'none' ? loaded.unreadable : null);
         },
         home: function home() {
           showPage(flow.homePage());
@@ -8545,8 +8739,9 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', '.
           if (character.run) return flow.run();
           // A new character's first arrival in town: the tutorial first (once per device; Skip is always there).
           if (!tutorialOffered && character.highestFloorCleared === 0 && !tutorialSeen()) return flow.tutorial(function () {
-            return flow.town();
-          });
+            hintNextDuel = true;
+            flow.town();
+          }, 'town');
           showPage(new TownPage(character, {
             gate: function gate() {
               return flow.gate();
@@ -8627,11 +8822,19 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', '.
           if (!character) return flow.home();
           var d = nextDuel(character);
           var fo = duelFightOptions(character);
-          if (!d || !fo) return flow.run();
+          var texts = duelFightTexts(character);
+          if (!d || !fo || !texts) return flow.run();
+          var hint = hintNextDuel ? 'start' : 'none';
+          hintNextDuel = false;
           showPage(new FightPage({
             monsterId: d.spec.monsterId,
             fight: fo,
-            title: 'Floor ' + d.floor + ' · duel ' + (d.index + 1) + '/' + d.count + ' · ' + d.monster.name,
+            // A reward fight: the run's duel seed (replayable; the loot already comes from it), only comfort tune values.
+            seed: d.spec.seed,
+            rewardFight: true,
+            hint: hint,
+            title: texts.title,
+            tags: texts.tags,
             onEnd: function onEnd(r) {
               return r.won ? flow.duelWon(r.fight.player.hp) : flow.duelLost();
             },
@@ -8714,18 +8917,26 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './run.ts', '.
             }
           }, saveNotice));
         },
-        /** The tutorial duel against the training dummy; `then` runs when it is finished or skipped. */tutorial: function tutorial(then) {
+        /** The tutorial duel against the training dummy; `then` runs when it is finished or skipped; `returnsTo` picks
+         * the end cover's words (the town on the first time, home from How to play). */
+        tutorial: function tutorial(then, returnsTo) {
+          if (returnsTo === void 0) {
+            returnsTo = 'home';
+          }
           tutorialOffered = true;
           showPage(new TutorialPage(firstSkillToLearn(character), {
             done: function done() {
               markTutorialSeen();
               then();
             }
-          }));
+          }, returnsTo));
         },
-        /** The old pick-any-monster fight with today's standard fighter, no rewards, and Back to town. */practice: function practice() {
+        /** The old pick-any-monster fight with today's standard fighter, no rewards, and Back to town. Every tune value
+         * applies here; the controls hint is on the "?" button. */
+        practice: function practice() {
           showPage(new FightPage({
             monsterId: FIGHT_MONSTERS[0],
+            hint: 'button',
             onBack: function onBack() {
               return flow.town();
             },
@@ -9997,6 +10208,41 @@ System.register("chunks:///_virtual/gestures.ts", ['cc'], function (exports) {
   };
 });
 
+System.register("chunks:///_virtual/hint-model.ts", ['cc', './config.ts'], function (exports) {
+  var cclegacy, FIGHT_LAYOUT;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      FIGHT_LAYOUT = module.FIGHT_LAYOUT;
+    }],
+    execute: function () {
+      exports('hintAlpha', hintAlpha);
+      cclegacy._RF.push({}, "d4af8x6w69Ekba9srKUcerQ", "hint-model", undefined);
+
+      /** 'start' = from the start of the page's first fight; 'button' = on the "?" button only; 'none' = never. */
+
+      var FIGHT_HINT = exports('FIGHT_HINT', {
+        text: 'Swipe = slash   ·   Tap the monster = stab\nRed line: swipe along it = COUNTER (gold = PERFECT)\nHold a side = block · Dodge: corner buttons, away from the hit\nPurple = no block · White = only a counter · no dodge = block',
+        /** The "?" button, right under Pause (pause-menu.ts PAUSE_LAYOUT.button: x -305, y 548, 116 x 48). Agent's layout. */
+        button: {
+          x: -305,
+          y: 490,
+          w: 116,
+          h: 48
+        }
+      });
+
+      /** The hint's opacity 0..1, `shownMs` after it was opened: full for hintMs - hintFadeMs, then fading out. */
+      function hintAlpha(shownMs) {
+        if (shownMs < 0) return 0;
+        return Math.max(0, Math.min(1, (FIGHT_LAYOUT.hintMs - shownMs) / FIGHT_LAYOUT.hintFadeMs));
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/hit.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc'], function (exports) {
   var _createForOfIteratorHelperLoose, cclegacy;
   return {
@@ -10059,22 +10305,35 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './character2.ts', '.
         onNewGame: onNewGame
       });
       cclegacy._RF.push({}, "e336aqu2kFCXrizKAdgir16", "home-model", undefined); // The home page's choices without the engine. Tested by games/karaya/tests/pages.test.ts.
+      /** What the home page says about a save it cannot read (review 2: it used to show only "New game"). */
+      var HOME_UNREADABLE = exports('HOME_UNREADABLE', {
+        newer: 'A save from a newer version of the game is on this device.\nThis version cannot open it.',
+        damaged: 'The save on this device is damaged\nand cannot be opened.',
+        question: 'Start a new game?\nThe save this version cannot open will be set aside\n(kept on this device) and replaced.'
+      });
+
       /**
        * `saved` is the character on this device (null = none). `confirming` = the player pressed New game while a
-       * save exists: the page asks before the save is replaced.
+       * save exists: the page asks before the save is replaced. `unreadable` = a save is there that this game cannot
+       * read (platform/save-slot.ts loadCharacter); with no character loaded the page warns and New game asks first.
        */
-      function homeView(saved, confirming) {
+      function homeView(saved, confirming, unreadable) {
+        if (unreadable === void 0) {
+          unreadable = null;
+        }
         var saveLine = saved ? saved.name + ' · ' + RACES[saved.race].name + ' · level ' + saved.level + ' · deepest floor ' + saved.highestFloorCleared : '';
-        if (saved && confirming) {
+        var warning = !saved && unreadable ? HOME_UNREADABLE[unreadable] : '';
+        if (confirming && (saved || warning)) {
           return {
             saveLine: saveLine,
-            question: 'Start a new game?\nYour character ' + saved.name + ' (level ' + saved.level + ') will be replaced\nwhen the new one is created.',
+            warning: warning,
+            question: saved ? 'Start a new game?\nYour character ' + saved.name + ' (level ' + saved.level + ') will be replaced\nwhen the new one is created.' : HOME_UNREADABLE.question,
             buttons: [{
               id: 'confirmNew',
               label: 'Yes, new game'
             }, {
               id: 'cancelNew',
-              label: 'No, keep it'
+              label: saved ? 'No, keep it' : 'No, wait'
             }]
           };
         }
@@ -10090,13 +10349,17 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './character2.ts', '.
         return {
           saveLine: saveLine,
           buttons: buttons,
-          question: ''
+          question: '',
+          warning: warning
         };
       }
 
-      /** What New game does: ask first if a save would be replaced. */
-      function onNewGame(saved) {
-        return saved ? 'confirm' : 'create';
+      /** What New game does: ask first if a save (readable or not) would be replaced. */
+      function onNewGame(saved, unreadable) {
+        if (unreadable === void 0) {
+          unreadable = null;
+        }
+        return saved || unreadable ? 'confirm' : 'create';
       }
 
       /**
@@ -10157,10 +10420,14 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
       var HOW_TO_PLAY_Y = -195;
       var HomePage = exports('HomePage', /*#__PURE__*/function (_UiPage) {
         _inheritsLoose(HomePage, _UiPage);
-        function HomePage(saved, on, notice) {
+        /** `unreadable`: a save is on this device that this game cannot read (the page warns; New game asks first). */
+        function HomePage(saved, on, notice, unreadable) {
           var _this;
           if (notice === void 0) {
             notice = '';
+          }
+          if (unreadable === void 0) {
+            unreadable = null;
           }
           _this = _UiPage.call(this) || this;
           _this.confirming = false;
@@ -10170,6 +10437,7 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
           _this.saved = saved;
           _this.on = on;
           _this.notice = notice;
+          _this.unreadable = unreadable;
           return _this;
         }
         var _proto = HomePage.prototype;
@@ -10190,10 +10458,11 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
         };
         _proto.build = function build() {
           var _this2 = this;
-          var v = homeView(this.saved, this.confirming);
+          var v = homeView(this.saved, this.confirming, this.unreadable);
           this.label('KARAYA', 110, 0, 420, UI.gold);
           this.label('Floors of the Abyss', 32, 0, 320, UI.dim);
           if (v.saveLine) this.label(v.saveLine, 26, 0, 210, UI.text);
+          if (v.warning) this.label(v.warning, 22, 0, v.question ? 235 : 200, UI.red);
           if (v.question) this.label(v.question, 28, 0, 110, UI.text);
           v.buttons.forEach(function (b, i) {
             var y = (v.question ? -60 : 40) - i * 130;
@@ -10282,7 +10551,7 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
         _proto.press = function press(id) {
           playSound('tap');
           if (id === 'continue') this.on.continueGame();else if (id === 'new') {
-            if (onNewGame(this.saved) === 'create') this.on.newGame();else {
+            if (onNewGame(this.saved, this.unreadable) === 'create') this.on.newGame();else {
               this.confirming = true;
               this.refresh();
             }
@@ -10865,8 +11134,10 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
         crossStyle: crossStyle,
         dodgeTagText: dodgeTagText,
         emptyLinesMemory: emptyLinesMemory,
+        keepTagInside: keepTagInside,
         lineStates: lineStates,
         lineStyle: lineStyle,
+        tagHalfWidthGuess: tagHalfWidthGuess,
         tellColor: tellColor,
         windupPhase: windupPhase
       });
@@ -11111,13 +11382,31 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
         if (f.monster.phase === 'staggered') return C.staggerHead;
         return f.monster.guard.indexOf('C') >= 0 ? C.crossGuard : C.crossOpen;
       }
+
+      /**
+       * A tag's centre x kept so the whole tag stays on screen: `halfWidth` = half the drawn text width, `screenHalfW` =
+       * half the screen, `margin` = room kept to the edge (also for the arena's shake). Review 2: "PERFECT ←" on the
+       * left line was cut at the screen edge.
+       */
+      function keepTagInside(x, halfWidth, screenHalfW, margin) {
+        if (margin === void 0) {
+          margin = FIGHT_LINES.tagMargin;
+        }
+        var lim = Math.max(0, screenHalfW - margin - halfWidth);
+        return Math.max(-lim, Math.min(lim, x));
+      }
+
+      /** A safe guess of a tag's half width before the engine has measured it (bold capitals, arrows). */
+      function tagHalfWidthGuess(text, font) {
+        return text.length * font * 0.72 / 2;
+      }
       cclegacy._RF.pop();
     }
   };
 });
 
 System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './config.ts', './gestures.ts', './lines-model.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, Node, Layers, UITransform, Graphics, Color, makeLabel, FIGHT_LAYOUT, FIGHT_LINES, dirVector, emptyLinesMemory, lineStates, lineStyle, crossStyle;
+  var _createForOfIteratorHelperLoose, cclegacy, Node, Layers, UITransform, Graphics, Color, makeLabel, FIGHT_LAYOUT, FIGHT_LINES, dirVector, emptyLinesMemory, lineStates, lineStyle, keepTagInside, crossStyle, tagHalfWidthGuess;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -11139,7 +11428,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
       emptyLinesMemory = module.emptyLinesMemory;
       lineStates = module.lineStates;
       lineStyle = module.lineStyle;
+      keepTagInside = module.keepTagInside;
       crossStyle = module.crossStyle;
+      tagHalfWidthGuess = module.tagHalfWidthGuess;
     }],
     execute: function () {
       cclegacy._RF.push({}, "631cebsaaNFUrpMv4tOUmT2", "lines-view", undefined);
@@ -11292,7 +11583,7 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
               this.word.node.active = true;
               this.word.string = st.word;
               this.word.color = col(st.wordColor);
-              this.word.node.setPosition(cx + v.x * FIGHT_LINES.wordRadius, cy + v.y * FIGHT_LINES.wordRadius, 0);
+              this.word.node.setPosition(keepTagInside(cx + v.x * FIGHT_LINES.wordRadius, this.halfWidth(this.word, FIGHT_LINES.wordFont), FIGHT_LAYOUT.halfW), cy + v.y * FIGHT_LINES.wordRadius, 0);
             }
             if (st.dodgeTag) {
               // Under the word (or in its place), kept on screen.
@@ -11300,7 +11591,7 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
               this.dodgeTag.node.active = true;
               this.dodgeTag.string = t.text;
               this.dodgeTag.color = col(t.color);
-              var tx = Math.max(-FIGHT_LAYOUT.halfW + 70, Math.min(FIGHT_LAYOUT.halfW - 70, cx + v.x * FIGHT_LINES.wordRadius));
+              var tx = keepTagInside(cx + v.x * FIGHT_LINES.wordRadius, this.halfWidth(this.dodgeTag, FIGHT_LINES.wordFont - 2), FIGHT_LAYOUT.halfW);
               var ty = cy + v.y * FIGHT_LINES.wordRadius - (st.word ? FIGHT_LINES.wordFont + 6 : 0);
               this.dodgeTag.node.setPosition(tx, ty, 0);
             }
@@ -11316,6 +11607,13 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
           g.lineTo(cx, cy + FIGHT_LINES.crossArm);
           g.stroke();
           this.drawPlayerFx(g, realMs);
+        }
+
+        /** Half the drawn width of a tag: measured by the engine after the text is set, else a safe guess. */;
+        _proto.halfWidth = function halfWidth(label, font) {
+          label.updateRenderData(true);
+          var w = label.node.getComponent(UITransform).width;
+          return w > 0 ? w / 2 : tagHalfWidthGuess(label.string, font);
         }
 
         /** The player's slash as a white streak across the monster along the swipe; a stab as a widening ring. */;
@@ -11377,9 +11675,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './climb2.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './monsters.ts', './run2.ts', './skills.ts', './targets.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './monster.ts', './rng.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-view.ts', './pause-menu.ts', './player-pose.ts', './player-view.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './home-model.ts', './home-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './climb2.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './monsters.ts', './run2.ts', './skills.ts', './targets.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './monster.ts', './rng.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './hint-model.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-view.ts', './pause-menu.ts', './player-pose.ts', './player-view.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './home-model.ts', './home-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
@@ -14116,7 +14414,8 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './config.ts', './ge
       exports({
         guardPoint: guardPoint,
         playerHitPoint: playerHitPoint,
-        playerPose: playerPose
+        playerPose: playerPose,
+        strikeReadiness: strikeReadiness
       });
       cclegacy._RF.push({}, "2ade7SVqblOJbk6tttatz+P", "player-pose", undefined); // The player figure's pose (Eric's prototype, 2026-12-08: head, shoulders, sword in hand at the bottom of
       var F = FIGHT_FIGURE;
@@ -14250,13 +14549,32 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './config.ts', './ge
           y: F.y + (F.hitY + 0.35 * v.y) * s
         };
       }
+
+      /** How far your next strike is from ready: `waiting` = share of the strike gap still to go (0 = ready), `flash` =
+       * 0..1 in the short moment right after the gap ended (the sword's "ready" flash). Fight time, from the state. */
+
+      function strikeReadiness(timeMs, busyUntilMs, strikeGapMs) {
+        if (busyUntilMs <= 0) return {
+          waiting: 0,
+          flash: 0
+        }; // no strike yet this fight: ready, no flash
+        if (timeMs < busyUntilMs) return {
+          waiting: Math.min(1, (busyUntilMs - timeMs) / Math.max(1, strikeGapMs)),
+          flash: 0
+        };
+        var since = timeMs - busyUntilMs;
+        return {
+          waiting: 0,
+          flash: since < F.readyFlashMs ? 1 - since / F.readyFlashMs : 0
+        };
+      }
       cclegacy._RF.pop();
     }
   };
 });
 
 System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './feel-model.ts', './gestures.ts', './player-pose.ts', './scene-projection.ts'], function (exports) {
-  var _createClass, cclegacy, Node, Layers, UITransform, Graphics, Color, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_FIGURE, FIGHT_LINES, FIGHT_SCENE, approach, dirVector, playerPose, monsterDepth, playerDepth, travel, axisPoint;
+  var _createClass, cclegacy, Node, Layers, UITransform, Graphics, Color, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_FIGURE, FIGHT_LINES, FIGHT_SCENE, approach, dirVector, playerPose, strikeReadiness, monsterDepth, playerDepth, travel, axisPoint;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -14279,6 +14597,7 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
       dirVector = module.dirVector;
     }, function (module) {
       playerPose = module.playerPose;
+      strikeReadiness = module.strikeReadiness;
     }, function (module) {
       monsterDepth = module.monsterDepth;
       playerDepth = module.playerDepth;
@@ -14470,7 +14789,11 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
 
           // Sword: from the hand (or centred on it for a block), a crossguard at the hand. A stab draws it shorter:
           // it points away into the picture.
-          var ang = pose.swordAngle + pose.tilt;
+          // Strike readiness (fight state): in the gap the sword at rest is lowered and dim; when it ends, a flash.
+          var ready = strikeReadiness(f.timeMs, p.busyUntilMs, p.strikeGapMs);
+          var atRest = pose.swing === null && !pose.guardGrip && !p.block && p.stunUntilMs <= f.timeMs && !this.outcome;
+          var droop = atRest ? FIGHT_FIGURE.gapDroop * ready.waiting : 0;
+          var ang = pose.swordAngle + pose.tilt + droop;
           var len = FIGHT_FIGURE.swordLength * s * pose.bladeScale;
           var ux = Math.cos(ang),
             uy = Math.sin(ang);
@@ -14499,17 +14822,32 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
             g.lineTo(b1.x, b1.y);
             g.stroke();
           }
-          g.strokeColor = gold > 0.3 ? rgba(255, 235, 150) : rgba(204, 204, 221);
+          if (ready.flash > 0 && gold <= 0) {
+            // Ready again: a short white-blue glow along the blade and a spark at its tip.
+            g.strokeColor = rgba(190, 235, 255, Math.round(190 * ready.flash));
+            g.lineWidth = 20;
+            g.moveTo(b0.x, b0.y);
+            g.lineTo(b1.x, b1.y);
+            g.stroke();
+            g.fillColor = rgba(255, 255, 255, Math.round(230 * ready.flash));
+            g.circle(b1.x, b1.y, 8 + 10 * ready.flash);
+            g.fill();
+          }
+          var dim = ready.waiting > 0 && gold <= 0.3;
+          var bladeA = dim ? Math.round(FIGHT_FIGURE.gapBladeAlpha + (255 - FIGHT_FIGURE.gapBladeAlpha) * (1 - ready.waiting) * 0.4) : 255;
+          g.strokeColor = gold > 0.3 ? rgba(255, 235, 150) : dim ? rgba(150, 150, 168, bladeA) : rgba(214, 214, 232);
           g.lineWidth = 10;
           g.moveTo(b0.x, b0.y);
           g.lineTo(b1.x, b1.y);
           g.stroke();
-          // A bright edge along the blade.
-          g.strokeColor = rgba(245, 248, 255, 200);
-          g.lineWidth = 3;
-          g.moveTo(b0.x - uy * 2, b0.y + ux * 2);
-          g.lineTo(b1.x - uy * 2, b1.y + ux * 2);
-          g.stroke();
+          // A bright edge along the blade (only when the next strike is ready).
+          if (!dim) {
+            g.strokeColor = rgba(245, 248, 255, 200);
+            g.lineWidth = 3;
+            g.moveTo(b0.x - uy * 2, b0.y + ux * 2);
+            g.lineTo(b1.x - uy * 2, b1.y + ux * 2);
+            g.stroke();
+          }
           g.strokeColor = rgba(168, 135, 58);
           g.lineWidth = 10;
           var gx = -uy * 0.15 * s,
@@ -15137,7 +15475,10 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
       RUN_TEXT = module.RUN_TEXT;
     }],
     execute: function () {
-      exports('runView', runView);
+      exports({
+        duelFightTexts: duelFightTexts,
+        runView: runView
+      });
       cclegacy._RF.push({}, "29b2b/DnrFKvLWasnlkqum+", "run-model", undefined); // The run page without the engine: between two duels of a run it shows what the last duel gave (duel and floor
       var RUN_PIECES_SHOWN = exports('RUN_PIECES_SHOWN', 4);
       function skillName(id) {
@@ -15231,6 +15572,25 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
           lootLine: RUN_TEXT.loot(run.loot.gold, run.loot.ore, run.loot.gear.length),
           pieces: shown,
           buttons: buttons
+        };
+      }
+
+      /**
+       * The fight page's title and tag line for the next duel (review 2: the zone-boss label and the traits were only
+       * in the title, or nowhere): "Floor 25 · duel 5/5 · Mossgate Warden III" and "Zone boss · Armored · Fast".
+       */
+      function duelFightTexts(c) {
+        var d = nextDuel(c);
+        if (!d) return null;
+        var tags = [];
+        if (d.spec.kind === 'zoneBoss') tags.push(RUN_TEXT.tagZoneBoss);else if (d.spec.kind === 'boss') tags.push(RUN_TEXT.tagBoss);
+        for (var _iterator2 = _createForOfIteratorHelperLoose(d.monster.traits), _step2; !(_step2 = _iterator2()).done;) {
+          var t = _step2.value;
+          tags.push(t.name);
+        }
+        return {
+          title: RUN_TEXT.fightTitle(d.floor, d.index + 1, d.count, d.monster.baseName),
+          tags: tags.join(' · ')
         };
       }
       cclegacy._RF.pop();
@@ -15469,6 +15829,12 @@ System.register("chunks:///_virtual/run-text.ts", ['cc'], function (exports) {
         traits: function traits(list) {
           return 'Traits: ' + list;
         },
+        /** The fight page's title and the tags under the monster's HP bar. */
+        fightTitle: function fightTitle(floor, duel, count, name) {
+          return 'Floor ' + floor + ' · duel ' + duel + '/' + count + ' · ' + name;
+        },
+        tagBoss: 'Boss',
+        tagZoneBoss: 'Zone boss',
         loot: function loot(gold, ore, pieces) {
           return 'Loot this run: ' + gold + ' gold · ' + ore + ' ore · ' + pieces + ' piece' + (pieces === 1 ? '' : 's');
         },
@@ -15686,6 +16052,7 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
           monsterId: type.id,
           kind: spec.kind,
           name: spec.kind === 'zoneBoss' ? 'Zone boss: ' + base : base,
+          baseName: base,
           level: level,
           maxHp: Math.max(1, Math.round(type.maxHp * hpScale)),
           traits: spec.traits.map(function (id) {
@@ -16126,13 +16493,14 @@ System.register("chunks:///_virtual/run2.ts", ['cc'], function (exports) {
 });
 
 System.register("chunks:///_virtual/save-slot.ts", ['cc', './save.ts', './storage.ts'], function (exports) {
-  var cclegacy, deserialize, serialize, storage;
+  var cclegacy, deserialize, serialize, isNewerSave, storage;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       deserialize = module.deserialize;
       serialize = module.serialize;
+      isNewerSave = module.isNewerSave;
     }, function (module) {
       storage = module;
     }],
@@ -16146,6 +16514,10 @@ System.register("chunks:///_virtual/save-slot.ts", ['cc', './save.ts', './storag
       cclegacy._RF.push({}, "68fe2J1Rx5LHbbj7ks/jbeR", "save-slot", undefined); // The one character save slot on this device, through platform/storage.ts. Before each save the current
       var SAVE_KEY = exports('SAVE_KEY', 'karaya.save.v1');
       var BACKUP_KEY = exports('BACKUP_KEY', 'karaya.save.v1.backup');
+      /** The last unreadable save that a new save replaced (kept, never read by the game; one generation). */
+      var UNREADABLE_KEY = exports('UNREADABLE_KEY', 'karaya.save.v1.unreadable');
+
+      /** A save on this device the game cannot read: made by a newer version, or damaged (main and backup). */
 
       /** Where a load came from: the main slot, the backup (main was bad or missing), or nothing usable. */
 
@@ -16160,7 +16532,10 @@ System.register("chunks:///_virtual/save-slot.ts", ['cc', './save.ts', './storag
         }
         try {
           var prev = store.get(SAVE_KEY);
-          if (prev !== null && deserialize(prev).ok) store.set(BACKUP_KEY, prev);
+          if (prev !== null) {
+            // A good save becomes the backup; an unreadable one (newer or damaged) is set aside before it is replaced.
+            if (deserialize(prev).ok) store.set(BACKUP_KEY, prev);else if (store.set(UNREADABLE_KEY, prev) === false || store.get(UNREADABLE_KEY) !== prev) return false;
+          }
           var text = serialize(c);
           if (store.set(SAVE_KEY, text) === false) return false;
           return store.get(SAVE_KEY) === text;
@@ -16177,30 +16552,40 @@ System.register("chunks:///_virtual/save-slot.ts", ['cc', './save.ts', './storag
         return loadCharacter(store).character !== null;
       }
 
-      /** The saved character, or the backup if the main save is missing or bad, or null. */
+      /**
+       * The saved character, or the backup if the main save is missing or bad, or null. `unreadable` says what is
+       * wrong with the main save when it is there but cannot be read ('newer' wins over 'damaged'); null when it reads
+       * or there is none.
+       */
       function loadCharacter(store) {
         if (store === void 0) {
           store = storage;
         }
         var main = store.get(SAVE_KEY);
+        var unreadable = null;
         if (main !== null) {
           var r = deserialize(main);
           if (r.ok) return {
             character: r.value,
-            source: 'main'
+            source: 'main',
+            unreadable: null
           };
+          unreadable = isNewerSave(main) ? 'newer' : 'damaged';
         }
         var backup = store.get(BACKUP_KEY);
         if (backup !== null) {
           var _r = deserialize(backup);
           if (_r.ok) return {
             character: _r.value,
-            source: 'backup'
+            source: 'backup',
+            unreadable: unreadable
           };
+          if (unreadable !== 'newer') unreadable = isNewerSave(backup) ? 'newer' : 'damaged';
         }
         return {
           character: null,
-          source: 'none'
+          source: 'none',
+          unreadable: unreadable
         };
       }
 
@@ -16252,6 +16637,7 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
     execute: function () {
       exports({
         deserialize: deserialize,
+        isNewerSave: isNewerSave,
         serialize: serialize,
         validateCharacter: validateCharacter
       });
@@ -16308,6 +16694,17 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
           data = m(data);
         }
         return validateCharacter(data);
+      }
+
+      /** True if the text is a save file made by a newer version of the game (it cannot be read here, but is not damaged). */
+      function isNewerSave(text) {
+        if (typeof text !== 'string' || text.length > MAX_SAVE_LENGTH) return false;
+        try {
+          var parsed = JSON.parse(text);
+          return isObject(parsed) && typeof parsed.v === 'number' && Number.isInteger(parsed.v) && parsed.v > SAVE_VERSION;
+        } catch (_unused2) {
+          return false;
+        }
       }
 
       /** Checks every field of a current-version character; see the file comment for what is clamped. */
@@ -18100,9 +18497,10 @@ System.register("chunks:///_virtual/town.ts", ['./rollupPluginModLoBabelHelpers.
 });
 
 System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './clipboard.ts', './audio.ts', './audio-settings.ts', './config2.ts', './tune-store.ts', './tune-values.ts'], function (exports) {
-  var _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_SOUND_ROW, TUNE_SLIDERS, tuneValues, resetTuneValues, setTuneValue, defaultTuneValues, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote;
+  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_SOUND_ROW, TUNE_SLIDERS, TUNE_TEXT, tuneValues, resetTuneValues, setTuneValue, tuneRows, defaultTuneValues, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, cappedLines;
   return {
     setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
       _extends = module.extends;
       _createClass = module.createClass;
     }, function (module) {
@@ -18128,11 +18526,13 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       TUNE_LAYOUT = module.TUNE_LAYOUT;
       TUNE_SOUND_ROW = module.TUNE_SOUND_ROW;
       TUNE_SLIDERS = module.TUNE_SLIDERS;
+      TUNE_TEXT = module.TUNE_TEXT;
     }, function (module) {
       tuneValues = module.tuneValues;
       resetTuneValues = module.resetTuneValues;
       setTuneValue = module.setTuneValue;
     }, function (module) {
+      tuneRows = module.tuneRows;
       defaultTuneValues = module.defaultTuneValues;
       valueAtFraction = module.valueAtFraction;
       changesText = module.changesText;
@@ -18141,6 +18541,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       fractionOf = module.fractionOf;
       coreChanged = module.coreChanged;
       coreNote = module.coreNote;
+      cappedLines = module.cappedLines;
     }],
     execute: function () {
       cclegacy._RF.push({}, "918afTJ8LlP06IpQn3fJTyK", "tune-panel", undefined);
@@ -18153,9 +18554,19 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       var C_TEXT = rgba(235, 235, 240);
       var C_DIM = rgba(140, 140, 155);
       var C_GOLD = rgba(255, 215, 70);
+      var C_FAINT = rgba(95, 95, 108);
       var BOTTOM = ['reset', 'copy', 'close'];
-      /** Row index of the sound row (volume track + on/off switch), right under the last slider. */
+      /** Index used for the sound row (volume track + on/off switch) where a slider index is expected. */
       var SOUND_ROW = TUNE_SLIDERS.length;
+      /** The rows top to bottom (comfort sliders, sound, the "Practice only" heading, rule sliders) and the change list. */
+      var LAYOUT = tuneRows();
+      /** Name-line y of every slider (by TUNE_SLIDERS index) and of the sound row (at SOUND_ROW). */
+      var ROW_Y = [];
+      var HEADING_Y = 0;
+      for (var _iterator = _createForOfIteratorHelperLoose(LAYOUT.rows), _step; !(_step = _iterator()).done;) {
+        var r = _step.value;
+        if (r.kind === 'slider') ROW_Y[r.index] = r.y;else if (r.kind === 'sound') ROW_Y[SOUND_ROW] = r.y;else HEADING_Y = r.y;
+      }
       var TunePanel = exports('TunePanel', /*#__PURE__*/function () {
         /**
          * @param halfW, halfH half the screen in design pixels.
@@ -18176,6 +18587,10 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           this.openedWith = null;
           this.notice = null;
           this.fightRunning = true;
+          /** Opened from a fight that gives rewards: the rule sliders are greyed and do not move. */
+          this.rulesLocked = false;
+          this.headingLabel = void 0;
+          this.headingNote = void 0;
           this.halfW = halfW;
           this.halfH = halfH;
           this.onClose = onClose;
@@ -18189,7 +18604,9 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             return _this.rowLabels.push(makeLabel(_this.panel, '', TUNE_LAYOUT.rowFont, 0, _this.rowY(i), C_TEXT));
           });
           this.soundRowLabel = makeLabel(this.panel, '', TUNE_LAYOUT.rowFont, 0, this.rowY(SOUND_ROW), C_TEXT);
-          this.changesLabel = makeLabel(this.panel, '', 19, 0, Math.min(TUNE_LAYOUT.changesTopY, this.trackY(SOUND_ROW) - TUNE_SOUND_ROW.changesGap), C_TEXT);
+          this.headingLabel = makeLabel(this.panel, TUNE_TEXT.rulesHeading, 24, 0, HEADING_Y, C_GOLD);
+          this.headingNote = makeLabel(this.panel, '', 18, 0, HEADING_Y - 25, C_DIM);
+          this.changesLabel = makeLabel(this.panel, '', 19, 0, LAYOUT.changesTopY, C_TEXT);
           this.changesLabel.node.getComponent(UITransform).setAnchorPoint(0.5, 1);
           BOTTOM.forEach(function (_, i) {
             return _this.bottomLabels.push(makeLabel(_this.panel, '', 28, _this.bottomX(i), TUNE_LAYOUT.buttonsY, C_TEXT));
@@ -18206,13 +18623,18 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
         /**
          * @param fightRunning true while a fight runs (a changed fight value restarts it on Close); false on the end
          * screen, where nothing restarts and the panel says the changes apply to the next fight.
+         * @param rulesLocked true in a fight that gives rewards: the rule sliders are greyed (config.ts TuneGroup).
          */;
-        _proto.open = function open(fightRunning) {
+        _proto.open = function open(fightRunning, rulesLocked) {
           if (fightRunning === void 0) {
             fightRunning = true;
           }
+          if (rulesLocked === void 0) {
+            rulesLocked = false;
+          }
           if (this.isOpen) return;
           this.fightRunning = fightRunning;
+          this.rulesLocked = rulesLocked;
           this.openedWith = _extends({}, tuneValues());
           this.fingers = {};
           this.notice = null;
@@ -18285,6 +18707,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             return;
           }
           var s = TUNE_SLIDERS[i];
+          if (this.rulesLocked && s.group === 'rules') return; // greyed: the rule values do not reach this fight
           setTuneValue(s.key, valueAtFraction(s, (x + TUNE_LAYOUT.trackHalfW) / (2 * TUNE_LAYOUT.trackHalfW)));
           this.redraw();
         };
@@ -18303,7 +18726,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
         ;
 
         _proto.rowY = function rowY(i) {
-          return TUNE_LAYOUT.firstRowY - i * TUNE_LAYOUT.rowGap;
+          return ROW_Y[i];
         };
         _proto.trackY = function trackY(i) {
           return this.rowY(i) - TUNE_LAYOUT.trackDy;
@@ -18354,9 +18777,10 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           g.fill();
           TUNE_SLIDERS.forEach(function (s, i) {
             var changed = v[s.key] !== d[s.key];
+            var grey = _this3.rulesLocked && s.group === 'rules';
             var label = _this3.rowLabels[i];
             label.string = s.name + ':  ' + formatValue(s, v[s.key]) + '   (default ' + formatValue(s, d[s.key]) + ')';
-            label.color = changed ? C_GOLD : C_TEXT;
+            label.color = grey ? C_FAINT : changed ? C_GOLD : C_TEXT;
             var y = _this3.trackY(i);
             var x0 = -TUNE_LAYOUT.trackHalfW;
             var w = 2 * TUNE_LAYOUT.trackHalfW;
@@ -18364,17 +18788,17 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             g.fillColor = rgba(50, 50, 64);
             g.roundRect(x0, y - 5, w, 10, 5);
             g.fill();
-            g.fillColor = changed ? rgba(200, 160, 40) : rgba(90, 130, 200);
+            g.fillColor = grey ? rgba(70, 70, 82) : changed ? rgba(200, 160, 40) : rgba(90, 130, 200);
             if (kx > x0) {
               g.roundRect(x0, y - 5, kx - x0, 10, 5);
               g.fill();
             }
             // The default: a thin white tick across the track.
             var dx = x0 + Math.max(0, Math.min(1, fractionOf(s, d[s.key]))) * w;
-            g.fillColor = rgba(235, 235, 240, 200);
+            g.fillColor = rgba(235, 235, 240, grey ? 70 : 200);
             g.rect(dx - 2, y - 14, 4, 28);
             g.fill();
-            g.fillColor = changed ? C_GOLD : rgba(220, 230, 255);
+            g.fillColor = grey ? rgba(100, 100, 112) : changed ? C_GOLD : rgba(220, 230, 255);
             g.strokeColor = rgba(20, 20, 30);
             g.lineWidth = 3;
             g.circle(kx, y, TUNE_LAYOUT.knobRadius);
@@ -18382,11 +18806,15 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             g.stroke();
           });
           this.drawSoundRow(g);
+          this.headingLabel.color = this.rulesLocked ? C_DIM : C_GOLD;
+          this.headingNote.string = this.rulesLocked ? TUNE_TEXT.rulesLocked : TUNE_TEXT.rulesNote;
+          this.headingNote.color = this.rulesLocked ? rgba(255, 150, 120) : C_DIM;
           var lines = changedLines(v);
-          var changedNow = this.openedWith !== null && coreChanged(this.openedWith, v);
+          // A locked panel cannot change this fight's rules (Reset all only changes them for Practice).
+          var changedNow = !this.rulesLocked && this.openedWith !== null && coreChanged(this.openedWith, v);
           var note = coreNote(changedNow, this.fightRunning);
           var header = 'Changed (name: default → value)' + (note ? ', ' + note + ':' : ':');
-          this.changesLabel.string = lines.length ? header + '\n' + lines.join('\n') : 'Nothing changed: all values at default.' + (note ? '\n' + note[0].toUpperCase() + note.slice(1) + '.' : '');
+          this.changesLabel.string = lines.length ? [header].concat(cappedLines(lines, LAYOUT.changesMaxLines - 1)).join('\n') : 'Nothing changed: all values at default.' + (note ? '\n' + note[0].toUpperCase() + note.slice(1) + '.' : '');
           this.changesLabel.color = lines.length ? C_TEXT : C_DIM;
           var texts = ['Reset all', this.notice ? this.notice.text : 'Copy', 'Close'];
           BOTTOM.forEach(function (b, i) {
@@ -18489,7 +18917,7 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
 });
 
 System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './tuning.ts', './config.ts', './config2.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, DEFAULT_TUNING, FIGHT_SPEED, FIGHT_INPUT, TUNE_SLIDERS, TUNE_STORAGE_KEY;
+  var _createForOfIteratorHelperLoose, cclegacy, DEFAULT_TUNING, FIGHT_SPEED, FIGHT_INPUT, TUNE_SLIDERS, TUNE_TEXT, TUNE_STORAGE_KEY, TUNE_SOUND_ROW, TUNE_LAYOUT;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -18502,22 +18930,29 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
       FIGHT_INPUT = module.FIGHT_INPUT;
     }, function (module) {
       TUNE_SLIDERS = module.TUNE_SLIDERS;
+      TUNE_TEXT = module.TUNE_TEXT;
       TUNE_STORAGE_KEY = module.TUNE_STORAGE_KEY;
+      TUNE_SOUND_ROW = module.TUNE_SOUND_ROW;
+      TUNE_LAYOUT = module.TUNE_LAYOUT;
     }],
     execute: function () {
       exports({
+        cappedLines: cappedLines,
         changedLines: changedLines,
         changesText: changesText,
         coreChanged: coreChanged,
         coreNote: coreNote,
         coreTuning: coreTuning,
         defaultTuneValues: defaultTuneValues,
+        fightTuning: fightTuning,
         formatValue: formatValue,
         fractionOf: fractionOf,
+        groupKeys: groupKeys,
         loadTuneValues: loadTuneValues,
         saveTuneValues: saveTuneValues,
         sliderDef: sliderDef,
         snapToSlider: snapToSlider,
+        tuneRows: tuneRows,
         valueAtFraction: valueAtFraction
       });
       cclegacy._RF.push({}, "c3416saSglPpp/mw4NS9O6n", "tune-values", undefined);
@@ -18613,6 +19048,83 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
           dodgeExposedMs: values.dodgeExposedMs,
           dodgeStaminaCost: values.dodgeStaminaCost
         };
+      }
+
+      /**
+       * The createFight tuning of a fight. `rulesApply` = Practice or the tutorial: the player's rule values. A fight
+       * that gives rewards gets the game's own rule values whatever the panel says (config.ts TuneGroup); its comfort
+       * values (speed, gestures, shake, hit pause) are read by the page, not here.
+       */
+      function fightTuning(values, rulesApply) {
+        return coreTuning(rulesApply ? values : defaultTuneValues());
+      }
+
+      /** The keys of one group, in slider order. */
+      function groupKeys(group) {
+        return TUNE_SLIDERS.filter(function (s) {
+          return s.group === group;
+        }).map(function (s) {
+          return s.key;
+        });
+      }
+
+      /** One row of the panel: a slider (index into TUNE_SLIDERS), the sound row, or the "Practice only" heading. */
+
+      /**
+       * The panel's rows top to bottom with the y of their name line: the comfort sliders, the sound row, the
+       * "Practice only" heading, the rule sliders. `changesTopY` = the first line of the change list, `changesMaxLines`
+       * = how many lines fit above the bottom buttons.
+       */
+      function tuneRows() {
+        var T = TUNE_LAYOUT;
+        var rows = [];
+        var y = T.firstRowY;
+        TUNE_SLIDERS.forEach(function (s, index) {
+          if (s.group === 'comfort') {
+            rows.push({
+              kind: 'slider',
+              index: index,
+              y: y
+            });
+            y -= T.rowGap;
+          }
+        });
+        rows.push({
+          kind: 'sound',
+          y: y
+        });
+        y -= T.rowGap;
+        rows.push({
+          kind: 'heading',
+          y: y
+        });
+        y -= T.headingH;
+        TUNE_SLIDERS.forEach(function (s, index) {
+          if (s.group === 'rules') {
+            rows.push({
+              kind: 'slider',
+              index: index,
+              y: y
+            });
+            y -= T.rowGap;
+          }
+        });
+        var lastTrackY = y + T.rowGap - T.trackDy;
+        var changesTopY = lastTrackY - TUNE_SOUND_ROW.changesGap;
+        var buttonsTop = T.buttonsY + T.bottomButtonH / 2;
+        var changesMaxLines = Math.max(1, Math.floor((changesTopY - buttonsTop) / T.changesLineH));
+        return {
+          rows: rows,
+          changesTopY: changesTopY,
+          changesMaxLines: changesMaxLines
+        };
+      }
+
+      /** At most `max` lines: the first ones, then "... and n more" in the last place. Copy still copies all. */
+      function cappedLines(lines, max) {
+        if (lines.length <= max) return lines.slice();
+        var keep = Math.max(0, max - 1);
+        return [].concat(lines.slice(0, keep), [TUNE_TEXT.more(lines.length - keep)]);
       }
 
       /** True if any core value differs between a and b (the fight must restart to use them). */
@@ -18718,7 +19230,7 @@ System.register("chunks:///_virtual/tuning.ts", ['./rollupPluginModLoBabelHelper
 });
 
 System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './monsters.ts', './skills.ts', './tutorial.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, SKILL_UNLOCKS, TRAINING_DUMMY_ID, SKILLS, TUTORIAL_LESSONS, TUTORIAL, TUTORIAL_DONE_TEXT;
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, SKILL_UNLOCKS, TRAINING_DUMMY_ID, SKILLS, TUTORIAL_LESSONS, TUTORIAL, TUTORIAL_DONE;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -18734,7 +19246,7 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
     }, function (module) {
       TUTORIAL_LESSONS = module.TUTORIAL_LESSONS;
       TUTORIAL = module.TUTORIAL;
-      TUTORIAL_DONE_TEXT = module.TUTORIAL_DONE_TEXT;
+      TUTORIAL_DONE = module.TUTORIAL_DONE;
     }],
     execute: function () {
       exports({
@@ -18941,19 +19453,29 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
         if (had < combo.length && combo[had] === input) return had + 1;
         return combo[0] === input ? 1 : 0;
       }
-      function tutorialView(s) {
+
+      /** Where the tutorial goes when it ends: the town (a new character's first time) or the home page (How to play). */
+
+      function tutorialView(s, returnsTo) {
+        if (returnsTo === void 0) {
+          returnsTo = 'town';
+        }
         var l = currentLesson(s);
         var n = TUTORIAL_LESSONS.length;
-        if (!l) return {
-          progress: 'Done',
-          text: TUTORIAL_DONE_TEXT,
-          note: '',
-          target: null,
-          combo: [],
-          comboNext: 0,
-          countLine: '',
-          finished: true
-        };
+        if (!l) {
+          var _done = TUTORIAL_DONE[returnsTo];
+          return {
+            progress: 'Done',
+            text: _done.text,
+            note: '',
+            target: null,
+            combo: [],
+            comboNext: 0,
+            countLine: '',
+            finished: true,
+            finishButton: _done.button
+          };
+        }
         var combo = skillCombo(s.skillId).map(function (i) {
           return ARROW[i];
         });
@@ -18970,7 +19492,8 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
           combo: l.goal === 'skill' ? combo : [],
           comboNext: s.comboDone,
           countLine: l.need > 1 && left > 0 ? left + ' more' : '',
-          finished: false
+          finished: false,
+          finishButton: ''
         };
       }
       cclegacy._RF.pop();
@@ -18979,7 +19502,7 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
 });
 
 System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './monsters.ts', './skills.ts', './tutorial.ts', './hit.ts', './config.ts', './fight-page.ts', './gestures.ts', './dodge-buttons.ts', './tutorial-model.ts'], function (exports) {
-  var _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, TRAINING_DUMMY_ID, SKILLS, TUTORIAL, inside, FIGHT_LAYOUT, FIGHT_INPUT, FightPage, dirVector, dodgeButtonRect, fightDodgeFrame, lessonFightOptions, isFinished, feedTutorial, tutorialView, newTutorial;
+  var _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, TRAINING_DUMMY_ID, SKILLS, TUTORIAL, TUTORIAL_DONE, inside, FIGHT_LAYOUT, FIGHT_INPUT, FightPage, dirVector, dodgeButtonRect, fightDodgeFrame, lessonFightOptions, isFinished, feedTutorial, tutorialView, newTutorial;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -18998,6 +19521,7 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
       SKILLS = module.SKILLS;
     }, function (module) {
       TUTORIAL = module.TUTORIAL;
+      TUTORIAL_DONE = module.TUTORIAL_DONE;
     }, function (module) {
       inside = module.inside;
     }, function (module) {
@@ -19040,7 +19564,9 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
           y: -120,
           w: 480,
           h: 104
-        }
+        },
+        /** The small arrow beside a watched line (counter lessons): this far to the side of the line. */
+        besideOffset: 46
       });
       var T = TUTORIAL_LAYOUT;
       var rgba = function rgba(r, g, b, a) {
@@ -19051,8 +19577,13 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
       };
       var GOLD = rgba(255, 215, 70);
       var TutorialPage = exports('TutorialPage', /*#__PURE__*/function () {
-        function TutorialPage(skillId, on) {
+        /** `returnsTo`: where done() goes (the town on a new character's first time, home from How to play); it picks
+         * the end cover's words. */
+        function TutorialPage(skillId, on, returnsTo) {
           var _this = this;
+          if (returnsTo === void 0) {
+            returnsTo = 'town';
+          }
           this.fight = void 0;
           this.state = void 0;
           this.layer = void 0;
@@ -19069,6 +19600,7 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
           this.nextAtMs = null;
           this.left = false;
           this.on = on;
+          this.returnsTo = returnsTo;
           this.state = newTutorial(skillId);
           this.fight = new FightPage({
             monsterId: TRAINING_DUMMY_ID,
@@ -19083,7 +19615,7 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
             claimTouch: function claimTouch(x, y) {
               return _this.claim(x, y);
             },
-            hideHint: true,
+            hint: 'none',
             leave: {
               label: 'Skip the tutorial',
               action: function action() {
@@ -19159,8 +19691,10 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
         ;
 
         _proto.draw = function draw() {
-          var v = tutorialView(this.state);
+          var v = tutorialView(this.state, this.returnsTo);
           var showDone = v.finished && this.nextAtMs === null;
+          // The cover hides the whole fight: no Tune, Pause, What's new or dodge button works under it (review 2).
+          this.fight.setCovered(showDone);
           var g = this.g;
           g.clear();
           // Skip, top right (under the speed row), always.
@@ -19187,12 +19721,13 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
             return i === v.comboNext ? '[' + a + ']' : a;
           }).join('  ') : '';
           if (!showDone && this.nextAtMs === null && v.target) this.drawTarget(g, v.target, v.comboNext);
-          this.doneTitle.string = showDone ? 'Training done' : '';
-          this.finishLabel.string = showDone ? 'To the Abyss' : '';
+          this.doneTitle.string = showDone ? TUTORIAL_DONE.title : '';
+          this.finishLabel.string = v.finishButton;
           if (showDone) {
-            g.fillColor = rgba(10, 10, 16, 225);
-            g.rect(-FIGHT_LAYOUT.halfW, -FIGHT_LAYOUT.halfH + 120, FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2 - 120);
-            g.fill(); // all but the stamp row
+            // The whole screen (bars, dodge buttons and the bottom row included), nearly opaque.
+            g.fillColor = rgba(10, 10, 16, 245);
+            g.rect(-FIGHT_LAYOUT.halfW, -FIGHT_LAYOUT.halfH, FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
+            g.fill();
             g.fillColor = rgba(50, 50, 66);
             g.strokeColor = GOLD;
             g.lineWidth = 5;
@@ -19217,7 +19752,7 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
             cy = FIGHT_LAYOUT.monsterY;
           if (t.kind === 'swipe' || t.kind === 'combo') {
             var dir = t.kind === 'swipe' ? t.dir : this.comboDir(comboNext);
-            if (dir) this.arrow(g, dir, cx, cy);else {
+            if (dir && t.kind === 'swipe' && t.beside) this.besideArrow(g, dir, cx, cy);else if (dir) this.arrow(g, dir, cx, cy);else {
               g.lineWidth = 6;
               g.circle(cx, cy, 70 + 12 * pulse);
               g.stroke();
@@ -19293,6 +19828,33 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
           });
           var input = k ? k.combo[next] : undefined;
           return input && input !== 'C' ? input : null;
+        }
+
+        /**
+         * A thin arrow beside the line (offset to one side, on its outer part), pointing the swipe's way: the line itself
+         * stays clear so the player can watch it light up and turn gold.
+         */;
+        _proto.besideArrow = function besideArrow(g, dir, cx, cy) {
+          var v = dirVector(dir);
+          var px = -v.y,
+            py = v.x; // the side the arrow sits on
+          var off = TUTORIAL_LAYOUT.besideOffset;
+          var from = FIGHT_LAYOUT.ringRadius * 0.45,
+            to = FIGHT_LAYOUT.ringRadius * 0.9;
+          var x1 = cx + v.x * from + px * off,
+            y1 = cy + v.y * from + py * off;
+          var x2 = cx + v.x * to + px * off,
+            y2 = cy + v.y * to + py * off;
+          g.lineWidth = 5;
+          g.moveTo(x1, y1);
+          g.lineTo(x2, y2);
+          var hx = -v.x,
+            hy = -v.y;
+          g.moveTo(x2, y2);
+          g.lineTo(x2 + (hx + px * 0.7) * 20, y2 + (hy + py * 0.7) * 20);
+          g.moveTo(x2, y2);
+          g.lineTo(x2 + (hx - px * 0.7) * 20, y2 + (hy - py * 0.7) * 20);
+          g.stroke();
         }
 
         /** An arrow along a line, from near the centre out to the line's end: "swipe this way". */;
@@ -19452,7 +20014,8 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         slow: true,
         target: {
           kind: 'swipe',
-          dir: 'E'
+          dir: 'E',
+          beside: true
         }
       }, {
         goal: 'counterPerfect',
@@ -19465,7 +20028,8 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         slow: true,
         target: {
           kind: 'swipe',
-          dir: 'S'
+          dir: 'S',
+          beside: true
         }
       }, {
         goal: 'counterFeint',
@@ -19478,7 +20042,8 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         slow: true,
         target: {
           kind: 'swipe',
-          dir: 'E'
+          dir: 'E',
+          beside: true
         }
       }, {
         goal: 'dodge',
@@ -19530,7 +20095,8 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         slow: true,
         target: {
           kind: 'swipe',
-          dir: 'NE'
+          dir: 'NE',
+          beside: true
         }
       }, {
         goal: 'defendRealSpeed',
@@ -19543,7 +20109,8 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         slow: false,
         target: {
           kind: 'swipe',
-          dir: 'SW'
+          dir: 'SW',
+          beside: true
         }
       }, {
         goal: 'skill',
@@ -19556,8 +20123,21 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }]);
 
-      /** Shown when every lesson is done. */
-      var TUTORIAL_DONE_TEXT = exports('TUTORIAL_DONE_TEXT', 'Well done! That is all you need for floor 1.\nHow to play on the home page shows this again.');
+      /**
+       * The "Training done" cover: its text and button depend on where the tutorial goes back to: the town (a new
+       * character's first time) or the home page (How to play). Review 2: it said "To the Abyss" in both.
+       */
+      var TUTORIAL_DONE = exports('TUTORIAL_DONE', {
+        title: 'Training done',
+        town: {
+          text: 'Well done! That is all you need for floor 1.\nThe Abyss gate is in the town.\nHow to play on the home page shows this again.',
+          button: 'To the town'
+        },
+        home: {
+          text: 'Well done! That is every move there is.\nHow to play shows this again any time.',
+          button: 'Back to the title'
+        }
+      });
       cclegacy._RF.pop();
     }
   };
