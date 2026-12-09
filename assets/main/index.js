@@ -1627,7 +1627,33 @@ System.register("chunks:///_virtual/blacksmith-model.ts", ['./rollupPluginModLoB
         pressUpgrade: pressUpgrade
       });
       cclegacy._RF.push({}, "e6e90L4cqlCpaAhhrA0+lIm", "blacksmith-model", undefined); // The blacksmith without the engine: every piece (worn first, then the bag; BLACKSMITH_PER_PAGE a page) with the
-      var BLACKSMITH_PER_PAGE = exports('BLACKSMITH_PER_PAGE', 8);
+
+      /** Six rows a page: 88 px rows 92 apart fit between the intro (two lines, down to y 480) and the page buttons
+       * (build 30; eight 56 px rows were too small to press). */
+      var BLACKSMITH_PER_PAGE = exports('BLACKSMITH_PER_PAGE', 6);
+
+      /** The list's and the detail's layout (design px, centre origin; agent's). Checked in tests/touch-targets.test.ts. */
+      var BLACKSMITH_LAYOUT = exports('BLACKSMITH_LAYOUT', {
+        rowTop: 424,
+        rowStep: 92,
+        rowW: 700,
+        rowH: 88,
+        pagerY: -150,
+        pagerX: 220,
+        pagerW: 120,
+        pagerH: 88,
+        backY: -430,
+        backW: 360,
+        backH: 88,
+        /** The detail page: Upgrade and Back to the list. */
+        upgradeY: -240,
+        upgradeW: 480,
+        upgradeH: 96,
+        backToListY: -360,
+        backToListW: 300,
+        backToListH: 88,
+        noticeY: -530
+      });
       function costText(c) {
         return c ? BLACKSMITH_TEXT.cost(c.gold, c.ore) : BLACKSMITH_TEXT.max;
       }
@@ -1705,7 +1731,7 @@ System.register("chunks:///_virtual/blacksmith-model.ts", ['./rollupPluginModLoB
 });
 
 System.register("chunks:///_virtual/blacksmith-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './rarity-color.ts', './ui-page.ts', './blacksmith-model.ts', './blacksmith-text.ts', './i18n.ts'], function (exports) {
-  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressUpgrade, blacksmithPiece, blacksmithList, BLACKSMITH_TEXT, t;
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressUpgrade, blacksmithPiece, BLACKSMITH_LAYOUT, blacksmithList, BLACKSMITH_TEXT, t;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -1723,6 +1749,7 @@ System.register("chunks:///_virtual/blacksmith-page.ts", ['./rollupPluginModLoBa
     }, function (module) {
       pressUpgrade = module.pressUpgrade;
       blacksmithPiece = module.blacksmithPiece;
+      BLACKSMITH_LAYOUT = module.BLACKSMITH_LAYOUT;
       blacksmithList = module.blacksmithList;
     }, function (module) {
       BLACKSMITH_TEXT = module.BLACKSMITH_TEXT;
@@ -1767,18 +1794,19 @@ System.register("chunks:///_virtual/blacksmith-page.ts", ['./rollupPluginModLoBa
             this.selected = null;
             this.buildList();
           }
-          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -530, UI.red);
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, BLACKSMITH_LAYOUT.noticeY, UI.red);
         };
         _proto.buildList = function buildList() {
           var _this2 = this;
           var v = blacksmithList(this.c, this.page);
+          var L = BLACKSMITH_LAYOUT;
           this.page = v.page;
           this.label(v.title, 44, 0, 600, UI.gold);
           this.label(v.sub, 24, 0, 556, UI.gold);
           this.block(wrapText(v.intro, 54), 20, 530, UI.dim, 0);
           if (v.empty) this.label(wrapText(v.empty, 50), 22, 0, 300, UI.dim);
           v.rows.forEach(function (r, i) {
-            var b = _this2.button(0, 420 - i * 62, 700, 56, r.text, function () {
+            var b = _this2.button(0, L.rowTop - i * L.rowStep, L.rowW, L.rowH, r.text, function () {
               return _this2.select(r.id);
             }, {
               size: 20
@@ -1786,21 +1814,21 @@ System.register("chunks:///_virtual/blacksmith-page.ts", ['./rollupPluginModLoBa
             b.label.color = rarityColor(r.rarity);
           });
           if (v.pages > 1) {
-            this.button(-220, -150, 110, 60, '<', function () {
+            this.button(-L.pagerX, L.pagerY, L.pagerW, L.pagerH, '<', function () {
               _this2.page -= 1;
               _this2.refresh();
             }, {
               enabled: v.page > 0
             });
-            this.label(v.pageLine, 22, 0, -150, UI.text);
-            this.button(220, -150, 110, 60, '>', function () {
+            this.label(v.pageLine, 22, 0, L.pagerY, UI.text);
+            this.button(L.pagerX, L.pagerY, L.pagerW, L.pagerH, '>', function () {
               _this2.page += 1;
               _this2.refresh();
             }, {
               enabled: v.page < v.pages - 1
             });
           }
-          this.button(0, -430, 360, 80, BLACKSMITH_TEXT.back, function () {
+          this.button(0, L.backY, L.backW, L.backH, BLACKSMITH_TEXT.back, function () {
             return _this2.on.back();
           }, {
             primary: true,
@@ -1810,6 +1838,7 @@ System.register("chunks:///_virtual/blacksmith-page.ts", ['./rollupPluginModLoBa
         _proto.buildPiece = function buildPiece(id) {
           var _this3 = this;
           var v = blacksmithPiece(this.c, id);
+          var L = BLACKSMITH_LAYOUT;
           this.label(v.piece.name, 38, 0, 596, rarityColor(v.piece.rarity));
           this.label(v.piece.rarityLine, 22, 0, 552, UI.dim);
           // Now (left) and after (right), one stat a row.
@@ -1829,13 +1858,13 @@ System.register("chunks:///_virtual/blacksmith-page.ts", ['./rollupPluginModLoBa
             var l = _step.value;
             y = this.block(wrapText(l, 50), 22, y, UI.cyan, 4);
           }
-          this.button(0, -240, 480, 96, v.button.label, function () {
+          this.button(0, L.upgradeY, L.upgradeW, L.upgradeH, v.button.label, function () {
             return _this3.upgrade();
           }, {
             primary: true,
             enabled: v.button.enabled
           });
-          this.button(0, -360, 300, 80, BLACKSMITH_TEXT.backToList, function () {
+          this.button(0, L.backToListY, L.backToListW, L.backToListH, BLACKSMITH_TEXT.backToList, function () {
             return _this3.select(null);
           }, {
             size: 26
@@ -3166,6 +3195,27 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- On-screen pass of build 31 (render and page helper of 2026-12-09) ----
+      {
+        build: 32,
+        date: '2026-12-09 04:30',
+        text: 'Smoother duels: the monsters keep their new look but cost the phone less to draw. A swipe that starts on the "?" button now attacks. Clearer skill rows and appearance names.',
+        zh: '对决更流畅：怪物保持新样子，但手机画起来更省力。从“?”按钮上开始的滑动现在也算攻击。技能行和外观名称更清楚。'
+      },
+      // ---- Monster art pass (art helper of 2026-12-09) ----
+      {
+        build: 31,
+        date: '2026-12-09 04:30',
+        text: 'Every monster has its own look: ears, horns, crowns, helmets, shells, icicles, glowing cracks. Bosses are bigger, with a gold rim. The striking limb is brighter, the others darker.',
+        zh: '每个怪物都有自己的样子：耳朵、角、王冠、头盔、甲壳、冰柱、发光的裂纹。首领更大，带金边。出手的那只手更亮，其余变暗。'
+      },
+      // ---- Finger-sized buttons after the phone check of build 29 (touch helper of 2026-12-09) ----
+      {
+        build: 30,
+        date: '2026-12-09 03:50',
+        text: 'Every button is easier to tap: bigger buttons, longer lists in pages, the duel\'s corner buttons stay small but react to a whole fingertip. The rope game shows a circle closing on the beat.',
+        zh: '每个按钮都更好按了：按钮变大，长列表分页，对决角落的小按钮按到附近也算。跳绳游戏有一个跟着节拍收紧的圆圈。'
+      },
       // ---- Review 4 page fixes (page helper of 2026-12-09) ----
       {
         build: 29,
@@ -4086,15 +4136,25 @@ System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBa
        * Checked in tests/pages.test.ts. */
       var SHEET_LAYOUT = exports('SHEET_LAYOUT', {
         tabsY: 488,
+        tabW: 220,
+        tabH: 88,
+        tabGap: 16,
         headingY: 418,
-        rowsTop: 360,
+        rowsTop: 356,
         row: 92,
         rowBottom: 54,
+        /** A row's button (Train, Buy, Upgrade): right of its text, 88 tall, 4 px clear of the next row's (build 30). */
+        rowButtonX: 290,
+        rowButtonW: 130,
+        rowButtonH: 88,
         pagerY: -392,
-        pagerH: 64,
-        noticeY: -462,
+        pagerX: 220,
+        pagerW: 120,
+        pagerH: 88,
+        noticeY: -466,
         backY: -545,
-        backH: 80,
+        backW: 280,
+        backH: 88,
         stampTop: -614
       });
       /** One section of the sheet and one page of it. Pages are equal in size (10 skills: two pages of 5). */
@@ -4248,7 +4308,7 @@ System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBab
           var v = sheetTab(s, this.tab, this.page);
           this.page = v.page;
           v.tabs.forEach(function (t, i) {
-            return _this2.button((i - 1) * 236, L.tabsY, 220, 66, t.label, function () {
+            return _this2.button((i - 1) * (L.tabW + L.tabGap), L.tabsY, L.tabW, L.tabH, t.label, function () {
               return _this2.showTab(t.id);
             }, {
               selected: t.selected,
@@ -4263,20 +4323,20 @@ System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBab
             y -= L.row;
           }
           if (v.pages > 1) {
-            this.button(-220, L.pagerY, 120, 64, '<', function () {
+            this.button(-L.pagerX, L.pagerY, L.pagerW, L.pagerH, '<', function () {
               return _this2.showTab(_this2.tab, _this2.page - 1);
             }, {
               enabled: v.page > 0
             });
             this.label(v.pageLine, 24, 0, L.pagerY, UI.text);
-            this.button(220, L.pagerY, 120, 64, '>', function () {
+            this.button(L.pagerX, L.pagerY, L.pagerW, L.pagerH, '>', function () {
               return _this2.showTab(_this2.tab, _this2.page + 1);
             }, {
               enabled: v.page < v.pages - 1
             });
           }
           if (this.notice) this.label(wrapText(this.notice, 52), 22, 0, L.noticeY, UI.red);
-          this.button(0, L.backY, 300, 80, SHEET_TEXT.back, function () {
+          this.button(0, L.backY, L.backW, L.backH, SHEET_TEXT.back, function () {
             return _this2.on.back();
           }, {
             primary: true
@@ -4284,13 +4344,22 @@ System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBab
         };
         _proto.row = function row(r, y) {
           var _this3 = this;
-          this.leftLabel(r.title, 26, -350, y + 12, UI.text);
-          // A detail too long for one line beside the button gets two smaller lines (fitDetail; review 2).
+          // A detail too long for one line beside the button gets two smaller, closer lines (fitDetail; review 2), and
+          // the row's title moves up a little, so the row keeps a clear gap to the next one (on-screen check of build 31).
           var lines = fitDetail(r.detail, !!r.button);
-          if (lines.length === 1) this.leftLabel(lines[0], sheetDetailFont(), -350, y - 20, UI.dim);else this.leftLabel(lines.slice(0, 2).join('\n'), sheetDetailFont(), -350, y - 30, UI.dim);
+          if (lines.length === 1) {
+            this.leftLabel(r.title, 26, -350, y + 12, UI.text);
+            this.leftLabel(lines[0], sheetDetailFont(), -350, y - 20, UI.dim);
+          } else {
+            this.leftLabel(r.title, 24, -350, y + 16, UI.text);
+            var f = sheetDetailFont(),
+              d = this.leftLabel(lines.slice(0, 2).join('\n'), f, -350, y - 24, UI.dim);
+            d.lineHeight = Math.round(f * 1.1);
+          }
           if (r.button && r.action) {
             var a = r.action;
-            this.button(290, y, 130, 58, r.button, function () {
+            var L = SHEET_LAYOUT;
+            this.button(L.rowButtonX, y, L.rowButtonW, L.rowButtonH, r.button, function () {
               return _this3.press(a);
             }, {
               enabled: r.enabled,
@@ -6652,8 +6721,9 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
          * (text units) and grows downward. */
         tagsY: 556,
         tagsChars: 44,
-        /** Width the monster's name may take, centred (between the Tune button and the speed row). */
-        nameMaxWidth: 280,
+        /** Width the monster's name may take, centred (between the Tune button and the speed row, whose drawing starts at
+         * x 120 since build 30: 8 px clear). */
+        nameMaxWidth: 224,
         /** Event lines on the floor under the monster; the combo arrows and skills under them; the hint over you. */
         eventsY: -135,
         comboY: -262,
@@ -6683,12 +6753,60 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         choices: [0.25, 0.5, 1],
         labels: ['0.25x', '0.5x', '1x'],
         "default": 1,
-        /** The row of speed buttons in the top-right corner: right edge, centre height, button size, gap. */
-        rowRightX: 368,
-        rowY: 636,
-        buttonW: 70,
-        buttonH: 48,
-        gap: 6
+        /** The row of speed buttons in the top-right corner. Touch areas (build 30): 88 x 88 each, side by side from the
+         * screen's right edge, along its top edge (rowRightX, rowY, buttonW, buttonH, gap). Drawn smaller over the fight:
+         * drawW x drawH at drawY, centred in each touch area. */
+        rowRightX: 375,
+        rowY: 623,
+        buttonW: 88,
+        buttonH: 88,
+        gap: 0,
+        drawW: 70,
+        drawH: 48,
+        drawY: 636
+      });
+
+      /**
+       * The small buttons down the top-left corner: Tune (tune/config.ts TUNE_LAYOUT.button), Pause, and the controls
+       * hint's "?" (hint-model.ts), each a 116 x 88 touch area stacked from the screen's top edge (build 30), drawn
+       * 116 x 48 inside it. The tutorial's Skip mirrors Pause in the top-right corner, under the speed row.
+       */
+      var FIGHT_CORNER = exports('FIGHT_CORNER', {
+        x: 305,
+        w: 116,
+        h: 88,
+        /** Touch-area centres: Tune, Pause, "?" (the top one touches the screen's top edge, 667). */
+        tuneY: 623,
+        pauseY: 535,
+        helpY: 447,
+        drawH: 48,
+        /** Where each is drawn (inside its touch area). */
+        tuneDrawY: 636,
+        pauseDrawY: 548,
+        helpDrawY: 452
+      });
+
+      /** The pause button and menu (pause-menu.ts) in design pixels (centre origin, y up). Agent's choices: under Tune,
+       * clear of the monster's HP bar; the menu's items are 480 x 104. */
+      var PAUSE_LAYOUT = exports('PAUSE_LAYOUT', {
+        button: {
+          x: -FIGHT_CORNER.x,
+          y: FIGHT_CORNER.pauseY,
+          w: FIGHT_CORNER.w,
+          h: FIGHT_CORNER.h
+        },
+        buttonDraw: {
+          x: -FIGHT_CORNER.x,
+          y: FIGHT_CORNER.pauseDrawY,
+          w: FIGHT_CORNER.w,
+          h: FIGHT_CORNER.drawH
+        },
+        titleY: 260,
+        firstY: 110,
+        rowGap: 130,
+        itemW: 480,
+        itemH: 104,
+        noteY: -150
       });
 
       /** The monster a Practice fight starts with (floor 1). The end screen lists every monster by zone (practice-list.ts). */
@@ -6719,7 +6837,12 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         buttonFont: 22,
         buttonChars: 17,
         gapX: 8,
-        gapY: 10
+        gapY: 10,
+        /** Fight again, and Back to town under the longest list (300 wide: clear of the What's new touch area). */
+        againW: 380,
+        againH: 90,
+        backW: 300,
+        backH: 88
       });
 
       /**
@@ -7374,11 +7497,21 @@ System.register("chunks:///_virtual/config2.ts", ['./rollupPluginModLoBabelHelpe
 
       /** Layout in design pixels (screen 750 x 1334, origin at the centre, y up). */
       var TUNE_LAYOUT = exports('TUNE_LAYOUT', {
-        /** The "Tune" button on the fight page, top-left corner. */
-        buttonX: -305,
-        buttonY: 636,
-        buttonW: 116,
-        buttonH: 48,
+        /** The "Tune" button on the fight page, top-left corner: its touch area (88 tall, from the screen's top edge; build
+         * 30) and its smaller drawing inside it (fight/config.ts FIGHT_CORNER stacks Pause and "?" under it). */
+        button: {
+          x: -305,
+          y: 623,
+          w: 116,
+          h: 88
+        },
+        /** Drawn 100 wide at the touch area's left: the duel title's two lines may use the strip right of it. */
+        buttonDraw: {
+          x: -313,
+          y: 636,
+          w: 100,
+          h: 48
+        },
         titleY: 615,
         /** First slider row (its name line), and the distance between rows (43: twenty-two sliders, the sound row and
          * the "Practice only" heading fit above the change list). Rows: the comfort sliders, the sound row, the
@@ -7405,7 +7538,7 @@ System.register("chunks:///_virtual/config2.ts", ['./rollupPluginModLoBabelHelpe
         /** Bottom buttons: Reset all, Copy, Close. */
         buttonsY: -590,
         bottomButtonW: 210,
-        bottomButtonH: 80,
+        bottomButtonH: 88,
         bottomButtonGap: 20,
         /** How long "Copied" / "Copy not available" stays. */
         noticeMs: 2500
@@ -7455,6 +7588,7 @@ System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabel
         checkDraft: checkDraft,
         cycleAppearance: cycleAppearance,
         defaultDraft: defaultDraft,
+        raceButtonAt: raceButtonAt,
         raceCard: raceCard,
         selectableRaces: selectableRaces,
         withGender: withGender,
@@ -7559,13 +7693,65 @@ System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabel
           })
         };
       }
+
+      /** The creation page's layout (design px, centre origin; agent's). Every pressable thing is 88 px or more in its
+       * smaller side (build 30): the name box, gender and race buttons, the appearance arrows, Enter and Back. The card
+       * (style, perk, weakness) sits under the races; each appearance row has its name over its value, between its
+       * arrows. Checked in tests/touch-targets.test.ts. */
+      var CREATE_LAYOUT = exports('CREATE_LAYOUT', {
+        nameY: 470,
+        nameBoxW: 480,
+        nameBoxH: 88,
+        nameLabelDy: 60,
+        genderY: 370,
+        genderX: 125,
+        genderW: 230,
+        genderH: 88,
+        /** Races: three in the first row, two in the second. */
+        raceY: 272,
+        raceRowGap: 92,
+        raceStepX: 235,
+        raceW: 220,
+        raceH: 88,
+        cardTitleY: 106,
+        perkY: 72,
+        weaknessY: 42,
+        /** Appearance rows: centre of the first, the step down, the two arrows' x and size, the name and value. */
+        partY: -20,
+        partStep: 92,
+        partPrevX: 20,
+        partNextX: 290,
+        partArrowW: 88,
+        partArrowH: 88,
+        partLabelDy: 24,
+        partLabelFont: 22,
+        partValueDy: -14,
+        messageY: -365,
+        enterY: -450,
+        enterW: 480,
+        enterH: 100,
+        backX: -250,
+        backY: -560,
+        backW: 180,
+        backH: 88
+      });
+
+      /** Centre of race button i (selectableRaces order). */
+      function raceButtonAt(i) {
+        var L = CREATE_LAYOUT;
+        var row = i < 3 ? 0 : 1;
+        return {
+          x: row === 0 ? (i - 1) * L.raceStepX : (i - 3.5) * L.raceStepX,
+          y: L.raceY - row * L.raceRowGap
+        };
+      }
       cclegacy._RF.pop();
     }
   };
 });
 
 System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './i18n.ts', './names.ts', './portrait.ts', './ui-page.ts', './create-model.ts'], function (exports) {
-  var _inheritsLoose, _createClass, cclegacy, Node, Layers, UITransform, EditBox, HorizontalTextAlignment, VerticalTextAlignment, Label, GENDERS, CHARACTER, t, genderName, raceName, drawPortrait, UI, rgba, UiPage, withName, withGender, selectableRaces, withRace, raceCard, APPEARANCE_PARTS, cycleAppearance, appearanceText, checkDraft, defaultDraft;
+  var _inheritsLoose, _createClass, cclegacy, Node, Layers, UITransform, EditBox, HorizontalTextAlignment, VerticalTextAlignment, Label, GENDERS, CHARACTER, t, genderName, raceName, drawPortrait, UI, rgba, UiPage, withName, withGender, selectableRaces, withRace, raceCard, APPEARANCE_PARTS, cycleAppearance, appearanceText, checkDraft, defaultDraft, CREATE_LAYOUT, raceButtonAt;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -7604,10 +7790,11 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
       appearanceText = module.appearanceText;
       checkDraft = module.checkDraft;
       defaultDraft = module.defaultDraft;
+      CREATE_LAYOUT = module.CREATE_LAYOUT;
+      raceButtonAt = module.raceButtonAt;
     }],
     execute: function () {
       cclegacy._RF.push({}, "91ac9Vcn9RD75rGmZhRIQhs", "create-page", undefined);
-      var NAME_Y = 470;
       var CreatePage = exports('CreatePage', /*#__PURE__*/function (_UiPage) {
         _inheritsLoose(CreatePage, _UiPage);
         function CreatePage(on) {
@@ -7630,11 +7817,12 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
         };
         _proto.build = function build() {
           var _this2 = this;
+          var L = CREATE_LAYOUT;
           this.label(t('create.title'), 40, 0, 600, UI.gold);
-          this.label(t('create.name'), 24, 0, NAME_Y + 56, UI.dim);
+          this.label(t('create.name'), 24, 0, L.nameY + L.nameLabelDy, UI.dim);
           this.makeNameBox();
           GENDERS.forEach(function (gender, i) {
-            _this2.button(i === 0 ? -125 : 125, 380, 230, 66, genderName(gender), function () {
+            _this2.button(i === 0 ? -L.genderX : L.genderX, L.genderY, L.genderW, L.genderH, genderName(gender), function () {
               _this2.draft = withGender(_this2.draft, gender);
               _this2.refresh();
             }, {
@@ -7642,9 +7830,8 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
             });
           });
           selectableRaces().forEach(function (race, i) {
-            var row = i < 3 ? 0 : 1;
-            var x = row === 0 ? (i - 1) * 235 : (i - 3.5) * 235;
-            _this2.button(x, 290 - row * 82, 220, 68, raceName(race), function () {
+            var p = raceButtonAt(i);
+            _this2.button(p.x, p.y, L.raceW, L.raceH, raceName(race), function () {
               _this2.draft = withRace(_this2.draft, race);
               _this2.refresh();
             }, {
@@ -7655,45 +7842,47 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
           this.label(t('create.cardTitle', {
             name: card.name,
             style: card.style
-          }), 28, 0, 140, UI.gold);
+          }), 28, 0, L.cardTitleY, UI.gold);
           this.label(t('create.perk', {
             perk: card.perk
-          }), 22, 0, 100, UI.green);
+          }), 22, 0, L.perkY, UI.green);
           this.label(t('create.weakness', {
             weakness: card.weakness
-          }), 22, 0, 66, UI.red);
+          }), 22, 0, L.weaknessY, UI.red);
+          var mid = (L.partPrevX + L.partNextX) / 2;
           APPEARANCE_PARTS.forEach(function (p, i) {
-            var y = -10 - i * 86;
-            // Label in the gap above its row (it touched the buttons at 24 px with 56 px buttons).
-            _this2.leftLabel(p.label, 20, -20, y + 25, UI.dim);
-            _this2.button(40, y - 18, 70, 50, '<', function () {
+            var y = L.partY - i * L.partStep;
+            // The part's name over its value, between the arrows (88 px arrows leave no gap above a row for it).
+            _this2.label(p.label, L.partLabelFont, mid, y + L.partLabelDy, UI.dim);
+            _this2.button(L.partPrevX, y, L.partArrowW, L.partArrowH, '<', function () {
               _this2.draft = cycleAppearance(_this2.draft, p.key, -1);
               _this2.refresh();
             });
-            _this2.label(appearanceText(_this2.draft, p.key), 26, 150, y - 18, UI.text);
-            _this2.button(260, y - 18, 70, 50, '>', function () {
+            _this2.label(appearanceText(_this2.draft, p.key), 26, mid, y + L.partValueDy, UI.text);
+            _this2.button(L.partNextX, y, L.partArrowW, L.partArrowH, '>', function () {
               _this2.draft = cycleAppearance(_this2.draft, p.key, 1);
               _this2.refresh();
             });
           });
-          if (this.message) this.label(this.message, 22, 0, -365, UI.red);
-          this.button(0, -450, 480, 100, t('create.enter'), function () {
+          if (this.message) this.label(this.message, 22, 0, L.messageY, UI.red);
+          this.button(0, L.enterY, L.enterW, L.enterH, t('create.enter'), function () {
             return _this2.create();
           }, {
             primary: true
           });
-          this.button(-250, -560, 180, 60, t('common.back'), function () {
+          this.button(L.backX, L.backY, L.backW, L.backH, t('common.back'), function () {
             return _this2.on.back();
           }, {
             size: 24
           });
         };
         _proto.drawExtra = function drawExtra(g) {
+          var L = CREATE_LAYOUT;
           // Name box frame (the EditBox draws only its text) and the figure.
           g.fillColor = rgba(25, 24, 34);
           g.strokeColor = rgba(150, 150, 170);
           g.lineWidth = 3;
-          g.roundRect(-240, NAME_Y - 36, 480, 72, 12);
+          g.roundRect(-L.nameBoxW / 2, L.nameY - L.nameBoxH / 2, L.nameBoxW, L.nameBoxH, 12);
           g.fill();
           g.stroke();
           g.fillColor = UI.panel;
@@ -7705,8 +7894,10 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
           var _this3 = this;
           var n = new Node('name-box');
           n.layer = Layers.Enum.UI_2D;
-          n.addComponent(UITransform).setContentSize(460, 64);
-          n.setPosition(0, NAME_Y, 0);
+          var L = CREATE_LAYOUT;
+          // The whole drawn box takes the tap (88 tall), the text field inside it.
+          n.addComponent(UITransform).setContentSize(L.nameBoxW, L.nameBoxH);
+          n.setPosition(0, L.nameY, 0);
           // Set up the EditBox BEFORE the node joins the page: it makes its text field when it first becomes active,
           // and only then reads the input mode. Added after, it made a multi-line field (a textarea: Enter typed a
           // new line, the text sat at the top of the box) instead of a one-line one.
@@ -7724,8 +7915,8 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
             if (!l) continue;
             var _t = l.node.getComponent(UITransform);
             _t.setAnchorPoint(0, 1);
-            _t.setContentSize(460, 64);
-            l.node.setPosition(-230, 32, 0);
+            _t.setContentSize(L.nameBoxW - 20, L.nameBoxH);
+            l.node.setPosition(-(L.nameBoxW - 20) / 2, L.nameBoxH / 2, 0);
             l.horizontalAlign = HorizontalTextAlignment.CENTER;
             l.verticalAlign = VerticalTextAlignment.CENTER;
             l.overflow = Label.Overflow.CLAMP;
@@ -7913,8 +8104,9 @@ System.register("chunks:///_virtual/dodge-buttons.ts", ['cc', './combat.ts', './
         edgeGap: 4,
         barGap: 6,
         bottomGap: 6,
-        /** Drawn height of a button (its width is what is left beside the bars). */
-        height: 120,
+        /** Drawn height of a button (its width is what is left beside the bars). 100 since build 30: the buttons sit on
+         * the What's new button's 88 px touch area, and their top stays under the status line ("Blocking ↑"). */
+        height: 100,
         /** The touch area reaches this much further out than the drawing (toward the screen edge and up). */
         hitSlop: 14,
         cornerRadius: 18,
@@ -7938,7 +8130,7 @@ System.register("chunks:///_virtual/dodge-buttons.ts", ['cc', './combat.ts', './
           halfW: FIGHT_LAYOUT.halfW,
           halfH: FIGHT_LAYOUT.halfH,
           barHalfW: FIGHT_LAYOUT.barWidth / 2,
-          bottomRowTopY: WHATS_NEW_LAYOUT.rowY + WHATS_NEW_LAYOUT.buttonH / 2
+          bottomRowTopY: WHATS_NEW_LAYOUT.buttonTouch.y + WHATS_NEW_LAYOUT.buttonTouch.h / 2
         };
       }
 
@@ -8748,7 +8940,7 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
 });
 
 System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './skills.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonRect, runFightFrame, speedButtonAt, fightNameFit, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, skillName, stageName, monsterName, monsterDescription;
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, runFightFrame, speedButtonAt, fightNameFit, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, skillName, stageName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -8788,7 +8980,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
     }, function (module) {
       FeelView = module.FeelView;
     }, function (module) {
-      speedButtonRect = module.speedButtonRect;
+      speedButtonDrawRect = module.speedButtonDrawRect;
       runFightFrame = module.runFightFrame;
       speedButtonAt = module.speedButtonAt;
       fightNameFit = module.fightNameFit;
@@ -8980,6 +9172,12 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.speedLabels = [];
           /** Touches that went down on a speed button: never passed to the gestures (no swipe, tap or block). */
           this.speedTouches = {};
+          /**
+           * Fingers that went down on the "?" button and have not moved yet. Lifted there, the finger toggles the hint;
+           * moved farther than a tap may move, it was a swipe that happened to start on "?": it goes to the gestures from
+           * where and when it went down (on-screen check of build 31). A finger resting on "?" never becomes a block.
+           */
+          this.helpTouches = {};
           this.monsterId = void 0;
           /** How this page was opened (FightPageOptions). */
           this.opts = void 0;
@@ -9030,12 +9228,12 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.comboLabel = makeLabel(root, '', 48, 0, FIGHT_LAYOUT.comboY, C_TEXT);
           this.skillsLabel = makeLabel(root, '', 20, 0, FIGHT_LAYOUT.comboY - 46, C_DIM);
           this.hintLabel = makeLabel(root, FIGHT_HINT.text, FIGHT_LAYOUT.hintFont, 0, FIGHT_LAYOUT.hintY, C_TEXT);
-          this.helpLabel = makeLabel(root, '?', 30, FIGHT_HINT.button.x, FIGHT_HINT.button.y, C_TEXT);
+          this.helpLabel = makeLabel(root, '?', 30, FIGHT_HINT.buttonDraw.x, FIGHT_HINT.buttonDraw.y, C_TEXT);
           this.statusLabel = makeLabel(root, '', 28, FIGHT_LAYOUT.statusX, FIGHT_LAYOUT.statusY, C_CYAN);
           this.hpText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.playerHpY, C_TEXT);
           this.staminaText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.playerStaminaY, C_TEXT);
           FIGHT_SPEED.labels.forEach(function (text, i) {
-            var r = speedButtonRect(i);
+            var r = speedButtonDrawRect(i);
             _this.speedLabels.push(makeLabel(root, text, 24, r.x, r.y, C_TEXT));
           });
 
@@ -9051,7 +9249,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.resultTitle = makeLabel(this.overlay, '', 70, 0, P.titleY, C_TEXT);
           this.resultInfo = makeLabel(this.overlay, '', P.infoFont, 0, P.infoY, C_DIM);
           if (!this.opts.onEnd) {
-            this.againButton = this.makeButton(0, P.againY, 380, 90, t('fight.again'), function () {
+            this.againButton = this.makeButton(0, P.againY, P.againW, P.againH, t('fight.again'), function () {
               return _this.startFight(_this.monsterId);
             });
             this.buttons.push(this.againButton);
@@ -9071,7 +9269,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             var back = this.opts.onBack;
             if (back) {
               var _y = P.firstRowY - Math.ceil(practiceMostButtons(this.pickGroups) / P.columns) * (P.buttonH + P.gapY);
-              this.buttons.push(this.makeButton(0, _y, 380, 88, t('common.backToTown'), function () {
+              this.buttons.push(this.makeButton(0, _y, P.backW, P.backH, t('common.backToTown'), function () {
                 return back();
               }));
             }
@@ -9202,6 +9400,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.monsterId = monsterId;
           this.gestures.reset();
           this.speedTouches = {};
+          this.helpTouches = {};
           this.pending = [];
           this.log = [];
           var extra = _extends({}, this.opts.fight || {}, this.fightExtra || {});
@@ -9347,9 +9546,12 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             return;
           }
           if (this.helpShown() && inside(FIGHT_HINT.button, p.x, p.y)) {
-            // The "?" button: the controls hint on or off; the gestures never see this finger.
-            this.speedTouches[id] = true;
-            this.hintFromMs = this.hintFromMs !== null && hintAlpha(this.clockMs - this.hintFromMs) > 0 ? null : this.clockMs;
+            // The "?" button: the controls hint on or off when the finger lifts there (helpTouches).
+            this.helpTouches[id] = {
+              x: p.x,
+              y: p.y,
+              ms: this.clockMs
+            };
             return;
           }
           if (this.fight.winner || this.picking) {
@@ -9384,7 +9586,15 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           if (this.news.isOpen || this.pause.isOpen) return;
           if (this.fight.winner || this.picking || this.speedTouches[this.touchId(e)]) return;
           var p = this.toScreen(e);
-          this.queue(this.gestures.move(this.touchId(e), p.x, p.y, this.clockMs));
+          var id = this.touchId(e);
+          var h = this.helpTouches[id];
+          if (h) {
+            if (Math.hypot(p.x - h.x, p.y - h.y) < tunedInput().tapMaxMove) return;
+            // Not a press on "?" after all: a swipe that started there.
+            delete this.helpTouches[id];
+            this.queue(this.gestures.down(id, h.x, h.y, h.ms));
+          }
+          this.queue(this.gestures.move(id, p.x, p.y, this.clockMs));
         };
         _proto.onTouchEnd = function onTouchEnd(e) {
           var p = this.toScreen(e);
@@ -9405,6 +9615,16 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           if (this.speedTouches[id]) {
             delete this.speedTouches[id];
             return;
+          }
+          var h = this.helpTouches[id];
+          if (h) {
+            delete this.helpTouches[id];
+            if (Math.hypot(p.x - h.x, p.y - h.y) < tunedInput().tapMaxMove) {
+              if (this.helpShown()) this.hintFromMs = this.hintFromMs !== null && hintAlpha(this.clockMs - this.hintFromMs) > 0 ? null : this.clockMs;
+              return;
+            }
+            // A swipe from "?" whose moves were not seen: the gestures get it whole.
+            if (!this.fight.winner && !this.picking) this.queue(this.gestures.down(id, h.x, h.y, h.ms));
           }
           if (this.fight.winner || this.picking) {
             // A finger that went down during the death/victory moment skips it; it presses nothing.
@@ -9673,7 +9893,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.sceneView.update(cameraNow(FIGHT_SCENE, this.clockMs, this.playerView.offsetX / FIGHT_FEEL.dodge.travelPx), this.feel.level);
           this.monsterView.update(f, this.clockMs, this.feel.monster(this.clockMs), {
             roaring: this.isRoaring(f),
-            playerShiftX: this.playerView.offsetX
+            playerShiftX: this.playerView.offsetX,
+            level: this.feel.level
           });
           this.linesView.update(f, this.clockMs);
           this.playerView.update(f, this.clockMs, this.feel.level);
@@ -9824,7 +10045,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           var on = this.helpShown();
           this.helpLabel.node.active = on;
           if (!on) return;
-          var b = FIGHT_HINT.button;
+          var b = FIGHT_HINT.buttonDraw; // drawn small; the touch area (FIGHT_HINT.button) is 88 px tall
           var lit = this.hintFromMs !== null && hintAlpha(this.clockMs - this.hintFromMs) > 0;
           g.fillColor = lit ? rgba(70, 70, 92) : rgba(45, 45, 58);
           g.strokeColor = lit ? C_GOLD : rgba(110, 110, 130);
@@ -9839,7 +10060,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         _proto.drawSpeed = function drawSpeed(g) {
           var _this3 = this;
           FIGHT_SPEED.choices.forEach(function (speed, i) {
-            var r = speedButtonRect(i);
+            var r = speedButtonDrawRect(i);
             var on = speed === tuneValues().gameSpeed;
             g.fillColor = on ? C_GOLD : rgba(45, 45, 58);
             g.strokeColor = on ? rgba(255, 245, 200) : rgba(110, 110, 130);
@@ -11020,6 +11241,7 @@ System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers
         gameFrameMs: gameFrameMs,
         runFightFrame: runFightFrame,
         speedButtonAt: speedButtonAt,
+        speedButtonDrawRect: speedButtonDrawRect,
         speedButtonRect: speedButtonRect
       });
       cclegacy._RF.push({}, "dee74eWbdlJio2qHRUr/R5l", "frame", undefined);
@@ -11030,15 +11252,15 @@ System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers
 
       /** The monster's name / duel title between the Tune button and the speed row: one line up to 34 px, centred
        * (nameMaxWidth); when one line would be smaller than `twoLineMaxSize`, two lines split at a " · " in the whole gap
-       * between the Tune button (right edge -247) and the speed row (left edge 146), 8 px clear of each (review 4:
-       * "Floor 181 · duel 1/3 · Frost Wolf XII" shrank to about 8 px). Two lines of 1.25 x 22 px fit between the HP bar
-       * (top 605) and the screen top (667) around the name's centre (monsterBarY + 44). */
+       * between the drawn Tune button (right edge -263) and the drawn speed row (left edge 120 since build 30, its buttons
+       * 88 apart), about 6 px clear of each (the title may lie over their invisible touch areas: it is not pressed) (review 4: "Floor 181 · duel 1/3 · Frost Wolf XII" shrank to about 8 px). Two lines of
+       * 1.25 x 22 px fit between the HP bar (top 605) and the screen top (667) around the name's centre (monsterBarY + 44). */
       var FIGHT_NAME = exports('FIGHT_NAME', {
         maxSize: 34,
         twoLineMaxSize: 22,
         charW: 0.56,
-        twoLineX: -50,
-        twoLineWidth: 377
+        twoLineX: -70,
+        twoLineWidth: 372
       });
       function fightNameFit(text) {
         var fit = function fit(units, cap, width) {
@@ -11075,7 +11297,7 @@ System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers
         return best;
       }
 
-      /** Rectangle (centre and size) of speed button i, in design pixels around the screen centre. */
+      /** The touch area (centre and size) of speed button i, in design pixels around the screen centre: 88 x 88 (build 30). */
       function speedButtonRect(i) {
         var s = FIGHT_SPEED;
         var n = s.choices.length;
@@ -11085,6 +11307,17 @@ System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers
           y: s.rowY,
           w: s.buttonW,
           h: s.buttonH
+        };
+      }
+
+      /** Where speed button i is drawn: smaller, inside its touch area (it must not cover the fight). */
+      function speedButtonDrawRect(i) {
+        var s = FIGHT_SPEED;
+        return {
+          x: speedButtonRect(i).x,
+          y: s.drawY,
+          w: s.drawW,
+          h: s.drawH
         };
       }
 
@@ -11148,6 +11381,22 @@ System.register("chunks:///_virtual/gate-model.ts", ['cc', './character2.ts', '.
         stepGate: stepGate
       });
       cclegacy._RF.push({}, "a4d12u5+TpNT4tMStTVA3fm", "gate-model", undefined); // The Abyss gate without the engine: which checkpoint a run starts from, what the floors ahead hold and the run's
+
+      /** The gate page's buttons (design px, centre origin; agent's): the floor arrows beside the start line, Enter and
+       * Back. 88 px or more each way since build 30 (tests/touch-targets.test.ts). */
+      var GATE_LAYOUT = exports('GATE_LAYOUT', {
+        arrowX: 310,
+        arrowY: 500,
+        arrowW: 90,
+        arrowH: 88,
+        enterY: -250,
+        enterW: 500,
+        enterH: 104,
+        backY: -380,
+        backW: 360,
+        backH: 88,
+        noticeY: -480
+      });
       /** The checkpoint shown: the asked one if open, else the deepest open one. */
       function gateFloor(c, asked) {
         var cps = checkpointFloors(c);
@@ -11187,7 +11436,7 @@ System.register("chunks:///_virtual/gate-model.ts", ['cc', './character2.ts', '.
 });
 
 System.register("chunks:///_virtual/gate-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './ui-page.ts', './gate-model.ts'], function (exports) {
-  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, UI, UiPage, gateView, stepGate;
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, UI, UiPage, gateView, GATE_LAYOUT, stepGate;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -11202,6 +11451,7 @@ System.register("chunks:///_virtual/gate-page.ts", ['./rollupPluginModLoBabelHel
       UiPage = module.UiPage;
     }, function (module) {
       gateView = module.gateView;
+      GATE_LAYOUT = module.GATE_LAYOUT;
       stepGate = module.stepGate;
     }],
     execute: function () {
@@ -11232,13 +11482,13 @@ System.register("chunks:///_virtual/gate-page.ts", ['./rollupPluginModLoBabelHel
           this.floor = v.floor;
           this.label(v.title, 48, 0, 600, UI.gold);
           this.label(v.startLine, 34, 0, 500, UI.text);
-          this.button(-310, 500, 90, 66, '<', function () {
+          this.button(-GATE_LAYOUT.arrowX, GATE_LAYOUT.arrowY, GATE_LAYOUT.arrowW, GATE_LAYOUT.arrowH, '<', function () {
             _this2.floor = stepGate(_this2.c, v.floor, -1);
             _this2.refresh();
           }, {
             enabled: v.canPrev
           });
-          this.button(310, 500, 90, 66, '>', function () {
+          this.button(GATE_LAYOUT.arrowX, GATE_LAYOUT.arrowY, GATE_LAYOUT.arrowW, GATE_LAYOUT.arrowH, '>', function () {
             _this2.floor = stepGate(_this2.c, v.floor, 1);
             _this2.refresh();
           }, {
@@ -11253,17 +11503,17 @@ System.register("chunks:///_virtual/gate-page.ts", ['./rollupPluginModLoBabelHel
             y = this.block(wrapText(r, 50), 22, y, UI.text, 16);
           }
           this.block(wrapText(v.potionLine, 50), 22, y - 6, UI.cyan, 0);
-          this.button(0, -250, 500, 104, v.enterLabel, function () {
+          this.button(0, GATE_LAYOUT.enterY, GATE_LAYOUT.enterW, GATE_LAYOUT.enterH, v.enterLabel, function () {
             return _this2.go();
           }, {
             primary: true
           });
-          this.button(0, -380, 360, 80, v.backLabel, function () {
+          this.button(0, GATE_LAYOUT.backY, GATE_LAYOUT.backW, GATE_LAYOUT.backH, v.backLabel, function () {
             return _this2.on.back();
           }, {
             size: 26
           });
-          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -480, UI.red);
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, GATE_LAYOUT.noticeY, UI.red);
         };
         _createClass(GatePage, [{
           key: "view",
@@ -13071,11 +13321,12 @@ System.register("chunks:///_virtual/guild2.ts", ['./rollupPluginModLoBabelHelper
 });
 
 System.register("chunks:///_virtual/hint-model.ts", ['cc', './config.ts', './i18n.ts'], function (exports) {
-  var cclegacy, FIGHT_LAYOUT, t;
+  var cclegacy, FIGHT_CORNER, FIGHT_LAYOUT, t;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
+      FIGHT_CORNER = module.FIGHT_CORNER;
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
     }, function (module) {
       t = module.t;
@@ -13091,12 +13342,19 @@ System.register("chunks:///_virtual/hint-model.ts", ['cc', './config.ts', './i18
         get text() {
           return t('fight.hint');
         },
-        /** The "?" button, right under Pause (pause-menu.ts PAUSE_LAYOUT.button: x -305, y 548, 116 x 48). Agent's layout. */
+        /** The "?" button, right under Pause (config.ts FIGHT_CORNER): its 88 px touch area and the smaller drawing in it.
+         * Agent's layout. */
         button: {
-          x: -305,
-          y: 490,
-          w: 116,
-          h: 48
+          x: -FIGHT_CORNER.x,
+          y: FIGHT_CORNER.helpY,
+          w: FIGHT_CORNER.w,
+          h: FIGHT_CORNER.h
+        },
+        buttonDraw: {
+          x: -FIGHT_CORNER.x,
+          y: FIGHT_CORNER.helpDrawY,
+          w: FIGHT_CORNER.w,
+          h: FIGHT_CORNER.drawH
         }
       });
 
@@ -13124,7 +13382,9 @@ System.register("chunks:///_virtual/hit.ts", ['./rollupPluginModLoBabelHelpers.j
         inside: inside,
         isWide: isWide,
         textUnits: textUnits,
+        textWidthEm: textWidthEm,
         textWidthUnits: textWidthUnits,
+        touchRect: touchRect,
         wrapText: wrapText
       });
       cclegacy._RF.push({}, "14ff0OWYVpLHIRCRl4rquqP", "hit", undefined); // Button hit tests without the engine (tested by games/karaya/tests/pages.test.ts). Coordinates are design
@@ -13155,6 +13415,36 @@ System.register("chunks:///_virtual/hit.ts", ['./rollupPluginModLoBabelHelpers.j
           n += isWide(ch) ? 2 : 1;
         }
         return n;
+      }
+
+      /** The least size of anything pressable, in design pixels, in its smaller dimension (a fingertip on a phone; the
+       * on-screen check of build 29). Where the drawn button must stay smaller (the duel screen's corner buttons over
+       * the fight), its touch area is this size (touchRect). tests/touch-targets.test.ts holds every page to it. */
+      var TOUCH_MIN = exports('TOUCH_MIN', 88);
+
+      /** The touch area of a button drawn as `r`: at least TOUCH_MIN each way, around the same centre. */
+      function touchRect(r, min) {
+        if (min === void 0) {
+          min = TOUCH_MIN;
+        }
+        return {
+          x: r.x,
+          y: r.y,
+          w: Math.max(r.w, min),
+          h: Math.max(r.h, min)
+        };
+      }
+
+      /** Width of a one-line text in ems (multiply by the font size for pixels): a guess on the wide side for the
+       * engine's default font, glyph by glyph (a CJK character 1, "W" 0.95, "m" 0.84, most small letters 0.56, "i" or a
+       * space 0.3). textUnits counts every Latin letter as half an em, which a name of twelve "W"s outgrows (build 29). */
+      function textWidthEm(line) {
+        var w = 0;
+        for (var _i2 = 0, _Array$from2 = Array.from(line); _i2 < _Array$from2.length; _i2++) {
+          var ch = _Array$from2[_i2];
+          if (isWide(ch)) w += 1;else if (ch === 'W') w += 0.95;else if (ch === 'M' || ch === 'm') w += 0.86;else if (/[A-Z]/.test(ch)) w += 0.78;else if (ch === 'w') w += 0.74;else if (/[ijlftrI.,:;'!|· ]/.test(ch)) w += 0.34;else if (/[a-z0-9]/.test(ch)) w += 0.58;else w += 0.6;
+        }
+        return w;
       }
 
       /** The widest line of a text, in textUnits. */
@@ -13256,8 +13546,8 @@ System.register("chunks:///_virtual/hit.ts", ['./rollupPluginModLoBabelHelpers.j
         var openStart = -1;
         var pairEnds = new Array(n).fill(-1);
         for (var i = 0; i < n; i++) {
-          for (var _i2 = 0, _Array$from2 = Array.from(pieces[i]); _i2 < _Array$from2.length; _i2++) {
-            var ch = _Array$from2[_i2];
+          for (var _i3 = 0, _Array$from3 = Array.from(pieces[i]); _i3 < _Array$from3.length; _i3++) {
+            var ch = _Array$from3[_i3];
             if (OPEN_PAREN.indexOf(ch) >= 0) {
               if (depth === 0) openStart = i;
               depth++;
@@ -13267,9 +13557,9 @@ System.register("chunks:///_virtual/hit.ts", ['./rollupPluginModLoBabelHelpers.j
             }
           }
         }
-        for (var _i3 = 0; _i3 < n; _i3++) {
-          var e = pairEnds[_i3];
-          var open = _i3;
+        for (var _i4 = 0; _i4 < n; _i4++) {
+          var e = pairEnds[_i4];
+          var open = _i4;
           while (open > 0 && pairEnds[open - 1] === e && e >= 0) open--;
           pairOpenAt.push(e >= 0 ? textUnits(pieces.slice(open, e + 1).join('').trim()) : 0);
         }
@@ -13291,22 +13581,22 @@ System.register("chunks:///_virtual/hit.ts", ['./rollupPluginModLoBabelHelpers.j
         var best = new Array(n + 1).fill(Infinity);
         var nextAt = new Array(n + 1).fill(n);
         best[n] = 0;
-        for (var _i4 = n - 1; _i4 >= 0; _i4--) {
-          for (var j = _i4 + 1; j <= n; j++) {
-            var line = lineOf(_i4, j);
+        for (var _i5 = n - 1; _i5 >= 0; _i5--) {
+          for (var j = _i5 + 1; j <= n; j++) {
+            var line = lineOf(_i5, j);
             var w = textUnits(line);
-            if (w > max && j > _i4 + 1) break;
+            if (w > max && j > _i5 + 1) break;
             var cost = WRAP_COST.line + best[j];
-            if (j < n) cost += breakCost(j, w) + (max - Math.min(w, max)) * WRAP_COST.slack;else if (_i4 > 0 && /[⺀-鿿]/.test(line) && w <= 4) cost += WRAP_COST.orphan;
-            if (cost <= best[_i4]) {
-              best[_i4] = cost;
-              nextAt[_i4] = j;
+            if (j < n) cost += breakCost(j, w) + (max - Math.min(w, max)) * WRAP_COST.slack;else if (_i5 > 0 && /[⺀-鿿]/.test(line) && w <= 4) cost += WRAP_COST.orphan;
+            if (cost <= best[_i5]) {
+              best[_i5] = cost;
+              nextAt[_i5] = j;
             } // a tie: the longer first line
           }
         }
 
         var lines = [];
-        for (var _i5 = 0; _i5 < n; _i5 = nextAt[_i5]) lines.push(lineOf(_i5, nextAt[_i5]));
+        for (var _i6 = 0; _i6 < n; _i6 = nextAt[_i6]) lines.push(lineOf(_i6, nextAt[_i6]));
         return lines.join('\n');
       }
       cclegacy._RF.pop();
@@ -13315,7 +13605,7 @@ System.register("chunks:///_virtual/hit.ts", ['./rollupPluginModLoBabelHelpers.j
 });
 
 System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names.ts', './audio-settings.ts', './hit.ts'], function (exports) {
-  var cclegacy, t, raceName, volumeAtFraction, textUnits;
+  var cclegacy, t, raceName, volumeAtFraction, textWidthEm;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -13326,10 +13616,11 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
     }, function (module) {
       volumeAtFraction = module.volumeAtFraction;
     }, function (module) {
-      textUnits = module.textUnits;
+      textWidthEm = module.textWidthEm;
     }],
     execute: function () {
       exports({
+        homeButtonY: homeButtonY,
         homeView: homeView,
         homeVolumeAt: homeVolumeAt,
         onNewGame: onNewGame,
@@ -13350,16 +13641,16 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
       });
 
       /** The save line under the title ("Name · Race · level n · ..."): 26 px, smaller when a 12-letter name, a long race
-       * and "no floor cleared yet" would run past the screen's edges (on-screen check of build 29; a Chinese character
-       * counts 2 units of half its size). */
+       * and "no floor cleared yet" would run past the screen's edges. `maxWidth` keeps 45 px clear of each edge of the
+       * 750 px screen. The size is a guess by glyph widths (hit.ts textWidthEm); the page then measures the drawn line
+       * and shrinks it further if it is still wider (on-screen check of build 29: twelve "W"s nearly touched the edges). */
       var HOME_SAVE_LINE = exports('HOME_SAVE_LINE', {
         size: 26,
-        maxWidth: 680,
-        unitW: 0.5
+        maxWidth: 660
       });
       function saveLineSize(line) {
         var L = HOME_SAVE_LINE;
-        return Math.min(L.size, Math.floor(L.maxWidth / (L.unitW * Math.max(1, textUnits(line)))));
+        return Math.min(L.size, Math.floor(L.maxWidth / Math.max(1, textWidthEm(line))));
       }
 
       /**
@@ -13426,23 +13717,41 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
        * The switch button turns sound on/off; the track sets the volume (tap or drag). Both are platform/audio.ts.
        */
       var HOME_SOUND = exports('HOME_SOUND', {
-        buttonY: -290,
+        buttonY: -300,
         buttonW: 420,
-        buttonH: 76,
-        trackY: -372,
+        buttonH: 88,
+        trackY: -392,
         trackHalfW: 210,
-        trackHitH: 60,
+        trackHitH: 88,
         knobRadius: 17
       });
 
+      /** "How to play" between the main buttons and the sound switch, and the red notice line between the volume track
+       * and the language buttons (agent's layout; every button 88 px tall since build 30). */
+      var HOME_HOW_TO_PLAY_BUTTON = exports('HOME_HOW_TO_PLAY_BUTTON', {
+        y: -200,
+        w: 420,
+        h: 88
+      });
+      var HOME_NOTICE_Y = exports('HOME_NOTICE_Y', -460);
+
       /** The language buttons (中文 / English, each written in its own language) under the notice line; the chosen one
        * is drawn selected (agent's layout). */
-      var HOME_LANG = exports('HOME_LANG', {
-        y: -505,
+      var HOME_LANG_BUTTONS = exports('HOME_LANG_BUTTONS', {
+        y: -525,
         w: 200,
-        h: 64,
+        h: 88,
         gap: 24,
         font: 26
+      });
+
+      /** Where the main buttons (Continue / New game, or the two answers to the question) are: centre heights. */
+      function homeButtonY(i, question) {
+        return (question ? -60 : 40) - i * 130;
+      }
+      var HOME_MAIN_BUTTON = exports('HOME_MAIN_BUTTON', {
+        w: 480,
+        h: 104
       });
       /** The buttons' words: each language's own name, never translated. */
       var LANG_LABELS = exports('LANG_LABELS', {
@@ -13463,7 +13772,7 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
 });
 
 System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './lang.ts', './audio.ts', './audio-settings.ts', './ui-page.ts', './home-model.ts'], function (exports) {
-  var _inheritsLoose, cclegacy, input, Input, t, language, chooseLanguage, preloadSounds, audioSettings, playSound, toggleMuted, setVolume, soundLabel, UI, rgba, UiPage, homeView, saveLineSize, LANG_ORDER, LANG_LABELS, homeVolumeAt, onNewGame, HOME_SOUND, HOME_LANG;
+  var _inheritsLoose, cclegacy, input, Input, t, language, chooseLanguage, preloadSounds, audioSettings, playSound, toggleMuted, setVolume, soundLabel, UI, rgba, UiPage, homeView, saveLineSize, HOME_SAVE_LINE, homeButtonY, HOME_MAIN_BUTTON, HOME_NOTICE_Y, LANG_ORDER, LANG_LABELS, homeVolumeAt, onNewGame, HOME_HOW_TO_PLAY_BUTTON, HOME_SOUND, HOME_LANG_BUTTONS;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -13491,17 +13800,20 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
     }, function (module) {
       homeView = module.homeView;
       saveLineSize = module.saveLineSize;
+      HOME_SAVE_LINE = module.HOME_SAVE_LINE;
+      homeButtonY = module.homeButtonY;
+      HOME_MAIN_BUTTON = module.HOME_MAIN_BUTTON;
+      HOME_NOTICE_Y = module.HOME_NOTICE_Y;
       LANG_ORDER = module.LANG_ORDER;
       LANG_LABELS = module.LANG_LABELS;
       homeVolumeAt = module.homeVolumeAt;
       onNewGame = module.onNewGame;
+      HOME_HOW_TO_PLAY_BUTTON = module.HOME_HOW_TO_PLAY_BUTTON;
       HOME_SOUND = module.HOME_SOUND;
-      HOME_LANG = module.HOME_LANG;
+      HOME_LANG_BUTTONS = module.HOME_LANG_BUTTONS;
     }],
     execute: function () {
       cclegacy._RF.push({}, "1185bfX3HRK16zGIBrt9JwB", "home-page", undefined);
-      /** "How to play" between the main buttons and the sound switch (agent's layout). */
-      var HOW_TO_PLAY_Y = -195;
       var HomePage = exports('HomePage', /*#__PURE__*/function (_UiPage) {
         _inheritsLoose(HomePage, _UiPage);
         /** `unreadable`: a save is on this device that this game cannot read (the page warns; New game asks first). */
@@ -13545,19 +13857,19 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
           var v = homeView(this.saved, this.confirming, this.unreadable);
           this.label('KARAYA', 110, 0, 420, UI.gold);
           this.label(t('home.subtitle'), 32, 0, 320, UI.dim);
-          if (v.saveLine) this.label(v.saveLine, saveLineSize(v.saveLine), 0, 210, UI.text);
+          if (v.saveLine) this.fitWidth(this.label(v.saveLine, saveLineSize(v.saveLine), 0, 210, UI.text), HOME_SAVE_LINE.maxWidth);
           if (v.warning) this.label(v.warning, 22, 0, v.question ? 235 : 200, UI.red);
           if (v.question) this.label(v.question, 28, 0, 110, UI.text);
           v.buttons.forEach(function (b, i) {
-            var y = (v.question ? -60 : 40) - i * 130;
-            _this2.button(0, y, 480, 104, b.label, function () {
+            _this2.button(0, homeButtonY(i, !!v.question), HOME_MAIN_BUTTON.w, HOME_MAIN_BUTTON.h, b.label, function () {
               return _this2.press(b.id);
             }, {
               primary: i === 0
             });
           });
           // The tutorial (pages/tutorial) again, any time; not while asking about a new game.
-          if (!v.question) this.button(0, HOW_TO_PLAY_Y, 420, 70, t('home.howToPlay'), function () {
+          var HP = HOME_HOW_TO_PLAY_BUTTON;
+          if (!v.question) this.button(0, HP.y, HP.w, HP.h, t('home.howToPlay'), function () {
             return _this2.on.howToPlay();
           }, {
             size: 28
@@ -13568,8 +13880,8 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
           }, {
             size: 28
           });
-          if (this.notice) this.label(this.notice, 22, 0, -420, UI.red);
-          var L = HOME_LANG;
+          if (this.notice) this.label(this.notice, 22, 0, HOME_NOTICE_Y, UI.red);
+          var L = HOME_LANG_BUTTONS;
           LANG_ORDER.forEach(function (l, i) {
             var x = (i - (LANG_ORDER.length - 1) / 2) * (L.w + L.gap);
             _this2.button(x, L.y, L.w, L.h, LANG_LABELS[l], function () {
@@ -14618,7 +14930,41 @@ System.register("chunks:///_virtual/house-model.ts", ['cc', './home2.ts', './hom
       });
       cclegacy._RF.push({}, "c9f15Kd6m5Oc7edz87BIjOp", "house-model", undefined); // The home page without the engine (outline 6): three tabs. Home: the home's level and places, Comfort and Well
       var HOUSE_TABS = exports('HOUSE_TABS', ['home', 'furniture', 'training']);
-      var FURNITURE_PER_PAGE = exports('FURNITURE_PER_PAGE', 7);
+      /** Six pieces a page: room under the page buttons for a two-line message ("no free place ...") clear of Back
+       * (on-screen check of build 29: it sat a few px above Back to town). */
+      var FURNITURE_PER_PAGE = exports('FURNITURE_PER_PAGE', 6);
+
+      /** The home page's layout (design px, centre origin; agent's). Furniture: rows from rowTop, rowStep apart, the page
+       * buttons at pagerY, the last message at messageY (two lines of 22 px reach 28 px each way), Back at backY.
+       * Checked in tests/touch-targets.test.ts and tests/house-pages.test.ts. */
+      var HOUSE_LAYOUT = exports('HOUSE_LAYOUT', {
+        tabsY: 486,
+        tabW: 220,
+        tabH: 88,
+        tabGap: 15,
+        noteTop: 428,
+        upgradeY: -220,
+        upgradeW: 620,
+        upgradeH: 88,
+        rowTop: 300,
+        rowStep: 96,
+        rowH: 88,
+        rowButtonX: 258,
+        rowButtonW: 188,
+        pagerY: -280,
+        pagerX: 220,
+        pagerW: 120,
+        trainTop: 270,
+        trainStep: 128,
+        trainX: 120,
+        buyX: 275,
+        trainButtonW: 145,
+        messageY: -390,
+        backY: -528,
+        backW: 360,
+        backH: 88,
+        noticeY: -592
+      });
       var levelName = exports('levelName', function levelName(level) {
         return t('house.level.' + HOME_LEVELS[Math.max(0, Math.min(HOME_LEVELS.length - 1, level))].id);
       });
@@ -14889,7 +15235,7 @@ System.register("chunks:///_virtual/house-model.ts", ['cc', './home2.ts', './hom
 });
 
 System.register("chunks:///_virtual/house-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './day.ts', './hit.ts', './ui-page.ts', './house-model.ts'], function (exports) {
-  var _inheritsLoose, _createClass, cclegacy, t, language, localDay, wrapText, UI, rgba, UiPage, pressHouse, houseView;
+  var _inheritsLoose, _createClass, cclegacy, t, language, localDay, wrapText, UI, rgba, UiPage, pressHouse, houseView, HOUSE_LAYOUT;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -14910,25 +15256,10 @@ System.register("chunks:///_virtual/house-page.ts", ['./rollupPluginModLoBabelHe
     }, function (module) {
       pressHouse = module.pressHouse;
       houseView = module.houseView;
+      HOUSE_LAYOUT = module.HOUSE_LAYOUT;
     }],
     execute: function () {
       cclegacy._RF.push({}, "807b6ihNwRPM5WW0PjemHnt", "house-page", undefined); // The player's home (outline 6): Home (level, Comfort, Well Rested, moving up, a small drawing of the home),
-      /** Layout (design px, centre origin; agent's). */
-      var LAYOUT = {
-        tabsY: 486,
-        tabW: 220,
-        tabH: 88,
-        noteTop: 428,
-        rowTop: 300,
-        rowStep: 96,
-        rowH: 88,
-        pagerY: -380,
-        trainTop: 270,
-        trainStep: 128,
-        messageY: -450,
-        backY: -528,
-        noticeY: -592
-      };
       var HousePage = exports('HousePage', /*#__PURE__*/function (_UiPage) {
         _inheritsLoose(HousePage, _UiPage);
         function HousePage(c, on, notice, tab) {
@@ -14975,11 +15306,11 @@ System.register("chunks:///_virtual/house-page.ts", ['./rollupPluginModLoBabelHe
           var v = houseView(this.c, this.tab, localDay(), this.page);
           this.page = v.page;
           var zh = language() === 'zh';
-          var L = LAYOUT;
+          var L = HOUSE_LAYOUT;
           this.label(v.title, 44, 0, 600, UI.gold);
           this.label(v.sub, 26, 0, 552, UI.gold);
           v.tabs.forEach(function (tb, i) {
-            return _this2.button((i - 1) * (L.tabW + 15), L.tabsY, L.tabW, L.tabH, tb.label, function () {
+            return _this2.button((i - 1) * (L.tabW + L.tabGap), L.tabsY, L.tabW, L.tabH, tb.label, function () {
               return _this2.showTab(tb.id);
             }, {
               selected: tb.selected,
@@ -14994,7 +15325,7 @@ System.register("chunks:///_virtual/house-page.ts", ['./rollupPluginModLoBabelHe
               _this2.label(wrapText(line, zh ? 50 : 54), i === 0 ? 28 : 24, 0, y, i === 2 && line !== t('house.notRested') ? UI.green : i === 0 ? UI.gold : UI.text); // not rested: plain (review 4)
               y -= i === 0 ? 54 : 46;
             });
-            if (v.upgrade) this.button(0, -220, 620, 88, v.upgrade.label, function () {
+            if (v.upgrade) this.button(0, L.upgradeY, L.upgradeW, L.upgradeH, v.upgrade.label, function () {
               return _this2.press({
                 kind: 'upgrade'
               });
@@ -15010,7 +15341,7 @@ System.register("chunks:///_virtual/house-page.ts", ['./rollupPluginModLoBabelHe
               var l = _this2.leftLabel(wrapText(r.text, zh ? 38 : 42), 20, -345, y, r.inUse ? UI.gold : UI.text);
               l.lineHeight = 24;
               var press = r.press;
-              _this2.button(258, y, 188, L.rowH, r.button, function () {
+              _this2.button(L.rowButtonX, y, L.rowButtonW, L.rowH, r.button, function () {
                 if (press) _this2.press(press);
               }, {
                 enabled: r.enabled,
@@ -15018,7 +15349,7 @@ System.register("chunks:///_virtual/house-page.ts", ['./rollupPluginModLoBabelHe
               });
             });
             if (v.pages > 1) {
-              this.button(-220, L.pagerY, 120, L.rowH, '<', function () {
+              this.button(-L.pagerX, L.pagerY, L.pagerW, L.rowH, '<', function () {
                 _this2.page -= 1;
                 _this2.message = '';
                 _this2.refresh();
@@ -15026,7 +15357,7 @@ System.register("chunks:///_virtual/house-page.ts", ['./rollupPluginModLoBabelHe
                 enabled: v.page > 0
               });
               this.label(v.pageLine, 22, 0, L.pagerY, UI.text);
-              this.button(220, L.pagerY, 120, L.rowH, '>', function () {
+              this.button(L.pagerX, L.pagerY, L.pagerW, L.rowH, '>', function () {
                 _this2.page += 1;
                 _this2.message = '';
                 _this2.refresh();
@@ -15040,14 +15371,14 @@ System.register("chunks:///_virtual/house-page.ts", ['./rollupPluginModLoBabelHe
               var y = Math.min(L.trainTop, noteBottom - 80) - i * L.trainStep;
               var l = _this2.leftLabel(wrapText(r.text, zh ? 30 : 33), 21, -345, y, UI.text);
               l.lineHeight = 25;
-              _this2.button(120, y, 145, L.rowH, r.train.label, function () {
+              _this2.button(L.trainX, y, L.trainButtonW, L.rowH, r.train.label, function () {
                 return _this2.on.train(r.id);
               }, {
                 enabled: r.train.enabled,
                 primary: r.train.enabled,
                 size: 24
               });
-              _this2.button(275, y, 145, L.rowH, wrapText(r.buy.label, zh ? 10 : 11), function () {
+              _this2.button(L.buyX, y, L.trainButtonW, L.rowH, wrapText(r.buy.label, zh ? 10 : 11), function () {
                 return _this2.press({
                   kind: 'equipment',
                   id: r.id
@@ -15059,7 +15390,7 @@ System.register("chunks:///_virtual/house-page.ts", ['./rollupPluginModLoBabelHe
             });
           }
           if (this.message) this.label(wrapText(this.message, 54), 22, 0, L.messageY, UI.cyan);
-          this.button(0, L.backY, 360, 88, t('common.backToTown'), function () {
+          this.button(0, L.backY, L.backW, L.backH, t('common.backToTown'), function () {
             return _this2.on.back();
           }, {
             primary: true,
@@ -15320,14 +15651,16 @@ System.register("chunks:///_virtual/i18n.ts", ['./rollupPluginModLoBabelHelpers.
   };
 });
 
-System.register("chunks:///_virtual/inventory-model.ts", ['cc', './gear2.ts', './gear.ts', './town.ts', './gear-text.ts', './gear-view.ts', './inventory-text.ts'], function (exports) {
-  var cclegacy, GEAR, SLOT_IDS, findPiece, unequip, equip, GEAR_TEXT, pageOf, pieceShort, numberChanges, pieceView, INVENTORY_TEXT;
+System.register("chunks:///_virtual/inventory-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './gear2.ts', './gear.ts', './town.ts', './gear-text.ts', './gear-view.ts', './inventory-text.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, SLOT_IDS, GEAR, findPiece, unequip, equip, GEAR_TEXT, pieceShort, numberChanges, pieceView, INVENTORY_TEXT;
   return {
     setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
-      GEAR = module.GEAR;
       SLOT_IDS = module.SLOT_IDS;
+      GEAR = module.GEAR;
     }, function (module) {
       findPiece = module.findPiece;
     }, function (module) {
@@ -15336,7 +15669,6 @@ System.register("chunks:///_virtual/inventory-model.ts", ['cc', './gear2.ts', '.
     }, function (module) {
       GEAR_TEXT = module.GEAR_TEXT;
     }, function (module) {
-      pageOf = module.pageOf;
       pieceShort = module.pieceShort;
       numberChanges = module.numberChanges;
       pieceView = module.pieceView;
@@ -15350,33 +15682,120 @@ System.register("chunks:///_virtual/inventory-model.ts", ['cc', './gear2.ts', '.
         pressPiece: pressPiece
       });
       cclegacy._RF.push({}, "0d9e3rJCyBDZq9cj4+H75mn", "inventory-model", undefined); // The inventory page without the engine: worn pieces, the bag (in pages of BAG_PER_PAGE), and one piece in detail
-      var BAG_PER_PAGE = exports('BAG_PER_PAGE', 6);
+
+      /** The list's pages (build 30: 88 px rows): the first page shows the six worn slots and the first
+       * BAG_ON_FIRST_PAGE bag pieces (or the empty-bag line), every later page BAG_PER_PAGE bag pieces. */
+      var BAG_ON_FIRST_PAGE = exports('BAG_ON_FIRST_PAGE', 2);
+      var BAG_PER_PAGE = exports('BAG_PER_PAGE', 8);
+
+      /** The list's and the detail's layout (design px, centre origin; agent's). The list runs down from listTop: a
+       * heading takes headingH, a row rowStep (88 px rows, 4 px apart). The page buttons sit beside Back, the page line
+       * over it. Checked in tests/touch-targets.test.ts. */
+      var INVENTORY_LAYOUT = exports('INVENTORY_LAYOUT', {
+        listTop: 520,
+        headingH: 44,
+        rowStep: 92,
+        rowW: 680,
+        rowH: 88,
+        /** The lowest a row may reach (over the page line). */
+        listBottom: -345,
+        pageLineY: -365,
+        pagerX: 270,
+        pagerW: 120,
+        pagerH: 88,
+        backY: -430,
+        backW: 360,
+        backH: 88,
+        /** The detail page: Wear / Take off, and Back to the list. */
+        wearY: -240,
+        wearW: 480,
+        wearH: 96,
+        backToListY: -360,
+        backToListW: 300,
+        backToListH: 88,
+        noticeY: -530
+      });
+
+      /** One thing in the list, top down, with its centre height: a section heading, a row (a button), or the line
+       * that says the bag is empty. */
+
+      /** Which bag pieces page `page` shows: [from, to). */
+      function bagSlice(page) {
+        if (page === 0) return [0, BAG_ON_FIRST_PAGE];
+        var from = BAG_ON_FIRST_PAGE + (page - 1) * BAG_PER_PAGE;
+        return [from, from + BAG_PER_PAGE];
+      }
       function inventoryList(c, page) {
-        var pg = pageOf(c.inventory.bag, page, BAG_PER_PAGE);
+        var L = INVENTORY_LAYOUT;
+        var bagAll = c.inventory.bag;
+        var pages = 1 + Math.ceil(Math.max(0, bagAll.length - BAG_ON_FIRST_PAGE) / BAG_PER_PAGE);
+        var p = Math.max(0, Math.min(pages - 1, Math.floor(Number.isFinite(page) ? page : 0)));
+        var worn = p > 0 ? [] : SLOT_IDS.map(function (s) {
+          var piece = c.inventory.equipped[s];
+          return {
+            id: piece ? piece.id : null,
+            text: INVENTORY_TEXT.slotRow(GEAR_TEXT.slot(s), piece ? pieceShort(piece) : GEAR_TEXT.empty),
+            rarity: piece ? piece.rarity : null
+          };
+        });
+        var _bagSlice = bagSlice(p),
+          from = _bagSlice[0],
+          to = _bagSlice[1];
+        var bag = bagAll.slice(from, to).map(function (x) {
+          return {
+            id: x.id,
+            text: pieceShort(x),
+            rarity: x.rarity
+          };
+        });
+        var bagEmpty = bagAll.length ? '' : INVENTORY_TEXT.bagEmpty;
+        // Place everything top down.
+        var items = [];
+        var top = L.listTop;
+        var heading = function heading(text) {
+          items.push({
+            kind: 'heading',
+            text: text,
+            y: top - L.headingH / 2
+          });
+          top -= L.headingH;
+        };
+        var row = function row(r, isWorn) {
+          items.push({
+            kind: 'row',
+            row: r,
+            worn: isWorn,
+            y: top - L.rowStep / 2
+          });
+          top -= L.rowStep;
+        };
+        if (worn.length) {
+          heading(INVENTORY_TEXT.worn);
+          for (var _iterator = _createForOfIteratorHelperLoose(worn), _step; !(_step = _iterator()).done;) {
+            var r = _step.value;
+            row(r, true);
+          }
+        }
+        heading(INVENTORY_TEXT.bag);
+        if (bagEmpty) items.push({
+          kind: 'empty',
+          text: bagEmpty,
+          y: top - L.rowStep
+        });
+        for (var _iterator2 = _createForOfIteratorHelperLoose(bag), _step2; !(_step2 = _iterator2()).done;) {
+          var _r = _step2.value;
+          row(_r, false);
+        }
         return {
           title: INVENTORY_TEXT.title,
-          sub: INVENTORY_TEXT.sub(c.inventory.bag.length, GEAR.bagSize, c.gold),
-          wornTitle: INVENTORY_TEXT.worn,
-          worn: SLOT_IDS.map(function (s) {
-            var p = c.inventory.equipped[s];
-            return {
-              id: p ? p.id : null,
-              text: INVENTORY_TEXT.slotRow(GEAR_TEXT.slot(s), p ? pieceShort(p) : GEAR_TEXT.empty),
-              rarity: p ? p.rarity : null
-            };
-          }),
-          bagTitle: INVENTORY_TEXT.bag,
-          bag: pg.items.map(function (p) {
-            return {
-              id: p.id,
-              text: pieceShort(p),
-              rarity: p.rarity
-            };
-          }),
-          bagEmpty: c.inventory.bag.length ? '' : INVENTORY_TEXT.bagEmpty,
-          page: pg.page,
-          pages: pg.pages,
-          pageLine: INVENTORY_TEXT.page(pg.page + 1, pg.pages)
+          sub: INVENTORY_TEXT.sub(bagAll.length, GEAR.bagSize, c.gold),
+          worn: worn,
+          bag: bag,
+          bagEmpty: bagEmpty,
+          items: items,
+          page: p,
+          pages: pages,
+          pageLine: INVENTORY_TEXT.page(p + 1, pages)
         };
       }
       /** One piece in detail, or null if it is not in the inventory. */
@@ -15418,7 +15837,7 @@ System.register("chunks:///_virtual/inventory-model.ts", ['cc', './gear2.ts', '.
 });
 
 System.register("chunks:///_virtual/inventory-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './rarity-color.ts', './ui-page.ts', './inventory-model.ts', './inventory-text.ts', './i18n.ts'], function (exports) {
-  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressPiece, inventoryPiece, inventoryList, INVENTORY_TEXT, t;
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressPiece, inventoryPiece, INVENTORY_LAYOUT, inventoryList, INVENTORY_TEXT, t;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -15436,6 +15855,7 @@ System.register("chunks:///_virtual/inventory-page.ts", ['./rollupPluginModLoBab
     }, function (module) {
       pressPiece = module.pressPiece;
       inventoryPiece = module.inventoryPiece;
+      INVENTORY_LAYOUT = module.INVENTORY_LAYOUT;
       inventoryList = module.inventoryList;
     }, function (module) {
       INVENTORY_TEXT = module.INVENTORY_TEXT;
@@ -15483,50 +15903,47 @@ System.register("chunks:///_virtual/inventory-page.ts", ['./rollupPluginModLoBab
             this.selected = null;
             this.buildList();
           }
-          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -530, UI.red);
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, INVENTORY_LAYOUT.noticeY, UI.red);
         };
         _proto.buildList = function buildList() {
           var _this2 = this;
           var v = inventoryList(this.c, this.page);
+          var L = INVENTORY_LAYOUT;
           this.page = v.page;
           this.label(v.title, 44, 0, 600, UI.gold);
           this.label(v.sub, 22, 0, 556, UI.dim);
-          this.label(v.wornTitle, 22, 0, 514, UI.dim);
-          v.worn.forEach(function (r, i) {
-            var b = _this2.button(0, 470 - i * 60, 680, 54, r.text, function () {
-              if (r.id !== null) _this2.select(r.id);
-            }, {
-              enabled: r.id !== null,
-              size: 22
-            });
-            if (r.rarity) b.label.color = rarityColor(r.rarity);
-          });
-          this.label(v.bagTitle, 22, 0, 112, UI.dim);
-          if (v.bagEmpty) this.label(wrapText(v.bagEmpty, 50), 22, 0, 30, UI.dim);
-          v.bag.forEach(function (r, i) {
-            var b = _this2.button(0, 70 - i * 60, 680, 54, r.text, function () {
-              if (r.id !== null) _this2.select(r.id);
-            }, {
-              size: 22
-            });
-            if (r.rarity) b.label.color = rarityColor(r.rarity);
-          });
+          var _loop = function _loop() {
+            var it = _step.value;
+            if (it.kind === 'heading') _this2.label(it.text, 22, 0, it.y, UI.dim);else if (it.kind === 'empty') _this2.label(wrapText(it.text, 50), 22, 0, it.y, UI.dim);else {
+              var r = it.row;
+              var b = _this2.button(0, it.y, L.rowW, L.rowH, r.text, function () {
+                if (r.id !== null) _this2.select(r.id);
+              }, {
+                enabled: r.id !== null,
+                size: 22
+              });
+              if (r.rarity) b.label.color = rarityColor(r.rarity);
+            }
+          };
+          for (var _iterator = _createForOfIteratorHelperLoose(v.items), _step; !(_step = _iterator()).done;) {
+            _loop();
+          }
           if (v.pages > 1) {
-            this.button(-220, -318, 110, 60, '<', function () {
+            this.button(-L.pagerX, L.backY, L.pagerW, L.pagerH, '<', function () {
               _this2.page -= 1;
               _this2.refresh();
             }, {
               enabled: v.page > 0
             });
-            this.label(v.pageLine, 22, 0, -318, UI.text);
-            this.button(220, -318, 110, 60, '>', function () {
+            this.label(v.pageLine, 22, 0, L.pageLineY, UI.text);
+            this.button(L.pagerX, L.backY, L.pagerW, L.pagerH, '>', function () {
               _this2.page += 1;
               _this2.refresh();
             }, {
               enabled: v.page < v.pages - 1
             });
           }
-          this.button(0, -430, 360, 80, INVENTORY_TEXT.back, function () {
+          this.button(0, L.backY, L.backW, L.backH, INVENTORY_TEXT.back, function () {
             return _this2.on.back();
           }, {
             primary: true,
@@ -15539,25 +15956,26 @@ System.register("chunks:///_virtual/inventory-page.ts", ['./rollupPluginModLoBab
           this.label(v.piece.name, 38, 0, 596, rarityColor(v.piece.rarity));
           this.label(v.piece.rarityLine + ' · ' + v.where, 22, 0, 552, UI.dim);
           var y = 512;
-          for (var _iterator = _createForOfIteratorHelperLoose(v.piece.lines), _step; !(_step = _iterator()).done;) {
-            var l = _step.value;
+          for (var _iterator2 = _createForOfIteratorHelperLoose(v.piece.lines), _step2; !(_step2 = _iterator2()).done;) {
+            var l = _step2.value;
             y = this.block(l, 26, y, UI.text, 4);
           }
           y -= 18;
           if (v.compareLine) y = this.block(wrapText(v.compareLine, 50), 22, y, UI.dim, 10);
           y = this.block(v.changesTitle, 22, y, UI.dim, 8);
-          for (var _iterator2 = _createForOfIteratorHelperLoose(v.changes), _step2; !(_step2 = _iterator2()).done;) {
-            var _l = _step2.value;
+          for (var _iterator3 = _createForOfIteratorHelperLoose(v.changes), _step3; !(_step3 = _iterator3()).done;) {
+            var _l = _step3.value;
             y = this.block(wrapText(_l, 50), 22, y, UI.cyan, 4);
           }
           if (v.button.note) this.block(wrapText(v.button.note, 50), 20, -150, UI.red, 0);
-          this.button(0, -240, 480, 96, v.button.label, function () {
+          var L = INVENTORY_LAYOUT;
+          this.button(0, L.wearY, L.wearW, L.wearH, v.button.label, function () {
             return _this3.wearOrTakeOff();
           }, {
             primary: true,
             enabled: v.button.enabled
           });
-          this.button(0, -360, 300, 80, INVENTORY_TEXT.backToList, function () {
+          this.button(0, L.backToListY, L.backToListW, L.backToListH, INVENTORY_TEXT.backToList, function () {
             return _this3.select(null);
           }, {
             size: 26
@@ -16564,9 +16982,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './climb2.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './hint-model.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-view.ts', './pause-menu.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './climb2.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './hint-model.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-view.ts', './pause-menu.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
@@ -16630,6 +17048,35 @@ System.register("chunks:///_virtual/merchant-model.ts", ['./rollupPluginModLoBab
       });
       cclegacy._RF.push({}, "03856/nTQtNMpti4PEXoK3n", "merchant-model", undefined); // The merchant without the engine (outline 7: "buy potions"; basic gear and selling loot are an agent's reading):
       var SELL_PER_PAGE = exports('SELL_PER_PAGE', 7);
+
+      /** The page's layout (design px, centre origin; agent's). Build 30: every button 88 px tall; seven rows (Buy: the
+       * potion and six pieces; Sell: a page of the bag) 92 apart under the note, then the page buttons or the furniture
+       * link, the last message, Back and the save notice. Checked in tests/touch-targets.test.ts. */
+      var MERCHANT_LAYOUT = exports('MERCHANT_LAYOUT', {
+        tabsY: 486,
+        tabX: 130,
+        tabW: 230,
+        tabH: 88,
+        noteTop: 436,
+        rowTop: 334,
+        rowStep: 92,
+        textX: -350,
+        priceX: 275,
+        priceW: 170,
+        priceH: 88,
+        /** The page buttons (Sell) or the furniture link (Buy). */
+        pagerY: -310,
+        pagerX: 220,
+        pagerW: 120,
+        pagerH: 88,
+        linkW: 560,
+        linkH: 88,
+        messageY: -392,
+        backY: -470,
+        backW: 360,
+        backH: 88,
+        noticeY: -548
+      });
       /** `armed` = the bag piece whose Sell was pressed once (the next press sells it). */
       function merchantView(c, tab, page, armed) {
         if (page === void 0) {
@@ -16752,7 +17199,7 @@ System.register("chunks:///_virtual/merchant-model.ts", ['./rollupPluginModLoBab
 });
 
 System.register("chunks:///_virtual/merchant-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './rarity-color.ts', './ui-page.ts', './merchant-model.ts', './merchant-text.ts', './i18n.ts'], function (exports) {
-  var _inheritsLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressMerchant, merchantView, MERCHANT_TEXT, t, language;
+  var _inheritsLoose, _createClass, cclegacy, wrapText, rarityColor, UI, UiPage, pressMerchant, merchantView, MERCHANT_LAYOUT, MERCHANT_TEXT, t, language;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -16769,6 +17216,7 @@ System.register("chunks:///_virtual/merchant-page.ts", ['./rollupPluginModLoBabe
     }, function (module) {
       pressMerchant = module.pressMerchant;
       merchantView = module.merchantView;
+      MERCHANT_LAYOUT = module.MERCHANT_LAYOUT;
     }, function (module) {
       MERCHANT_TEXT = module.MERCHANT_TEXT;
     }, function (module) {
@@ -16826,24 +17274,25 @@ System.register("chunks:///_virtual/merchant-page.ts", ['./rollupPluginModLoBabe
         _proto.build = function build() {
           var _this2 = this;
           var v = merchantView(this.c, this.tab, this.page, this.armed);
+          var L = MERCHANT_LAYOUT;
           this.page = v.page;
           this.label(v.title, 44, 0, 600, UI.gold);
           this.label(v.sub, 26, 0, 552, UI.gold);
           v.tabs.forEach(function (t, i) {
-            return _this2.button(i === 0 ? -130 : 130, 486, 230, 66, t.label, function () {
+            return _this2.button(i === 0 ? -L.tabX : L.tabX, L.tabsY, L.tabW, L.tabH, t.label, function () {
               return _this2.showTab(t.id);
             }, {
               selected: t.selected,
               size: 28
             });
           });
-          this.block(wrapText(v.note, language() === 'zh' ? 52 : 56), language() === 'zh' ? 20 : 19, 440, UI.dim, 0); // Chinese stays at 20 or larger
+          this.block(wrapText(v.note, language() === 'zh' ? 52 : 56), language() === 'zh' ? 20 : 19, L.noteTop, UI.dim, 0); // Chinese stays at 20 or larger
           if (v.empty) this.label(v.empty, 22, 0, 300, UI.dim);
           v.rows.forEach(function (r, i) {
-            var y = 350 - i * 74;
-            var l = _this2.leftLabel(wrapText(r.text, 36), 20, -350, y, r.rarity ? rarityColor(r.rarity) : UI.text);
+            var y = L.rowTop - i * L.rowStep;
+            var l = _this2.leftLabel(wrapText(r.text, 36), 20, L.textX, y, r.rarity ? rarityColor(r.rarity) : UI.text);
             l.lineHeight = 24;
-            _this2.button(275, y, 170, 60, r.button, function () {
+            _this2.button(L.priceX, y, L.priceW, L.priceH, r.button, function () {
               return _this2.press(r.press);
             }, {
               enabled: r.enabled,
@@ -16852,15 +17301,15 @@ System.register("chunks:///_virtual/merchant-page.ts", ['./rollupPluginModLoBabe
             });
           });
           if (v.pages > 1) {
-            this.button(-220, -200, 110, 60, '<', function () {
+            this.button(-L.pagerX, L.pagerY, L.pagerW, L.pagerH, '<', function () {
               _this2.page -= 1;
               _this2.armed = null;
               _this2.refresh();
             }, {
               enabled: v.page > 0
             });
-            this.label(v.pageLine, 22, 0, -200, UI.text);
-            this.button(220, -200, 110, 60, '>', function () {
+            this.label(v.pageLine, 22, 0, L.pagerY, UI.text);
+            this.button(L.pagerX, L.pagerY, L.pagerW, L.pagerH, '>', function () {
               _this2.page += 1;
               _this2.armed = null;
               _this2.refresh();
@@ -16868,20 +17317,20 @@ System.register("chunks:///_virtual/merchant-page.ts", ['./rollupPluginModLoBabe
               enabled: v.page < v.pages - 1
             });
           }
-          // Under the seven Buy rows (the last ends at -124), above the message (-290).
-          if (v.furnitureLink && this.on.furniture) this.button(0, -200, 560, 88, v.furnitureLink, function () {
+          // Under the seven Buy rows, above the message (Sell has the page buttons there instead).
+          if (v.furnitureLink && this.on.furniture) this.button(0, L.pagerY, L.linkW, L.linkH, v.furnitureLink, function () {
             return _this2.on.furniture();
           }, {
             size: 24
           });
-          if (this.message) this.label(wrapText(this.message, 54), 22, 0, -290, UI.cyan);
-          this.button(0, -430, 360, 80, MERCHANT_TEXT.back, function () {
+          if (this.message) this.label(wrapText(this.message, 54), 22, 0, L.messageY, UI.cyan);
+          this.button(0, L.backY, L.backW, L.backH, MERCHANT_TEXT.back, function () {
             return _this2.on.back();
           }, {
             primary: true,
             size: 26
           });
-          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -530, UI.red);
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, L.noticeY, UI.red);
         };
         _createClass(MerchantPage, [{
           key: "character",
@@ -17006,6 +17455,1691 @@ System.register("chunks:///_virtual/merchant-text.ts", ['cc', './i18n.ts'], func
   };
 });
 
+System.register("chunks:///_virtual/monster-art.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc'], function (exports) {
+  var _extends, cclegacy;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      exports({
+        artOf: artOf,
+        bodyLift: bodyLift,
+        bodyPoint: bodyPoint,
+        eyePoints: eyePoints
+      });
+      cclegacy._RF.push({}, "1858fWPkAJIarsztIDbihNd", "monster-art", undefined); // How each monster is drawn beyond its core `looks` (shape, colour, limbs): its body group, its drawn size and
+      // proportions, its signature features and their colour. No engine import (tests/monster-art.test.ts); the drawing is
+      // monster-body-view.ts. Drawing only: the hit areas, the 8 lines and the touch circle stay FIGHT_LAYOUT's (a boss is
+      // drawn bigger, its lines are not longer). Every entry is an agent's choice (art pass, 2026-12-09), not Eric's.
+      /** The handful of body builders the 14 shapes fall into (for the code's layout and the art notes). */
+      var BODY_GROUP = exports('BODY_GROUP', {
+        rat: 'quadruped',
+        beast: 'quadruped',
+        golem: 'brute',
+        goblin: 'humanoid',
+        knight: 'humanoid',
+        warden: 'humanoid',
+        spider: 'crawler',
+        crab: 'crawler',
+        toad: 'crawler',
+        bat: 'flyer',
+        wraith: 'spirit',
+        elemental: 'spirit',
+        serpent: 'serpent',
+        shroom: 'fungus'
+      });
+
+      /**
+       * A signature feature drawn on the body (once, cached; monster-body-view.ts). Each says what the monster is:
+       * ears for a rat, a visor for a knight, icicles for frost, glowing cracks for the forge.
+       */
+
+      var A = function A(size, features, accent, more) {
+        if (more === void 0) {
+          more = {};
+        }
+        return _extends({
+          size: size,
+          w: 1,
+          h: 1,
+          features: features,
+          accent: accent
+        }, more);
+      };
+      var BONE = [236, 228, 206];
+      var GOLD = [222, 182, 72];
+      var ICE = [214, 240, 255];
+      var EMBER = [255, 150, 50];
+
+      /** Per monster id. A missing id draws plainly (DEFAULT_ART). */
+      var MONSTER_ART = exports('MONSTER_ART', {
+        // ---- floors 1 to 10 ----
+        mossRat: A(0.92, ['roundEars', 'snout', 'whiskers', 'buckTeeth', 'moss'], [236, 160, 170]),
+        caveBat: A(0.85, ['batEars', 'snout', 'fangs'], [200, 140, 170]),
+        caveGoblin: A(0.95, ['longEars', 'hookNose', 'tusks', 'brow'], BONE),
+        sporeToad: A(1, ['wideMouth', 'warts'], [220, 200, 120], {
+          w: 1.08,
+          h: 0.95
+        }),
+        tunnelSpider: A(1, ['abdomen', 'eyeCluster', 'mandibles', 'stripes'], [180, 40, 40]),
+        stoneGolem: A(1.05, ['cracks', 'rune', 'pauldrons'], [120, 200, 255], {
+          glow: true
+        }),
+        hollowKnight: A(1, ['visor', 'plume'], [190, 40, 50], {
+          glow: true
+        }),
+        deepSerpent: A(1, ['frill', 'bellyScales'], [230, 210, 150]),
+        abyssWraith: A(1, ['hood', 'tatters'], [190, 160, 255], {
+          glow: true
+        }),
+        mossgateWarden: A(1.15, ['horns', 'visor', 'moss', 'cape', 'pauldrons'], BONE, {
+          boss: true,
+          glow: true
+        }),
+        // ---- zone 1's zone boss ----
+        thornbackBrute: A(1.25, ['backSpikes', 'thorns', 'tusks', 'mane', 'snout', 'pointEars'], [200, 190, 120], {
+          boss: true,
+          w: 1.1
+        }),
+        // ---- zone 2, Fungal Caverns ----
+        puffcap: A(0.9, ['capSpots', 'gills'], [250, 240, 220]),
+        mycelidCrawler: A(1, ['abdomen', 'capsOnBack', 'mandibles', 'eyeCluster'], [190, 120, 90]),
+        mouldblade: A(1, ['hood', 'mould', 'longEars'], [150, 190, 110]),
+        rotStalker: A(1, ['ribs', 'pointEars', 'snout', 'fangs', 'mould'], BONE, {
+          w: 0.88
+        }),
+        fungalBrute: A(1.15, ['capsOnBack', 'mould', 'brow'], [190, 90, 80], {
+          boss: true
+        }),
+        myconidQueen: A(1.3, ['capSpots', 'gills', 'crown', 'extraEyes'], [250, 210, 120], {
+          boss: true,
+          glow: true
+        }),
+        // ---- zone 3, Drowned Halls ----
+        drownedThrall: A(1, ['visor', 'seaweed', 'barnacles'], [80, 150, 90], {
+          glow: true
+        }),
+        reefCrab: A(1, ['shellRidges', 'coral', 'barnacles'], [255, 170, 150]),
+        drownedEel: A(1, ['dorsalFin', 'gills', 'bellyScales'], [190, 230, 120], {
+          glow: true
+        }),
+        tideHag: A(1, ['hair', 'face', 'hookNose', 'barnacles'], [40, 90, 70], {
+          glow: true
+        }),
+        brineKnight: A(1.15, ['finCrest', 'visor', 'pauldrons', 'barnacles'], [220, 190, 120], {
+          boss: true,
+          glow: true
+        }),
+        drownedKing: A(1.3, ['crown', 'seaweed', 'cape', 'coral', 'beard'], GOLD, {
+          boss: true,
+          glow: true
+        }),
+        // ---- zone 4, Frost Depths ----
+        frostWolf: A(1, ['pointEars', 'snout', 'fangs', 'mane', 'frost'], [120, 160, 200]),
+        iceGolem: A(1.05, ['icicles', 'crystals', 'frost'], ICE, {
+          glow: true
+        }),
+        rimeBat: A(0.85, ['batEars', 'fangs', 'icicles'], ICE),
+        frostTroll: A(1.05, ['tusks', 'brow', 'beard', 'frost'], ICE, {
+          w: 1.15
+        }),
+        glacierSentinel: A(1.15, ['spikeCrown', 'visor', 'cape', 'icicles'], ICE, {
+          boss: true,
+          glow: true
+        }),
+        winterWyrm: A(1.3, ['horns', 'frill', 'backSpikes', 'icicles'], ICE, {
+          boss: true,
+          glow: true
+        }),
+        // ---- zone 5, the Forge ----
+        cinderImp: A(0.88, ['horns', 'longEars', 'embers', 'glowCracks'], EMBER, {
+          glow: true
+        }),
+        magmaElemental: A(1, ['core', 'glowCracks', 'embers'], [255, 220, 120], {
+          glow: true
+        }),
+        forgeHound: A(1, ['horns', 'snout', 'fangs', 'glowCracks', 'embers'], EMBER, {
+          glow: true
+        }),
+        slagGolem: A(1.05, ['glowCracks', 'cracks', 'embers'], EMBER, {
+          glow: true
+        }),
+        forgemaster: A(1.15, ['curlHorns', 'beard', 'apron', 'chestGlow'], EMBER, {
+          boss: true,
+          glow: true
+        }),
+        ashenTyrant: A(1.3, ['spikeCrown', 'horns', 'cape', 'glowCracks', 'embers'], EMBER, {
+          boss: true,
+          glow: true
+        }),
+        // ---- zones 6 to 10: their zone bosses ----
+        bogHydra: A(1.3, ['sideHeads', 'frill', 'moss'], [200, 220, 110], {
+          boss: true,
+          glow: true
+        }),
+        faceless: A(1.3, ['hood', 'mask', 'tatters'], [235, 230, 220], {
+          boss: true
+        }),
+        crystalColossus: A(1.35, ['crystals', 'rune', 'pauldrons'], [210, 255, 255], {
+          boss: true,
+          glow: true
+        }),
+        boneMonarch: A(1.3, ['skullFace', 'crown', 'ribs', 'cape'], GOLD, {
+          boss: true,
+          glow: true
+        }),
+        abyssalOne: A(1.35, ['curlHorns', 'tentacles', 'extraEyes', 'cape'], [200, 120, 255], {
+          boss: true,
+          glow: true
+        }),
+        // ---- not a floor monster ----
+        trainingDummy: A(1, ['rune'], [220, 200, 150])
+      });
+      var DEFAULT_ART = exports('DEFAULT_ART', A(1, [], BONE));
+      function artOf(id) {
+        return MONSTER_ART[id] || DEFAULT_ART;
+      }
+
+      /** A point and a radius in body radii (y up) on the unscaled body. */
+
+      /** The head of each shape (features such as ears, horns, a crown sit on it). */
+      var HEAD = exports('HEAD', {
+        rat: {
+          x: 0,
+          y: 0.45,
+          r: 0.42
+        },
+        beast: {
+          x: 0,
+          y: 0.14,
+          r: 0.44
+        },
+        golem: {
+          x: 0,
+          y: 0.79,
+          r: 0.3
+        },
+        goblin: {
+          x: 0,
+          y: 0.4,
+          r: 0.46
+        },
+        knight: {
+          x: 0,
+          y: 0.61,
+          r: 0.36
+        },
+        warden: {
+          x: 0,
+          y: 0.62,
+          r: 0.4
+        },
+        spider: {
+          x: 0,
+          y: -0.05,
+          r: 0.42
+        },
+        crab: {
+          x: 0,
+          y: 0.2,
+          r: 0.5
+        },
+        toad: {
+          x: 0,
+          y: 0.28,
+          r: 0.55
+        },
+        bat: {
+          x: 0,
+          y: 0.02,
+          r: 0.48
+        },
+        wraith: {
+          x: 0,
+          y: 0.3,
+          r: 0.52
+        },
+        elemental: {
+          x: 0,
+          y: 0.38,
+          r: 0.42
+        },
+        serpent: {
+          x: 0,
+          y: -0.1,
+          r: 0.3
+        },
+        shroom: {
+          x: 0,
+          y: 0.25,
+          r: 0.75
+        }
+      });
+
+      /** The torso: centre and half width / half height (body radii). */
+      var TORSO = exports('TORSO', {
+        rat: {
+          x: 0,
+          y: -0.12,
+          w: 0.82,
+          h: 0.72
+        },
+        beast: {
+          x: 0,
+          y: -0.22,
+          w: 1.0,
+          h: 0.55
+        },
+        golem: {
+          x: 0,
+          y: -0.05,
+          w: 0.8,
+          h: 0.7
+        },
+        goblin: {
+          x: 0,
+          y: -0.35,
+          w: 0.56,
+          h: 0.43
+        },
+        knight: {
+          x: 0,
+          y: -0.26,
+          w: 0.58,
+          h: 0.56
+        },
+        warden: {
+          x: 0,
+          y: -0.26,
+          w: 0.75,
+          h: 0.62
+        },
+        spider: {
+          x: 0,
+          y: 0.4,
+          w: 0.62,
+          h: 0.5
+        },
+        crab: {
+          x: 0,
+          y: -0.1,
+          w: 1.1,
+          h: 0.56
+        },
+        toad: {
+          x: 0,
+          y: -0.15,
+          w: 1.0,
+          h: 0.68
+        },
+        bat: {
+          x: 0,
+          y: -0.1,
+          w: 0.45,
+          h: 0.4
+        },
+        wraith: {
+          x: 0,
+          y: -0.4,
+          w: 0.62,
+          h: 0.6
+        },
+        elemental: {
+          x: 0,
+          y: -0.1,
+          w: 0.68,
+          h: 0.8
+        },
+        serpent: {
+          x: 0,
+          y: -0.5,
+          w: 0.4,
+          h: 0.35
+        },
+        shroom: {
+          x: 0,
+          y: -0.38,
+          w: 0.36,
+          h: 0.47
+        }
+      });
+
+      /**
+       * Where the eyes sit on each shape (half the distance apart and the height, body radii from the body centre, y
+       * up), their radius, and how many pairs (a spider has a cluster; a serpent's eyes are on its striking head instead).
+       * The eyes are drawn every frame: they take the tell's colour.
+       */
+      var FACE = exports('FACE', {
+        rat: {
+          x: 0.17,
+          y: 0.55,
+          r: 0.075,
+          n: 1
+        },
+        beast: {
+          x: 0.19,
+          y: 0.26,
+          r: 0.075,
+          n: 1
+        },
+        golem: {
+          x: 0.13,
+          y: 0.8,
+          r: 0.06,
+          n: 1
+        },
+        goblin: {
+          x: 0.2,
+          y: 0.46,
+          r: 0.085,
+          n: 1
+        },
+        knight: {
+          x: 0.14,
+          y: 0.62,
+          r: 0.055,
+          n: 1
+        },
+        warden: {
+          x: 0.15,
+          y: 0.64,
+          r: 0.06,
+          n: 1
+        },
+        spider: {
+          x: 0.14,
+          y: 0.06,
+          r: 0.06,
+          n: 2
+        },
+        crab: {
+          x: 0.3,
+          y: 0.66,
+          r: 0.07,
+          n: 1
+        },
+        toad: {
+          x: 0.45,
+          y: 0.45,
+          r: 0.11,
+          n: 1
+        },
+        bat: {
+          x: 0.17,
+          y: 0.1,
+          r: 0.075,
+          n: 1
+        },
+        wraith: {
+          x: 0.14,
+          y: 0.28,
+          r: 0.065,
+          n: 1
+        },
+        elemental: {
+          x: 0.17,
+          y: 0.34,
+          r: 0.07,
+          n: 1
+        },
+        serpent: {
+          x: 0.12,
+          y: -0.05,
+          r: 0.06,
+          n: 0
+        },
+        shroom: {
+          x: 0.17,
+          y: -0.3,
+          r: 0.075,
+          n: 1
+        }
+      });
+
+      /** The body's drawn offset upward (body radii) so a bigger boss grows up from its feet, not down into the floor. */
+      function bodyLift(art) {
+        return (art.size - 1) * 0.55;
+      }
+
+      /**
+       * A point given on the unscaled body (body radii from the centre) where it is drawn on this monster: its size,
+       * proportions and lift. The view uses it for the eyes, the limb roots and the limbs' rest pose (never for the hold
+       * or the strike, which follow the 8 lines).
+       */
+      function bodyPoint(art, p) {
+        return {
+          x: p.x * art.size * art.w,
+          y: p.y * art.size * art.h + bodyLift(art)
+        };
+      }
+
+      /** Eye centres (body radii from the body centre, on the drawn body), left eye first in each pair. */
+      function eyePoints(shape, art) {
+        var f = FACE[shape];
+        var out = [];
+        for (var i = 0; i < f.n; i++) {
+          var k = 1 - i * 0.35,
+            dy = -i * 0.15;
+          for (var _i = 0, _arr = [-1, 1]; _i < _arr.length; _i++) {
+            var s = _arr[_i];
+            out.push(bodyPoint(art, {
+              x: s * f.x * k,
+              y: f.y + dy
+            }));
+          }
+        }
+        return out;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './monster-art.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _createClass, cclegacy, HEAD, TORSO, FACE;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      HEAD = module.HEAD;
+      TORSO = module.TORSO;
+      FACE = module.FACE;
+    }],
+    execute: function () {
+      exports({
+        recordMonsterBody: recordMonsterBody,
+        replayMonsterBody: replayMonsterBody
+      });
+      cclegacy._RF.push({}, "b9619RINj5Ofa6BwcbAW9Ef", "monster-body-view", undefined);
+
+      /** A colour (0..255 each); the engine's Color is one. */
+
+      var rgba = function rgba(r, g, b, a) {
+        if (a === void 0) {
+          a = 255;
+        }
+        return {
+          r: Math.round(r),
+          g: Math.round(g),
+          b: Math.round(b),
+          a: Math.round(a)
+        };
+      };
+      var clamp = function clamp(v) {
+        return Math.max(0, Math.min(255, v));
+      };
+      var shade = function shade(c, k, a) {
+        if (a === void 0) {
+          a = 255;
+        }
+        return rgba(clamp(c.r * k), clamp(c.g * k), clamp(c.b * k), a);
+      };
+      var toward = function toward(c, w, k, a) {
+        if (a === void 0) {
+          a = 255;
+        }
+        return rgba(c.r + (w - c.r) * k, c.g + (w - c.g) * k, c.b + (w - c.b) * k, a);
+      };
+      var mix = function mix(c, d, k, a) {
+        if (a === void 0) {
+          a = 255;
+        }
+        return rgba(c.r + (d.r - c.r) * k, c.g + (d.g - c.g) * k, c.b + (d.b - c.b) * k, a);
+      };
+      var BONE = rgba(236, 228, 206);
+      var DARK = rgba(16, 12, 22, 235);
+      var TRIM = rgba(232, 190, 80);
+
+      /**
+       * How the body's lines are drawn (monster-view.ts sets these on its Graphics while the body replays, then puts its
+       * own back): straight ends and pointed joins (a round end or join costs many triangles; a curve's every point is a
+       * join), a pointed join longer than miterLimit line widths cut off, and the curves cut coarser (Cocos' tessTol,
+       * default 0.25; bigger = fewer pieces: the body's shapes are large and plain). Agent's choices (render pass).
+       */
+      var BODY_STROKE = exports('BODY_STROKE', {
+        miterLimit: 2,
+        tessTol: 1.5
+      });
+      /** Arc pieces: one per this many radians (an arc is drawn as a polyline). */
+      var ARC_STEP = Math.PI / 7;
+
+      /** The step codes of a recording (plain numbers: the build's compiler does not inline a const enum). */
+      var Op = {
+        Fill: 0,
+        Stroke: 1,
+        FillColor: 2,
+        StrokeColor: 3,
+        Width: 4,
+        Move: 5,
+        Line: 6,
+        Quad: 7,
+        Ellipse: 8,
+        RoundRect: 9,
+        Rect: 10,
+        Close: 11
+      };
+
+      /** The drawing calls the body uses, recorded as plain steps (a Graphics look-alike). */
+      var Pen = /*#__PURE__*/function () {
+        function Pen() {
+          this.ops = [];
+        }
+        var _proto = Pen.prototype;
+        _proto.moveTo = function moveTo(x, y) {
+          this.ops.push(Op.Move, x, y);
+        };
+        _proto.lineTo = function lineTo(x, y) {
+          this.ops.push(Op.Line, x, y);
+        };
+        _proto.quadraticCurveTo = function quadraticCurveTo(cx, cy, x, y) {
+          this.ops.push(Op.Quad, cx, cy, x, y);
+        };
+        _proto.circle = function circle(x, y, r) {
+          this.ops.push(Op.Ellipse, x, y, r, r);
+        };
+        _proto.ellipse = function ellipse(x, y, rx, ry) {
+          this.ops.push(Op.Ellipse, x, y, rx, ry);
+        };
+        _proto.roundRect = function roundRect(x, y, w, h, r) {
+          this.ops.push(Op.RoundRect, x, y, w, h, r);
+        };
+        _proto.rect = function rect(x, y, w, h) {
+          this.ops.push(Op.Rect, x, y, w, h);
+        }
+        /** Cocos' arc (counterclockwise = increasing angle), as a short polyline starting a new path. */;
+        _proto.arc = function arc(cx, cy, r, a0, a1, ccw) {
+          var da = a1 - a0;
+          if (ccw) {
+            if (Math.abs(da) >= Math.PI * 2) da = Math.PI * 2;else while (da < 0) da += Math.PI * 2;
+          } else if (Math.abs(da) >= Math.PI * 2) da = -Math.PI * 2;else while (da > 0) da -= Math.PI * 2;
+          var n = Math.max(2, Math.ceil(Math.abs(da) / ARC_STEP));
+          for (var i = 0; i <= n; i++) {
+            var a = a0 + da * i / n,
+              _x = cx + Math.cos(a) * r,
+              _y = cy + Math.sin(a) * r;
+            if (i === 0) this.moveTo(_x, _y);else this.lineTo(_x, _y);
+          }
+        };
+        _proto.close = function close() {
+          this.ops.push(Op.Close);
+        };
+        _proto.fill = function fill() {
+          this.ops.push(Op.Fill);
+        };
+        _proto.stroke = function stroke() {
+          this.ops.push(Op.Stroke);
+        };
+        _createClass(Pen, [{
+          key: "fillColor",
+          set: function set(c) {
+            this.ops.push(Op.FillColor, c);
+          }
+        }, {
+          key: "strokeColor",
+          set: function set(c) {
+            this.ops.push(Op.StrokeColor, c);
+          }
+        }, {
+          key: "lineWidth",
+          set: function set(w) {
+            this.ops.push(Op.Width, w);
+          }
+        }]);
+        return Pen;
+      }();
+      /** A recorded body: replay it with replayMonsterBody. */
+      /** What a body replays into: the engine's Graphics (or a counting stand-in in the tests). */
+      /** The body and its features, around (0, 0), radius `r`, in colour `body`, recorded for replay. */
+      function recordMonsterBody(shape, art, r, body, detail) {
+        var g = new Pen();
+        body = rgba(body.r, body.g, body.b, body.a);
+        var accent = rgba(art.accent[0], art.accent[1], art.accent[2]);
+        var show = function show(f) {
+          return !(detail === 'minimal' && MINOR[f]);
+        };
+        for (var _iterator = _createForOfIteratorHelperLoose(art.features), _step; !(_step = _iterator()).done;) {
+          var _f = _step.value;
+          if (BACK[_f] && show(_f)) feature(g, _f, 'back', shape, art, r, body, accent);
+        }
+        // A boss: a gold rim round its outline.
+        if (art.boss) silhouette(g, shape, r, 1.05, 0, TRIM);
+        silhouette(g, shape, r, 1, 0, shade(body, 0.45));
+        silhouette(g, shape, r, 0.93, 0.05, body);
+        shading(g, shape, r, body);
+        // A mane is a ruff round the head: drawn over the body, then the head again over it.
+        if (art.features.indexOf('mane') >= 0) feature(g, 'mane', 'front', shape, art, r, body, accent);
+        for (var _iterator2 = _createForOfIteratorHelperLoose(art.features), _step2; !(_step2 = _iterator2()).done;) {
+          var _f2 = _step2.value;
+          if (!BACK[_f2] && _f2 !== 'mane' && show(_f2)) feature(g, _f2, 'front', shape, art, r, body, accent);
+        }
+        return g;
+      }
+
+      /**
+       * Draws a recorded body into `g` at (ox, oy), scaled by (sx, sy) (a circle under uneven scale becomes an ellipse;
+       * line widths scale by the mean). The caller sets the line ends and joins (BODY_STROKE).
+       */
+      function replayMonsterBody(g, rec, ox, oy, sx, sy) {
+        var ws = Math.sqrt(Math.abs(sx * sy)),
+          ms = Math.min(Math.abs(sx), Math.abs(sy));
+        var o = rec.ops,
+          X = function X(v) {
+            return ox + v * sx;
+          },
+          Y = function Y(v) {
+            return oy + v * sy;
+          };
+        var n = function n(k) {
+          return o[k];
+        };
+        for (var i = 0; i < o.length;) {
+          switch (o[i++]) {
+            case Op.Fill:
+              g.fill();
+              break;
+            case Op.Close:
+              g.close();
+              break;
+            case Op.Stroke:
+              g.stroke();
+              break;
+            case Op.FillColor:
+              g.fillColor = o[i++];
+              break;
+            case Op.StrokeColor:
+              g.strokeColor = o[i++];
+              break;
+            case Op.Width:
+              g.lineWidth = n(i++) * ws;
+              break;
+            case Op.Move:
+              g.moveTo(X(n(i)), Y(n(i + 1)));
+              i += 2;
+              break;
+            case Op.Line:
+              g.lineTo(X(n(i)), Y(n(i + 1)));
+              i += 2;
+              break;
+            case Op.Quad:
+              g.quadraticCurveTo(X(n(i)), Y(n(i + 1)), X(n(i + 2)), Y(n(i + 3)));
+              i += 4;
+              break;
+            case Op.Ellipse:
+              g.ellipse(X(n(i)), Y(n(i + 1)), n(i + 2) * Math.abs(sx), n(i + 3) * Math.abs(sy));
+              i += 4;
+              break;
+            case Op.RoundRect:
+              g.roundRect(X(n(i)), Y(n(i + 1)), n(i + 2) * sx, n(i + 3) * sy, n(i + 4) * ms);
+              i += 5;
+              break;
+            case Op.Rect:
+              g.rect(X(n(i)), Y(n(i + 1)), n(i + 2) * sx, n(i + 3) * sy);
+              i += 4;
+              break;
+            default:
+              throw new Error('bad body step at ' + (i - 1));
+          }
+        }
+      }
+
+      /** Drawn behind the body (ears, capes, spikes on the back, extra heads). */
+      var BACK = {
+        roundEars: true,
+        pointEars: true,
+        longEars: true,
+        batEars: true,
+        cape: true,
+        backSpikes: true,
+        frill: true,
+        dorsalFin: true,
+        sideHeads: true,
+        tentacles: true,
+        hair: true,
+        crystals: true,
+        capsOnBack: true,
+        plume: true,
+        finCrest: true
+      };
+      /** Small decoration left out at the minimal effects level. */
+      var MINOR = {
+        warts: true,
+        embers: true,
+        barnacles: true,
+        whiskers: true,
+        mould: true,
+        frost: true,
+        stripes: true
+      };
+
+      /** The shape's outline filled in one colour, scaled by `s` about the centre and moved up by `dy` (body radii). */
+      function silhouette(g, shape, r, s, dy, c) {
+        var q = r * s,
+          oy = dy * r;
+        g.fillColor = c;
+        g.strokeColor = c;
+        var E = function E(x, y, rx, ry) {
+          g.ellipse(x * q, y * q + oy, rx * q, ry * q);
+          g.fill();
+        };
+        var C = function C(x, y, rr) {
+          g.circle(x * q, y * q + oy, rr * q);
+          g.fill();
+        };
+        var RR = function RR(x, y, w, h, rad) {
+          g.roundRect(x * q, y * q + oy, w * q, h * q, rad * q);
+          g.fill();
+        };
+        var P = function P(pts) {
+          g.moveTo(pts[0] * q, pts[1] * q + oy);
+          for (var i = 2; i < pts.length; i += 2) g.lineTo(pts[i] * q, pts[i + 1] * q + oy);
+          g.close();
+          g.fill();
+        };
+        switch (shape) {
+          case 'rat':
+            E(0, -0.12, 0.82, 0.72);
+            C(0, 0.45, 0.42);
+            break;
+          case 'beast':
+            // hunched shoulders, a low head with a muzzle (the mouth limb comes out of it)
+            E(0, -0.22, 1.02, 0.55);
+            P([-0.7, 0.05, 0, 0.32, 0.7, 0.05, 0, -0.3]);
+            C(0, 0.14, 0.44);
+            E(0, -0.08, 0.27, 0.2);
+            break;
+          case 'golem':
+            // a block of a body, boulder shoulders, a small head sunk between them
+            RR(-0.8, -0.75, 1.6, 1.4, 0.18);
+            C(-0.82, 0.42, 0.32);
+            C(0.82, 0.42, 0.32);
+            RR(-0.3, 0.56, 0.6, 0.46, 0.1);
+            break;
+          case 'goblin':
+            P([-0.5, -0.78, 0.5, -0.78, 0.62, 0.05, -0.62, 0.05]);
+            C(0, 0.4, 0.46);
+            break;
+          case 'knight':
+            // broad armoured shoulders narrowing to the waist, a skirt of plates, a bucket helm
+            P([-0.66, 0.3, 0.66, 0.3, 0.6, -0.1, 0.42, -0.55, 0.52, -0.98, -0.52, -0.98, -0.42, -0.55, -0.6, -0.1]);
+            C(-0.55, 0.18, 0.2);
+            C(0.55, 0.18, 0.2);
+            RR(-0.36, 0.28, 0.72, 0.68, 0.16);
+            break;
+          case 'warden':
+            // a hulking frame: huge shoulders, a narrower waist, a pointed great helm
+            P([-0.9, 0.32, 0.9, 0.32, 0.8, -0.15, 0.55, -0.6, 0.65, -0.98, -0.65, -0.98, -0.55, -0.6, -0.8, -0.15]);
+            C(-0.75, 0.18, 0.26);
+            C(0.75, 0.18, 0.26);
+            C(0, 0.62, 0.4);
+            P([-0.22, 0.9, 0, 1.18, 0.22, 0.9]);
+            break;
+          case 'spider':
+            {
+              // the abdomen behind, the head in front, the upper legs folded at the sides
+              E(0, 0.4, 0.62, 0.5);
+              C(0, -0.05, 0.42);
+              g.lineWidth = q * 0.075;
+              for (var _i = 0, _arr = [-1, 1]; _i < _arr.length; _i++) {
+                var sx = _arr[_i];
+                for (var k = 1; k < 4; k++) {
+                  var ly = 0.35 - k * 0.3;
+                  g.moveTo(sx * 0.3 * q, ly * q + oy);
+                  g.lineTo(sx * 0.95 * q, (ly + 0.25) * q + oy);
+                  g.lineTo(sx * 1.15 * q, (ly - 0.2) * q + oy);
+                }
+              }
+              g.stroke();
+              break;
+            }
+          case 'crab':
+            E(0, -0.1, 1.1, 0.56);
+            g.lineWidth = q * 0.06;
+            for (var _i2 = 0, _arr2 = [-1, 1]; _i2 < _arr2.length; _i2++) {
+              var _sx = _arr2[_i2];
+              g.moveTo(_sx * 0.22 * q, 0.3 * q + oy);
+              g.lineTo(_sx * 0.3 * q, 0.6 * q + oy);
+            }
+            g.stroke();
+            C(-0.3, 0.66, 0.13);
+            C(0.3, 0.66, 0.13);
+            break;
+          case 'toad':
+            E(0, -0.15, 1.0, 0.68);
+            C(-0.45, 0.42, 0.28);
+            C(0.45, 0.42, 0.28);
+            break;
+          case 'bat':
+            C(0, 0, 0.48);
+            E(0, -0.32, 0.3, 0.3);
+            break;
+          case 'wraith':
+            // a hood and a robe that ends in rags (it hovers)
+            C(0, 0.3, 0.52);
+            P([-0.3, 0.7, 0, 1.02, 0.3, 0.7]);
+            P([-0.55, 0.15, 0.55, 0.15, 0.78, -0.95, 0.38, -0.72, 0.12, -1.02, -0.12, -0.78, -0.38, -1.0, -0.78, -0.92]);
+            break;
+          case 'elemental':
+            // a floating flame with flicks at the sides
+            P([0, 1.18, 0.28, 0.75, 0.62, 0.45, 0.7, -0.1, 0.5, -0.6, 0.22, -0.92, 0, -0.8, -0.22, -0.92, -0.5, -0.6, -0.7, -0.1, -0.62, 0.45, -0.28, 0.75]);
+            P([0.55, 0.15, 1.0, 0.7, 0.62, 0.55]);
+            P([-0.55, 0.15, -1.0, 0.7, -0.62, 0.55]);
+            break;
+          case 'serpent':
+            // the raised neck; its head is the striking limb, its coils are on the floor
+            E(0, -0.62, 0.44, 0.3);
+            E(0, -0.32, 0.34, 0.3);
+            break;
+          case 'shroom':
+            RR(-0.36, -0.85, 0.72, 0.95, 0.14);
+            E(0, 0.25, 1.05, 0.58);
+            break;
+        }
+      }
+
+      /** A light patch on the head and the torso, a paler belly on the furry and fleshy shapes. */
+      function shading(g, shape, r, body) {
+        var H = HEAD[shape],
+          T = TORSO[shape];
+        if (shape === 'rat' || shape === 'beast' || shape === 'goblin' || shape === 'toad' || shape === 'bat') {
+          g.fillColor = toward(body, 255, 0.2);
+          g.ellipse(T.x * r, (T.y - T.h * 0.2) * r, T.w * 0.55 * r, T.h * 0.6 * r);
+          g.fill();
+        }
+        if (shape === 'knight' || shape === 'warden' || shape === 'golem') {
+          // A ridge down the middle of the chest plate, lit on one side.
+          g.fillColor = toward(body, 255, 0.18);
+          g.roundRect((T.x - T.w * 0.55) * r, (T.y - T.h * 0.6) * r, T.w * 0.5 * r, T.h * 1.3 * r, 0.08 * r);
+          g.fill();
+          g.strokeColor = shade(body, 0.55);
+          g.lineWidth = 0.03 * r;
+          g.moveTo(T.x * r, (T.y + T.h * 0.75) * r);
+          g.lineTo(T.x * r, (T.y - T.h * 0.8) * r);
+          g.stroke();
+        }
+        if (shape === 'beast' || shape === 'rat' || shape === 'goblin') {
+          // The head stands out from the body: its own colour again over the belly, with a dark rim.
+          g.fillColor = body;
+          g.circle(H.x * r, H.y * r, H.r * 0.97 * r);
+          g.fill();
+          if (shape === 'beast') {
+            g.ellipse(H.x * r, (H.y - 0.22) * r, 0.25 * r, 0.18 * r);
+            g.fill();
+          }
+          g.strokeColor = shade(body, 0.5);
+          g.lineWidth = 0.03 * r;
+          // The rim under the chin, where the head meets the body (from lower right through the bottom to lower left).
+          g.arc(H.x * r, H.y * r, H.r * r, -Math.PI * 0.15, -Math.PI * 0.85, false);
+          g.stroke();
+        }
+        g.fillColor = toward(body, 255, 0.35, 110);
+        g.ellipse((H.x - H.r * 0.3) * r, (H.y + H.r * 0.5) * r, H.r * 0.5 * r, H.r * 0.2 * r);
+        g.fill();
+        g.fillColor = toward(body, 255, 0.55, 70);
+        g.ellipse((H.x - H.r * 0.42) * r, (H.y + H.r * 0.58) * r, H.r * 0.2 * r, H.r * 0.08 * r);
+        g.fill();
+      }
+      function feature(g, f, layer, shape, art, r, body, accent) {
+        var H = HEAD[shape],
+          T = TORSO[shape],
+          F = FACE[shape];
+        var u = H.r,
+          hx = H.x,
+          hy = H.y;
+        var has = function has(k) {
+          return art.features.indexOf(k) >= 0;
+        };
+        var E = function E(x, y, rx, ry) {
+          g.ellipse(x * r, y * r, rx * r, ry * r);
+          g.fill();
+        };
+        var C = function C(x, y, rr) {
+          g.circle(x * r, y * r, rr * r);
+          g.fill();
+        };
+        var P = function P(pts) {
+          g.moveTo(pts[0] * r, pts[1] * r);
+          for (var i = 2; i < pts.length; i += 2) g.lineTo(pts[i] * r, pts[i + 1] * r);
+          g.close();
+          g.fill();
+        };
+        var L = function L(pts) {
+          g.moveTo(pts[0] * r, pts[1] * r);
+          for (var i = 2; i < pts.length; i += 2) g.lineTo(pts[i] * r, pts[i + 1] * r);
+        };
+        var Q = function Q(x0, y0, cx, cy, x1, y1) {
+          g.moveTo(x0 * r, y0 * r);
+          g.quadraticCurveTo(cx * r, cy * r, x1 * r, y1 * r);
+        };
+        var width = function width(w) {
+          g.lineWidth = w * r;
+        };
+        /** A crystal or spike from (x, y) in direction a (radians), `len` long and `wid` wide, with a lit face. */
+        var crystal = function crystal(x, y, a, len, wid, c) {
+          var dx = Math.cos(a),
+            dy = Math.sin(a),
+            px = -dy * wid / 2,
+            py = dx * wid / 2;
+          g.fillColor = c;
+          P([x - px, y - py, x + px, y + py, x + px + dx * len * 0.7, y + py + dy * len * 0.7, x + dx * len, y + dy * len, x - px + dx * len * 0.7, y - py + dy * len * 0.7]);
+          g.fillColor = toward(c, 255, 0.45, 200);
+          P([x, y, x + px, y + py, x + px + dx * len * 0.7, y + py + dy * len * 0.7, x + dx * len, y + dy * len]);
+        };
+        var ey = F.y,
+          ex = F.x;
+        switch (f) {
+          // ---------------- behind the body ----------------
+          case 'roundEars':
+            for (var _i3 = 0, _arr3 = [-1, 1]; _i3 < _arr3.length; _i3++) {
+              var s = _arr3[_i3];
+              g.fillColor = shade(body, 0.85);
+              C(hx + s * u * 0.8, hy + u * 0.8, u * 0.44);
+              g.fillColor = accent;
+              C(hx + s * u * 0.86, hy + u * 0.86, u * 0.27);
+            }
+            break;
+          case 'pointEars':
+            for (var _i4 = 0, _arr4 = [-1, 1]; _i4 < _arr4.length; _i4++) {
+              var _s = _arr4[_i4];
+              g.fillColor = shade(body, 0.85);
+              P([hx + _s * u * 0.3, hy + u * 0.72, hx + _s * u * 0.95, hy + u * 0.45, hx + _s * u * 0.85, hy + u * 1.45]);
+              g.fillColor = shade(body, 0.55);
+              P([hx + _s * u * 0.48, hy + u * 0.7, hx + _s * u * 0.85, hy + u * 0.55, hx + _s * u * 0.8, hy + u * 1.2]);
+            }
+            break;
+          case 'longEars':
+            for (var _i5 = 0, _arr5 = [-1, 1]; _i5 < _arr5.length; _i5++) {
+              var _s2 = _arr5[_i5];
+              g.fillColor = shade(body, 0.9);
+              P([hx + _s2 * u * 0.7, hy + u * 0.35, hx + _s2 * u * 0.75, hy - u * 0.15, hx + _s2 * u * 2.15, hy + u * 0.8]);
+              g.fillColor = mix(body, rgba(200, 110, 110), 0.35);
+              P([hx + _s2 * u * 0.85, hy + u * 0.25, hx + _s2 * u * 0.88, hy, hx + _s2 * u * 1.85, hy + u * 0.62]);
+            }
+            break;
+          case 'batEars':
+            for (var _i6 = 0, _arr6 = [-1, 1]; _i6 < _arr6.length; _i6++) {
+              var _s3 = _arr6[_i6];
+              g.fillColor = shade(body, 0.9);
+              P([hx + _s3 * u * 0.12, hy + u * 0.75, hx + _s3 * u * 0.9, hy + u * 0.4, hx + _s3 * u * 0.8, hy + u * 1.8]);
+              g.fillColor = mix(body, accent, 0.5);
+              P([hx + _s3 * u * 0.3, hy + u * 0.75, hx + _s3 * u * 0.75, hy + u * 0.55, hx + _s3 * u * 0.72, hy + u * 1.5]);
+            }
+            break;
+          case 'cape':
+            {
+              var c = shade(accent, 0.42);
+              g.fillColor = c;
+              P([-T.w * 0.8, T.y + T.h * 0.95, T.w * 0.8, T.y + T.h * 0.95, T.w * 1.3, T.y - T.h * 1.55, T.w * 0.55, T.y - T.h * 1.4, 0, T.y - T.h * 1.6, -T.w * 0.55, T.y - T.h * 1.4, -T.w * 1.3, T.y - T.h * 1.55]);
+              g.fillColor = shade(accent, 0.62);
+              P([T.w * 0.8, T.y + T.h * 0.95, T.w * 0.95, T.y + T.h * 0.9, T.w * 1.42, T.y - T.h * 1.5, T.w * 1.3, T.y - T.h * 1.55]);
+              P([-T.w * 0.8, T.y + T.h * 0.95, -T.w * 0.95, T.y + T.h * 0.9, -T.w * 1.42, T.y - T.h * 1.5, -T.w * 1.3, T.y - T.h * 1.55]);
+              break;
+            }
+          case 'mane':
+            {
+              g.fillColor = has('frost') ? rgba(228, 238, 248) : shade(mix(body, accent, 0.25), 0.7);
+              for (var i = 0; i <= 10; i++) {
+                var a = -0.25 * Math.PI + 1.5 * Math.PI * i / 10;
+                var a0 = a - 0.2,
+                  a1 = a + 0.2,
+                  R0 = u * 0.85,
+                  R1 = u * (i % 2 ? 1.35 : 1.55);
+                P([hx + Math.cos(a0) * R0, hy + Math.sin(a0) * R0, hx + Math.cos(a) * R1, hy + Math.sin(a) * R1, hx + Math.cos(a1) * R0, hy + Math.sin(a1) * R0]);
+              }
+              g.fillColor = body;
+              C(hx, hy, u * 0.97);
+              if (shape === 'beast') E(hx, hy - 0.22, 0.25, 0.18);
+              g.fillColor = toward(body, 255, 0.35, 110);
+              E(hx - u * 0.3, hy + u * 0.5, u * 0.5, u * 0.2);
+              break;
+            }
+          case 'backSpikes':
+            for (var _i7 = 0; _i7 < 7; _i7++) {
+              var k = _i7 / 6 - 0.5,
+                _x2 = k * T.w * 1.9,
+                base = T.y + T.h * (0.85 - Math.abs(k) * 0.5);
+              crystal(_x2, base, Math.PI / 2 - k * 1.1, 0.42 + 0.25 * (1 - Math.abs(k) * 2), 0.2, has('icicles') ? rgba(200, 230, 250) : accent);
+            }
+            break;
+          case 'frill':
+            {
+              var _cy = hy + u * 0.4,
+                R = u * 2.6;
+              g.fillColor = mix(body, accent, 0.35);
+              g.moveTo(hx * r, _cy * r);
+              for (var _i8 = 0; _i8 <= 12; _i8++) {
+                var _a = -0.15 * Math.PI + 1.3 * Math.PI * _i8 / 12,
+                  rr = _i8 % 2 ? R * 0.84 : R;
+                g.lineTo((hx + Math.cos(_a) * rr) * r, (_cy + Math.sin(_a) * rr) * r);
+              }
+              g.close();
+              g.fill();
+              g.strokeColor = shade(body, 0.55);
+              width(0.025);
+              for (var _i9 = 0; _i9 <= 12; _i9 += 2) {
+                var _a2 = -0.15 * Math.PI + 1.3 * Math.PI * _i9 / 12;
+                L([hx, _cy, hx + Math.cos(_a2) * R * 0.95, _cy + Math.sin(_a2) * R * 0.95]);
+              }
+              g.stroke();
+              if (has('horns')) for (var _i10 = 0, _arr7 = [-1, 1]; _i10 < _arr7.length; _i10++) {
+                var _s4 = _arr7[_i10];
+                crystal(hx + _s4 * u * 1.6, _cy + u * 1.6, Math.PI / 2 + _s4 * -0.5, 0.55, 0.16, accent);
+              }
+              break;
+            }
+          case 'dorsalFin':
+            g.fillColor = mix(body, accent, 0.4);
+            P([-0.1, hy + 0.15, -0.28, hy + 0.55, -0.12, hy + 0.7, 0, hy + 1.05, 0.12, hy + 0.7, 0.28, hy + 0.55, 0.1, hy + 0.15]);
+            g.strokeColor = shade(body, 0.6);
+            width(0.02);
+            L([0, hy + 0.15, 0, hy + 0.95]);
+            L([-0.05, hy + 0.2, -0.22, hy + 0.55]);
+            L([0.05, hy + 0.2, 0.22, hy + 0.55]);
+            g.stroke();
+            break;
+          case 'sideHeads':
+            for (var _i11 = 0, _arr8 = [-1, 1]; _i11 < _arr8.length; _i11++) {
+              var _s5 = _arr8[_i11];
+              g.strokeColor = shade(body, 0.8);
+              width(0.24);
+              Q(_s5 * 0.22, T.y + 0.1, _s5 * 1.0, T.y + 0.1, _s5 * 0.9, 0.5);
+              g.stroke();
+              g.fillColor = shade(body, 0.8);
+              C(_s5 * 0.9, 0.58, 0.22);
+              E(_s5 * 0.9, 0.45, 0.14, 0.12);
+              g.fillColor = accent;
+              C(_s5 * 0.82, 0.64, 0.045);
+              C(_s5 * 0.98, 0.64, 0.045);
+              g.fillColor = BONE;
+              P([_s5 * 0.84, 0.36, _s5 * 0.88, 0.36, _s5 * 0.86, 0.26]);
+              P([_s5 * 0.92, 0.36, _s5 * 0.96, 0.36, _s5 * 0.94, 0.26]);
+            }
+            break;
+          case 'tentacles':
+            // one thick tentacle a side, curling up at the tip
+            for (var _i12 = 0, _arr9 = [-1, 1]; _i12 < _arr9.length; _i12++) {
+              var _s6 = _arr9[_i12];
+              var y0 = T.y - 0.1;
+              g.strokeColor = shade(mix(body, accent, 0.2), 0.72);
+              width(0.16);
+              Q(_s6 * 0.5, y0, _s6 * 1.1, y0 + 0.3, _s6 * 1.25, y0 - 0.25);
+              g.stroke();
+              width(0.08);
+              Q(_s6 * 1.25, y0 - 0.25, _s6 * 1.35, y0 - 0.6, _s6 * 1.05, y0 - 0.75);
+              g.stroke();
+            }
+            break;
+          case 'hair':
+            g.strokeColor = accent;
+            width(0.07);
+            for (var _i13 = 0; _i13 < 4; _i13++) for (var _i14 = 0, _arr10 = [-1, 1]; _i14 < _arr10.length; _i14++) {
+              var _s7 = _arr10[_i14];
+              var x0 = hx + _s7 * u * (0.3 + _i13 * 0.2),
+                y1 = T.y - T.h * (0.3 + 0.25 * _i13);
+              Q(x0, hy + u * 0.6, hx + _s7 * u * (1.2 + _i13 * 0.12), hy - u * 0.2, x0 + _s7 * u * (0.5 + 0.1 * _i13), y1);
+            }
+            g.stroke();
+            break;
+          case 'crystals':
+            {
+              var _c = accent;
+              crystal(-T.w * 1.05, T.y + T.h * 0.9, Math.PI * 0.62, 0.75, 0.24, _c);
+              crystal(T.w * 1.05, T.y + T.h * 0.9, Math.PI * 0.38, 0.75, 0.24, _c);
+              crystal(-T.w * 0.6, T.y + T.h * 1.1, Math.PI * 0.56, 0.5, 0.18, _c);
+              crystal(T.w * 0.6, T.y + T.h * 1.1, Math.PI * 0.44, 0.5, 0.18, _c);
+              crystal(hx, hy + u * 0.7, Math.PI * 0.5, 0.55, 0.2, _c);
+              break;
+            }
+          case 'capsOnBack':
+            for (var _i15 = 0, _arr11 = [[-T.w * 0.7, T.y + T.h * 0.95, 0.3], [T.w * 0.75, T.y + T.h * 0.9, 0.26], [hx + u * 0.25, hy + u * 0.9, 0.22]]; _i15 < _arr11.length; _i15++) {
+              var _arr11$_i = _arr11[_i15],
+                _x3 = _arr11$_i[0],
+                _y2 = _arr11$_i[1],
+                _s8 = _arr11$_i[2];
+              g.fillColor = rgba(225, 215, 190);
+              g.roundRect((_x3 - _s8 * 0.25) * r, (_y2 - _s8 * 0.1) * r, _s8 * 0.5 * r, _s8 * 0.9 * r, 4);
+              g.fill();
+              g.fillColor = accent;
+              E(_x3, _y2 + _s8 * 0.85, _s8, _s8 * 0.5);
+              g.fillColor = rgba(245, 235, 215);
+              C(_x3 - _s8 * 0.35, _y2 + _s8 * 1.0, _s8 * 0.14);
+              C(_x3 + _s8 * 0.3, _y2 + _s8 * 0.9, _s8 * 0.11);
+            }
+            break;
+          case 'plume':
+            g.fillColor = accent;
+            P([-0.08, hy + u * 0.9, -0.02, hy + u * 1.5, 0.25, hy + u * 1.85, 0.6, hy + u * 1.65, 0.75, hy + u * 1.2, 0.12, hy + u * 0.88]);
+            g.fillColor = shade(accent, 0.65);
+            P([0.12, hy + u * 0.9, 0.3, hy + u * 1.55, 0.6, hy + u * 1.62, 0.7, hy + u * 1.22]);
+            break;
+          case 'finCrest':
+            g.fillColor = mix(body, accent, 0.45);
+            P([-u * 0.2, hy + u * 0.8, -u * 0.32, hy + u * 1.4, -u * 0.1, hy + u * 1.35, 0, hy + u * 1.85, u * 0.1, hy + u * 1.35, u * 0.32, hy + u * 1.4, u * 0.2, hy + u * 0.8]);
+            break;
+
+          // ---------------- over the body ----------------
+          case 'hood':
+            if (layer === 'back') break;
+            g.fillColor = shade(body, 0.6);
+            P([hx - u * 1.12, hy - u * 0.75, hx - u * 1.05, hy + u * 0.55, hx - u * 0.4, hy + u * 1.2, hx, hy + u * 1.5, hx + u * 0.4, hy + u * 1.2, hx + u * 1.05, hy + u * 0.55, hx + u * 1.12, hy - u * 0.75, hx + u * 0.7, hy - u * 0.95, hx - u * 0.7, hy - u * 0.95]);
+            g.fillColor = DARK;
+            E(hx, hy - u * 0.02, u * 0.66, u * 0.74);
+            break;
+          case 'snout':
+            {
+              g.fillColor = toward(body, 255, 0.25);
+              E(hx, hy - u * 0.45, u * 0.42, u * 0.3);
+              g.fillColor = shape === 'rat' ? accent : rgba(30, 22, 26);
+              E(hx, hy - u * 0.3, u * 0.14, u * 0.1);
+              g.strokeColor = rgba(30, 22, 26, 200);
+              width(0.02);
+              L([hx, hy - u * 0.38, hx, hy - u * 0.6]);
+              g.stroke();
+              break;
+            }
+          case 'whiskers':
+            g.strokeColor = rgba(230, 230, 220, 170);
+            width(0.014);
+            for (var _i16 = 0, _arr12 = [-1, 1]; _i16 < _arr12.length; _i16++) {
+              var _s9 = _arr12[_i16];
+              for (var _k = -1; _k <= 1; _k++) L([hx + _s9 * u * 0.32, hy - u * 0.42, hx + _s9 * u * 1.3, hy - u * 0.42 + _k * u * 0.22]);
+            }
+            g.stroke();
+            break;
+          case 'buckTeeth':
+            g.fillColor = BONE;
+            g.roundRect((hx - u * 0.12) * r, (hy - u * 0.92) * r, u * 0.11 * r, u * 0.2 * r, 2);
+            g.fill();
+            g.roundRect((hx + u * 0.01) * r, (hy - u * 0.92) * r, u * 0.11 * r, u * 0.2 * r, 2);
+            g.fill();
+            break;
+          case 'fangs':
+            g.fillColor = BONE;
+            for (var _i17 = 0, _arr13 = [-1, 1]; _i17 < _arr13.length; _i17++) {
+              var _s10 = _arr13[_i17];
+              P([hx + _s10 * u * 0.1, hy - u * 0.6, hx + _s10 * u * 0.28, hy - u * 0.6, hx + _s10 * u * 0.18, hy - u * 0.98]);
+            }
+            break;
+          case 'tusks':
+            g.fillColor = BONE;
+            for (var _i18 = 0, _arr14 = [-1, 1]; _i18 < _arr14.length; _i18++) {
+              var _s11 = _arr14[_i18];
+              P([hx + _s11 * u * 0.28, hy - u * 0.62, hx + _s11 * u * 0.46, hy - u * 0.6, hx + _s11 * u * 0.58, hy - u * 0.05, hx + _s11 * u * 0.44, hy - u * 0.3]);
+            }
+            break;
+          case 'hookNose':
+            g.fillColor = shade(body, 0.82);
+            P([hx - u * 0.1, hy + u * 0.05, hx + u * 0.1, hy + u * 0.05, hx + u * 0.12, hy - u * 0.45, hx - u * 0.02, hy - u * 0.38]);
+            break;
+          case 'brow':
+            g.strokeColor = shade(body, 0.4);
+            width(0.06);
+            for (var _i19 = 0, _arr15 = [-1, 1]; _i19 < _arr15.length; _i19++) {
+              var _s12 = _arr15[_i19];
+              L([_s12 * ex * 2.3, ey + 0.14, _s12 * ex * 0.25, ey + 0.05]);
+            }
+            g.stroke();
+            break;
+          case 'wideMouth':
+            g.strokeColor = shade(body, 0.35);
+            width(0.035);
+            Q(hx - u * 0.85, hy - u * 0.3, hx, hy - u * 0.62, hx + u * 0.85, hy - u * 0.3);
+            g.stroke();
+            break;
+          case 'warts':
+            g.fillColor = toward(accent, 255, 0.1, 200);
+            for (var _i20 = 0, _arr16 = [[-0.55, -0.1, 0.07], [0.6, -0.25, 0.06], [-0.2, -0.45, 0.05], [0.3, 0.05, 0.05], [-0.75, -0.4, 0.05], [0.15, -0.6, 0.06]]; _i20 < _arr16.length; _i20++) {
+              var _arr16$_i = _arr16[_i20],
+                _x4 = _arr16$_i[0],
+                _y3 = _arr16$_i[1],
+                _s13 = _arr16$_i[2];
+              C(_x4, _y3, _s13);
+            }
+            break;
+          case 'eyeCluster':
+            g.fillColor = accent;
+            for (var _i21 = 0, _arr17 = [-1, 1]; _i21 < _arr17.length; _i21++) {
+              var _s14 = _arr17[_i21];
+              C(hx + _s14 * u * 0.12, hy + u * 0.62, 0.035);
+              C(hx + _s14 * u * 0.5, hy + u * 0.45, 0.03);
+            }
+            break;
+          case 'mandibles':
+            g.fillColor = shade(body, 0.35);
+            for (var _i22 = 0, _arr18 = [-1, 1]; _i22 < _arr18.length; _i22++) {
+              var _s15 = _arr18[_i22];
+              P([hx + _s15 * u * 0.1, hy - u * 0.6, hx + _s15 * u * 0.4, hy - u * 0.62, hx + _s15 * u * 0.3, hy - u * 1.0, hx + _s15 * u * 0.12, hy - u * 1.08]);
+            }
+            g.fillColor = accent;
+            for (var _i23 = 0, _arr19 = [-1, 1]; _i23 < _arr19.length; _i23++) {
+              var _s16 = _arr19[_i23];
+              C(hx + _s16 * u * 0.14, hy - u * 1.04, 0.025);
+            }
+            break;
+          case 'abdomen':
+            // a marking on the abdomen
+            g.fillColor = accent;
+            P([-0.14, T.y + 0.22, 0.14, T.y + 0.22, 0, T.y + 0.02]);
+            P([-0.14, T.y - 0.18, 0.14, T.y - 0.18, 0, T.y + 0.02]);
+            break;
+          case 'stripes':
+            g.strokeColor = shade(body, 0.6);
+            width(0.045);
+            for (var _i24 = 0; _i24 < 3; _i24++) {
+              var _y4 = T.y + 0.32 - _i24 * 0.12;
+              Q(-T.w * 0.75, _y4 - 0.05, 0, _y4 + 0.06, T.w * 0.75, _y4 - 0.05);
+            }
+            g.stroke();
+            break;
+          case 'horns':
+            if (shape === 'serpent') break; // a wyrm's horns go on its frill
+            for (var _i25 = 0, _arr20 = [-1, 1]; _i25 < _arr20.length; _i25++) {
+              var _s17 = _arr20[_i25];
+              g.fillColor = accent;
+              P([hx + _s17 * u * 0.3, hy + u * 0.62, hx + _s17 * u * 0.72, hy + u * 0.42, hx + _s17 * u * 1.2, hy + u * 1.5, hx + _s17 * u * 0.7, hy + u * 1.0]);
+              g.fillColor = shade(accent, 0.7);
+              P([hx + _s17 * u * 0.55, hy + u * 0.52, hx + _s17 * u * 0.72, hy + u * 0.42, hx + _s17 * u * 1.2, hy + u * 1.5]);
+            }
+            break;
+          case 'curlHorns':
+            for (var _i26 = 0, _arr21 = [-1, 1]; _i26 < _arr21.length; _i26++) {
+              var _s18 = _arr21[_i26];
+              // A ram's horn: from the top of the head round the side and forward (about one and a third turns of a circle).
+              var _cx = (hx + _s18 * u * 1.0) * r,
+                _cy2 = (hy + u * 0.5) * r,
+                _R = u * 0.5 * r;
+              var _a3 = _s18 > 0 ? Math.PI * 0.9 : Math.PI * 0.1,
+                _a4 = _s18 > 0 ? -Math.PI * 0.45 : Math.PI * 1.45;
+              for (var _i27 = 0, _arr22 = [[accent, u * 0.32], [shade(accent, 0.65), u * 0.1]]; _i27 < _arr22.length; _i27++) {
+                var _arr22$_i = _arr22[_i27],
+                  _c2 = _arr22$_i[0],
+                  _w = _arr22$_i[1];
+                g.strokeColor = _c2;
+                width(_w);
+                // Cocos' arc: counterclockwise = increasing angle (the left horn), else decreasing (the right one).
+                g.arc(_cx, _cy2, _R, _a3, _a4, _s18 < 0);
+                g.stroke();
+              }
+            }
+            break;
+          case 'crown':
+            {
+              var _y5 = hy + u * 0.72,
+                _w2 = u * 0.62;
+              g.fillColor = accent;
+              g.rect((hx - _w2) * r, _y5 * r, _w2 * 2 * r, u * 0.2 * r);
+              g.fill();
+              for (var _i28 = 0; _i28 < 5; _i28++) {
+                var _x5 = hx - _w2 + _w2 * 2 * _i28 / 4;
+                P([_x5 - u * 0.12, _y5 + u * 0.18, _x5 + u * 0.12, _y5 + u * 0.18, _x5, _y5 + u * (_i28 % 2 ? 0.45 : 0.62)]);
+              }
+              g.fillColor = rgba(220, 40, 60);
+              C(hx, _y5 + u * 0.1, u * 0.07);
+              g.fillColor = rgba(60, 170, 220);
+              C(hx - _w2 * 0.6, _y5 + u * 0.1, u * 0.05);
+              C(hx + _w2 * 0.6, _y5 + u * 0.1, u * 0.05);
+              break;
+            }
+          case 'spikeCrown':
+            for (var _i29 = 0; _i29 < 7; _i29++) {
+              var _k2 = _i29 / 6 - 0.5;
+              crystal(hx + _k2 * u * 1.5, hy + u * 0.75, Math.PI / 2 - _k2 * 0.9, u * (_i29 % 2 ? 0.45 : 0.75), u * 0.2, accent);
+            }
+            break;
+          case 'visor':
+            g.fillColor = rgba(14, 14, 22);
+            g.roundRect(-ex * 2.4 * r, (ey - 0.065) * r, ex * 4.8 * r, 0.13 * r, 0.03 * r);
+            g.fill();
+            g.fillColor = shade(body, 0.6);
+            g.rect(-0.025 * r, (ey - 0.35) * r, 0.05 * r, 0.3 * r);
+            g.fill();
+            g.fillColor = toward(body, 255, 0.4);
+            for (var _i30 = 0, _arr23 = [-1, 1]; _i30 < _arr23.length; _i30++) {
+              var _s19 = _arr23[_i30];
+              C(_s19 * ex * 2.9, ey - 0.18, 0.03);
+            }
+            break;
+          case 'skullFace':
+            g.fillColor = BONE;
+            C(hx, hy + u * 0.08, u * 0.85);
+            g.roundRect((hx - u * 0.5) * r, (hy - u * 0.95) * r, u * 1.0 * r, u * 0.5 * r, u * 0.1 * r);
+            g.fill();
+            g.fillColor = DARK;
+            for (var _i31 = 0, _arr24 = [-1, 1]; _i31 < _arr24.length; _i31++) {
+              var _s20 = _arr24[_i31];
+              C(_s20 * ex, ey, 0.11);
+            }
+            P([hx - u * 0.1, hy - u * 0.25, hx + u * 0.1, hy - u * 0.25, hx, hy - u * 0.05]);
+            g.strokeColor = DARK;
+            width(0.02);
+            for (var _i32 = -2; _i32 <= 2; _i32++) L([hx + _i32 * u * 0.16, hy - u * 0.5, hx + _i32 * u * 0.16, hy - u * 0.85]);
+            g.stroke();
+            break;
+          case 'face':
+            {
+              // A pale, sunken face under the hair, with a thin mouth.
+              g.fillColor = toward(body, 235, 0.55);
+              E(hx, hy - u * 0.05, u * 0.5, u * 0.62);
+              g.fillColor = shade(body, 0.45);
+              E(hx - u * 0.28, hy + u * 0.02, u * 0.17, u * 0.12);
+              E(hx + u * 0.28, hy + u * 0.02, u * 0.17, u * 0.12);
+              g.strokeColor = shade(body, 0.35);
+              width(0.025);
+              Q(hx - u * 0.22, hy - u * 0.42, hx, hy - u * 0.35, hx + u * 0.22, hy - u * 0.45);
+              g.stroke();
+              g.strokeColor = accent;
+              width(0.07);
+              Q(hx - u * 0.55, hy + u * 0.55, hx - u * 0.1, hy + u * 0.75, hx + u * 0.15, hy + u * 0.3);
+              Q(hx + u * 0.55, hy + u * 0.55, hx + u * 0.2, hy + u * 0.8, hx - u * 0.05, hy + u * 0.4);
+              g.stroke();
+              break;
+            }
+          case 'mask':
+            g.fillColor = accent;
+            E(hx, hy - u * 0.02, u * 0.56, u * 0.68);
+            g.strokeColor = shade(accent, 0.6);
+            width(0.015);
+            L([hx + u * 0.1, hy + u * 0.6, hx + u * 0.02, hy + u * 0.2, hx + u * 0.15, hy - u * 0.1]);
+            g.stroke();
+            break;
+          case 'pauldrons':
+            for (var _i33 = 0, _arr25 = [-1, 1]; _i33 < _arr25.length; _i33++) {
+              var _s21 = _arr25[_i33];
+              var _x6 = _s21 * T.w * 0.98,
+                _y6 = T.y + T.h * 0.92;
+              g.fillColor = shade(mix(body, accent, 0.3), 0.6);
+              E(_x6, _y6, 0.36, 0.25);
+              g.fillColor = mix(body, accent, 0.3);
+              E(_x6, _y6 + 0.04, 0.32, 0.2);
+              g.fillColor = toward(body, 255, 0.5);
+              C(_x6, _y6 + 0.05, 0.04);
+            }
+            break;
+          case 'beard':
+            {
+              g.fillColor = has('frost') ? rgba(225, 238, 248) : shade(accent, 0.45);
+              var top = shape === 'knight' || shape === 'warden' ? ey - 0.12 : hy - u * 0.3;
+              P([hx - u * 0.55, top, hx + u * 0.55, top, hx + u * 0.4, top - u * 0.8, hx, top - u * 1.25, hx - u * 0.4, top - u * 0.8]);
+              break;
+            }
+          case 'apron':
+            g.fillColor = rgba(92, 62, 40);
+            g.roundRect((T.x - T.w * 0.55) * r, (T.y - T.h * 1.05) * r, T.w * 1.1 * r, T.h * 1.35 * r, 0.05 * r);
+            g.fill();
+            g.strokeColor = rgba(70, 46, 30);
+            width(0.04);
+            L([-T.w * 0.5, T.y + T.h * 0.3, -T.w * 0.3, T.y + T.h * 0.95]);
+            L([T.w * 0.5, T.y + T.h * 0.3, T.w * 0.3, T.y + T.h * 0.95]);
+            g.stroke();
+            break;
+          case 'ribs':
+            if (shape === 'beast') {
+              // A starved flank on each side of the head: dark gaps between curved ribs.
+              for (var _i34 = 0, _arr26 = [-1, 1]; _i34 < _arr26.length; _i34++) {
+                var _s22 = _arr26[_i34];
+                var _cx2 = _s22 * 0.68,
+                  _cy3 = T.y + 0.02;
+                g.fillColor = DARK;
+                E(_cx2, _cy3, 0.26, 0.3);
+                g.strokeColor = accent;
+                width(0.035);
+                for (var _i35 = 0; _i35 < 3; _i35++) {
+                  var _y7 = _cy3 + 0.18 - _i35 * 0.16;
+                  Q(_cx2 - 0.25, _y7 - 0.04, _cx2, _y7 + 0.04, _cx2 + 0.25, _y7 - 0.04);
+                }
+                g.stroke();
+              }
+              break;
+            }
+            g.fillColor = DARK;
+            E(T.x, T.y + T.h * 0.05, T.w * 0.62, T.h * 0.7);
+            g.strokeColor = accent;
+            width(0.045);
+            L([T.x, T.y + T.h * 0.7, T.x, T.y - T.h * 0.65]);
+            for (var _i36 = 0; _i36 < 4; _i36++) {
+              var _y8 = T.y + T.h * (0.5 - _i36 * 0.3);
+              Q(-T.w * 0.65, _y8 - 0.06, 0, _y8 + 0.05, T.w * 0.65, _y8 - 0.06);
+            }
+            g.stroke();
+            break;
+          case 'thorns':
+            g.fillColor = accent;
+            for (var _i37 = 0; _i37 < 9; _i37++) {
+              var _a5 = 0.12 * Math.PI + 0.76 * Math.PI * _i37 / 8,
+                bx = Math.cos(_a5) * T.w * 0.9,
+                by = T.y + Math.sin(_a5) * T.h * 0.95;
+              var tx = Math.cos(_a5) * 0.2,
+                ty = Math.sin(_a5) * 0.2,
+                px = -Math.sin(_a5) * 0.05,
+                py = Math.cos(_a5) * 0.05;
+              P([bx - px, by - py, bx + px, by + py, bx + tx, by + ty]);
+            }
+            break;
+          case 'moss':
+            for (var _i38 = 0, _arr27 = [[hx - u * 0.35, hy + u * 0.85, 0.16], [hx + u * 0.2, hy + u * 0.95, 0.12], [-T.w * 0.75, T.y + T.h * 0.8, 0.18], [T.w * 0.7, T.y + T.h * 0.85, 0.15]]; _i38 < _arr27.length; _i38++) {
+              var _arr27$_i = _arr27[_i38],
+                _x7 = _arr27$_i[0],
+                _y9 = _arr27$_i[1],
+                _s23 = _arr27$_i[2];
+              g.fillColor = rgba(80, 132, 58);
+              E(_x7, _y9, _s23, _s23 * 0.55);
+              g.fillColor = rgba(120, 170, 80);
+              E(_x7 - _s23 * 0.2, _y9 + _s23 * 0.15, _s23 * 0.5, _s23 * 0.25);
+            }
+            break;
+          case 'mould':
+            g.fillColor = rgba(210, 220, 190, 140);
+            for (var _i39 = 0, _arr28 = [[-0.45, T.y + 0.1, 0.1], [-0.35, T.y + 0.2, 0.07], [0.4, T.y - 0.15, 0.09], [hx + u * 0.4, hy + u * 0.5, 0.07], [0.25, T.y + 0.3, 0.05]]; _i39 < _arr28.length; _i39++) {
+              var _arr28$_i = _arr28[_i39],
+                _x8 = _arr28$_i[0],
+                _y10 = _arr28$_i[1],
+                _s24 = _arr28$_i[2];
+              C(_x8, _y10, _s24);
+            }
+            break;
+          case 'capSpots':
+            g.fillColor = toward(accent, 255, 0.1);
+            for (var _i40 = 0, _arr29 = [[-0.55, 0.38, 0.14], [0.12, 0.6, 0.12], [0.58, 0.3, 0.13], [-0.15, 0.22, 0.09], [0.32, 0.12, 0.07]]; _i40 < _arr29.length; _i40++) {
+              var _arr29$_i = _arr29[_i40],
+                _x9 = _arr29$_i[0],
+                _y11 = _arr29$_i[1],
+                _s25 = _arr29$_i[2];
+              C(_x9, _y11, _s25);
+            }
+            break;
+          case 'gills':
+            g.strokeColor = shade(body, 0.55);
+            width(0.025);
+            if (shape === 'shroom') {
+              for (var _i41 = -4; _i41 <= 4; _i41++) L([_i41 * 0.2, -0.22, _i41 * 0.08, -0.05]);
+            } else for (var _i42 = 0, _arr30 = [-1, 1]; _i42 < _arr30.length; _i42++) {
+              var _s26 = _arr30[_i42];
+              for (var _i43 = 0; _i43 < 3; _i43++) Q(_s26 * 0.18, T.y + 0.2 - _i43 * 0.09, _s26 * 0.26, T.y + 0.14 - _i43 * 0.09, _s26 * 0.32, T.y + 0.2 - _i43 * 0.09);
+            }
+            g.stroke();
+            break;
+          case 'seaweed':
+            g.strokeColor = rgba(56, 128, 76, 230);
+            width(0.045);
+            for (var _i44 = 0, _arr31 = [-1, 1]; _i44 < _arr31.length; _i44++) {
+              var _s27 = _arr31[_i44];
+              for (var _i45 = 0; _i45 < 2; _i45++) {
+                var _x10 = _s27 * T.w * (0.55 + 0.3 * _i45),
+                  _y12 = T.y + T.h * 0.9;
+                Q(_x10, _y12, _x10 + _s27 * 0.15, _y12 - 0.4, _x10 - _s27 * 0.05, _y12 - 0.85 - _i45 * 0.2);
+              }
+            }
+            Q(hx - u * 0.5, hy + u * 0.4, hx - u * 0.7, hy - u * 0.2, hx - u * 0.45, hy - u * 0.8);
+            g.stroke();
+            break;
+          case 'barnacles':
+            for (var _i46 = 0, _arr32 = [[-T.w * 0.45, T.y - T.h * 0.2], [-T.w * 0.3, T.y - T.h * 0.35], [T.w * 0.5, T.y + T.h * 0.3], [T.w * 0.35, T.y - T.h * 0.55]]; _i46 < _arr32.length; _i46++) {
+              var _arr32$_i = _arr32[_i46],
+                _x11 = _arr32$_i[0],
+                _y13 = _arr32$_i[1];
+              g.fillColor = rgba(222, 214, 196);
+              C(_x11, _y13, 0.06);
+              g.fillColor = rgba(80, 74, 70);
+              C(_x11, _y13, 0.025);
+            }
+            break;
+          case 'coral':
+            g.strokeColor = accent;
+            width(0.05);
+            for (var _i47 = 0, _arr33 = [-1, 1]; _i47 < _arr33.length; _i47++) {
+              var _s28 = _arr33[_i47];
+              var _x12 = _s28 * T.w * 0.85,
+                _y14 = T.y + T.h * 0.9;
+              L([_x12, _y14, _x12 + _s28 * 0.05, _y14 + 0.35]);
+              L([_x12 + _s28 * 0.03, _y14 + 0.18, _x12 + _s28 * 0.2, _y14 + 0.3]);
+              L([_x12 + _s28 * 0.04, _y14 + 0.25, _x12 - _s28 * 0.1, _y14 + 0.4]);
+            }
+            g.stroke();
+            break;
+          case 'cracks':
+            g.strokeColor = shade(body, 0.38);
+            width(0.025);
+            L([-0.5, T.y + 0.4, -0.35, T.y + 0.15, -0.45, T.y - 0.1, -0.3, T.y - 0.35]);
+            L([0.4, T.y + 0.45, 0.25, T.y + 0.2, 0.42, T.y - 0.05]);
+            L([0.15, T.y - 0.5, 0.3, T.y - 0.25, 0.2, T.y - 0.1]);
+            g.stroke();
+            break;
+          case 'glowCracks':
+            {
+              var pts1 = [-0.48, T.y + 0.42, -0.32, T.y + 0.12, -0.46, T.y - 0.12, -0.28, T.y - 0.4];
+              var pts2 = [0.42, T.y + 0.4, 0.22, T.y + 0.15, 0.38, T.y - 0.12, 0.18, T.y - 0.42];
+              g.strokeColor = rgba(accent.r, accent.g, accent.b, 80);
+              width(0.09);
+              L(pts1);
+              L(pts2);
+              g.stroke();
+              g.strokeColor = toward(accent, 255, 0.35);
+              width(0.032);
+              L(pts1);
+              L(pts2);
+              g.stroke();
+              break;
+            }
+          case 'rune':
+            {
+              var _y15 = T.y + T.h * 0.15;
+              g.fillColor = rgba(accent.r, accent.g, accent.b, 60);
+              C(0, _y15, 0.3);
+              g.strokeColor = accent;
+              width(0.03);
+              g.circle(0, _y15 * r, 0.2 * r);
+              L([0, _y15 + 0.2, 0, _y15 - 0.2]);
+              L([-0.14, _y15 + 0.08, 0.14, _y15 - 0.08]);
+              L([-0.14, _y15 - 0.08, 0.14, _y15 + 0.08]);
+              g.stroke();
+              break;
+            }
+          case 'icicles':
+            {
+              g.fillColor = rgba(220, 240, 255, 230);
+              var yb = shape === 'bat' ? T.y - T.h * 0.6 : shape === 'serpent' ? hy + 0.35 : T.y - T.h * 0.85;
+              for (var _i48 = 0; _i48 < 6; _i48++) {
+                var _x13 = -T.w * 0.75 + T.w * 1.5 * _i48 / 5;
+                P([_x13 - 0.06, yb, _x13 + 0.06, yb, _x13, yb - (_i48 % 2 ? 0.16 : 0.26)]);
+              }
+              break;
+            }
+          case 'frost':
+            g.fillColor = rgba(240, 248, 255, 150);
+            E(hx - u * 0.1, hy + u * 0.78, u * 0.55, u * 0.16);
+            E(-T.w * 0.7, T.y + T.h * 0.85, 0.22, 0.07);
+            E(T.w * 0.7, T.y + T.h * 0.85, 0.22, 0.07);
+            break;
+          case 'embers':
+            for (var _i49 = 0, _arr34 = [[-0.8, 0.7, 0.035], [0.75, 0.9, 0.03], [-0.55, 1.05, 0.025], [0.9, 0.4, 0.03], [0.3, 1.15, 0.025]]; _i49 < _arr34.length; _i49++) {
+              var _arr34$_i = _arr34[_i49],
+                _x14 = _arr34$_i[0],
+                _y16 = _arr34$_i[1],
+                _s29 = _arr34$_i[2];
+              g.fillColor = rgba(accent.r, accent.g, accent.b, 70);
+              C(_x14, _y16, _s29 * 2.4);
+              g.fillColor = toward(accent, 255, 0.4);
+              C(_x14, _y16, _s29);
+            }
+            break;
+          case 'core':
+            g.fillColor = rgba(accent.r, accent.g, accent.b, 90);
+            C(0, 0, 0.42);
+            g.fillColor = accent;
+            C(0, 0, 0.3);
+            g.fillColor = rgba(255, 250, 225);
+            C(0, 0, 0.16);
+            break;
+          case 'shellRidges':
+            g.strokeColor = shade(body, 0.6);
+            width(0.035);
+            for (var _i50 = 0; _i50 < 3; _i50++) {
+              var _y17 = T.y + 0.32 - _i50 * 0.18;
+              Q(-T.w * (0.8 - _i50 * 0.1), _y17 - 0.1, 0, _y17 + 0.12, T.w * (0.8 - _i50 * 0.1), _y17 - 0.1);
+            }
+            g.stroke();
+            g.fillColor = toward(body, 255, 0.3);
+            for (var _i51 = 0, _arr35 = [-1, 1]; _i51 < _arr35.length; _i51++) {
+              var _s30 = _arr35[_i51];
+              P([_s30 * 0.5, T.y + 0.42, _s30 * 0.62, T.y + 0.42, _s30 * 0.56, T.y + 0.62]);
+            }
+            break;
+          case 'bellyScales':
+            g.strokeColor = rgba(accent.r, accent.g, accent.b, 170);
+            width(0.03);
+            for (var _i52 = 0; _i52 < 5; _i52++) {
+              var _y18 = T.y - 0.25 + _i52 * 0.12,
+                _w3 = 0.2 - Math.abs(_i52 - 2) * 0.02;
+              Q(-_w3, _y18, 0, _y18 - 0.05, _w3, _y18);
+            }
+            g.stroke();
+            break;
+          case 'tatters':
+            g.fillColor = shade(body, 0.7, 210);
+            for (var _i53 = 0; _i53 < 6; _i53++) {
+              var _x15 = -0.65 + _i53 * 0.26;
+              P([_x15 - 0.08, -0.82, _x15 + 0.08, -0.82, _x15 + 0.03, -1.15 - _i53 % 2 * 0.12]);
+            }
+            break;
+          case 'extraEyes':
+            // three more eyes over the real pair: one high in the middle, one at each side
+            for (var _i54 = 0, _arr36 = [[hx - u * 0.55, hy + u * 0.55, 0.05], [hx + u * 0.55, hy + u * 0.55, 0.05], [hx, hy + u * 0.82, 0.06]]; _i54 < _arr36.length; _i54++) {
+              var _arr36$_i = _arr36[_i54],
+                _x16 = _arr36$_i[0],
+                _y19 = _arr36$_i[1],
+                _s31 = _arr36$_i[2];
+              g.fillColor = rgba(accent.r, accent.g, accent.b, 80);
+              C(_x16, _y19, _s31 * 1.9);
+              g.fillColor = accent;
+              C(_x16, _y19, _s31);
+              g.fillColor = rgba(20, 10, 30);
+              C(_x16, _y19, _s31 * 0.4);
+            }
+            break;
+          case 'chestGlow':
+            {
+              var _y20 = T.y + T.h * 0.1;
+              g.fillColor = rgba(40, 28, 24);
+              g.roundRect(-0.22 * r, (_y20 - 0.18) * r, 0.44 * r, 0.36 * r, 0.06 * r);
+              g.fill();
+              g.fillColor = rgba(accent.r, accent.g, accent.b, 90);
+              C(0, _y20, 0.24);
+              g.fillColor = toward(accent, 255, 0.3);
+              C(0, _y20, 0.12);
+              break;
+            }
+        }
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/monster-parts.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './floors.ts'], function (exports) {
   var _extends, cclegacy, FLOORS;
   return {
@@ -17080,8 +19214,8 @@ System.register("chunks:///_virtual/monster-parts.ts", ['./rollupPluginModLoBabe
   };
 });
 
-System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './monsters.ts', './monster.ts', './config.ts', './limb-pose.ts', './lines-model.ts', './scene-projection.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, Color, Node, Layers, UITransform, UIOpacity, Graphics, MONSTERS, shownWindup, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_LIMBS, strikeEnd, pullPoint, holdDepthScale, pastTip, slotsOf, restTip, strikeSlot, holdTip, strikeTip, bodyLean, windupLean, limbRoot, relaxShare, windupPhase, tellColor, project;
+System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './monsters.ts', './monster.ts', './config.ts', './limb-pose.ts', './lines-model.ts', './monster-art.ts', './monster-body-view.ts', './scene-projection.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, Color, Node, Layers, UITransform, UIOpacity, Graphics, MONSTERS, shownWindup, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_LIMBS, strikeEnd, pullPoint, holdDepthScale, pastTip, slotsOf, strikeSlot, holdTip, strikeTip, bodyLean, windupLean, restTip, limbRoot, relaxShare, windupPhase, tellColor, artOf, bodyLift, bodyPoint, eyePoints, FACE, BODY_STROKE, recordMonsterBody, replayMonsterBody, project;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -17109,17 +19243,27 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
       holdDepthScale = module.holdDepthScale;
       pastTip = module.pastTip;
       slotsOf = module.slotsOf;
-      restTip = module.restTip;
       strikeSlot = module.strikeSlot;
       holdTip = module.holdTip;
       strikeTip = module.strikeTip;
       bodyLean = module.bodyLean;
       windupLean = module.windupLean;
+      restTip = module.restTip;
       limbRoot = module.limbRoot;
       relaxShare = module.relaxShare;
     }, function (module) {
       windupPhase = module.windupPhase;
       tellColor = module.tellColor;
+    }, function (module) {
+      artOf = module.artOf;
+      bodyLift = module.bodyLift;
+      bodyPoint = module.bodyPoint;
+      eyePoints = module.eyePoints;
+      FACE = module.FACE;
+    }, function (module) {
+      BODY_STROKE = module.BODY_STROKE;
+      recordMonsterBody = module.recordMonsterBody;
+      replayMonsterBody = module.replayMonsterBody;
     }, function (module) {
       project = module.project;
     }],
@@ -17159,6 +19303,27 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
 
       /** What the page tells the monster view each frame beyond the fight state. */
 
+      /**
+       * How the monster's lines outside the body are drawn (the limbs, eyes, shadow; the body uses BODY_STROKE): round
+       * ends, but pointed joins (a round join costs many triangles, and every point of a curved arm is a join; on a curve
+       * the two look the same), a pointed join longer than miterLimit line widths cut off, and curves cut at tessTol
+       * (Cocos' default 0.25 drew about twice the triangles for no visible gain). Agent's choices (render pass of build 32).
+       */
+      var MONSTER_STROKE = exports('MONSTER_STROKE', {
+        tessTol: 1,
+        miterLimit: 3
+      });
+      // Debug handle for the browser build (render measurements change these live). Never read by game code.
+      globalThis.karayaMonsterDraw = {
+        body: BODY_STROKE,
+        rest: MONSTER_STROKE
+      };
+
+      /** Idle breathing of the body itself (its height swells by this share), and an eye blink every blinkMs. Agent's choices. */
+      var BREATHE_SWELL = 0.014;
+      var BLINK_EVERY_MS = 3900;
+      var BLINK_MS = 110;
+
       /** A tip on screen (body radii from the anchor, FIGHT_LAYOUT.monsterX/Y) or on the body (body radii from its centre). */
 
       var shade = function shade(c, k, a) {
@@ -17176,7 +19341,19 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
       var MonsterView = exports('MonsterView', /*#__PURE__*/function () {
         function MonsterView() {
           this.node = void 0;
+          /**
+           * Everything but the striking limb, in one Graphics (one draw call), back to front: shadow, legs, tail, the body,
+           * the idle limbs, the eyes, dizzy stars, the roar.
+           */
           this.g = void 0;
+          /** The body and its features (monster-body-view.ts), recorded once and re-recorded only when `bodyKey` changes. */
+          this.bodyRec = null;
+          this.bodyKey = '';
+          /** This frame's monster art and eye colour (a scratch colour, set every frame, never allocated). */
+          this.art = artOf('');
+          this.shape = 'rat';
+          this.eyeCol = new Color(250, 245, 220, 255);
+          this.glowCol = new Color(250, 245, 220, 70);
           /** The striking limb, drawn in front of the lines and of you (it comes at the camera). */
           this.front = null;
           this.fg = null;
@@ -17217,7 +19394,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           this.opacity = this.node.addComponent(UIOpacity);
           this.g = this.node.addComponent(Graphics);
           this.g.lineCap = Graphics.LineCap.ROUND;
-          this.g.lineJoin = Graphics.LineJoin.ROUND;
+          this.g.lineJoin = Graphics.LineJoin.MITER;
+          this.g.miterLimit = MONSTER_STROKE.miterLimit;
         }
 
         /** The node for the striking limb, built after the lines and the player so it is drawn over them. */;
@@ -17229,7 +19407,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           this.frontOpacity = n.addComponent(UIOpacity);
           this.fg = n.addComponent(Graphics);
           this.fg.lineCap = Graphics.LineCap.ROUND;
-          this.fg.lineJoin = Graphics.LineJoin.ROUND;
+          this.fg.lineJoin = Graphics.LineJoin.MITER;
+          this.fg.miterLimit = MONSTER_STROKE.miterLimit;
           this.front = n;
         };
         _proto.reset = function reset() {
@@ -17240,6 +19419,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           this.heldLimb = null;
           this.diedAtMs = null;
           this.flingNow = 0;
+          this.bodyKey = '';
           if (this.opacity) this.opacity.opacity = 255;
           if (this.frontOpacity) this.frontOpacity.opacity = 255;
         };
@@ -17295,11 +19475,19 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           }
           var g = this.g;
           g.clear();
-          if (this.fg) this.fg.clear();
+          if (g.impl) g.impl.tessTol = MONSTER_STROKE.tessTol;
+          if (this.fg) {
+            this.fg.clear();
+            if (this.fg.impl) this.fg.impl.tessTol = MONSTER_STROKE.tessTol;
+          }
           var m = f.monster;
           var type = MONSTERS[m.typeId];
           var limbs = type.looks.limbs;
           var r = FIGHT_LAYOUT.bodyRadius;
+          var art = this.art = artOf(m.typeId);
+          this.shape = type.looks.shape;
+          var level = extras.level || 'full';
+          var rs = r * art.size;
           var frameMs = Math.max(0, Math.min(100, realMs - this.lastRealMs));
           this.playerShiftX = extras.playerShiftX || 0;
           this.lastRealMs = realMs;
@@ -17316,7 +19504,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           var smear = null;
           for (var _iterator = _createForOfIteratorHelperLoose(slotsOf(limbs)), _step; !(_step = _iterator()).done;) {
             var s = _step.value;
-            if (!this.tips[s]) this.tips[s] = _extends({}, restTip(s, realMs), {
+            if (!this.tips[s]) this.tips[s] = _extends({}, this.restAt(s, realMs), {
               screen: false
             });
           }
@@ -17325,7 +19513,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
             striking = strikeSlot(limbs, w.attackId, w.dir);
             this.lastSlot = striking;
             this.heldLimb = null;
-            if (!this.tips[striking]) this.tips[striking] = _extends({}, restTip(striking, realMs), {
+            if (!this.tips[striking]) this.tips[striking] = _extends({}, this.restAt(striking, realMs), {
               screen: false
             });
             if (ph.phase === 'hold' && (!this.hold || this.hold.startMs !== ph.holdStartMs || this.hold.slot !== striking)) {
@@ -17336,7 +19524,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
               };
             }
             if (ph.phase === 'hold') {
-              this.tips[striking] = _extends({}, holdTip(this.hold ? this.hold.from : restTip(striking, realMs), w.dir, ph.p, r), {
+              this.tips[striking] = _extends({}, holdTip(this.hold ? this.hold.from : this.restAt(striking, realMs), w.dir, ph.p, r), {
                 screen: false
               });
             } else {
@@ -17426,7 +19614,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
             var t = this.bodyTip(this.tips[_s]),
               _to = stag ? _extends({}, this.dazedTip(_s, realMs), {
                 d: 1
-              }) : restTip(_s, realMs);
+              }) : this.restAt(_s, realMs);
             this.tips[_s] = {
               x: t.x + (_to.x - t.x) * share,
               y: t.y + (_to.y - t.y) * share,
@@ -17437,11 +19625,26 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           this.flingNow = feel.fling;
           var x = this.T.bx,
             y = this.T.by;
-          var body = this.flashed(this.bodyColor(type, f), feel.flash);
-          var limbCol = shade(body, 0.8);
-          this.drawShadow(g, type, x, r, dead);
-          this.drawLegs(g, type, x, y, r, body);
-          // Tail and the limbs that are not striking go behind the body; the striking one in front of everything.
+          // The body (bigger for a boss, grown up from its feet) is recorded once and replayed each frame; a hit flash
+          // re-records it in a few steps only.
+          var yb = y + bodyLift(art) * r;
+          var flashStep = Math.ceil(feel.flash * 4) / 4;
+          var base = this.bodyColor(type, f);
+          var body = this.flashed(base, flashStep);
+          var detail = level;
+          var key = m.typeId + '|' + body.r + ',' + body.g + ',' + body.b + '|' + detail;
+          if (key !== this.bodyKey || !this.bodyRec) {
+            this.bodyKey = key;
+            this.bodyRec = recordMonsterBody(type.looks.shape, art, r, body, detail);
+          }
+          var breathe = !w && !stag && dead === 0 ? 1 + BREATHE_SWELL * Math.sin(realMs / FM.breatheMs * Math.PI * 2) : 1;
+          // While a pose shows, the idle limbs go darker and the striking one lighter, so the strike stands out.
+          var limbCol = shade(body, w ? 0.6 : 0.8);
+          var strikeCol = toward(body, 255, 0.15);
+          this.setEyeColor(f);
+          this.drawShadow(g, type, x, rs, dead);
+          this.drawLegs(g, type, x, yb, rs, body);
+          // Tail behind the body, the idle limbs over it; the striking one in front of everything.
           var slots = slotsOf(limbs);
           var front = this.fg || g;
           var outward = function outward(s) {
@@ -17451,17 +19654,42 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
             var _s2 = _step3.value;
             if (_s2 === 'tail' && outward(_s2)) this.drawLimb(g, _s2, limbs, x, y, r, limbCol, body, false);
           }
-          this.drawBody(g, type, x, y, r, body);
+          this.drawBody(g, this.bodyRec, x, yb, art.size * art.w, art.size * art.h * breathe);
           for (var _iterator4 = _createForOfIteratorHelperLoose(slots), _step4; !(_step4 = _iterator4()).done;) {
             var _s3 = _step4.value;
             if (_s3 !== 'tail' && outward(_s3)) this.drawLimb(g, _s3, limbs, x, y, r, limbCol, body, false);
           }
           if (smear) this.drawSmear(front, smear, x, y, r);
-          if (striking) this.drawLimb(front, striking, limbs, x, y, r, limbCol, body, true);
+          if (striking) this.drawLimb(front, striking, limbs, x, y, r, strikeCol, body, true);
           if (held) this.drawLimb(front, held.slot, limbs, x, y, r, limbCol, body, false);
-          this.drawEyes(g, f, x, y, r);
-          if (exposed) this.drawExposed(g, x, y, r, realMs);else if (stag) this.drawDizzy(g, x, y, r, realMs);
-          if (extras.roaring) this.drawRoar(g, x, y, r, realMs);
+          this.drawEyes(g, f, x, y, r, realMs, level);
+          if (exposed) this.drawExposed(g, x, yb, rs, realMs);else if (stag) this.drawDizzy(g, x, yb, rs, realMs);
+          if (extras.roaring) this.drawRoar(g, x, yb, rs, realMs);
+        }
+
+        /** The recorded body at (x, y), scaled: straight line ends and a coarser curve cut while it draws (BODY_STROKE),
+         * then this Graphics' own round ends and finer cut again for the limbs (MONSTER_STROKE). */;
+        _proto.drawBody = function drawBody(g, rec, x, y, sx, sy) {
+          var impl = g.impl;
+          g.lineCap = Graphics.LineCap.BUTT;
+          g.lineJoin = Graphics.LineJoin.MITER;
+          g.miterLimit = BODY_STROKE.miterLimit;
+          if (impl) impl.tessTol = BODY_STROKE.tessTol;
+          replayMonsterBody(g, rec, x, y, sx, sy);
+          g.lineCap = Graphics.LineCap.ROUND;
+          g.miterLimit = MONSTER_STROKE.miterLimit;
+          if (impl) impl.tessTol = MONSTER_STROKE.tessTol;
+        }
+
+        /** Where a limb rests on this monster's drawn body (a bigger boss holds its hands wider). */;
+        _proto.restAt = function restAt(slot, realMs) {
+          var t = restTip(slot, realMs),
+            p = bodyPoint(this.art, t);
+          return {
+            x: p.x,
+            y: p.y,
+            d: t.d
+          };
         }
 
         /** A tip in body coordinates (radii from the body centre), whatever it was stored as. */;
@@ -17686,15 +19914,15 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
         _proto.dazedTip = function dazedTip(slot, realMs) {
           var h = FM.dazeHang,
             sw = Math.sin(realMs / FM.dazeSwayMs * Math.PI * 2) * 0.08;
-          if (slot === 'left') return {
+          if (slot === 'left') return bodyPoint(this.art, {
             x: -h.x + sw,
             y: h.y
-          };
-          if (slot === 'right') return {
+          });
+          if (slot === 'right') return bodyPoint(this.art, {
             x: h.x + sw,
             y: h.y
-          };
-          return restTip(slot, realMs);
+          });
+          return this.restAt(slot, realMs);
         }
 
         /** A colour pushed toward white by the hit flash (0..1). */;
@@ -17765,204 +19993,67 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           return rgba(cr, cg, cb);
         }
 
+        /** This frame's eye colour: the tell's once the pose shows, else a pale yellow (a scratch colour, not allocated). */;
+        _proto.setEyeColor = function setEyeColor(f) {
+          var sw = shownWindup(f);
+          var c = sw ? tellColor(sw.kind, false) : null;
+          if (c) this.eyeCol.set(c[0], c[1], c[2], 255);else this.eyeCol.set(250, 245, 220, 255);
+        }
+
         /**
-         * The body with simple shading so it reads as a body, not a flat icon: the shape in a dark tone, the same shape
-         * a little smaller and higher in its own colour (a darker underside and rim), and a soft light patch on top.
+         * The eyes on the drawn body (monster-art.ts FACE): the tell's colour while winding up, crosses while staggered,
+         * a short blink now and then at rest, and a soft halo for the glowing ones (pulsing only at the full effects level).
+         * A serpent's eyes are on its head, the striking limb (drawLimb).
          */;
-        _proto.drawBody = function drawBody(g, type, x, y, r, body) {
-          this.drawShape(g, type, x, y, r, shade(body, 0.5));
-          this.drawShape(g, type, x, y + r * 0.07, r * 0.92, body);
-          var lit = toward(body, 255, 0.35, 110);
-          g.fillColor = lit;
-          g.ellipse(x - r * 0.12, y + r * 0.42, r * 0.42, r * 0.17);
-          g.fill();
-          g.fillColor = toward(body, 255, 0.5, 70);
-          g.ellipse(x - r * 0.2, y + r * 0.48, r * 0.18, r * 0.07);
-          g.fill();
-        };
-        _proto.drawShape = function drawShape(g, type, x, y, r, body) {
-          g.fillColor = body;
-          var tri = function tri(ax, ay, bx, by, qx, qy) {
-            g.moveTo(ax, ay);
-            g.lineTo(bx, by);
-            g.lineTo(qx, qy);
-            g.close();
-            g.fill();
-          };
-          switch (type.looks.shape) {
-            case 'golem':
-              g.roundRect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7, 22);
-              g.fill();
-              g.roundRect(x - r * 0.55, y + r * 0.55, r * 1.1, r * 0.45, 10);
-              g.fill();
-              break;
-            case 'goblin':
-              g.circle(x, y, r * 0.8);
-              g.fill();
-              tri(x - r * 0.7, y + r * 0.2, x - r * 1.05, y + r * 0.75, x - r * 0.35, y + r * 0.55);
-              tri(x + r * 0.7, y + r * 0.2, x + r * 1.05, y + r * 0.75, x + r * 0.35, y + r * 0.55);
-              break;
-            case 'bat':
-              // the wings are its limbs
-              g.circle(x, y, r * 0.5);
-              g.fill();
-              tri(x - r * 0.35, y + r * 0.35, x - r * 0.25, y + r * 0.75, x - r * 0.05, y + r * 0.45);
-              tri(x + r * 0.35, y + r * 0.35, x + r * 0.25, y + r * 0.75, x + r * 0.05, y + r * 0.45);
-              break;
-            case 'toad':
-              g.ellipse(x, y - r * 0.15, r * 1.0, r * 0.7);
-              g.fill();
-              g.circle(x - r * 0.45, y + r * 0.45, r * 0.3);
-              g.fill();
-              g.circle(x + r * 0.45, y + r * 0.45, r * 0.3);
-              g.fill();
-              break;
-            case 'spider':
-              // three pairs of standing legs; the front pair are its striking limbs
-              g.strokeColor = body;
-              g.lineWidth = 7;
-              for (var _i14 = 0, _arr13 = [-1, 1]; _i14 < _arr13.length; _i14++) {
-                var sx = _arr13[_i14];
-                for (var k = 1; k < 4; k++) {
-                  var ly = y + r * (0.35 - k * 0.3);
-                  g.moveTo(x + sx * r * 0.3, ly);
-                  g.lineTo(x + sx * r * 0.95, ly + r * 0.25);
-                  g.lineTo(x + sx * r * 1.15, ly - r * 0.2);
-                }
-              }
-              g.stroke();
-              g.circle(x, y, r * 0.55);
-              g.fill();
-              break;
-            case 'knight':
-              g.roundRect(x - r * 0.6, y - r * 0.85, r * 1.2, r * 1.3, 18);
-              g.fill();
-              g.roundRect(x - r * 0.45, y + r * 0.35, r * 0.9, r * 0.6, 12);
-              g.fill();
-              g.fillColor = rgba(30, 30, 40);
-              g.rect(x - r * 0.35, y + r * 0.52, r * 0.7, r * 0.1);
-              g.fill();
-              g.fillColor = body;
-              break;
-            case 'serpent':
-              // the head and the tail are its limbs
-              g.ellipse(x, y - r * 0.55, r * 0.9, r * 0.3);
-              g.fill();
-              g.ellipse(x + r * 0.2, y - r * 0.1, r * 0.6, r * 0.28);
-              g.fill();
-              g.ellipse(x, y + r * 0.35, r * 0.55, r * 0.42);
-              g.fill();
-              break;
-            case 'wraith':
-              g.circle(x, y + r * 0.2, r * 0.6);
-              g.fill();
-              tri(x - r * 0.6, y + r * 0.1, x + r * 0.6, y + r * 0.1, x, y - r * 1.0);
-              tri(x - r * 0.6, y + r * 0.1, x - r * 0.9, y - r * 0.8, x - r * 0.2, y - r * 0.3);
-              tri(x + r * 0.6, y + r * 0.1, x + r * 0.9, y - r * 0.8, x + r * 0.2, y - r * 0.3);
-              break;
-            case 'warden':
-              // the halberd is its weapon limb
-              g.roundRect(x - r * 0.75, y - r * 0.9, r * 1.5, r * 1.4, 20);
-              g.fill();
-              g.circle(x, y + r * 0.55, r * 0.42);
-              g.fill();
-              tri(x - r * 0.4, y + r * 0.85, x - r * 0.15, y + r * 1.2, x - r * 0.05, y + r * 0.85);
-              tri(x + r * 0.4, y + r * 0.85, x + r * 0.15, y + r * 1.2, x + r * 0.05, y + r * 0.85);
-              break;
-            case 'shroom':
-              {
-                // a big cap on a short stalk, pale spots on the cap
-                g.roundRect(x - r * 0.38, y - r * 0.85, r * 0.76, r * 0.95, 14);
-                g.fill();
-                g.ellipse(x, y + r * 0.25, r * 1.05, r * 0.55);
-                g.fill();
-                var spot = toward(body, 255, 0.45);
-                g.fillColor = spot;
-                for (var _i15 = 0, _arr14 = [[-0.5, 0.35, 0.13], [0.15, 0.55, 0.11], [0.55, 0.25, 0.12], [-0.15, 0.15, 0.08]]; _i15 < _arr14.length; _i15++) {
-                  var _arr14$_i = _arr14[_i15],
-                    _sx = _arr14$_i[0],
-                    sy = _arr14$_i[1],
-                    sr = _arr14$_i[2];
-                  g.circle(x + _sx * r, y + sy * r, sr * r);
-                  g.fill();
-                }
-                g.fillColor = body;
-                break;
-              }
-            case 'crab':
-              // a wide shell, eyes on two stalks
-              g.ellipse(x, y - r * 0.15, r * 1.1, r * 0.6);
-              g.fill();
-              g.strokeColor = body;
-              g.lineWidth = 6;
-              for (var _i16 = 0, _arr15 = [-1, 1]; _i16 < _arr15.length; _i16++) {
-                var s = _arr15[_i16];
-                g.moveTo(x + s * r * 0.25, y + r * 0.3);
-                g.lineTo(x + s * r * 0.32, y + r * 0.62);
-              }
-              g.stroke();
-              for (var _i17 = 0, _arr16 = [-1, 1]; _i17 < _arr16.length; _i17++) {
-                var _s14 = _arr16[_i17];
-                g.circle(x + _s14 * r * 0.32, y + r * 0.66, r * 0.12);
-                g.fill();
-              }
-              break;
-            case 'elemental':
-              // a floating flame: two points (up and down) round a bright core
-              tri(x - r * 0.7, y - r * 0.15, x + r * 0.7, y - r * 0.15, x, y + r * 1.15);
-              tri(x - r * 0.7, y - r * 0.15, x + r * 0.7, y - r * 0.15, x, y - r * 0.95);
-              tri(x - r * 0.55, y + r * 0.1, x - r * 1.0, y + r * 0.75, x - r * 0.2, y + r * 0.45);
-              tri(x + r * 0.55, y + r * 0.1, x + r * 1.0, y + r * 0.75, x + r * 0.2, y + r * 0.45);
-              g.fillColor = toward(body, 255, 0.55);
-              g.circle(x, y, r * 0.32);
-              g.fill();
-              g.fillColor = body;
-              break;
-            case 'beast':
-              // a long body seen from the front, a big head with ears
-              g.ellipse(x, y - r * 0.25, r * 1.05, r * 0.55);
-              g.fill();
-              g.circle(x, y + r * 0.3, r * 0.48);
-              g.fill();
-              tri(x - r * 0.42, y + r * 0.5, x - r * 0.62, y + r * 0.98, x - r * 0.15, y + r * 0.72);
-              tri(x + r * 0.42, y + r * 0.5, x + r * 0.62, y + r * 0.98, x + r * 0.15, y + r * 0.72);
-              break;
-            default:
-              // rat
-              g.ellipse(x, y - 8, r * 0.9, r * 0.7);
-              g.fill();
-              g.circle(x - r * 0.5, y + r * 0.55, r * 0.25);
-              g.fill();
-              g.circle(x + r * 0.5, y + r * 0.55, r * 0.25);
-              g.fill();
-          }
-        };
-        _proto.drawEyes = function drawEyes(g, f, x, y, r) {
+        _proto.drawEyes = function drawEyes(g, f, x, y, r, realMs, level) {
           var m = f.monster;
-          var ey = y + r * 0.12,
-            ex = r * 0.3;
+          var pts = eyePoints(this.shape, this.art);
+          if (!pts.length) return;
+          var er = FACE[this.shape].r * r * this.art.size;
           if (m.phase === 'staggered' && m.staggerReason !== 'dodge') {
-            // Crosses while staggered.
             g.strokeColor = rgba(30, 20, 40);
             g.lineWidth = 5;
-            for (var _i18 = 0, _arr17 = [-ex, ex]; _i18 < _arr17.length; _i18++) {
-              var sx = _arr17[_i18];
-              g.moveTo(x + sx - 9, ey - 9);
-              g.lineTo(x + sx + 9, ey + 9);
-              g.moveTo(x + sx - 9, ey + 9);
-              g.lineTo(x + sx + 9, ey - 9);
+            for (var _iterator5 = _createForOfIteratorHelperLoose(pts), _step5; !(_step5 = _iterator5()).done;) {
+              var p = _step5.value;
+              var px = x + p.x * r,
+                py = y + p.y * r,
+                k = Math.max(6, er);
+              g.moveTo(px - k, py - k);
+              g.lineTo(px + k, py + k);
+              g.moveTo(px - k, py + k);
+              g.lineTo(px + k, py - k);
             }
             g.stroke();
             return;
           }
-          // The tell's colour while winding up (once the pose shows).
-          var sw = shownWindup(f);
-          var c = sw ? tellColor(sw.kind, false) : null;
-          g.fillColor = c ? rgba(c[0], c[1], c[2]) : rgba(250, 245, 220);
-          g.circle(x - ex, ey, 10);
-          g.fill();
-          g.circle(x + ex, ey, 10);
-          g.fill();
+          var posing = !!shownWindup(f);
+          if (this.art.glow || posing) {
+            var pulse = level === 'full' ? 0.5 + 0.5 * Math.sin(realMs / 260) : 0.5;
+            this.glowCol.set(this.eyeCol.r, this.eyeCol.g, this.eyeCol.b, Math.round((posing ? 90 : 45) + 40 * pulse));
+            g.fillColor = this.glowCol;
+            for (var _iterator6 = _createForOfIteratorHelperLoose(pts), _step6; !(_step6 = _iterator6()).done;) {
+              var _p = _step6.value;
+              g.circle(x + _p.x * r, y + _p.y * r, er * 2.1);
+              g.fill();
+            }
+          }
+          if (!posing && realMs % BLINK_EVERY_MS < BLINK_MS) {
+            g.strokeColor = this.eyeCol;
+            g.lineWidth = 3;
+            for (var _iterator7 = _createForOfIteratorHelperLoose(pts), _step7; !(_step7 = _iterator7()).done;) {
+              var _p2 = _step7.value;
+              g.moveTo(x + _p2.x * r - er, y + _p2.y * r);
+              g.lineTo(x + _p2.x * r + er, y + _p2.y * r);
+            }
+            g.stroke();
+            return;
+          }
+          g.fillColor = this.eyeCol;
+          for (var _iterator8 = _createForOfIteratorHelperLoose(pts), _step8; !(_step8 = _iterator8()).done;) {
+            var _p3 = _step8.value;
+            g.circle(x + _p3.x * r, y + _p3.y * r, er);
+            g.fill();
+          }
         }
 
         // ---------------- limbs ----------------
@@ -17975,7 +20066,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
         _proto.drawLimb = function drawLimb(g, slot, limbs, x, y, r, armCol, body, striking) {
           var kind = this.kindOf(slot, limbs);
           if (!kind) return;
-          var root = limbRoot(slot);
+          // The root sits on the drawn body (bigger for a boss); the hand follows the tip, which follows the lines.
+          var root = bodyPoint(this.art, limbRoot(slot));
           var t0 = this.tips[slot];
           if (!t0) return;
           // A hit flings the idle arms up and out for a moment.
@@ -17984,11 +20076,13 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
             x: t0.x + (slot === 'left' ? -1 : 1) * fl * 0.6,
             y: t0.y + fl
           }), x, y, r);
+          var sx = x + root.x * r,
+            sy = y + root.y * r;
+          // From here r is the drawn size (a boss's limbs and weapons are bigger too).
+          r *= this.art.size;
           // d: how much bigger the hand end is drawn (it comes at the camera, or is drawn back in the hold).
           var d = at.d,
             rt = r * d;
-          var sx = x + root.x * r,
-            sy = y + root.y * r;
           var hx = at.x,
             hy = at.y;
           var side = slot === 'left' ? -1 : 1;
@@ -18032,11 +20126,11 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
             }
             g.fillColor = color;
             g.moveTo(L1[0].x, L1[0].y);
-            for (var _i19 = 0, _L = L1; _i19 < _L.length; _i19++) {
-              var q = _L[_i19];
+            for (var _i14 = 0, _L = L1; _i14 < _L.length; _i14++) {
+              var q = _L[_i14];
               g.lineTo(q.x, q.y);
             }
-            for (var _i20 = R1.length - 1; _i20 >= 0; _i20--) g.lineTo(R1[_i20].x, R1[_i20].y);
+            for (var _i15 = R1.length - 1; _i15 >= 0; _i15--) g.lineTo(R1[_i15].x, R1[_i15].y);
             g.close();
             g.fill();
             g.circle(hx, hy, width * d / 2);
@@ -18165,21 +20259,66 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
               }
             case 'fangs':
               {
-                // The serpent's neck and head: the head travels, the neck follows.
-                arm(r * 0.3, body);
+                // A serpent's neck and head (the head travels, the neck follows); on other monsters the biting jaw, which
+                // shows only when it comes out of the mouth.
+                var serpent = this.shape === 'serpent';
+                if (!serpent && Math.hypot(hx - sx, hy - sy) < r * 0.08) break;
+                arm(r * (serpent ? 0.3 : 0.2), body);
+                if (!serpent) {
+                  // A biting jaw: an upper and a lower jaw open along the strike, teeth on their inner edges.
+                  var jl = rt * 0.45,
+                    w = rt * 0.12;
+                  g.fillColor = rgba(90, 20, 30);
+                  g.circle(hx, hy, rt * 0.14);
+                  g.fill();
+                  for (var _i16 = 0, _arr13 = [-0.5, 0.5]; _i16 < _arr13.length; _i16++) {
+                    var o = _arr13[_i16];
+                    var _a = ang + o,
+                      nx = -Math.sin(_a),
+                      ny = Math.cos(_a),
+                      tx = hx + Math.cos(_a) * jl,
+                      ty = hy + Math.sin(_a) * jl;
+                    g.fillColor = shade(body, 0.85);
+                    g.moveTo(hx + nx * w, hy + ny * w);
+                    g.lineTo(tx, ty);
+                    g.lineTo(hx - nx * w, hy - ny * w);
+                    g.close();
+                    g.fill();
+                    // Teeth: a pale strip along the edge that faces the other jaw.
+                    var k = o < 0 ? 1 : -1,
+                      ix = hx + nx * w * 0.6 * k,
+                      iy = hy + ny * w * 0.6 * k;
+                    g.fillColor = BONE;
+                    g.moveTo(ix, iy);
+                    g.lineTo(tx, ty);
+                    g.lineTo(ix + Math.cos(_a) * jl * 0.6 + nx * w * 0.5 * k, iy + Math.sin(_a) * jl * 0.6 + ny * w * 0.5 * k);
+                    g.close();
+                    g.fill();
+                  }
+                  break;
+                }
                 g.fillColor = rgba(Math.round(body.r * 0.85), Math.round(body.g * 0.85), Math.round(body.b * 0.85));
                 g.circle(hx, hy, rt * 0.27);
                 g.fill();
                 g.fillColor = BONE;
-                for (var _i21 = 0, _arr18 = [-0.35, 0.35]; _i21 < _arr18.length; _i21++) {
-                  var o = _arr18[_i21];
-                  var bx = hx + Math.cos(ang + o) * rt * 0.2,
-                    by = hy + Math.sin(ang + o) * rt * 0.2;
+                for (var _i17 = 0, _arr14 = [-0.35, 0.35]; _i17 < _arr14.length; _i17++) {
+                  var _o = _arr14[_i17];
+                  var bx = hx + Math.cos(ang + _o) * rt * 0.2,
+                    by = hy + Math.sin(ang + _o) * rt * 0.2;
                   g.moveTo(bx - Math.sin(ang) * 4, by + Math.cos(ang) * 4);
                   g.lineTo(bx + Math.sin(ang) * 4, by - Math.cos(ang) * 4);
                   g.lineTo(bx + Math.cos(ang) * rt * 0.2, by + Math.sin(ang) * rt * 0.2);
                   g.close();
                   g.fill();
+                }
+                if (serpent) {
+                  // Its eyes ride on the head, in the tell's colour.
+                  g.fillColor = this.eyeCol;
+                  for (var _i18 = 0, _arr15 = [-1, 1]; _i18 < _arr15.length; _i18++) {
+                    var s = _arr15[_i18];
+                    g.circle(hx + s * rt * 0.12, hy + rt * 0.1, Math.max(5, rt * 0.065));
+                    g.fill();
+                  }
                 }
                 break;
               }
@@ -18189,7 +20328,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
                 var steps = 4;
                 for (var i = 0; i < steps; i++) {
                   // Tapering: thick at the root, thin at the tip.
-                  var _a = i / steps,
+                  var _a2 = i / steps,
                     b = (i + 1) / steps;
                   var p = function p(t) {
                     return {
@@ -18197,7 +20336,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
                       y: (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * ey + t * t * hy
                     };
                   };
-                  var pa = p(_a),
+                  var pa = p(_a2),
                     pb = p(b);
                   g.lineWidth = r * (0.26 - 0.05 * i);
                   g.moveTo(pa.x, pa.y);
@@ -18226,13 +20365,13 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
                 g.moveTo(back.x, back.y);
                 g.lineTo(front.x, front.y);
                 g.stroke();
-                var nx = -Math.sin(ang),
-                  ny = Math.cos(ang);
+                var _nx = -Math.sin(ang),
+                  _ny = Math.cos(ang);
                 var b0 = along(rt * 0.85),
                   b1 = along(rt * 1.2);
                 g.fillColor = rgba(185, 188, 198);
                 g.moveTo(b0.x, b0.y);
-                g.quadraticCurveTo(b0.x + nx * rt * 0.55, b0.y + ny * rt * 0.55, b1.x + nx * rt * 0.5, b1.y + ny * rt * 0.5);
+                g.quadraticCurveTo(b0.x + _nx * rt * 0.55, b0.y + _ny * rt * 0.55, b1.x + _nx * rt * 0.5, b1.y + _ny * rt * 0.5);
                 g.lineTo(b1.x, b1.y);
                 g.close();
                 g.fill();
@@ -21560,8 +23699,8 @@ System.register("chunks:///_virtual/names.ts", ['./rollupPluginModLoBabelHelpers
   };
 });
 
-System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './hit.ts', './i18n.ts'], function (exports) {
-  var _createClass, _extends, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, inside, t;
+System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './hit.ts', './i18n.ts', './config.ts'], function (exports) {
+  var _createClass, _extends, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, inside, t, PAUSE_LAYOUT;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -21579,25 +23718,12 @@ System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHe
       inside = module.inside;
     }, function (module) {
       t = module.t;
+    }, function (module) {
+      PAUSE_LAYOUT = module.PAUSE_LAYOUT;
+      exports('PAUSE_LAYOUT', module.PAUSE_LAYOUT);
     }],
     execute: function () {
       cclegacy._RF.push({}, "8be622X6EVFq4cmrVXp0OV6", "pause-menu", undefined);
-
-      /** Layout in design pixels (centre origin, y up). Agent's choices: under Tune, clear of the monster's HP bar. */
-      var PAUSE_LAYOUT = exports('PAUSE_LAYOUT', {
-        button: {
-          x: -305,
-          y: 548,
-          w: 116,
-          h: 48
-        },
-        titleY: 260,
-        firstY: 110,
-        rowGap: 130,
-        itemW: 480,
-        itemH: 104,
-        noteY: -150
-      });
       var rgba = function rgba(r, g, b, a) {
         if (a === void 0) {
           a = 255;
@@ -21622,16 +23748,18 @@ System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHe
           bg.fillColor = rgba(45, 45, 58);
           bg.strokeColor = rgba(110, 110, 130);
           bg.lineWidth = 2;
-          bg.roundRect(P.button.x - P.button.w / 2, P.button.y - P.button.h / 2, P.button.w, P.button.h, 12);
+          // Drawn small over the fight (buttonDraw); the touch area (button) is 88 px tall around it.
+          var D = P.buttonDraw;
+          bg.roundRect(D.x - D.w / 2, D.y - D.h / 2, D.w, D.h, 12);
           bg.fill();
           bg.stroke();
           // Two bars of a pause sign, then the word.
           bg.fillColor = rgba(235, 235, 240);
-          bg.rect(P.button.x - 44, P.button.y - 10, 6, 20);
+          bg.rect(D.x - 44, D.y - 10, 6, 20);
           bg.fill();
-          bg.rect(P.button.x - 33, P.button.y - 10, 6, 20);
+          bg.rect(D.x - 33, D.y - 10, 6, 20);
           bg.fill();
-          makeLabel(this.buttonNode, t('fight.pause.button'), 24, P.button.x + 12, P.button.y, rgba(235, 235, 240));
+          makeLabel(this.buttonNode, t('fight.pause.button'), 24, D.x + 12, D.y, rgba(235, 235, 240));
           this.panel = this.addNode(parent, 'pause-menu');
           this.g = this.panel.addComponent(Graphics);
           makeLabel(this.panel, t('fight.pause.title'), 60, 0, P.titleY, rgba(255, 215, 70));
@@ -22108,6 +24236,18 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
           g.fillColor = tint(74, 54, 38, Math.min(255, A + 40));
           g.circle(head.x, head.y, 0.29 * s);
           g.fill();
+          // Hair: a few darker strands down the back of the head (art pass 2026-12-09).
+          g.strokeColor = tint(44, 30, 20, Math.min(255, A + 40));
+          g.lineWidth = 3;
+          for (var _i3 = 0, _arr3 = [-0.12, 0, 0.12]; _i3 < _arr3.length; _i3++) {
+            var hxk = _arr3[_i3];
+            var h0 = at(hxk * s, 1.2 * s),
+              h1 = at(hxk * 1.4 * s, 0.78 * s),
+              hc = at(hxk * 1.6 * s + 0.04 * s, 1.0 * s);
+            g.moveTo(h0.x, h0.y);
+            g.quadraticCurveTo(hc.x, hc.y, h1.x, h1.y);
+          }
+          g.stroke();
           // Rim light along the shoulders and the head.
           g.strokeColor = rgba(150, 200, 250, FIGHT_FIGURE.rimAlpha);
           g.lineWidth = 4;
@@ -22122,6 +24262,10 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
           // Sword arm: right shoulder to the hand (an elbow out to the side), see-through like the back.
           var hand = at(pose.hand.x, pose.hand.y);
           var sh = at(0.78 * s, 0.42 * s);
+          // A steel plate on the sword shoulder.
+          g.fillColor = tint(110, 122, 148, Math.min(255, A + 40));
+          g.ellipse(sh.x - 0.06 * s, sh.y + 0.02 * s, 0.24 * s, 0.15 * s);
+          g.fill();
           var elbow = at((0.78 * s + pose.hand.x) / 2 + 0.28 * s, (0.42 * s + pose.hand.y) / 2 - 0.2 * s);
           g.strokeColor = tint(52, 64, 94, Math.min(255, A + 30));
           g.lineWidth = 0.24 * s;
@@ -22186,6 +24330,21 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
           g.moveTo(b0.x, b0.y);
           g.lineTo(b1.x, b1.y);
           g.stroke();
+          // A pointed tip, and a pommel behind the hand on a dark grip.
+          g.fillColor = g.strokeColor;
+          g.moveTo(b1.x - uy * 5, b1.y + ux * 5);
+          g.lineTo(b1.x + ux * 16, b1.y + uy * 16);
+          g.lineTo(b1.x + uy * 5, b1.y - ux * 5);
+          g.close();
+          g.fill();
+          g.strokeColor = rgba(60, 40, 30);
+          g.lineWidth = 8;
+          g.moveTo(hand.x, hand.y);
+          g.lineTo(hand.x - ux * 0.16 * s, hand.y - uy * 0.16 * s);
+          g.stroke();
+          g.fillColor = rgba(190, 155, 70);
+          g.circle(hand.x - ux * 0.19 * s, hand.y - uy * 0.19 * s, 7);
+          g.fill();
           // A bright edge along the blade (only when the next strike is ready).
           if (!dim) {
             g.strokeColor = rgba(245, 248, 255, 200);
@@ -22307,8 +24466,8 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
             x: 0.2 * s,
             y: 0.62 * s
           });
-          for (var _i3 = 0; _i3 <= 6; _i3++) {
-            var _a = Math.PI / 2 - Math.PI / 2 * (_i3 / 6);
+          for (var _i4 = 0; _i4 <= 6; _i4++) {
+            var _a = Math.PI / 2 - Math.PI / 2 * (_i4 / 6);
             pts.push({
               x: 0.62 * s + Math.cos(_a) * 0.3 * s,
               y: 0.28 * s + Math.sin(_a) * 0.3 * s
@@ -23016,6 +25175,30 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
         zoneEffectTag: zoneEffectTag
       });
       cclegacy._RF.push({}, "29b2b/DnrFKvLWasnlkqum+", "run-model", undefined); // The run page without the engine: between two duels of a run it shows what the last duel gave (duel and floor
+      /** The run page's buttons, top down (Next duel, then up to three more), and the save notice under them (design px,
+       * centre origin; agent's). Every one 88 px tall or more since build 30 (tests/touch-targets.test.ts). */
+      var RUN_BUTTONS = exports('RUN_BUTTONS', [{
+        x: 0,
+        y: -128,
+        w: 520,
+        h: 96
+      }, {
+        x: 0,
+        y: -230,
+        w: 520,
+        h: 88
+      }, {
+        x: 0,
+        y: -326,
+        w: 520,
+        h: 88
+      }, {
+        x: 0,
+        y: -422,
+        w: 520,
+        h: 88
+      }]);
+      var RUN_NOTICE_Y = exports('RUN_NOTICE_Y', -520);
       var RUN_PIECES_SHOWN = exports('RUN_PIECES_SHOWN', 4);
 
       /**
@@ -23217,7 +25400,7 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
 });
 
 System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rarity-color.ts', './i18n.ts', './hit.ts', './ui-page.ts', './run-model.ts'], function (exports) {
-  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, rarityColor, language, wrapText, textUnits, UI, rgba, UiPage, runView, RUN_MONSTER_TOP;
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, rarityColor, language, wrapText, textUnits, UI, rgba, UiPage, runView, RUN_NOTICE_Y, RUN_MONSTER_TOP, RUN_BUTTONS;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -23238,7 +25421,9 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
       UiPage = module.UiPage;
     }, function (module) {
       runView = module.runView;
+      RUN_NOTICE_Y = module.RUN_NOTICE_Y;
       RUN_MONSTER_TOP = module.RUN_MONSTER_TOP;
+      RUN_BUTTONS = module.RUN_BUTTONS;
     }],
     execute: function () {
       cclegacy._RF.push({}, "3c5d7N2A/RAsJRg4BRJqwXD", "run-page", undefined); // The run page between duels: the last duel's result (and a cleared floor), HP carried, the next duel, the loot
@@ -23326,9 +25511,9 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
             var l = _this2.label(p.text, 20, 0, 66 - i * 25, UI.text);
             if (p.piece) l.color = rarityColor(p.piece.rarity);
           });
-          var ys = [-128, -232, -322, -408];
           v.buttons.forEach(function (b, i) {
-            return _this2.button(0, ys[i], 520, i === 0 ? 96 : 80, b.label, function () {
+            var r = RUN_BUTTONS[i];
+            _this2.button(r.x, r.y, r.w, r.h, b.label, function () {
               return _this2.press(b.id);
             }, {
               enabled: b.enabled,
@@ -23336,15 +25521,22 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
               size: i === 0 ? 32 : 24
             });
           });
-          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -490, UI.red);
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, RUN_NOTICE_Y, UI.red);
         };
         _proto.drawExtra = function drawExtra(g) {
           var v = runView(this.c, this.last, this.confirmGiveUp);
           g.fillColor = UI.panel;
           g.roundRect(-360, 120, 720, 220, 18);
           g.fill();
-          g.roundRect(-360, -40, 720, 160, 18);
-          g.fill();
+          // The loot panel: room for the pieces under the loot line, or just the line while the run has none (an empty
+          // box looked broken; on-screen check of build 31).
+          if (v.pieces.length) {
+            g.roundRect(-360, -40, 720, 160, 18);
+            g.fill();
+          } else {
+            g.roundRect(-360, 66, 720, 64, 18);
+            g.fill();
+          }
           g.fillColor = rgba(60, 30, 30);
           g.roundRect(-250, 318, 500, 14, 6);
           g.fill();
@@ -26986,11 +29178,11 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "tutorial.note.dodge.1": "Dodged: away from the strike.",
         "tutorial.note.dodge.2": "Wrong way: that steps into it. Dodge left, away from it.",
         "tutorial.note.dodge.3": "Purple goes through a block. Press the ← corner button.",
-        "tutorial.note.dodge.4": "Press the ← corner button (or flick left at an edge) before it strikes.",
-        "tutorial.note.dodgeEarly": "Too early: your dodge was over. Press when the strike starts.",
+        "tutorial.note.dodge.4": "Press the ← corner button (or flick left at an edge) as it strikes.",
+        "tutorial.note.dodgeEarly": "Too early: your dodge ended before the hit. Press when the strike starts.",
         "tutorial.note.dodgeWrong.1": "See? The wrong way runs into it.",
         "tutorial.note.dodgeWrong.2": "That was the right way. Try → this once.",
-        "tutorial.note.dodgeWrong.3": "Press the → corner button before it strikes.",
+        "tutorial.note.dodgeWrong.3": "Press the → corner button as it strikes.",
         "tutorial.note.perfectDodge.1": "Perfect! Now slash it!",
         "tutorial.note.perfectDodge.2": "Dodged, but early. Wait until it strikes (gold).",
         "tutorial.note.perfectDodge.3": "Perfect dodge, then a hit.",
@@ -27106,9 +29298,10 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "training.rack.name": "Weight rack",
         "training.rope.name": "Skipping rope",
         "train.how.lift": "Hold a finger still: the bar fills. Let go while it is in the green band (its middle scores most). At the top the weight drops.",
-        "train.how.skip": "The rope comes round. Tap as it reaches your feet, on the beat. A tap off the beat trips you.",
+        "train.how.skip": "The rope comes round. Tap as it reaches your feet: when the blue circle closes on the ring. A tap off the beat trips you.",
         "train.hold": "Hold…",
         "train.letGo": "Let go in the green!",
+        "train.ropeHint": "Tap when the rope hits the ground",
         "train.capped": "{stat} is at the max for your level (+{n}): no point this time.",
         "train.capNote": "{stat} is now at the max for your level (+{n}).",
         "house.atCap": "Max for your level (+{n})",
@@ -28037,11 +30230,11 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "tutorial.note.dodge.1": "闪开了：往攻击的反方向闪。",
         "tutorial.note.dodge.2": "闪错边了：那是迎上去。往左闪，躲开它。",
         "tutorial.note.dodge.3": "紫色能穿过格挡。按角落的 ← 按钮。",
-        "tutorial.note.dodge.4": "在它出手前按角落的 ← 按钮（或在屏幕边缘往左一划）。",
-        "tutorial.note.dodgeEarly": "太早了：闪避已经结束了。等它出手时再按。",
+        "tutorial.note.dodge.4": "在它出手时按角落的 ← 按钮（或在屏幕边缘往左一划）。",
+        "tutorial.note.dodgeEarly": "太早了：闪避在打中你之前就结束了。等它出手时再按。",
         "tutorial.note.dodgeWrong.1": "看到了吗？闪错边会撞上去。",
         "tutorial.note.dodgeWrong.2": "那是对的方向。这次试试 →。",
-        "tutorial.note.dodgeWrong.3": "在它出手前按角落的 → 按钮。",
+        "tutorial.note.dodgeWrong.3": "在它出手时按角落的 → 按钮。",
         "tutorial.note.perfectDodge.1": "完美！现在砍它！",
         "tutorial.note.perfectDodge.2": "闪开了，但早了。等它出手（金色）。",
         "tutorial.note.perfectDodge.3": "完美闪避，还砍中了！",
@@ -28157,9 +30350,10 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "training.rack.name": "举重架",
         "training.rope.name": "跳绳",
         "train.how.lift": "按住不动：进度条往上涨。在绿色区间里松手（正中间分最高）。涨到顶杠铃就掉了。",
-        "train.how.skip": "绳子一圈圈转。绳子到脚下时点一下，跟着节拍。不在节拍上点会被绊倒。",
+        "train.how.skip": "绳子一圈圈转。绳子到脚下时点一下：就是蓝圈缩到圆环上的时候。不在节拍上点会被绊倒。",
         "train.hold": "按住……",
         "train.letGo": "在绿色里松手！",
+        "train.ropeHint": "绳子碰到地面时点一下",
         "train.capped": "{stat} 已经是你这一级的上限（+{n}）：这次没有点。",
         "train.capNote": "{stat} 已经到你这一级的上限（+{n}）。",
         "house.atCap": "已到本级上限（+{n}）",
@@ -28226,6 +30420,101 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "board.rival.8": "达格娜",
         "sheet.statTitleTrained": "{stat} {n}（训练 +{trained}）"
       });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/town-header.ts", ['cc'], function (exports) {
+  var cclegacy, Color;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+      Color = module.Color;
+    }],
+    execute: function () {
+      exports('drawTownHeader', drawTownHeader);
+      cclegacy._RF.push({}, "cd6c1YYOG9HurMAR3VKKnzs", "town-header", undefined);
+      var rgba = function rgba(r, g, b, a) {
+        if (a === void 0) {
+          a = 255;
+        }
+        return new Color(r, g, b, a);
+      };
+
+      /** Draws the header in the band from `bottom` to `top` (design px, y up), `halfW` wide each side. */
+      function drawTownHeader(g, halfW, bottom, top) {
+        var h = top - bottom;
+        // Sky: bands from a dusky violet at the roofs to near black at the top.
+        var bands = [[52, 38, 70], [38, 30, 56], [28, 24, 44], [20, 18, 32]];
+        bands.forEach(function (c, i) {
+          g.fillColor = rgba(c[0], c[1], c[2]);
+          g.rect(-halfW, bottom + h * i / bands.length, halfW * 2, h / bands.length + 1);
+          g.fill();
+        });
+        // A few stars and a thin moon.
+        g.fillColor = rgba(230, 225, 255, 170);
+        for (var _i = 0, _arr = [[-300, 0.85], [-215, 0.62], [-90, 0.92], [120, 0.8], [250, 0.9], [330, 0.58], [-340, 0.45], [40, 0.7]]; _i < _arr.length; _i++) {
+          var _arr$_i = _arr[_i],
+            x = _arr$_i[0],
+            y = _arr$_i[1];
+          g.circle(x, bottom + h * y, 2);
+          g.fill();
+        }
+        g.fillColor = rgba(245, 232, 190);
+        g.circle(285, bottom + h * 0.72, 17);
+        g.fill();
+        g.fillColor = rgba(28, 24, 44);
+        g.circle(293, bottom + h * 0.76, 15);
+        g.fill();
+        // Far hills.
+        g.fillColor = rgba(34, 28, 48);
+        g.moveTo(-halfW, bottom);
+        g.lineTo(-halfW, bottom + 40);
+        g.lineTo(-250, bottom + 58);
+        g.lineTo(-150, bottom + 30);
+        g.lineTo(-40, bottom + 22);
+        g.lineTo(90, bottom + 18);
+        g.lineTo(200, bottom + 52);
+        g.lineTo(halfW, bottom + 42);
+        g.lineTo(halfW, bottom);
+        g.close();
+        g.fill();
+        // The roofs at both sides (the middle stays low under the title), a watchtower on the left.
+        var roof = rgba(16, 14, 24);
+        g.fillColor = roof;
+        var house = function house(x, w, hh, peak) {
+          g.rect(x - w / 2, bottom, w, hh);
+          g.fill();
+          g.moveTo(x - w / 2 - 6, bottom + hh);
+          g.lineTo(x, bottom + hh + peak);
+          g.lineTo(x + w / 2 + 6, bottom + hh);
+          g.close();
+          g.fill();
+        };
+        house(-330, 70, 28, 24);
+        house(-262, 56, 20, 30);
+        house(-200, 64, 16, 20);
+        house(205, 60, 18, 26);
+        house(268, 72, 26, 20);
+        house(335, 58, 22, 30);
+        g.rect(-300, bottom, 26, 70);
+        g.fill();
+        g.moveTo(-306, bottom + 70);
+        g.lineTo(-287, bottom + 96);
+        g.lineTo(-268, bottom + 70);
+        g.close();
+        g.fill();
+        // Lit windows.
+        g.fillColor = rgba(255, 196, 96);
+        for (var _i2 = 0, _arr2 = [[-338, 10], [-322, 10], [-262, 6], [-293, 44], [-205, 5], [262, 10], [280, 10], [338, 8], [205, 6]]; _i2 < _arr2.length; _i2++) {
+          var _arr2$_i = _arr2[_i2],
+            _x = _arr2$_i[0],
+            _y = _arr2$_i[1];
+          g.rect(_x - 3, bottom + _y, 6, 8);
+          g.fill();
+        }
+      }
       cclegacy._RF.pop();
     }
   };
@@ -28331,8 +30620,8 @@ System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './
   };
 });
 
-System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './day.ts', './hit.ts', './portrait.ts', './ui-page.ts', './town-model.ts'], function (exports) {
-  var _inheritsLoose, _createClass, cclegacy, language, localDay, wrapText, drawPortrait, UI, rgba, UiPage, townView;
+System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './day.ts', './hit.ts', './portrait.ts', './ui-page.ts', './town-header.ts', './town-model.ts'], function (exports) {
+  var _inheritsLoose, _createClass, cclegacy, language, localDay, wrapText, drawPortrait, UI, rgba, UiPage, drawTownHeader, townView;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -28351,6 +30640,8 @@ System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHel
       UI = module.UI;
       rgba = module.rgba;
       UiPage = module.UiPage;
+    }, function (module) {
+      drawTownHeader = module.drawTownHeader;
     }, function (module) {
       townView = module.townView;
     }],
@@ -28418,6 +30709,7 @@ System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHel
         };
         _proto.drawExtra = function drawExtra(g) {
           var v = townView(this.c);
+          drawTownHeader(g, UI.halfW, 524, UI.halfH);
           g.fillColor = UI.panel;
           g.roundRect(-360, 258, 720, 262, 18);
           g.fill();
@@ -28739,12 +31031,13 @@ System.register("chunks:///_virtual/town.ts", ['./rollupPluginModLoBabelHelpers.
 });
 
 System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './home.ts', './i18n.ts', './names.ts', './home-state.ts', './training.ts', './house-model.ts'], function (exports) {
-  var cclegacy, TRAINING, TRAINING_RULES, sessionsLeft, t, statShort, trainedCap, memoryPhase, trainingName;
+  var cclegacy, TRAINING, TRAIN_GAMES, TRAINING_RULES, sessionsLeft, t, statShort, trainedCap, memoryPhase, skipPhase, trainingName;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       TRAINING = module.TRAINING;
+      TRAIN_GAMES = module.TRAIN_GAMES;
       TRAINING_RULES = module.TRAINING_RULES;
     }, function (module) {
       sessionsLeft = module.sessionsLeft;
@@ -28756,6 +31049,7 @@ System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './
       trainedCap = module.trainedCap;
     }, function (module) {
       memoryPhase = module.memoryPhase;
+      skipPhase = module.skipPhase;
     }, function (module) {
       trainingName = module.trainingName;
     }],
@@ -28769,6 +31063,8 @@ System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './
         memorySlots: memorySlots,
         resultLines: resultLines,
         scoreForPoint: scoreForPoint,
+        skipCue: skipCue,
+        skipHint: skipHint,
         trainHow: trainHow,
         trainTitle: trainTitle,
         trainingDefOf: trainingDefOf
@@ -28798,6 +31094,16 @@ System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './
         liftBarPx: 360,
         /** Touches that start below this y belong to the buttons, never to the game. */
         buttonsBelowY: -430
+      });
+
+      /** The rope's beat marker (agent's layout, build 30: on a phone the rope alone was too hard to time): a ring round
+       * the jumper's feet and a circle that closes on it, touching it exactly on the beat; the ring lights up while a
+       * tap scores the most. `ringDy` is the ring's centre under the game's centre, `grow` how much wider than the ring
+       * the closing circle starts (1 = twice as wide). */
+      var SKIP_CUE = exports('SKIP_CUE', {
+        ringDy: -170,
+        ringR: 70,
+        grow: 1
       });
       function trainingDefOf(id) {
         return TRAINING.find(function (x) {
@@ -28831,9 +31137,31 @@ System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './
         return r.holdAtMs === null ? t('train.hold') : t('train.letGo');
       }
 
+      /** The rope's hint line while it turns: tap when the rope hits the ground ('' when nothing to say). */
+      function skipHint(s) {
+        return s.game === 'skip' && !s.done ? t('train.ropeHint') : '';
+      }
+
+      /**
+       * The rope's beat marker at game time t: `scale` = the closing circle's radius in ring radii (1 + grow just after a
+       * beat, shrinking to exactly 1 on the next beat), `lit` = a tap now would score the most (within the rule's
+       * greatMs of a beat not yet scored). Null when the game is over.
+       */
+      function skipCue(s, t) {
+        if (s.game !== 'skip' || s.done) return null;
+        var p = skipPhase(s, t);
+        var lit = s.beats.some(function (b) {
+          return b.points === null && Math.abs(t - b.atMs) <= TRAIN_GAMES.skip.greatMs;
+        });
+        return {
+          scale: 1 + SKIP_CUE.grow * (1 - p),
+          lit: lit
+        };
+      }
+
       /** The live hint line of any game. */
       function liveHint(s) {
-        return s.game === 'lift' ? liftHint(s) : memoryHint(s);
+        return s.game === 'lift' ? liftHint(s) : s.game === 'skip' ? skipHint(s) : memoryHint(s);
       }
 
       /** What the memory game's symbol slots show now: the combo while shown, then the right inputs so far and '?'. */
@@ -28898,7 +31226,7 @@ System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './
 });
 
 System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './home2.ts', './home.ts', './i18n.ts', './training.ts', './day.ts', './hit.ts', './ui-page.ts', './upright-cover.ts', './config.ts', './gestures.ts', './training-model.ts'], function (exports) {
-  var _inheritsLoose, _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, input, Input, TRAINING_RULES, sessionsLeft, beginTraining, finishTraining, t, language, startTraining, trainingLongestMs, stepTraining, stabSwing, liftFill, skipPhase, TRAIN_DIRS, localDay, wrapText, UI, rgba, UiPage, uprightShown, FIGHT_INPUT, Gestures, dirVector, trainingDefOf, TRAIN_LAYOUT, feedbackWord, trainTitle, trainHow, resultLines, againLabel, liveHint, memorySlots, TRAIN_GLYPH;
+  var _inheritsLoose, _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, input, Input, TRAINING_RULES, sessionsLeft, beginTraining, finishTraining, t, language, startTraining, trainingLongestMs, stepTraining, stabSwing, liftFill, skipPhase, TRAIN_DIRS, localDay, wrapText, UI, rgba, UiPage, uprightShown, FIGHT_INPUT, Gestures, dirVector, trainingDefOf, TRAIN_LAYOUT, feedbackWord, trainTitle, trainHow, resultLines, againLabel, liveHint, memorySlots, skipCue, SKIP_CUE, TRAIN_GLYPH;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -28951,6 +31279,8 @@ System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabe
       againLabel = module.againLabel;
       liveHint = module.liveHint;
       memorySlots = module.memorySlots;
+      skipCue = module.skipCue;
+      SKIP_CUE = module.SKIP_CUE;
       TRAIN_GLYPH = module.TRAIN_GLYPH;
     }],
     execute: function () {
@@ -29315,10 +31645,20 @@ System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabe
             g.moveTo(cx - 120, hands);
             g.quadraticCurveTo(cx, 2 * yMid - hands, cx + 120, hands);
             g.stroke();
-            g.strokeColor = rgba(90, 90, 110);
-            g.lineWidth = 4;
-            g.circle(cx, feet - 20, 70);
+            // The beat marker (training-model.ts skipCue): a circle closing on the ring round the feet, touching it on the
+            // beat; the ring lights up gold while a tap scores the most.
+            var cue = skipCue(s, s.timeMs);
+            var ry = cy + SKIP_CUE.ringDy;
+            g.strokeColor = cue && cue.lit ? rgba(255, 215, 70) : rgba(120, 120, 140);
+            g.lineWidth = cue && cue.lit ? 8 : 4;
+            g.circle(cx, ry, SKIP_CUE.ringR);
             g.stroke();
+            if (cue) {
+              g.strokeColor = rgba(90, 220, 255);
+              g.lineWidth = 5;
+              g.circle(cx, ry, SKIP_CUE.ringR * cue.scale);
+              g.stroke();
+            }
           } else {
             // The desk: a dark board behind the combo.
             g.fillColor = rgba(40, 34, 30);
@@ -30094,7 +32434,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           this.onClose = onClose;
           var btn = this.addNode(parent, 'tune-button');
           this.buttonG = btn.addComponent(Graphics);
-          this.buttonLabel = makeLabel(btn, t('tune.button'), 26, TUNE_LAYOUT.buttonX, TUNE_LAYOUT.buttonY, C_TEXT);
+          this.buttonLabel = makeLabel(btn, t('tune.button'), 26, TUNE_LAYOUT.buttonDraw.x, TUNE_LAYOUT.buttonDraw.y, C_TEXT);
           this.panel = this.addNode(parent, 'tune-panel');
           this.g = this.panel.addComponent(Graphics);
           makeLabel(this.panel, t('tune.title'), 34, 0, TUNE_LAYOUT.titleY, C_GOLD);
@@ -30117,7 +32457,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
         var _proto = TunePanel.prototype;
         /** True if (x, y) is on the "Tune" button. */
         _proto.buttonAt = function buttonAt(x, y) {
-          return Math.abs(x - TUNE_LAYOUT.buttonX) <= TUNE_LAYOUT.buttonW / 2 && Math.abs(y - TUNE_LAYOUT.buttonY) <= TUNE_LAYOUT.buttonH / 2;
+          return Math.abs(x - TUNE_LAYOUT.button.x) <= TUNE_LAYOUT.button.w / 2 && Math.abs(y - TUNE_LAYOUT.button.y) <= TUNE_LAYOUT.button.h / 2;
         }
 
         /**
@@ -30261,7 +32601,8 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           g.fillColor = rgba(45, 45, 58);
           g.strokeColor = changed ? C_GOLD : rgba(110, 110, 130);
           g.lineWidth = changed ? 4 : 2;
-          g.roundRect(TUNE_LAYOUT.buttonX - TUNE_LAYOUT.buttonW / 2, TUNE_LAYOUT.buttonY - TUNE_LAYOUT.buttonH / 2, TUNE_LAYOUT.buttonW, TUNE_LAYOUT.buttonH, 12);
+          var D = TUNE_LAYOUT.buttonDraw;
+          g.roundRect(D.x - D.w / 2, D.y - D.h / 2, D.w, D.h, 12);
           g.fill();
           g.stroke();
           this.buttonLabel.color = changed ? C_GOLD : C_TEXT;
@@ -30812,6 +33153,40 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
         NW: '↖',
         C: '●'
       };
+
+      /** Layout of what the tutorial draws over the fight (design pixels, centre origin). Agent's choices. Skip mirrors
+       * Pause in the top-right corner, under the speed row: an 88 px tall touch area (skip, build 30) around its smaller
+       * drawing (skipDraw). */
+      var TUTORIAL_LAYOUT = exports('TUTORIAL_LAYOUT', {
+        skip: {
+          x: 305,
+          y: 535,
+          w: 116,
+          h: 88
+        },
+        skipDraw: {
+          x: 305,
+          y: 548,
+          w: 116,
+          h: 48
+        },
+        progressY: 548,
+        panel: {
+          y: -312,
+          w: 700,
+          h: 112
+        },
+        textFont: 25,
+        noteFont: 21,
+        finishButton: {
+          x: 0,
+          y: -120,
+          w: 480,
+          h: 104
+        },
+        /** The small arrow beside a watched line (counter lessons): this far to the side of the line. */
+        besideOffset: 46
+      });
       /** The first skill the character will learn (or the first of all when he knows every one). */
       function firstSkillToLearn(c) {
         for (var _iterator = _createForOfIteratorHelperLoose(SKILL_UNLOCKS), _step; !(_step = _iterator()).done;) {
@@ -31084,7 +33459,7 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
 });
 
 System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './monsters.ts', './skills.ts', './tutorial.ts', './i18n.ts', './hit.ts', './config.ts', './fight-page.ts', './gestures.ts', './dodge-buttons.ts', './tutorial-model.ts'], function (exports) {
-  var _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, TRAINING_DUMMY_ID, SKILLS, TUTORIAL, t, inside, FIGHT_LAYOUT, FIGHT_INPUT, FightPage, dirVector, dodgeButtonRect, fightDodgeFrame, tutorialMarksShown, lessonFightOptions, isFinished, feedTutorial, tutorialView, newTutorial;
+  var _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, TRAINING_DUMMY_ID, SKILLS, TUTORIAL, t, inside, FIGHT_LAYOUT, FIGHT_INPUT, FightPage, dirVector, dodgeButtonRect, fightDodgeFrame, tutorialMarksShown, lessonFightOptions, isFinished, feedTutorial, tutorialView, TUTORIAL_LAYOUT, newTutorial;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -31123,35 +33498,12 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
       isFinished = module.isFinished;
       feedTutorial = module.feedTutorial;
       tutorialView = module.tutorialView;
+      TUTORIAL_LAYOUT = module.TUTORIAL_LAYOUT;
       newTutorial = module.newTutorial;
+      exports('TUTORIAL_LAYOUT', module.TUTORIAL_LAYOUT);
     }],
     execute: function () {
       cclegacy._RF.push({}, "264cexGG4dN17p/xbVD+Vei", "tutorial-page", undefined);
-      /** Layout of what the tutorial draws over the fight (design pixels, centre origin). Agent's choices. */
-      var TUTORIAL_LAYOUT = exports('TUTORIAL_LAYOUT', {
-        skip: {
-          x: 305,
-          y: 548,
-          w: 116,
-          h: 48
-        },
-        progressY: 548,
-        panel: {
-          y: -312,
-          w: 700,
-          h: 112
-        },
-        textFont: 25,
-        noteFont: 21,
-        finishButton: {
-          x: 0,
-          y: -120,
-          w: 480,
-          h: 104
-        },
-        /** The small arrow beside a watched line (counter lessons): this far to the side of the line. */
-        besideOffset: 46
-      });
       var T = TUTORIAL_LAYOUT;
       var rgba = function rgba(r, g, b, a) {
         if (a === void 0) {
@@ -31218,7 +33570,7 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
           this.layer.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
           root.addChild(this.layer);
           this.g = this.layer.addComponent(Graphics);
-          this.skipLabel = makeLabel(this.layer, t('tutorial.skip'), 26, T.skip.x, T.skip.y, rgba(235, 235, 240));
+          this.skipLabel = makeLabel(this.layer, t('tutorial.skip'), 26, T.skipDraw.x, T.skipDraw.y, rgba(235, 235, 240));
           this.progress = makeLabel(this.layer, '', 22, 0, T.progressY, GOLD);
           this.text = makeLabel(this.layer, '', T.textFont, 0, T.panel.y + 14, rgba(245, 245, 250));
           this.note = makeLabel(this.layer, '', T.noteFont, 0, T.panel.y - 40, rgba(120, 220, 255));
@@ -31290,7 +33642,7 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
           g.fillColor = rgba(45, 45, 58);
           g.strokeColor = rgba(150, 150, 170);
           g.lineWidth = 2;
-          g.roundRect(T.skip.x - T.skip.w / 2, T.skip.y - T.skip.h / 2, T.skip.w, T.skip.h, 12);
+          g.roundRect(T.skipDraw.x - T.skipDraw.w / 2, T.skipDraw.y - T.skipDraw.h / 2, T.skipDraw.w, T.skipDraw.h, 12);
           g.fill();
           g.stroke();
           this.skipLabel.node.active = !showDone;
@@ -31880,6 +34232,19 @@ System.register("chunks:///_virtual/ui-page.ts", ['./rollupPluginModLoBabelHelpe
           return makeLabel(this.content, text, size, x, y, color);
         }
 
+        /** Measures a one-line label as the engine draws it and makes its type smaller until it is at most `maxW` wide
+         * (a guess by glyph widths can still be short for an unusual name). */;
+        _proto.fitWidth = function fitWidth(l, maxW) {
+          for (var i = 0; i < 4; i++) {
+            l.updateRenderData(true);
+            var w = l.node.getComponent(UITransform).width;
+            if (w <= maxW || l.fontSize <= 10) return;
+            var size = Math.max(10, Math.floor(l.fontSize * maxW / w));
+            l.fontSize = size;
+            l.lineHeight = Math.round(size * 1.25);
+          }
+        }
+
         /** A label whose text starts at x (left-aligned) instead of being centred on it. */;
         _proto.leftLabel = function leftLabel(text, size, x, y, color) {
           if (color === void 0) {
@@ -32166,8 +34531,16 @@ System.register("chunks:///_virtual/whats-new-text.ts", ['cc', './changes.ts', '
         stampX: -130,
         stampFont: 20,
         buttonX: 250,
-        buttonW: 200,
-        buttonH: 48,
+        /** The drawn button is small (the row is low on the screen); its touch area (buttonTouch) is 88 px tall, from
+         * the screen's bottom edge up (build 30). Pages keep their own buttons clear of buttonTouch. */
+        buttonDrawW: 200,
+        buttonDrawH: 48,
+        buttonTouch: {
+          x: 250,
+          y: -623,
+          w: 200,
+          h: 88
+        },
         buttonFont: 22,
         /** The panel: title, list area (top and bottom edge), text width, gaps, bottom buttons. */
         titleY: 610,
@@ -32179,7 +34552,7 @@ System.register("chunks:///_virtual/whats-new-text.ts", ['cc', './changes.ts', '
         entryGap: 30,
         buttonsY: -590,
         bottomButtonW: 210,
-        bottomButtonH: 80,
+        bottomButtonH: 88,
         bottomButtonGap: 20
       });
 
@@ -32261,7 +34634,7 @@ System.register("chunks:///_virtual/whats-new-text.ts", ['cc', './changes.ts', '
 });
 
 System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './i18n.ts', './hit.ts', './whats-new-text.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, HorizontalTextAlignment, Label, UITransform, Node, Layers, Graphics, makeLabel, t, language, wrapText, WHATS_NEW_LAYOUT, pageEntries, stampText, recentChanges, entryHeader, entryText;
+  var _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, HorizontalTextAlignment, Label, UITransform, Node, Layers, Graphics, makeLabel, t, language, inside, wrapText, WHATS_NEW_LAYOUT, pageEntries, stampText, recentChanges, entryHeader, entryText;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -32281,6 +34654,7 @@ System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHel
       t = module.t;
       language = module.language;
     }, function (module) {
+      inside = module.inside;
       wrapText = module.wrapText;
     }, function (module) {
       WHATS_NEW_LAYOUT = module.WHATS_NEW_LAYOUT;
@@ -32345,7 +34719,7 @@ System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHel
         var _proto = WhatsNew.prototype;
         /** True if (x, y) is on the "What's new" button. */
         _proto.buttonAt = function buttonAt(x, y) {
-          return Math.abs(x - WHATS_NEW_LAYOUT.buttonX) <= WHATS_NEW_LAYOUT.buttonW / 2 && Math.abs(y - WHATS_NEW_LAYOUT.rowY) <= WHATS_NEW_LAYOUT.buttonH / 2;
+          return inside(WHATS_NEW_LAYOUT.buttonTouch, x, y);
         };
         _proto.open = function open() {
           if (this.isOpen) return;
@@ -32430,7 +34804,7 @@ System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHel
           g.fillColor = rgba(45, 45, 58);
           g.strokeColor = rgba(110, 110, 130);
           g.lineWidth = 2;
-          g.roundRect(WHATS_NEW_LAYOUT.buttonX - WHATS_NEW_LAYOUT.buttonW / 2, WHATS_NEW_LAYOUT.rowY - WHATS_NEW_LAYOUT.buttonH / 2, WHATS_NEW_LAYOUT.buttonW, WHATS_NEW_LAYOUT.buttonH, 12);
+          g.roundRect(WHATS_NEW_LAYOUT.buttonX - WHATS_NEW_LAYOUT.buttonDrawW / 2, WHATS_NEW_LAYOUT.rowY - WHATS_NEW_LAYOUT.buttonDrawH / 2, WHATS_NEW_LAYOUT.buttonDrawW, WHATS_NEW_LAYOUT.buttonDrawH, 12);
           g.fill();
           g.stroke();
         };
