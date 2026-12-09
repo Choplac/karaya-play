@@ -620,6 +620,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               line(e.dir).hit++;
               line(e.dir).damage += e.damage;
               a.damageTaken += e.damage;
+              if (e.dodgeMiss === 'wrongSide') a.wrongSide++;else if (e.dodgeMiss === 'undodgeable') a.undodgeable++;
               break;
             case 'blocked':
               line(e.dir).blocked++;
@@ -642,6 +643,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               break;
             case 'dodged':
               line(e.dir).dodged++;
+              if (e.perfect) a.perfectDodges++;
               break;
             case 'staggerStart':
               // A stun during a parry stagger keeps counting as the stagger that is running.
@@ -656,7 +658,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
                 a.bySource[src] = (a.bySource[src] || 0) + e.damage;
                 a.strikes++;
                 if (e.blocked) a.covered++;
-                if (stagger === 'parry') a.inParry += e.damage;else if (stagger === 'skill') a.inStun += e.damage;
+                if (stagger === 'parry') a.inParry += e.damage;else if (stagger === 'skill') a.inStun += e.damage;else if (stagger === 'dodge') a.inDodge += e.damage;
                 break;
               }
             case 'bleedHit':
@@ -692,6 +694,10 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               bySource: {},
               inParry: 0,
               inStun: 0,
+              inDodge: 0,
+              perfectDodges: 0,
+              wrongSide: 0,
+              undodgeable: 0,
               strikes: 0,
               covered: 0,
               refused: 0,
@@ -701,7 +707,8 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
                 wrongDir: 0,
                 ignoredTell: 0,
                 wrongTarget: 0,
-                misreadKind: 0
+                misreadKind: 0,
+                misreadDodge: 0
               }
             };
             for (var i = 0; i < opts.fightsEach; i++) {
@@ -722,6 +729,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               a.mistakes.ignoredTell += r.mistakes.ignoredTell;
               a.mistakes.wrongTarget += r.mistakes.wrongTarget;
               a.mistakes.misreadKind += r.mistakes.misreadKind;
+              a.mistakes.misreadDodge += r.mistakes.misreadDodge;
             }
             var n = Math.max(1, opts.fightsEach);
             var sorted = a.lengths.slice().sort(function (x, y) {
@@ -763,13 +771,20 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               damageBySource: a.bySource,
               damageInParryStagger: a.inParry,
               damageInSkillStun: a.inStun,
+              damageInDodgeOpening: a.inDodge,
+              dodgesPerFight: {
+                perfect: a.perfectDodges / n,
+                wrongSide: a.wrongSide / n,
+                undodgeable: a.undodgeable / n
+              },
               coveredStrikeShare: a.strikes ? a.covered / a.strikes : 0,
               refusedPerFight: a.refused / n,
               mistakesPerFight: {
                 wrongDir: a.mistakes.wrongDir / n,
                 ignoredTell: a.mistakes.ignoredTell / n,
                 wrongTarget: a.mistakes.wrongTarget / n,
-                misreadKind: a.mistakes.misreadKind / n
+                misreadKind: a.mistakes.misreadKind / n,
+                misreadDodge: a.mistakes.misreadDodge / n
               }
             });
           });
@@ -829,9 +844,11 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               return k + ' ' + pct(c.damageBySource[k] / totalDmg);
             }).join(', ');
             out.push('- player damage by source: ' + src);
-            out.push('- player damage during parry staggers ' + pct(c.damageInParryStagger / totalDmg) + ', during skill stuns ' + pct(c.damageInSkillStun / totalDmg) + '; strikes into a covered side ' + pct(c.coveredStrikeShare));
+            out.push('- player damage during parry staggers ' + pct(c.damageInParryStagger / totalDmg) + ', during skill stuns ' + pct(c.damageInSkillStun / totalDmg) + ', after perfect dodges ' + pct(c.damageInDodgeOpening / totalDmg) + '; strikes into a covered side ' + pct(c.coveredStrikeShare));
+            var dg = c.dodgesPerFight;
+            out.push('- dodges per fight: perfect ' + dg.perfect.toFixed(2) + ', wrong side (hit) ' + dg.wrongSide.toFixed(2) + ', into an attack no dodge beats (hit) ' + dg.undodgeable.toFixed(2));
             var mk = c.mistakesPerFight;
-            out.push('- bot per fight: refused commands ' + c.refusedPerFight.toFixed(1) + ', wrong-side defenses ' + mk.wrongDir.toFixed(1) + ', ignored tells ' + mk.ignoredTell.toFixed(1) + ', wrong targets ' + mk.wrongTarget.toFixed(1) + ', misread special tells ' + mk.misreadKind.toFixed(1));
+            out.push('- bot per fight: refused commands ' + c.refusedPerFight.toFixed(1) + ', wrong-side defenses ' + mk.wrongDir.toFixed(1) + ', ignored tells ' + mk.ignoredTell.toFixed(1) + ', wrong targets ' + mk.wrongTarget.toFixed(1) + ', misread special tells ' + mk.misreadKind.toFixed(1) + ', misread dodge tags ' + mk.misreadDodge.toFixed(1));
             out.push('');
           };
           for (var _iterator3 = _createForOfIteratorHelperLoose(r.cells.filter(function (x) {
@@ -1103,7 +1120,8 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
             wrongDir: 0,
             ignoredTell: 0,
             wrongTarget: 0,
-            misreadKind: 0
+            misreadKind: 0,
+            misreadDodge: 0
           }
         };
         // The fight appearing on screen is a change like any other: the first move needs a reaction.
@@ -1172,6 +1190,7 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
                 b.belief.tell = {
                   dir: e.dir,
                   kind: e.kind,
+                  dodge: e.dodge,
                   startedAtMs: e.atMs,
                   hitAtMs: e.hitAtMs,
                   seenAtMs: p.seenAtMs,
@@ -1183,7 +1202,18 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
                 // The pose jumped to another side: answer the new side with the same kind of defense.
                 if (b.belief.tell) {
                   b.belief.tell.dir = e.dir;
+                  b.belief.tell.dodge = e.dodge;
                   b.belief.tell.feintAtMs = e.atMs;
+                }
+                // A dodge not yet made follows the new side's dodge tag, read as well as before.
+                if (b.plan && b.plan.action === 'dodge' && !b.plan.done) {
+                  b.plan.dir = e.dir;
+                  b.plan.feintAtMs = e.atMs;
+                  if (b.plan.readsDodge && e.dodge === 'none') {
+                    b.plan.action = 'block';
+                    b.plan.actAtMs = p.seenAtMs;
+                  } else if (b.plan.readsDodge) b.plan.dodgeSide = sideFor(b, e.dodge);
+                  if (b.plan.actAtMs < p.seenAtMs) b.plan.actAtMs = p.seenAtMs;
                 }
                 if (b.plan && (b.plan.action === 'block' || b.plan.action === 'parry')) {
                   b.plan.dir = e.dir;
@@ -1238,6 +1268,8 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
               sinceMs: p.block.sinceMs
             } : null,
             dodging: !!p.dodge,
+            dodgeReadyAtMs: p.dodgeReadyAtMs,
+            dodgeCost: p.mods.staminaCostScale === 1 ? f.tuning.dodgeStaminaCost : Math.round(f.tuning.dodgeStaminaCost * p.mods.staminaCostScale),
             busyUntilMs: p.busyUntilMs,
             stunUntilMs: p.stunUntilMs,
             combo: p.combo.map(function (c) {
@@ -1259,6 +1291,12 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         var i = DIRS.indexOf(d);
         return DIRS[(i + (chance(b, 0.5) ? 1 : DIRS.length - 1)) % DIRS.length];
       }
+
+      /** The dodge side for a dodge tag the bot read right: that side, or either for 'both' ('none' never comes here). */
+      function sideFor(b, d) {
+        if (d === 'left' || d === 'right') return d;
+        return chance(b, 0.5) ? 'left' : 'right';
+      }
       function makePlan(b, v, f) {
         var t = v.monster.tell;
         var prof = b.profile;
@@ -1268,7 +1306,9 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           dir: t.dir,
           actAtMs: v.timeMs,
           done: false,
-          feintAtMs: t.feintAtMs
+          feintAtMs: t.feintAtMs,
+          dodgeSide: 'left',
+          readsDodge: true
         };
         if (chance(b, prof.mistakes.ignoreTell)) {
           b.mistakes.ignoredTell++;
@@ -1283,7 +1323,16 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         if (t.kind !== 'normal') {
           if (chance(b, prof.reads.tellKind)) action = t.kind === 'unblockable' ? 'dodge' : 'parry';else b.mistakes.misreadKind++;
         }
-        if (action === 'dodge' && v.player.stamina < COMBAT.staminaCost.dodge) action = 'block';
+        // A dodge reads the tag on the tell (which side, or no dodge at all) with the profile's accuracy; misread,
+        // it goes to a random side. Read as "no dodge" (a sweep), the bot blocks instead.
+        if (action === 'dodge') {
+          plan.readsDodge = chance(b, prof.reads.dodgeSide);
+          if (!plan.readsDodge) {
+            b.mistakes.misreadDodge++;
+            plan.dodgeSide = chance(b, 0.5) ? 'left' : 'right';
+          } else if (t.dodge === 'none') action = t.kind === 'parryOnly' ? 'parry' : 'block';else plan.dodgeSide = sideFor(b, t.dodge);
+        }
+        if (action === 'dodge' && v.player.stamina < v.player.dodgeCost) action = 'block';
         if (action !== 'dodge' && v.player.stamina <= 0) return plan; // cannot block: takes the hit
         plan.action = action;
         if (action !== 'dodge' && chance(b, prof.mistakes.wrongDir)) {
@@ -1294,6 +1343,11 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         // Parry: aim at the middle of the window the screen shows (the gold arc).
         if (action === 'parry') plan.actAtMs = Math.round(t.hitAtMs - f.tuning.parryWindowMs / 2 + normal(b, 0, sd));else if (action === 'dodge') plan.actAtMs = Math.round(t.hitAtMs - prof.timing.dodgeAimBeforeHitMs + normal(b, 0, sd));
         if (plan.actAtMs < v.timeMs) plan.actAtMs = v.timeMs;
+        // Still in the last dodge's recovery when it would dodge: block instead (the button is still filling).
+        if (action === 'dodge' && plan.actAtMs < v.player.dodgeReadyAtMs) {
+          plan.action = 'block';
+          plan.actAtMs = v.timeMs;
+        }
         return plan;
       }
       function plainCost(i) {
@@ -1448,7 +1502,7 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
               plan.done = true;
               var command = plan.action === 'dodge' ? {
                 kind: 'dodge',
-                side: chance(b, 0.5) ? 'left' : 'right'
+                side: plan.dodgeSide
               } : {
                 kind: 'blockStart',
                 dir: plan.dir
@@ -1615,7 +1669,8 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
             sdMs: 130
           },
           reads: {
-            tellKind: 0.6
+            tellKind: 0.6,
+            dodgeSide: 0.75
           },
           mistakes: {
             wrongDir: 0.15,
@@ -1667,7 +1722,8 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
             sdMs: 80
           },
           reads: {
-            tellKind: 0.85
+            tellKind: 0.85,
+            dodgeSide: 0.9
           },
           mistakes: {
             wrongDir: 0.07,
@@ -1714,12 +1770,14 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
             block: 0.15,
             dodge: 0.05
           },
+          // Goes for the perfect dodge (inside the last 120 ms) and its counter window.
           timing: {
-            dodgeAimBeforeHitMs: 175,
+            dodgeAimBeforeHitMs: 60,
             sdMs: 45
           },
           reads: {
-            tellKind: 0.97
+            tellKind: 0.97,
+            dodgeSide: 0.98
           },
           mistakes: {
             wrongDir: 0.02,
@@ -1832,6 +1890,14 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [{
+        build: 13,
+        date: '2026-12-08 22:03',
+        text: 'New view from behind you: the monster stands on the cave floor at eye level, bigger. Its claws and weapons fly at you; your slashes fly at it. Dodging steps you across the screen.'
+      }, {
+        build: 12,
+        date: '2026-12-08 22:03',
+        text: 'Dodge buttons in the bottom corners. Dodge away from the strike: from the right, dodge left. Wide sweeps cannot be dodged. Dodge just as it strikes for a perfect dodge and a counter. Training teaches it.'
+      }, {
         build: 11,
         date: '2026-12-08 21:24',
         text: 'New players get a short training duel (also How to play on the home page). Pause in fights: Resume or Give up. The first tap after typing your name works. Tips after 3 losses on a floor.'
@@ -3009,7 +3075,17 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
         },
 
         dodgeMs: 350,
-        // agent: hits landing during this time miss
+        // agent: hits landing during this time miss (when the dodge went to a side that beats the attack)
+        /** The dodge system (Eric, R-20261208-2120; what he was told on 12-08: dodge by direction, a reward for good
+         * timing, no ducking). Every number here is an agent's guess (guesses.md section 十三). */
+        dodge: {
+          perfectWindowMs: 120,
+          // agent: a dodge started at most this long before the hit is perfect (within the 150 ms strike)
+          exposedMs: 700,
+          // agent: a perfect dodge leaves the monster open (staggered) this long; a parry gives 1500
+          recoveryMs: 250 // agent: after a dodge ends, no new dodge for this long (no dodge spam)
+        },
+
         comboWindowMs: 1500,
         // outline: "three inputs in a row (within 1.5 s)"
         /** The window grows with a longer strike gap (outline 3.4: "if the gap is longer, the combo window must grow
@@ -3086,6 +3162,26 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
           maxRank: 10
         }
       });
+
+      /**
+       * Which dodge beats an attack from each side (Eric's rule as told to him on 12-08, R-20261208-2120): a swing
+       * from the screen's right (E, NE, SE) is dodged to the left, from the left (W, NW, SW) to the right; an
+       * overhead chop (N) and a low strike (S) to either side. An attack marked `dodge: 'sweep'` in data/monsters.ts
+       * cannot be dodged at all; a parry-only attack never can. N and S as 'both' is the agent's reading of
+       * "overhead chops and straight thrusts can be dodged to either side".
+       */
+      var DODGE = exports('DODGE', {
+        byDir: {
+          N: 'both',
+          NE: 'left',
+          E: 'left',
+          SE: 'left',
+          S: 'both',
+          SW: 'right',
+          W: 'right',
+          NW: 'right'
+        }
+      });
       cclegacy._RF.pop();
     }
   };
@@ -3140,8 +3236,8 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         return typeof v === 'number' && isFinite(v) ? v : dflt;
       }
 
-      /** The fighter's resolved numbers for this fight (types.ts PlayerMods). */
-      function playerMods(opts) {
+      /** The fighter's resolved numbers for this fight (types.ts PlayerMods). The dodge time is the tuning's. */
+      function playerMods(opts, tuning) {
         var env = opts.environment || {};
         return {
           slashDamageScale: opt(opts.slashDamageScale, 1),
@@ -3150,7 +3246,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           critChanceBonus: opt(opts.critChanceBonus, 0),
           staminaRegenScale: opt(opts.staminaRegenScale, 1) * opt(env.staminaRegenScale, 1),
           staminaCostScale: opt(env.staminaCostScale, 1),
-          dodgeMs: Math.max(1, Math.round(COMBAT.dodgeMs * opt(opts.dodgeScale, 1) * opt(env.dodgeScale, 1))),
+          dodgeMs: Math.max(1, Math.round(tuning.dodgeWindowMs * opt(opts.dodgeScale, 1) * opt(env.dodgeScale, 1))),
           rageBelowHpShare: opt(opts.rageBelowHpShare, 0),
           rageDamageBonus: opt(opts.rageDamageBonus, 0),
           damageTakenScale: env.cold ? opt(opts.coldDamageTakenScale, 1) : 1
@@ -3216,6 +3312,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             maxStamina: maxStamina,
             block: null,
             dodge: null,
+            dodgeReadyAtMs: 0,
             busyUntilMs: 0,
             lastActionAtMs: 0,
             combo: [],
@@ -3223,7 +3320,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             perkRanks: perkRanks,
             strikeGapMs: playerStrikeGapMs(tuning, perkRanks),
             stunUntilMs: 0,
-            mods: playerMods(opts),
+            mods: playerMods(opts, tuning),
             hpTick: hpTick(opts),
             skillUses: {},
             wallUntilMs: 0
@@ -3243,7 +3340,8 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             level: Math.max(1, opt(ms.level, type.level)),
             damageScale: opt(ms.damageScale, 1),
             bleed: null,
-            guardStrip: null
+            guardStrip: null,
+            staggerReason: null
           }
         };
         if (opts.script) {
@@ -3399,20 +3497,26 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           case 'dodge':
             {
               if (p.dodge) return refuse(f, events, c.kind, 'dodging');
-              if (p.stamina < cost(f, COMBAT.staminaCost.dodge)) return refuse(f, events, c.kind, 'noStamina');
+              if (now < p.dodgeReadyAtMs) return refuse(f, events, c.kind, 'recovering');
+              var _price = cost(f, f.tuning.dodgeStaminaCost);
+              if (p.stamina < _price) return refuse(f, events, c.kind, 'noStamina');
               endBlock(f, events, 'dodge');
-              p.stamina -= cost(f, COMBAT.staminaCost.dodge);
+              p.stamina -= _price;
               p.lastActionAtMs = now;
               p.combo = [];
+              var untilMs = now + p.mods.dodgeMs;
               p.dodge = {
                 side: c.side,
-                untilMs: now + p.mods.dodgeMs
+                startedAtMs: now,
+                untilMs: untilMs
               };
+              p.dodgeReadyAtMs = untilMs + COMBAT.dodge.recoveryMs;
               events.push({
                 type: 'dodgeStart',
                 atMs: now,
                 side: c.side,
-                untilMs: p.dodge.untilMs
+                untilMs: untilMs,
+                readyAtMs: p.dodgeReadyAtMs
               });
               return;
             }
@@ -3642,7 +3746,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         return !covered;
       }
 
-      /** Monster staggered (or stunned): no attack, guard open, until now + ms. */
+      /** Monster staggered (stunned, or exposed after a perfect dodge): no attack, guard open, until now + ms. */
       function stagger(f, ms, reason, events) {
         var m = f.monster;
         var now = f.timeMs;
@@ -3657,6 +3761,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         var until = m.phase === 'staggered' && m.phaseUntilMs > now + ms ? m.phaseUntilMs : now + ms;
         m.phase = 'staggered';
         m.phaseUntilMs = until;
+        m.staggerReason = reason;
         events.push({
           type: 'staggerStart',
           atMs: now,
@@ -3686,9 +3791,17 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         m.windup = null;
         m.phase = 'recover';
         restoreGuardAfterAttack(f, w.attackId, events);
-        var hit = function hit(guardIgnored) {
+        var hit = function hit(guardIgnored, dodgeMiss) {
           p.hp = Math.max(0, p.hp - hitDamage);
-          events.push({
+          if (dodgeMiss) events.push({
+            type: 'monsterHit',
+            atMs: now,
+            dir: w.dir,
+            damage: hitDamage,
+            kind: w.kind,
+            guardIgnored: guardIgnored,
+            dodgeMiss: dodgeMiss
+          });else events.push({
             type: 'monsterHit',
             atMs: now,
             dir: w.dir,
@@ -3710,11 +3823,24 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             wall: true
           });
         } else if (p.dodge) {
-          if (w.kind === 'parryOnly') hit(true);else events.push({
-            type: 'dodged',
-            atMs: now,
-            dir: w.dir
-          });
+          // Dodge by direction (Eric, R-20261208-2120): only a dodge to a side that beats the attack avoids it; a
+          // wrong-side dodge takes the full hit (no extra: a guess); a sweep or a parry-only attack cannot be dodged.
+          var cls = w.dodge;
+          if (cls === 'none') hit(true, 'undodgeable');else if (cls !== 'both' && cls !== p.dodge.side) hit(true, 'wrongSide');else {
+            var perfect = now - p.dodge.startedAtMs <= f.tuning.perfectDodgeWindowMs;
+            events.push({
+              type: 'dodged',
+              atMs: now,
+              dir: w.dir,
+              side: p.dodge.side,
+              perfect: perfect
+            });
+            if (perfect && f.tuning.dodgeExposedMs > 0) {
+              // A perfect dodge leaves the monster open like a parry, shorter (no stage scale): the string ends.
+              stagger(f, Math.round(f.tuning.dodgeExposedMs), 'dodge', events);
+              return;
+            }
+          }
         } else if (blockedHere && w.kind === 'unblockable') {
           hit(true);
         } else if (blockedHere && now - p.block.sinceMs <= f.tuning.parryWindowMs) {
@@ -3882,6 +4008,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             case 'staggered':
               {
                 var st = currentStage(f);
+                m.staggerReason = null;
                 events.push({
                   type: 'staggerEnd',
                   atMs: now
@@ -3937,16 +4064,82 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
   };
 });
 
-System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts'], function (exports) {
-  var cclegacy, MONSTER_ORDER;
+System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene-projection.ts'], function (exports) {
+  var cclegacy, MONSTER_ORDER, monsterOnScreen;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       MONSTER_ORDER = module.MONSTER_ORDER;
+    }, function (module) {
+      monsterOnScreen = module.monsterOnScreen;
     }],
     execute: function () {
       cclegacy._RF.push({}, "6964coeOYJKPonOSnDPvL9f", "config", undefined);
+
+      /**
+       * The drawn camera and arena (Eric, R-20261208-2121: "make it more horizontal view, so the player can feel the
+       * strike and dodging"; his references Infinity Blade and 范马刃牙：血之竞技场: from behind the player, the opponent at
+       * about eye level). World units are metres: x across, y up, z depth from the camera. scene-projection.ts turns
+       * them into screen points; the monster's screen place and size in FIGHT_LAYOUT come from here. Agent's choices.
+       */
+      var FIGHT_SCENE = exports('FIGHT_SCENE', {
+        /** Design half height (the field of view spans the whole design screen). */
+        halfH: 667,
+        /** The camera: eye height, how far it looks down, vertical field of view. */
+        cameraHeight: 1.5,
+        tiltDeg: 5,
+        fovDeg: 60,
+        /** Screen y of the horizon (design px). */
+        horizonY: 300,
+        /** The monster: ground distance from the camera, height of its body centre, its body radius. */
+        monsterZ: 4.2,
+        monsterHeight: 0.95,
+        monsterRadius: 0.53,
+        /** The player's back: depth from the camera. A limb striking you grows to (monster depth / this) its size. */
+        playerZ: 1.1,
+        /** A limb pulled back in the hold sits this much farther away (share of the monster's depth). */
+        holdBackShare: 0.12,
+        /** A blocked limb stops this much farther away than your back (your guard is held out in front of you). */
+        guardDepthShare: 1.35,
+        /** ...and its hand stops this share of the way back toward where it came from (its claws or weapon reach your blade). */
+        guardShortShare: 0.3,
+        /** Floor: lines along the depth every `laneM`, cross lines from nearZ to farZ, `rows` of them (fewer when slow). */
+        floor: {
+          laneM: 0.9,
+          lanes: 7,
+          nearZ: 0.9,
+          farZ: 40,
+          rows: 12,
+          reducedRows: 6,
+          reducedLanes: 4
+        },
+        /** The wind-up leans the body this much nearer (metres); your hit pushes it this far away (metres). */
+        windupLeanM: 0.22,
+        recoilAwayM: {
+          hit: 0.35,
+          crit: 0.55,
+          skill: 0.7
+        },
+        /** Camera life: a slow up-down bob (metres, period ms); a full dodge step moves the camera this far (metres). */
+        bobM: 0.012,
+        bobMs: 4200,
+        dodgeFollowM: 0.12,
+        colors: {
+          skyTop: [10, 9, 16],
+          skyHorizon: [44, 36, 58],
+          farRock: [30, 26, 40],
+          midRock: [22, 19, 30],
+          floorNear: [40, 35, 44],
+          floorFar: [58, 50, 66],
+          floorLine: [170, 150, 200],
+          glow: [120, 80, 160],
+          vignette: [0, 0, 0],
+          shadow: [0, 0, 0]
+        }
+      });
+      /** The monster's body centre and size on screen, from the camera above. */
+      var MONSTER_SPOT = monsterOnScreen(FIGHT_SCENE);
       var FIGHT_INPUT = exports('FIGHT_INPUT', {
         /** A finger that moves this far (before it became a block) is a swipe = slash. Fired while moving. */
         swipeMinDist: 70,
@@ -3956,8 +4149,9 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts'], functio
         /** A tap: lifted within tapMaxMs, moved less than tapMaxMove, inside the centre circle = stab. */
         tapMaxMs: 350,
         tapMaxMove: 30,
-        /** Radius of the centre circle around the monster (stab zone; no block starts inside it). */
-        centreRadius: 120,
+        /** Radius of the centre circle around the monster (stab zone; no block starts inside it). It follows the
+         * monster's drawn body (FIGHT_LAYOUT.bodyRadius, about 145 px since the horizontal view). */
+        centreRadius: 150,
         /** A swipe that starts in a strip this wide at the left or right screen edge can be a dodge... */
         edgeWidth: 110,
         /** ...when it travels dodgeMinDist within dodgeMaxMs and is mostly sideways (|dx| >= ratio x |dy|). */
@@ -3976,28 +4170,31 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts'], functio
       var FIGHT_LAYOUT = exports('FIGHT_LAYOUT', {
         halfW: 375,
         halfH: 667,
-        /** Centre of the monster = centre of the 8 directions for holds and the stab zone. */
-        monsterX: 0,
-        monsterY: 230,
-        /** Distance of the 8 guard markers from the monster centre, and their size. */
-        ringRadius: 205,
+        /**
+         * Centre of the monster = centre of the 8 directions for holds and the stab zone, and its body radius: where
+         * the drawn camera (FIGHT_SCENE) puts the monster's body centre (about 0, 176 and 145 px).
+         */
+        monsterX: Math.round(MONSTER_SPOT.x),
+        monsterY: Math.round(MONSTER_SPOT.y),
+        bodyRadius: Math.round(MONSTER_SPOT.radius),
+        /** Distance of the 8 hit points (damage numbers, sparks, the tutorial's marks) from the monster centre. */
+        ringRadius: 255,
         markerRadius: 30,
-        bodyRadius: 88,
         monsterBarY: 590,
         /** Width the monster's name may take, centred (between the Tune button and the speed row). */
         nameMaxWidth: 280,
-        eventsY: -50,
-        comboY: -200,
-        hintY: -318,
+        /** Event lines on the floor under the monster; the combo arrows and skills under them; the hint over you. */
+        eventsY: -135,
+        comboY: -262,
+        hintY: -398,
         hintFont: 22,
         /** "Blocking ↑" / "Dodging ←" / "GUARD BROKEN": left of the player figure. statusY also places the edge strips. */
         statusX: -250,
         statusY: -455,
-        /** Where the player's damage number pops (right of the player figure). */
-        hurtPopupX: 240,
         playerHpY: -530,
         playerStaminaY: -585,
-        barWidth: 560,
+        /** 500, not wider: the bottom corners (about 110 x 110 above the build stamp row) are kept for the dodge buttons. */
+        barWidth: 500,
         /** Frames longer than this are cut to it (a frozen tab must not swallow a whole wind-up). */
         maxFrameMs: 250,
         /** How long the controls hint stays, and how long it fades. */
@@ -4049,9 +4246,9 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts'], functio
        */
       var FIGHT_LINES = exports('FIGHT_LINES', {
         /** Lines start this far from the centre and end in an arrowhead at `length`. */
-        startGap: 26,
-        length: 200,
-        headLength: 22,
+        startGap: 30,
+        length: 250,
+        headLength: 26,
         /** Half the angle of the arrowhead's two strokes, radians. */
         headSpread: 0.45,
         width: 3,
@@ -4063,15 +4260,15 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts'], functio
         flashSwing: 0.35,
         flashPeriodMs: 280,
         /** The word on an attack line (PARRY, DODGE, PARRY!, COUNTER): this far out from the centre. */
-        wordRadius: 228,
-        wordFont: 20,
+        wordRadius: 284,
+        wordFont: 22,
         /** The player's block: a bar across the line this far out, this long and thick. */
         blockBarAt: 0.72,
-        blockBarLength: 44,
-        blockBarWidth: 7,
+        blockBarLength: 54,
+        blockBarWidth: 8,
         /** Centre crosshair: circle radius and arm length. */
-        crossRadius: 11,
-        crossArm: 22,
+        crossRadius: 13,
+        crossArm: 26,
         /** A feint's old side fades out in this many real ms; a broken guard shows for the stun. */
         feintGhostMs: 450,
         /** A slash streak across the monster / a stab ring, real ms. */
@@ -4136,13 +4333,10 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts'], functio
         reach: 0.8,
         /** ...arriving at this share of the hold, then waits there (pulled back, ready). */
         pullBy: 0.7,
-        /** In the strike it swings to this point (toward the player, below the monster). */
-        strikeTo: {
-          x: 0,
-          y: -1.5
-        },
-        /** The body leans away from the attack side by this many px at the end of the hold. */
-        lean: 12,
+        /** The body leans away from the attack side by this many px at the end of the hold (and nearer: FIGHT_SCENE). */
+        lean: 18,
+        /** A strike that hits you stays at your edge this long (real ms) before it is pulled back. */
+        hitHoldMs: 110,
         /** A hand that stops striking goes back to rest at this share of the way per 16 ms (real time). */
         relax: 0.18
       });
@@ -4153,34 +4347,46 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts'], functio
        */
       var FIGHT_FIGURE = exports('FIGHT_FIGURE', {
         x: 0,
-        y: -500,
-        size: 120,
+        y: -490,
+        size: 135,
+        /**
+         * Since the horizontal view the figure is seen from behind (back of the head, shoulders, back, sword arm), low
+         * in front of the camera, and see-through so the monster's feet and the lower lines show through it: body fill
+         * alpha (0..255) and a light rim around it. Agent's choice over "hands and sword only", see fight/USE.md.
+         */
+        bodyAlpha: 200,
+        rimAlpha: 220,
         /** Sword hand at rest, and the sword's angle (radians, 0 = pointing right, y up) and length. */
         hand: {
-          x: 0.75,
-          y: 0.25
+          x: 0.62,
+          y: 0.4
         },
-        restAngle: 2.07,
-        swordLength: 0.9,
+        restAngle: 1.8,
+        swordLength: 1.25,
+        /** A stab thrusts the blade away into the picture: at full reach it is drawn this share of its length. */
+        stabBlade: 0.55,
+        /** Where a monster's strike lands on you: this far from the screen centre on its side, this high (x size). */
+        hitEdgeX: 320,
+        hitY: 0.55,
         /** Slash: the hand moves through this point (above the shoulders) along the slash, +- swingReach. */
         swingCentre: {
           x: 0,
-          y: 0.9
+          y: 1.05
         },
-        swingReach: 0.45,
+        swingReach: 0.6,
         /** The blade starts this far (radians) behind the slash direction and ends pointing along it. */
         swingArc: 2.1,
         slashMs: 260,
         /** Stab: the hand pushes this far up toward the monster and back. */
-        thrustReach: 0.6,
+        thrustReach: 0.5,
         stabMs: 240,
         /** Block: the hand goes this far toward the blocked side (from swingCentre), the blade across the line. */
-        blockReach: 0.4,
+        blockReach: 0.55,
         /** Dodge: the figure slides this far sideways and tilts (radians). */
         dodgeLean: 45,
         dodgeTilt: 0.08,
         /** Hit: shakes this many px for flinchMs; parry: the sword flashes gold for parryFlashMs. */
-        flinch: 7,
+        flinch: 9,
         flinchMs: 320,
         parryFlashMs: 380,
         /** Guard broken: the sword drops to point down-right (kept above the HP bar). */
@@ -4348,8 +4554,20 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts'], functio
           shardMs: 450
         },
         /** Your dodge: the figure slides `travelPx` sideways (out fast, back slower) with ghost copies behind it. */
+        /**
+         * A perfect dodge (core: dodged with perfect, then a stagger with reason 'dodge'): a lighter slow motion than a
+         * parry's, a pale cyan flash, a small shake; the open monster is ringed in gold while it lasts.
+         */
+        perfectDodge: {
+          slowScale: 0.5,
+          slowMs: 200,
+          flashMs: 120,
+          flashAlpha: 90,
+          shakePx: 5,
+          shakeMs: 120
+        },
         dodge: {
-          travelPx: 120,
+          travelPx: 230,
           outTauMs: 35,
           backTauMs: 90,
           ghosts: 3,
@@ -4508,6 +4726,40 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         max: 4,
         step: 0.05,
         unit: 'x'
+      },
+      // The dodge system (Eric, R-20261208-2120): numbers are guesses, so each has a slider.
+      {
+        key: 'dodgeWindowMs',
+        name: 'Dodge time',
+        target: 'core',
+        min: 100,
+        max: 1000,
+        step: 10,
+        unit: 'ms'
+      }, {
+        key: 'perfectDodgeWindowMs',
+        name: 'Perfect dodge window',
+        target: 'core',
+        min: 0,
+        max: 400,
+        step: 10,
+        unit: 'ms'
+      }, {
+        key: 'dodgeExposedMs',
+        name: 'Monster open after a perfect dodge',
+        target: 'core',
+        min: 0,
+        max: 3000,
+        step: 100,
+        unit: 'ms'
+      }, {
+        key: 'dodgeStaminaCost',
+        name: 'Dodge stamina cost',
+        target: 'core',
+        min: 0,
+        max: 40,
+        step: 1,
+        unit: ''
       }, {
         key: 'swipeMinDist',
         name: 'Swipe length for a slash',
@@ -4555,14 +4807,18 @@ System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestur
         buttonW: 116,
         buttonH: 48,
         titleY: 615,
-        /** First slider row (its name line), and the distance between rows. */
+        /** First slider row (its name line), and the distance between rows (44: twenty sliders and the sound row
+         * fit above the change list since the four dodge sliders). */
         firstRowY: 556,
-        rowGap: 52,
+        rowGap: 44,
         /** The track sits this far under the row's name line; touches within trackHitH/2 of it grab the slider. */
-        trackDy: 30,
+        trackDy: 24,
         trackHalfW: 290,
-        trackHitH: 52,
-        knobRadius: 17,
+        trackHitH: 40,
+        /** Knob and row-name size: with 21 rows 44 apart, a knob must not touch the next row's name, and the longest
+         * name ("Monster open after a perfect dodge ... (default ...)") must stay within the track's width. */
+        knobRadius: 11,
+        rowFont: 18,
         /** The change list: top line and line height (font 19). */
         changesTopY: -300,
         changesLineH: 24,
@@ -4908,8 +5164,216 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
   };
 });
 
-System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './gestures.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _createClass, cclegacy, FIGHT_LAYOUT, FIGHT_LINES, FIGHT_FEEL, dirVector;
+System.register("chunks:///_virtual/dodge-buttons-view.ts", ['cc', './boot.ts', './dodge-buttons.ts'], function (exports) {
+  var cclegacy, Node, Layers, UITransform, Graphics, Color, makeLabel, dodgeButtonRect, DODGE_UI, dodgeButtonAt, dodgeButtonState;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+      Node = module.Node;
+      Layers = module.Layers;
+      UITransform = module.UITransform;
+      Graphics = module.Graphics;
+      Color = module.Color;
+    }, function (module) {
+      makeLabel = module.makeLabel;
+    }, function (module) {
+      dodgeButtonRect = module.dodgeButtonRect;
+      DODGE_UI = module.DODGE_UI;
+      dodgeButtonAt = module.dodgeButtonAt;
+      dodgeButtonState = module.dodgeButtonState;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "2553f7XZkJFD6TlnH+X9ptR", "dodge-buttons-view", undefined);
+      var col = function col(c, alphaScale) {
+        if (alphaScale === void 0) {
+          alphaScale = 1;
+        }
+        return new Color(c[0], c[1], c[2], Math.round(c[3] * alphaScale));
+      };
+      var SIDES = ['left', 'right'];
+      var DodgeButtonsView = exports('DodgeButtonsView', /*#__PURE__*/function () {
+        function DodgeButtonsView(frame) {
+          this.node = void 0;
+          this.g = void 0;
+          this.arrows = [];
+          this.words = [];
+          this.frame = frame;
+        }
+        var _proto = DodgeButtonsView.prototype;
+        _proto.build = function build(parent) {
+          this.node = new Node('dodge-buttons');
+          this.node.layer = Layers.Enum.UI_2D;
+          this.node.addComponent(UITransform).setContentSize(this.frame.halfW * 2, this.frame.halfH * 2);
+          parent.addChild(this.node);
+          this.g = this.node.addComponent(Graphics);
+          for (var _i = 0, _SIDES = SIDES; _i < _SIDES.length; _i++) {
+            var side = _SIDES[_i];
+            var r = dodgeButtonRect(side, this.frame);
+            this.arrows.push(makeLabel(this.node, side === 'left' ? '←' : '→', 58, r.x, r.y + 10, col(DODGE_UI.arrow)));
+            this.words.push(makeLabel(this.node, 'dodge', 20, r.x, r.y - r.h / 2 + 20, col(DODGE_UI.arrow, 0.8)));
+          }
+        }
+
+        /** The button under (x, y), or null. */;
+        _proto.at = function at(x, y) {
+          return dodgeButtonAt(x, y, this.frame);
+        }
+
+        /** Shown only while a fight runs (the end screen covers the corners). */;
+        _proto.setVisible = function setVisible(on) {
+          if (this.node) this.node.active = on;
+        };
+        _proto.update = function update(f) {
+          var _this = this;
+          var g = this.g;
+          g.clear();
+          SIDES.forEach(function (side, i) {
+            var r = dodgeButtonRect(side, _this.frame);
+            var s = dodgeButtonState(side, f);
+            var x0 = r.x - r.w / 2,
+              y0 = r.y - r.h / 2;
+            var dim = s.affordable ? 1 : 0.5;
+            g.fillColor = col(s.active ? DODGE_UI.fillActive : DODGE_UI.fill, dim);
+            g.roundRect(x0, y0, r.w, r.h, DODGE_UI.cornerRadius);
+            g.fill();
+            if (s.recovery > 0) {
+              // The fill drains from the top: full when the dodge starts, empty when the next dodge is ready.
+              g.fillColor = col(DODGE_UI.recovery);
+              g.roundRect(x0, y0, r.w, r.h * s.recovery, Math.min(DODGE_UI.cornerRadius, r.h * s.recovery / 2));
+              g.fill();
+            }
+            g.strokeColor = col(s.ready && s.affordable ? DODGE_UI.rim : DODGE_UI.rimDim);
+            g.lineWidth = s.active ? 5 : 3;
+            g.roundRect(x0, y0, r.w, r.h, DODGE_UI.cornerRadius);
+            g.stroke();
+            _this.arrows[i].color = col(DODGE_UI.arrow, s.ready ? dim : 0.45);
+            _this.words[i].color = col(DODGE_UI.arrow, (s.ready ? dim : 0.45) * 0.8);
+          });
+        };
+        return DodgeButtonsView;
+      }());
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/dodge-buttons.ts", ['cc', './combat.ts', './whats-new-text.ts', './config.ts'], function (exports) {
+  var cclegacy, COMBAT, WHATS_NEW_LAYOUT, FIGHT_LAYOUT;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      COMBAT = module.COMBAT;
+    }, function (module) {
+      WHATS_NEW_LAYOUT = module.WHATS_NEW_LAYOUT;
+    }, function (module) {
+      FIGHT_LAYOUT = module.FIGHT_LAYOUT;
+    }],
+    execute: function () {
+      exports({
+        dodgeButtonAt: dodgeButtonAt,
+        dodgeButtonRect: dodgeButtonRect,
+        dodgeButtonState: dodgeButtonState,
+        fightDodgeFrame: fightDodgeFrame
+      });
+      cclegacy._RF.push({}, "6432fxg5CNKBLiloUAlB0c5", "dodge-buttons", undefined);
+      var DODGE_UI = exports('DODGE_UI', {
+        /** Space kept to the screen edge, the player bars (HP and stamina) and the bottom row (stamp, What's new). */
+        edgeGap: 4,
+        barGap: 6,
+        bottomGap: 6,
+        /** Drawn height of a button (its width is what is left beside the bars). */
+        height: 120,
+        /** The touch area reaches this much further out than the drawing (toward the screen edge and up). */
+        hitSlop: 14,
+        cornerRadius: 18,
+        /** Colours [r, g, b, alpha]: ready, pressed or dodging, the recovery fill, the arrow, no stamina. */
+        fill: [40, 70, 90, 150],
+        fillActive: [90, 220, 255, 170],
+        recovery: [90, 220, 255, 70],
+        rim: [90, 220, 255, 200],
+        rimDim: [110, 110, 130, 160],
+        arrow: [235, 245, 255, 235],
+        /** The dodge tag on a tell (lines-model.ts dodgeTag): cyan like every dodge on the page; "no dodge" red-grey. */
+        tag: [120, 230, 255, 255],
+        noDodge: [255, 120, 110, 255]
+      });
+
+      /** What the buttons sit beside (fight page layout and the bottom row; passed in so the layout can move). */
+
+      /** The fight page's frame: beside its player bars, above the bottom row's What's new button. */
+      function fightDodgeFrame() {
+        return {
+          halfW: FIGHT_LAYOUT.halfW,
+          halfH: FIGHT_LAYOUT.halfH,
+          barHalfW: FIGHT_LAYOUT.barWidth / 2,
+          bottomRowTopY: WHATS_NEW_LAYOUT.rowY + WHATS_NEW_LAYOUT.buttonH / 2
+        };
+      }
+
+      /** Where a button is drawn (centre and size, design pixels, origin at the screen centre, y up). */
+      function dodgeButtonRect(side, fr) {
+        var D = DODGE_UI;
+        var outer = fr.halfW - D.edgeGap;
+        var inner = fr.barHalfW + D.barGap;
+        var w = Math.max(40, outer - inner);
+        var bottom = fr.bottomRowTopY + D.bottomGap;
+        var y = bottom + D.height / 2;
+        var x = (inner + w / 2) * (side === 'left' ? -1 : 1);
+        return {
+          x: x,
+          y: y,
+          w: w,
+          h: D.height
+        };
+      }
+
+      /** The button under (x, y), or null. Its touch area is the drawing plus hitSlop toward the edge and up. */
+      function dodgeButtonAt(x, y, fr) {
+        var s = DODGE_UI.hitSlop;
+        for (var _i = 0, _arr = ['left', 'right']; _i < _arr.length; _i++) {
+          var side = _arr[_i];
+          var r = dodgeButtonRect(side, fr);
+          var outward = side === 'left' ? x <= r.x : x >= r.x;
+          var dx = Math.abs(x - r.x) - r.w / 2;
+          var dy = y - r.y;
+          if (dx <= (outward ? s : 0) && dy <= r.h / 2 + s && dy >= -r.h / 2) return side;
+        }
+        return null;
+      }
+
+      /** How a button looks now: dodging to its side, the recovery fill (1 = just started, 0 = ready), enough stamina. */
+
+      /**
+       * Each button's look from the fight state. From a dodge's start to the end of its recovery (player.dodgeReadyAtMs
+       * = dodge end + COMBAT.dodge.recoveryMs) both buttons show a fill that drains to empty; the pressed side lights.
+       */
+      function dodgeButtonState(side, f) {
+        var p = f.player;
+        var cost = p.mods.staminaCostScale === 1 ? f.tuning.dodgeStaminaCost : Math.round(f.tuning.dodgeStaminaCost * p.mods.staminaCostScale);
+        var affordable = p.stamina >= cost;
+        if (f.timeMs >= p.dodgeReadyAtMs && !p.dodge) return {
+          active: false,
+          recovery: 0,
+          ready: true,
+          affordable: affordable
+        };
+        var total = Math.max(1, p.mods.dodgeMs + COMBAT.dodge.recoveryMs);
+        var recovery = Math.max(0, Math.min(1, (p.dodgeReadyAtMs - f.timeMs) / total));
+        return {
+          active: !!p.dodge && p.dodge.side === side,
+          recovery: recovery,
+          ready: false,
+          affordable: affordable
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './gestures.ts', './player-pose.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _createClass, cclegacy, FIGHT_LAYOUT, FIGHT_SCENE, FIGHT_FEEL, dirVector, guardPoint;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -4918,10 +5382,12 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
       cclegacy = module.cclegacy;
     }, function (module) {
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
-      FIGHT_LINES = module.FIGHT_LINES;
+      FIGHT_SCENE = module.FIGHT_SCENE;
       FIGHT_FEEL = module.FIGHT_FEEL;
     }, function (module) {
       dirVector = module.dirVector;
+    }, function (module) {
+      guardPoint = module.guardPoint;
     }],
     execute: function () {
       exports({
@@ -5007,13 +5473,9 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
         };
       }
 
-      /** Where your block bar sits on a line (where a blocked limb is caught). */
+      /** Where your raised sword catches a blocked limb (in front of you, on the blocked side): sparks fly there. */
       function blockPoint(d) {
-        var v = dirVector(d);
-        return {
-          x: FIGHT_LAYOUT.monsterX + v.x * FIGHT_LINES.length * FIGHT_LINES.blockBarAt,
-          y: FIGHT_LAYOUT.monsterY + v.y * FIGHT_LINES.length * FIGHT_LINES.blockBarAt
-        };
+        return guardPoint(d);
       }
 
       /**
@@ -5067,6 +5529,8 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           this.forceLevel = null;
           this.stopUntilMs = 0;
           this.slowUntilMs = 0;
+          /** The running slow motion is a perfect dodge's (lighter) rather than a parry's. */
+          this.perfectSlow = false;
           this.particles = [];
           /** Real time of the last whiff (a dodged strike) and its side; claw marks on you; Iron Wall stopping a hit. */
           this.whiff = null;
@@ -5087,6 +5551,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
         _proto.reset = function reset() {
           this.stopUntilMs = 0;
           this.slowUntilMs = 0;
+          this.perfectSlow = false;
           this.particles = [];
           this.shakes = [];
           this.hit = null;
@@ -5103,7 +5568,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
         /** How fast game time runs now (x the game speed): 0 in a hit pause, slow after a parry, else 1. */;
         _proto.timeScale = function timeScale(nowMs) {
           if (nowMs < this.stopUntilMs) return 0;
-          if (nowMs < this.slowUntilMs) return FF.parry.slowScale;
+          if (nowMs < this.slowUntilMs) return this.perfectSlow ? FF.perfectDodge.slowScale : FF.parry.slowScale;
           return 1;
         };
         _proto.onEvent = function onEvent(e, nowMs) {
@@ -5139,6 +5604,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
               }
             case 'parried':
               {
+                this.perfectSlow = false;
                 this.slowUntilMs = Math.max(this.stopUntilMs, nowMs) + FF.parry.slowMs;
                 this.flash = {
                   rgb: [255, 240, 180],
@@ -5183,6 +5649,22 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
                 dir: e.dir,
                 atMs: nowMs
               };
+              if (e.perfect) {
+                // A perfect dodge: a short, lighter slow motion than a parry's, a pale cyan flash, a small shake.
+                var P = FF.perfectDodge;
+                this.slowUntilMs = Math.max(this.slowUntilMs, nowMs + P.slowMs);
+                this.perfectSlow = true;
+                this.flash = {
+                  rgb: [170, 240, 255],
+                  atMs: nowMs,
+                  ms: P.flashMs,
+                  alpha: P.flashAlpha
+                };
+                this.addShake({
+                  px: P.shakePx,
+                  ms: P.shakeMs
+                }, nowMs);
+              }
               break;
             case 'bleedHit':
               this.monsterFlash = {
@@ -5276,7 +5758,8 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
             },
             scaleX: 1,
             scaleY: 1,
-            fling: 0
+            fling: 0,
+            away: 0
           };
           if (this.monsterFlash) out.flash = decay(this.monsterFlash.atMs, nowMs, this.monsterFlash.ms);
           var h = this.hit;
@@ -5303,6 +5786,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           out.scaleX = 1 + M.squash[h.tier] * c;
           out.scaleY = 1 - M.squash[h.tier] * c;
           out.fling = c;
+          out.away = FIGHT_SCENE.recoilAwayM[h.tier] * c;
           return out;
         }
 
@@ -5511,17 +5995,20 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
           var k = decay(w.atMs, nowMs, FIGHT_FEEL.dodge.whiffMs);
           if (k <= 0) return;
           var v = dirVector(w.dir);
+          // From the monster's side toward the camera, through the spot you left and on past it (it grows as it nears).
           var sx = FIGHT_LAYOUT.monsterX + v.x * 150,
             sy = FIGHT_LAYOUT.monsterY + v.y * 150 - 60;
-          var ex = FIGHT_FIGURE.x - v.x * 60,
-            ey = FIGHT_FIGURE.y - 30;
+          var spotX = FIGHT_FIGURE.x,
+            spotY = FIGHT_FIGURE.y + FIGHT_FIGURE.size * 0.6;
+          var ex = spotX + (spotX - sx) * 0.35,
+            ey = spotY + (spotY - sy) * 0.35;
           var t = 1 - k;
           // The streak runs from the monster to below where you stood, its tail catching up as it fades.
           var ax = sx + (ex - sx) * Math.max(0, t * 1.6 - 0.6),
             ay = sy + (ey - sy) * Math.max(0, t * 1.6 - 0.6);
           var bx = sx + (ex - sx) * Math.min(1, 0.4 + t * 1.6),
             by = sy + (ey - sy) * Math.min(1, 0.4 + t * 1.6);
-          for (var _i = 0, _arr = [[0, 14, 70], [0, 5, 220], [-16, 3, 120], [16, 3, 120]]; _i < _arr.length; _i++) {
+          for (var _i = 0, _arr = [[0, 30, 70], [0, 9, 220], [-26, 4, 120], [26, 4, 120]]; _i < _arr.length; _i++) {
             var _arr$_i = _arr[_i],
               off = _arr$_i[0],
               wdt = _arr$_i[1],
@@ -5540,14 +6027,14 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
           if (k <= 0) return;
           var grow = Math.min(1, (1 - k) * 4);
           var cx = FIGHT_FIGURE.x + playerX,
-            cy = FIGHT_FIGURE.y + FIGHT_FIGURE.size * 0.45;
-          g.lineWidth = 6;
+            cy = FIGHT_FIGURE.y + FIGHT_FIGURE.size * 0.3;
+          g.lineWidth = 8;
           g.strokeColor = rgba(255, 60, 50, 255 * k);
           for (var i = -1; i <= 1; i++) {
-            var x0 = cx - 60 + i * 26,
-              y0 = cy + 55,
-              x1 = cx + 40 + i * 26,
-              y1 = cy - 50;
+            var x0 = cx - 80 + i * 34,
+              y0 = cy + 75,
+              x1 = cx + 55 + i * 34,
+              y1 = cy - 65;
             g.moveTo(x0, y0);
             g.lineTo(x0 + (x1 - x0) * grow, y0 + (y1 - y0) * grow);
           }
@@ -5621,8 +6108,8 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './skills.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './upright-cover.ts', './pause-menu.ts', './tune-panel.ts', './whats-new.ts', './tune-store.ts', './tune-values.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, comboWindowMs, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_MONSTERS, FIGHT_INPUT, FIGHT_FEEL, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonRect, runFightFrame, speedButtonAt, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, uprightShown, PauseMenu, TunePanel, WhatsNew, setTuneValue, tuneValues, coreChanged, coreTuning;
+System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './skills.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, comboWindowMs, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_MONSTERS, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonRect, runFightFrame, speedButtonAt, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, coreTuning;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -5654,6 +6141,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       FIGHT_MONSTERS = module.FIGHT_MONSTERS;
       FIGHT_INPUT = module.FIGHT_INPUT;
       FIGHT_FEEL = module.FIGHT_FEEL;
+      FIGHT_SCENE = module.FIGHT_SCENE;
       FIGHT_PICKER = module.FIGHT_PICKER;
     }, function (module) {
       strikeTier = module.strikeTier;
@@ -5676,6 +6164,12 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
     }, function (module) {
       PlayerView = module.PlayerView;
     }, function (module) {
+      playerHitPoint = module.playerHitPoint;
+    }, function (module) {
+      cameraNow = module.cameraNow;
+    }, function (module) {
+      SceneView = module.SceneView;
+    }, function (module) {
       uprightShown = module.uprightShown;
     }, function (module) {
       PauseMenu = module.PauseMenu;
@@ -5683,6 +6177,10 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       TunePanel = module.TunePanel;
     }, function (module) {
       WhatsNew = module.WhatsNew;
+    }, function (module) {
+      fightDodgeFrame = module.fightDodgeFrame;
+    }, function (module) {
+      DodgeButtonsView = module.DodgeButtonsView;
     }, function (module) {
       setTuneValue = module.setTuneValue;
       tuneValues = module.tuneValues;
@@ -5763,6 +6261,10 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.monsterView = new MonsterView();
           this.linesView = new LinesView();
           this.playerView = new PlayerView();
+          /** The arena behind the duel: cave backdrop, floor, vignette (scene-view.ts; the drawn camera: scene-projection.ts). */
+          this.sceneView = new SceneView();
+          /** The two dodge buttons in the bottom corners (dodge-buttons.ts), beside the bars, above the bottom row. */
+          this.dodgeButtons = new DodgeButtonsView(fightDodgeFrame());
           /** Hit feel (feel-model.ts): hit pause, slow motion, shake, recoil, particles, vignette. Debug: page.feel. */
           this.feel = new FightFeel();
           this.feelView = new FeelView();
@@ -5836,16 +6338,21 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.arena.layer = Layers.Enum.UI_2D;
           this.arena.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
           root.addChild(this.arena);
+          // The arena is opaque now (the scene): it goes under the bars, strips and flash drawn by this.g.
+          this.sceneView.build(this.arena, root);
+          this.arena.setSiblingIndex(0);
+          this.sceneView.vignetteNode.setSiblingIndex(1);
           this.monsterView.build(this.arena);
           this.linesView.build(this.arena);
           this.playerView.build(this.arena);
+          this.monsterView.buildFront(this.arena);
           this.monsterName = makeLabel(root, '', 34, 0, FIGHT_LAYOUT.monsterBarY + 44, C_TEXT);
           this.monsterHpText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.monsterBarY, C_TEXT);
           this.monsterState = makeLabel(root, '', 26, FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY + 135, C_GOLD);
           for (var i = 0; i < 3; i++) this.eventLabels.push(makeLabel(root, '', i === 0 ? 42 : 28, 0, FIGHT_LAYOUT.eventsY - (i === 0 ? 0 : 20 + i * 34), C_TEXT));
           this.comboLabel = makeLabel(root, '', 48, 0, FIGHT_LAYOUT.comboY, C_TEXT);
           this.skillsLabel = makeLabel(root, '', 20, 0, FIGHT_LAYOUT.comboY - 46, C_DIM);
-          this.hintLabel = makeLabel(root, 'Swipe = slash   ·   Tap the monster = stab\nHold on a side = block (as it strikes = parry)\nQuick sideways flick at a screen edge = dodge\nPurple = only a dodge works · White = only a parry', FIGHT_LAYOUT.hintFont, 0, FIGHT_LAYOUT.hintY, C_TEXT);
+          this.hintLabel = makeLabel(root, 'Swipe = slash   ·   Tap the monster = stab\nHold on a side = block (as it strikes = parry)\nDodge: corner buttons or edge flick, away from the hit\nPurple = only a dodge · White = only a parry · no dodge = block', FIGHT_LAYOUT.hintFont, 0, FIGHT_LAYOUT.hintY, C_TEXT);
           this.statusLabel = makeLabel(root, '', 28, FIGHT_LAYOUT.statusX, FIGHT_LAYOUT.statusY, C_CYAN);
           this.hpText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.playerHpY, C_TEXT);
           this.staminaText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.playerStaminaY, C_TEXT);
@@ -5856,6 +6363,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
 
           // Effects: sparks etc. in the arena (shaken), vignette and flashes over the labels (not shaken).
           this.feelView.build(this.arena, root);
+          this.dodgeButtons.build(root);
           this.overlay = new Node('overlay');
           this.overlay.layer = Layers.Enum.UI_2D;
           this.overlay.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
@@ -6084,6 +6592,16 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             if (this.endingUntilMs !== null) this.skipArmed = true;
             return;
           }
+          var dodgeSide = this.dodgeButtons.at(p.x, p.y);
+          if (dodgeSide) {
+            // A corner dodge button: dodges at once (on the press); the gestures never see this finger.
+            this.speedTouches[id] = true;
+            this.pending.push({
+              kind: 'dodge',
+              side: dodgeSide
+            });
+            return;
+          }
           var speedIndex = speedButtonAt(p.x, p.y);
           if (speedIndex >= 0) {
             // A press on the speed row only changes the speed; the gestures never see this finger.
@@ -6203,14 +6721,14 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               if (e.effect === 'wall') this.say('Wall down', C_DIM);else if (e.effect === 'guardStrip') this.say('Guard back', C_DIM);
               break;
             case 'dodged':
-              this.say('Dodged', C_CYAN);
+              this.say(e.perfect ? 'Perfect dodge!' : 'Dodged', e.perfect ? C_GOLD : C_CYAN);
               break;
             case 'monsterHit':
-              this.say(e.guardIgnored ? (e.kind === 'unblockable' ? "Can't block that  -" : 'Only a parry stops that  -') + e.damage : 'Hit  -' + e.damage, C_RED);
-              this.popup('-' + e.damage, FIGHT_LAYOUT.hurtPopupX, FIGHT_LAYOUT.playerHpY + 50, C_RED, 44, FIGHT_FEEL.numbers.popScale);
+              this.say((e.dodgeMiss === 'wrongSide' ? 'Wrong way: dodge away from it  -' : e.dodgeMiss === 'undodgeable' && e.kind === 'normal' ? 'No dodge: block that  -' : e.guardIgnored ? e.kind === 'unblockable' ? "Can't block that  -" : 'Only a parry stops that  -' : 'Hit  -') + e.damage, C_RED);
+              this.hurtPopup(e.dir, e.damage, 44);
               break;
             case 'refused':
-              if (e.reason === 'noStamina') this.say('No stamina', C_RED);else if (e.reason === 'stunned') this.say('Stunned...', C_DIM);else if (e.reason === 'busy') this.say('Too fast', C_DIM);else if (e.reason === 'dodging') this.say('Dodging...', C_DIM);
+              if (e.reason === 'noStamina') this.say('No stamina', C_RED);else if (e.reason === 'stunned') this.say('Stunned...', C_DIM);else if (e.reason === 'busy') this.say('Too fast', C_DIM);else if (e.reason === 'dodging') this.say('Dodging...', C_DIM);else if (e.reason === 'recovering') this.say('Dodge not ready', C_DIM);
               break;
             // notBlocking: a release after the core already ended the block; nothing to show
             case 'blockEnd':
@@ -6218,7 +6736,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               break;
             case 'guardBreak':
               this.say('Guard broken!  -' + e.damage, C_RED);
-              this.popup('-' + e.damage, FIGHT_LAYOUT.hurtPopupX, FIGHT_LAYOUT.playerHpY + 50, C_RED, 48, FIGHT_FEEL.numbers.popScale);
+              this.hurtPopup(e.dir, e.damage, 48);
               break;
             case 'guardBreakEnd':
               this.say('Guard back', C_CYAN);
@@ -6239,7 +6757,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               this.setMonsterName(this.displayName() + ' · ' + e.name);
               break;
             case 'staggerStart':
-              this.say(e.reason === 'parry' ? 'Staggered! Strike now' : 'Stunned!', C_GOLD);
+              this.say(e.reason === 'parry' ? 'Staggered! Strike now' : e.reason === 'dodge' ? 'Open! Strike now' : 'Stunned!', C_GOLD);
               break;
             case 'fightOver':
               // The death or victory moment plays first (FIGHT_FEEL.endingMs; a tap skips it), then the result.
@@ -6284,6 +6802,12 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             color: color,
             pop: pop
           });
+        }
+
+        /** Your damage taken rises from where the strike met you (kept clear of the screen edge). */;
+        _proto.hurtPopup = function hurtPopup(dir, damage, size) {
+          var at = playerHitPoint(dir);
+          this.popup('-' + damage, Math.max(-FIGHT_LAYOUT.halfW + 90, Math.min(FIGHT_LAYOUT.halfW - 90, at.x)), at.y + 40, C_RED, size, FIGHT_FEEL.numbers.popScale);
         };
         _proto.flashScreen = function flashScreen(color) {
           this.flash = {
@@ -6327,13 +6851,18 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.monsterHpText.string = Math.ceil(f.monster.hp) + ' / ' + f.monster.maxHp;
           var sh = this.feel.shake(this.clockMs);
           this.arena.setPosition(sh.x, sh.y, 0);
+          // The camera: a slow breathing bob, and it follows a share of your dodge step (the floor and walls slide).
+          this.sceneView.update(cameraNow(FIGHT_SCENE, this.clockMs, this.playerView.offsetX / FIGHT_FEEL.dodge.travelPx), this.feel.level);
           this.monsterView.update(f, this.clockMs, this.feel.monster(this.clockMs), {
-            roaring: this.isRoaring(f)
+            roaring: this.isRoaring(f),
+            playerShiftX: this.playerView.offsetX
           });
           this.linesView.update(f, this.clockMs);
           this.playerView.update(f, this.clockMs, this.feel.level);
           this.feelView.update(this.feel, f, this.clockMs, this.playerView.offsetX);
           this.drawDodgeBand(g, f);
+          this.dodgeButtons.setVisible(!this.overlay.active);
+          this.dodgeButtons.update(f);
           this.drawPlayer(g, f);
           this.drawTexts(f);
           this.drawSpeed(g);
@@ -6401,7 +6930,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         _proto.drawTexts = function drawTexts(f) {
           var m = f.monster;
           var roaring = this.isRoaring(f);
-          this.monsterState.string = m.phase === 'staggered' ? 'STAGGERED' : roaring ? MONSTERS[m.typeId].stages[m.stage].name.toUpperCase() + '!' : '';
+          this.monsterState.string = m.phase === 'staggered' ? m.staggerReason === 'dodge' ? 'OPEN' : 'STAGGERED' : roaring ? MONSTERS[m.typeId].stages[m.stage].name.toUpperCase() + '!' : '';
           this.monsterState.color = roaring ? C_RED : C_GOLD;
           for (var i = 0; i < this.eventLabels.length; i++) {
             var line = this.eventLines[i];
@@ -7939,34 +8468,52 @@ System.register("chunks:///_virtual/hub-page.ts", ['./rollupPluginModLoBabelHelp
   };
 });
 
-System.register("chunks:///_virtual/limb-pose.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './gestures.ts'], function (exports) {
-  var _extends, cclegacy, FIGHT_LIMBS, FIGHT_LINES, dirVector;
+System.register("chunks:///_virtual/limb-pose.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './gestures.ts', './player-pose.ts', './scene-projection.ts'], function (exports) {
+  var _extends, cclegacy, FIGHT_SCENE, FIGHT_FIGURE, FIGHT_LAYOUT, FIGHT_LIMBS, FIGHT_LINES, dirVector, guardPoint, playerHitPoint, playerDepth, monsterDepth, axisPoint, travel;
   return {
     setters: [function (module) {
       _extends = module.extends;
     }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
+      FIGHT_SCENE = module.FIGHT_SCENE;
+      FIGHT_FIGURE = module.FIGHT_FIGURE;
+      FIGHT_LAYOUT = module.FIGHT_LAYOUT;
       FIGHT_LIMBS = module.FIGHT_LIMBS;
       FIGHT_LINES = module.FIGHT_LINES;
     }, function (module) {
       dirVector = module.dirVector;
+    }, function (module) {
+      guardPoint = module.guardPoint;
+      playerHitPoint = module.playerHitPoint;
+    }, function (module) {
+      playerDepth = module.playerDepth;
+      monsterDepth = module.monsterDepth;
+      axisPoint = module.axisPoint;
+      travel = module.travel;
     }],
     execute: function () {
       exports({
         bodyLean: bodyLean,
+        holdDepthScale: holdDepthScale,
         holdTip: holdTip,
         limbRoot: limbRoot,
+        pastTip: pastTip,
         pullPoint: pullPoint,
         relaxShare: relaxShare,
         restTip: restTip,
         slotsOf: slotsOf,
+        strikeEnd: strikeEnd,
         strikeLimb: strikeLimb,
-        strikePoint: strikePoint,
         strikeSlot: strikeSlot,
-        strikeTip: strikeTip
+        strikeTip: strikeTip,
+        windupLean: windupLean
       });
       cclegacy._RF.push({}, "65fddCHKDxMQ65HekiFE9by", "limb-pose", undefined); // Where the monster's limbs are: which limb strikes, where the striking hand is at a phase progress p, and
+
+      /** A limb tip: x, y in body radii from the monster centre on screen (y up), d = drawn size (1 = at the monster). */
+
+      /** Where a strike is heading: your body (hit), your raised guard (block) or the spot you left (dodge). */
 
       /** The limb slots a monster can strike with. */
 
@@ -8021,16 +8568,21 @@ System.register("chunks:///_virtual/limb-pose.ts", ['./rollupPluginModLoBabelHel
         var sway = Math.sin(clockMs / F.swayMs * Math.PI * 2) * F.sway;
         if (slot === 'left') return {
           x: -F.rest.x,
-          y: F.rest.y + sway
+          y: F.rest.y + sway,
+          d: 1
         };
         if (slot === 'right') return {
           x: F.rest.x,
-          y: F.rest.y - sway
+          y: F.rest.y - sway,
+          d: 1
         };
-        if (slot === 'mouth') return _extends({}, F.mouth);
+        if (slot === 'mouth') return _extends({}, F.mouth, {
+          d: 1
+        });
         return {
           x: F.tailRest.x,
-          y: F.tailRest.y + sway
+          y: F.tailRest.y + sway,
+          d: 1
         };
       }
 
@@ -8044,23 +8596,94 @@ System.register("chunks:///_virtual/limb-pose.ts", ['./rollupPluginModLoBabelHel
         };
       }
 
-      /** The point the strike swings to (toward the player), in body radii. */
-      function strikePoint() {
-        return _extends({}, FIGHT_LIMBS.strikeTo);
+      /** Drawn size of a limb pulled back in the hold (it sits farther away than the body). */
+      function holdDepthScale() {
+        return 1 / (1 + FIGHT_SCENE.holdBackShare);
+      }
+
+      /**
+       * Where a strike from side `dir` ends, in body radii from the monster centre, with its drawn size there: your
+       * body at the screen edge on the attack's side (a straight overhead or low one: your head or your middle), your
+       * raised guard on that side, or the spot your figure stood on before the dodge.
+       */
+      function strikeEnd(end, dir, bodyRadius, playerShiftX) {
+        if (playerShiftX === void 0) {
+          playerShiftX = 0;
+        }
+        // playerShiftX: where your figure is now (a dodge to the wrong side: the strike follows you and catches you).
+        var hit = playerHitPoint(dir);
+        var at = end === 'guard' ? guardPoint(dir) : end === 'dodge' ? {
+          x: FIGHT_FIGURE.x,
+          y: FIGHT_FIGURE.y + FIGHT_FIGURE.size * 0.6
+        } : playerShiftX !== 0 ? {
+          x: FIGHT_FIGURE.x + playerShiftX + Math.sign(hit.x - FIGHT_FIGURE.x) * FIGHT_FIGURE.size * 0.5,
+          y: hit.y
+        } : hit;
+        var depth = playerDepth(FIGHT_SCENE) * (end === 'guard' ? FIGHT_SCENE.guardDepthShare : 1);
+        var tip = {
+          x: (at.x - FIGHT_LAYOUT.monsterX) / bodyRadius,
+          y: (at.y - FIGHT_LAYOUT.monsterY) / bodyRadius,
+          d: monsterDepth(FIGHT_SCENE) / depth
+        };
+        if (end !== 'guard') return tip;
+        // Blocked: the hand stops short of your sword (toward where it came from), so its claws or weapon meet the blade.
+        var from = pullPoint(dir, bodyRadius),
+          k = FIGHT_SCENE.guardShortShare;
+        return {
+          x: tip.x + (from.x - tip.x) * k,
+          y: tip.y + (from.y - tip.y) * k,
+          d: tip.d
+        };
       }
 
       /**
        * The striking tip in the hold: from `from` (where it was when this pose began: at rest, or where a feint's
-       * first pose left it) out along the attack line, arriving at pullBy of the hold and waiting there.
+       * first pose left it) out along the attack line and back (smaller), arriving at pullBy of the hold and waiting.
        */
       function holdTip(from, dir, p, bodyRadius) {
-        return lerp(from, pullPoint(dir, bodyRadius), smooth(p / FIGHT_LIMBS.pullBy));
+        var k = smooth(p / FIGHT_LIMBS.pullBy);
+        var at = lerp(from, pullPoint(dir, bodyRadius), k);
+        return {
+          x: at.x,
+          y: at.y,
+          d: from.d + (holdDepthScale() - from.d) * k
+        };
       }
 
-      /** The striking tip in the strike: from the pulled-back point to the strike point, evenly (as the prototype). */
-      function strikeTip(dir, p, bodyRadius) {
-        var c = p <= 0 ? 0 : p >= 1 ? 1 : p;
-        return lerp(pullPoint(dir, bodyRadius), strikePoint(), c);
+      /**
+       * The striking tip in the strike: from the pulled-back point straight at the camera to `to` (strikeEnd), moving
+       * as a point on a straight line in the world does (it speeds up and grows as it comes near).
+       */
+      function strikeTip(dir, p, bodyRadius, to) {
+        var from = pullPoint(dir, bodyRadius);
+        var dm = monsterDepth(FIGHT_SCENE);
+        var ax = axisPoint(FIGHT_SCENE);
+        var axis = {
+          x: (ax.x - FIGHT_LAYOUT.monsterX) / bodyRadius,
+          y: (ax.y - FIGHT_LAYOUT.monsterY) / bodyRadius
+        };
+        var q = travel(from, dm / holdDepthScale(), to, dm / to.d, p, axis);
+        return {
+          x: q.x,
+          y: q.y,
+          d: dm / q.depth
+        };
+      }
+
+      /** Where a dodged strike carries on to after it passed the spot you left: on past it, bigger. */
+      function pastTip(dir, bodyRadius) {
+        var a = pullPoint(dir, bodyRadius),
+          b = strikeEnd('dodge', dir, bodyRadius);
+        return {
+          x: b.x + (b.x - a.x) * 0.5,
+          y: b.y + (b.y - a.y) * 0.5,
+          d: b.d * 1.4
+        };
+      }
+
+      /** The wind-up leans the body nearer (metres toward the camera): in over the hold, held through the strike. */
+      function windupLean(phase, p) {
+        return FIGHT_SCENE.windupLeanM * (phase === 'hold' ? smooth(p) : 1);
       }
 
       /** The body leans away from the attack side in the hold (px), and comes back in the strike. */
@@ -8092,8 +8715,8 @@ System.register("chunks:///_virtual/limb-pose.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './config.ts'], function (exports) {
-  var cclegacy, naturalGuard, FIGHT_LINES;
+System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './config.ts', './dodge-buttons.ts'], function (exports) {
+  var cclegacy, naturalGuard, FIGHT_LINES, DODGE_UI;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -8101,10 +8724,13 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
       naturalGuard = module.naturalGuard;
     }, function (module) {
       FIGHT_LINES = module.FIGHT_LINES;
+    }, function (module) {
+      DODGE_UI = module.DODGE_UI;
     }],
     execute: function () {
       exports({
         crossStyle: crossStyle,
+        dodgeTagText: dodgeTagText,
         emptyLinesMemory: emptyLinesMemory,
         lineStates: lineStates,
         lineStyle: lineStyle,
@@ -8182,7 +8808,9 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
               phase: ph.phase,
               p: ph.p,
               parryNow: w.kind !== 'unblockable' && left <= f.tuning.parryWindowMs,
-              counter: mem.counterStartedAtMs === w.startedAtMs
+              counter: mem.counterStartedAtMs === w.startedAtMs,
+              dodge: w.dodge,
+              perfectDodgeNow: w.dodge !== 'none' && left <= f.tuning.perfectDodgeWindowMs
             };
           }
           var feintGhost = 0;
@@ -8204,6 +8832,10 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
 
       /** How one line is drawn: colours (r, g, b, alpha 0..255), widths, the word, the block bar. */
 
+      /** The dodge tag's words: "← dodge" (dodge to the left), "dodge →", "← dodge →" (either side), "no dodge". */
+      function dodgeTagText(d) {
+        return d === 'left' ? '← dodge' : d === 'right' ? 'dodge →' : d === 'both' ? '← dodge →' : 'no dodge';
+      }
       var C = FIGHT_LINES.colors;
       var withAlpha = function withAlpha(c, a) {
         return [c[0], c[1], c[2], Math.round(Math.max(0, Math.min(255, a)))];
@@ -8280,6 +8912,12 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
             wordColor = C.counter;
           }
         }
+        var dodgeTag = a ? {
+          text: dodgeTagText(a.dodge),
+          color: a.dodge === 'none' ? DODGE_UI.noDodge : a.perfectDodgeNow ? C.parryNow : DODGE_UI.tag,
+          side: a.dodge,
+          perfectNow: a.perfectDodgeNow
+        } : null;
         var bar = null;
         if (s.blocking) bar = {
           color: C.block,
@@ -8303,7 +8941,8 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
           word: word,
           wordColor: wordColor,
           bar: bar,
-          cracked: cracked
+          cracked: cracked,
+          dodgeTag: dodgeTag
         };
       }
 
@@ -8352,6 +8991,8 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
           this.node = void 0;
           this.g = void 0;
           this.word = void 0;
+          /** The attack's dodge tag (lines-model dodgeTag: "← dodge", "dodge →", "← dodge →", "no dodge"). */
+          this.dodgeTag = void 0;
           this.mem = emptyLinesMemory();
           /** The player's last strike for the streak or ring (real time). */
           this.fx = null;
@@ -8366,6 +9007,7 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
           this.g.lineCap = Graphics.LineCap.ROUND;
           this.word = makeLabel(this.node, '', FIGHT_LINES.wordFont, 0, 0);
           this.word.isBold = true;
+          this.dodgeTag = makeLabel(this.node, '', FIGHT_LINES.wordFont - 2, 0, 0);
         }
 
         /** A new fight: forget everything remembered from the last one. */;
@@ -8418,6 +9060,7 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
           var cx = FIGHT_LAYOUT.monsterX,
             cy = FIGHT_LAYOUT.monsterY;
           this.word.node.active = false;
+          this.dodgeTag.node.active = false;
           for (var _iterator = _createForOfIteratorHelperLoose(lineStates(f, this.mem, realMs)), _step; !(_step = _iterator()).done;) {
             var s = _step.value;
             var st = lineStyle(s, flash);
@@ -8490,6 +9133,16 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
               this.word.string = st.word;
               this.word.color = col(st.wordColor);
               this.word.node.setPosition(cx + v.x * FIGHT_LINES.wordRadius, cy + v.y * FIGHT_LINES.wordRadius, 0);
+            }
+            if (st.dodgeTag) {
+              // Under the word (or in its place), kept on screen.
+              var t = st.dodgeTag;
+              this.dodgeTag.node.active = true;
+              this.dodgeTag.string = t.text;
+              this.dodgeTag.color = col(t.color);
+              var tx = Math.max(-FIGHT_LAYOUT.halfW + 70, Math.min(FIGHT_LAYOUT.halfW - 70, cx + v.x * FIGHT_LINES.wordRadius));
+              var ty = cy + v.y * FIGHT_LINES.wordRadius - (st.word ? FIGHT_LINES.wordFont + 6 : 0);
+              this.dodgeTag.node.setPosition(tx, ty, 0);
             }
           }
           // Centre crosshair = the stab point (blue when the centre is covered).
@@ -8564,9 +9217,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './climb2.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './monsters.ts', './skills.ts', './targets.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './monster.ts', './rng.ts', './save.ts', './types.ts', './flow.ts', './main.ts', './charsheet-model.ts', './charsheet-page.ts', './hit.ts', './portrait.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './config.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-view.ts', './pause-menu.ts', './player-pose.ts', './player-view.ts', './home-model.ts', './home-page.ts', './hub-model.ts', './hub-page.ts', './result-model.ts', './result-page.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './climb2.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './monsters.ts', './skills.ts', './targets.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './monster.ts', './rng.ts', './save.ts', './types.ts', './flow.ts', './main.ts', './charsheet-model.ts', './charsheet-page.ts', './hit.ts', './portrait.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-view.ts', './pause-menu.ts', './player-pose.ts', './player-view.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './home-model.ts', './home-page.ts', './hub-model.ts', './hub-page.ts', './result-model.ts', './result-page.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
@@ -8593,8 +9246,8 @@ System.register("chunks:///_virtual/main.ts", ['cc', './boot.ts', './flow.ts'], 
   };
 });
 
-System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './monsters.ts', './config.ts', './feel-model.ts', './limb-pose.ts', './lines-model.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, Color, Node, Layers, UITransform, UIOpacity, Graphics, MONSTERS, FIGHT_LAYOUT, FIGHT_FEEL, blockPoint, pullPoint, slotsOf, restTip, strikeSlot, holdTip, strikeTip, bodyLean, limbRoot, relaxShare, windupPhase, tellColor;
+System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './monsters.ts', './config.ts', './limb-pose.ts', './lines-model.ts', './scene-projection.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, Color, Node, Layers, UITransform, UIOpacity, Graphics, MONSTERS, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_LIMBS, strikeEnd, pullPoint, holdDepthScale, pastTip, slotsOf, restTip, strikeSlot, holdTip, strikeTip, bodyLean, windupLean, limbRoot, relaxShare, windupPhase, tellColor, project;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -8612,21 +9265,27 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
     }, function (module) {
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
       FIGHT_FEEL = module.FIGHT_FEEL;
+      FIGHT_SCENE = module.FIGHT_SCENE;
+      FIGHT_LIMBS = module.FIGHT_LIMBS;
     }, function (module) {
-      blockPoint = module.blockPoint;
-    }, function (module) {
+      strikeEnd = module.strikeEnd;
       pullPoint = module.pullPoint;
+      holdDepthScale = module.holdDepthScale;
+      pastTip = module.pastTip;
       slotsOf = module.slotsOf;
       restTip = module.restTip;
       strikeSlot = module.strikeSlot;
       holdTip = module.holdTip;
       strikeTip = module.strikeTip;
       bodyLean = module.bodyLean;
+      windupLean = module.windupLean;
       limbRoot = module.limbRoot;
       relaxShare = module.relaxShare;
     }, function (module) {
       windupPhase = module.windupPhase;
       tellColor = module.tellColor;
+    }, function (module) {
+      project = module.project;
     }],
     execute: function () {
       cclegacy._RF.push({}, "333beWLDNNMRaphAXY1eQtn", "monster-view", undefined);
@@ -8649,16 +9308,43 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
         },
         scaleX: 1,
         scaleY: 1,
-        fling: 0
+        fling: 0,
+        away: 0
       };
+      /** Shapes that hover over the floor (no legs, a fainter shadow). */
+      var HOVER = {
+        bat: true,
+        wraith: true
+      };
+      /** Extra metres a stagger rocks the body back, and a death throws it back. Agent's choices. */
+      var STAGGER_BACK_M = 0.15;
+      var DEATH_BACK_M = 0.5;
 
       /** What the page tells the monster view each frame beyond the fight state. */
 
+      /** A tip on screen (body radii from the anchor, FIGHT_LAYOUT.monsterX/Y) or on the body (body radii from its centre). */
+
+      var shade = function shade(c, k, a) {
+        if (a === void 0) {
+          a = 255;
+        }
+        return rgba(Math.round(Math.min(255, c.r * k)), Math.round(Math.min(255, c.g * k)), Math.round(Math.min(255, c.b * k)), a);
+      };
+      var toward = function toward(c, w, k, a) {
+        if (a === void 0) {
+          a = 255;
+        }
+        return rgba(Math.round(c.r + (w - c.r) * k), Math.round(c.g + (w - c.g) * k), Math.round(c.b + (w - c.b) * k), a);
+      };
       var MonsterView = exports('MonsterView', /*#__PURE__*/function () {
         function MonsterView() {
           this.node = void 0;
           this.g = void 0;
-          /** Where each limb's tip is now, in body radii from the monster centre (y up). */
+          /** The striking limb, drawn in front of the lines and of you (it comes at the camera). */
+          this.front = null;
+          this.fg = null;
+          this.frontOpacity = null;
+          /** Where each limb's tip is now. */
           this.tips = {};
           /** The pose the striking limb started from (set when a hold begins, also at a feint's switch). */
           this.hold = null;
@@ -8666,13 +9352,24 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           this.lastRealMs = 0;
           /** The limb that struck last (the wind-up is gone once the hit lands). */
           this.lastSlot = null;
-          /** After the hit: the limb caught at your guard, or thrown back by a parry, until untilMs (real). */
+          /** After the hit: the limb at your edge, caught at your guard, thrown back by a parry or carried past you by a dodge (screen tip). */
           this.heldLimb = null;
           /** Real time the monster died (collapse and fade). */
           this.diedAtMs = null;
           /** Idle limbs flung out by a hit this frame (0..1). */
           this.flingNow = 0;
           this.opacity = void 0;
+          /** This frame's node transform (local = (screen - pos) / scale) and the body centre in node coordinates. */
+          this.T = {
+            x: 0,
+            y: 0,
+            sx: 1,
+            sy: 1,
+            bx: 0,
+            by: 0
+          };
+          /** Your sideways slide last frame (px), for a strike that catches a wrong-way dodge. */
+          this.playerShiftX = 0;
         }
         var _proto = MonsterView.prototype;
         _proto.build = function build(parent) {
@@ -8684,6 +9381,19 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           this.g = this.node.addComponent(Graphics);
           this.g.lineCap = Graphics.LineCap.ROUND;
           this.g.lineJoin = Graphics.LineJoin.ROUND;
+        }
+
+        /** The node for the striking limb, built after the lines and the player so it is drawn over them. */;
+        _proto.buildFront = function buildFront(parent) {
+          var n = new Node('monster-front');
+          n.layer = Layers.Enum.UI_2D;
+          n.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
+          parent.addChild(n);
+          this.frontOpacity = n.addComponent(UIOpacity);
+          this.fg = n.addComponent(Graphics);
+          this.fg.lineCap = Graphics.LineCap.ROUND;
+          this.fg.lineJoin = Graphics.LineJoin.ROUND;
+          this.front = n;
         };
         _proto.reset = function reset() {
           this.tips = {};
@@ -8694,32 +9404,47 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           this.diedAtMs = null;
           this.flingNow = 0;
           if (this.opacity) this.opacity.opacity = 255;
+          if (this.frontOpacity) this.frontOpacity.opacity = 255;
         };
         _proto.onEvent = function onEvent(e, realMs) {
+          var _this = this;
           var r = FIGHT_LAYOUT.bodyRadius;
-          if (e.type === 'windupStart') this.switchedAtMs = null;else if (e.type === 'windupFeint') this.switchedAtMs = e.atMs;else if (e.type === 'blocked' && !e.wall && this.lastSlot) {
-            // Your guard catches the limb at the block bar for a moment.
-            var b = blockPoint(e.dir);
-            this.heldLimb = {
-              slot: this.lastSlot,
-              at: {
-                x: (b.x - FIGHT_LAYOUT.monsterX) / r,
-                y: (b.y - FIGHT_LAYOUT.monsterY) / r
-              },
-              untilMs: realMs + FM.blockedHoldMs
+          var at = function at(slot, tip, ms) {
+            if (slot) _this.heldLimb = {
+              slot: slot,
+              at: tip,
+              untilMs: realMs + ms
             };
-          } else if (e.type === 'parried' && this.lastSlot) {
-            // A parry throws the limb back past where it was pulled to.
+          };
+          if (e.type === 'windupStart') this.switchedAtMs = null;else if (e.type === 'windupFeint') this.switchedAtMs = e.atMs;
+          // Your guard (or the Iron Wall) catches the limb in front of you for a moment.
+          else if (e.type === 'blocked') at(this.lastSlot, strikeEnd('guard', e.dir, r), FM.blockedHoldMs);else if (e.type === 'guardBreak') at(this.lastSlot, strikeEnd('guard', e.dir, r), FM.blockedHoldMs);
+          // A hit ends big at your edge on its side.
+          else if (e.type === 'monsterHit') at(this.lastSlot, strikeEnd('hit', e.dir, r, e.dodgeMiss ? this.playerShiftX : 0), FIGHT_LIMBS.hitHoldMs);
+          // A parry throws the limb back past where it was pulled to, farther away.
+          else if (e.type === 'parried') {
             var p = pullPoint(e.dir, r);
-            this.heldLimb = {
-              slot: this.lastSlot,
-              at: {
-                x: p.x * FM.parryThrowReach,
-                y: p.y * FM.parryThrowReach
-              },
-              untilMs: realMs + FM.parryThrowMs
-            };
-          } else if (e.type === 'death' && e.who === 'monster') this.diedAtMs = realMs;
+            at(this.lastSlot, {
+              x: p.x * FM.parryThrowReach,
+              y: p.y * FM.parryThrowReach,
+              d: holdDepthScale() * 0.85
+            }, FM.parryThrowMs);
+          }
+          // A dodged strike carries on through the spot you left.
+          else if (e.type === 'dodged') at(this.lastSlot, pastTip(e.dir, r), FIGHT_FEEL.dodge.whiffMs);else if (e.type === 'death' && e.who === 'monster') this.diedAtMs = realMs;
+        }
+
+        /**
+         * Where the striking limb is heading now: your guard if you hold that side, the spot you left if your dodge
+         * beats it, else you (where you are: a dodge the wrong way or under a sweep is followed and caught).
+         */;
+        _proto.strikeEndFor = function strikeEndFor(f) {
+          var w = f.monster.windup,
+            p = f.player;
+          if (p.dodge && w && (w.dodge === 'both' || w.dodge === p.dodge.side)) return 'dodge';
+          if (p.dodge) return 'hit';
+          if (w && p.block && p.block.dir === w.dir && w.kind !== 'unblockable') return 'guard';
+          return 'hit';
         };
         _proto.update = function update(f, realMs, feel, extras) {
           if (feel === void 0) {
@@ -8732,122 +9457,350 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           }
           var g = this.g;
           g.clear();
+          if (this.fg) this.fg.clear();
           var m = f.monster;
           var type = MONSTERS[m.typeId];
           var limbs = type.looks.limbs;
           var r = FIGHT_LAYOUT.bodyRadius;
           var frameMs = Math.max(0, Math.min(100, realMs - this.lastRealMs));
+          this.playerShiftX = extras.playerShiftX || 0;
           this.lastRealMs = realMs;
 
-          // Which limb strikes, and where its tip is (body radii). The others relax toward rest.
+          // Which limb strikes, and where its tip is. The others relax toward rest.
           var w = m.windup;
           var striking = null;
           var lean = {
             x: 0,
             y: 0
           };
-          var trail = null;
+          var leanIn = 0;
+          var smear = null;
           for (var _iterator = _createForOfIteratorHelperLoose(slotsOf(limbs)), _step; !(_step = _iterator()).done;) {
             var s = _step.value;
-            if (!this.tips[s]) this.tips[s] = restTip(s, realMs);
+            if (!this.tips[s]) this.tips[s] = _extends({}, restTip(s, realMs), {
+              screen: false
+            });
           }
           if (w) {
             var ph = windupPhase(w, f.timeMs, this.switchedAtMs);
             striking = strikeSlot(limbs, w.attackId, w.dir);
             this.lastSlot = striking;
             this.heldLimb = null;
-            if (!this.tips[striking]) this.tips[striking] = restTip(striking, realMs);
-            if (!this.hold || this.hold.startMs !== ph.holdStartMs || this.hold.slot !== striking) {
-              if (ph.phase === 'hold') this.hold = {
+            if (!this.tips[striking]) this.tips[striking] = _extends({}, restTip(striking, realMs), {
+              screen: false
+            });
+            if (ph.phase === 'hold' && (!this.hold || this.hold.startMs !== ph.holdStartMs || this.hold.slot !== striking)) {
+              this.hold = {
                 startMs: ph.holdStartMs,
                 slot: striking,
-                from: _extends({}, this.tips[striking])
+                from: this.bodyTip(this.tips[striking])
               };
             }
             if (ph.phase === 'hold') {
-              this.tips[striking] = holdTip(this.hold ? this.hold.from : restTip(striking, realMs), w.dir, ph.p, r);
+              this.tips[striking] = _extends({}, holdTip(this.hold ? this.hold.from : restTip(striking, realMs), w.dir, ph.p, r), {
+                screen: false
+              });
             } else {
-              this.tips[striking] = strikeTip(w.dir, ph.p, r);
+              var end = this.strikeEndFor(f);
+              var to = strikeEnd(end, w.dir, r, end === 'hit' ? this.playerShiftX : 0);
+              this.tips[striking] = _extends({}, strikeTip(w.dir, ph.p, r, to), {
+                screen: true
+              });
               var c = tellColor(w.kind, false);
-              trail = {
-                from: pullPoint(w.dir, r),
+              smear = {
+                from: strikeTip(w.dir, Math.max(0, ph.p - 0.35), r, to),
                 to: this.tips[striking],
-                color: rgba(c[0], c[1], c[2], 110)
+                color: rgba(c[0], c[1], c[2], 120)
               };
             }
             lean = bodyLean(w.dir, ph.phase, ph.p);
+            leanIn = windupLean(ph.phase, ph.p);
           } else {
             this.hold = null;
           }
-          var k = relaxShare(frameMs);
           var stag = m.phase === 'staggered';
           var held = this.heldLimb && realMs < this.heldLimb.untilMs ? this.heldLimb : null;
-          for (var _iterator2 = _createForOfIteratorHelperLoose(slotsOf(limbs)), _step2; !(_step2 = _iterator2()).done;) {
-            var _s = _step2.value;
-            if (_s === striking) continue;
-            if (held && held.slot === _s) {
-              this.tips[_s] = _extends({}, held.at);
-              continue;
-            }
-            var t = this.tips[_s],
-              rest = stag ? this.dazedTip(_s, realMs) : restTip(_s, realMs);
-            this.tips[_s] = {
-              x: t.x + (rest.x - t.x) * k,
-              y: t.y + (rest.y - t.y) * k
-            };
-          }
-          this.flingNow = feel.fling;
 
+          // Depth: the wind-up leans in, your hit pushes it away, a stagger rocks it back, death throws it back.
+          var dead = this.diedAtMs !== null ? Math.min(1, (realMs - this.diedAtMs) / FM.deathMs) : 0;
+          // A perfect dodge leaves it open: it overreached, so it is drawn leaning in (nearer) instead of rocked back.
+          var exposed = stag && m.staggerReason === 'dodge';
+          var z = FIGHT_SCENE.monsterZ - leanIn + feel.away + (stag ? exposed ? -STAGGER_BACK_M : STAGGER_BACK_M : 0) + DEATH_BACK_M * dead;
+          var rest = project(FIGHT_SCENE, {
+            x: 0,
+            y: 0,
+            z: FIGHT_SCENE.monsterZ
+          });
+          var ground = project(FIGHT_SCENE, {
+            x: 0,
+            y: 0,
+            z: z
+          });
+          var k = ground.scale / rest.scale;
           // Stagger: a slow dazed sway and a sag (in place of standing ready); idle: breathing.
           var sway = stag ? Math.sin(realMs / FM.dazeSwayMs * Math.PI * 2) * FM.dazeSwayPx : 0;
           var bob = stag ? -FM.dazeSagPx : w ? 0 : Math.sin(realMs / FM.breatheMs * Math.PI * 2) * FM.breathePx;
-          // Drawn around the node's own origin, so the recoil, squash, roar and death scale about the body.
-          var x = sway + lean.x,
-            y = bob + lean.y;
-          var sx = feel.scaleX,
-            sy = feel.scaleY,
-            oy = feel.offset.y,
+          var sx = feel.scaleX * k,
+            sy = feel.scaleY * k,
             alpha = 255;
           if (extras.roaring) {
             var sw = 1 + FM.roarSwell * (0.5 + 0.5 * Math.sin(realMs / 70));
             sx *= sw;
             sy *= sw;
           }
-          if (this.diedAtMs !== null) {
-            var d = Math.min(1, (realMs - this.diedAtMs) / FM.deathMs);
-            sy *= 1 - 0.55 * d;
-            sx *= 1 + 0.15 * d;
-            oy -= FM.deathSinkPx * d;
-            alpha = 255 * (1 - d);
+          // Death: it collapses onto the floor (squashed toward its feet), falls back and fades.
+          if (dead > 0) {
+            sy *= 1 - 0.6 * dead;
+            sx *= 1 + 0.15 * dead;
+            alpha = 255 * (1 - dead * dead);
           }
-          this.node.setPosition(FIGHT_LAYOUT.monsterX + feel.offset.x, FIGHT_LAYOUT.monsterY + oy, 0);
-          this.node.setScale(sx, sy, 1);
+          var hC = FIGHT_LAYOUT.monsterY - rest.y;
+          this.T = {
+            x: FIGHT_LAYOUT.monsterX + feel.offset.x,
+            y: ground.y,
+            sx: sx,
+            sy: sy,
+            bx: sway + lean.x,
+            by: hC + bob + lean.y
+          };
+          for (var _i = 0, _arr = [this.node, this.front]; _i < _arr.length; _i++) {
+            var n = _arr[_i];
+            if (n) {
+              n.setPosition(this.T.x, this.T.y, 0);
+              n.setScale(sx, sy, 1);
+            }
+          }
           this.opacity.opacity = Math.round(Math.max(0, alpha));
-          var body = this.flashed(this.bodyColor(type, f), feel.flash);
-          var limbCol = rgba(Math.round(body.r * 0.8), Math.round(body.g * 0.8), Math.round(body.b * 0.8));
+          if (this.frontOpacity) this.frontOpacity.opacity = Math.round(Math.max(0, alpha));
 
-          // Tail and the limb that is not striking go behind the body; the striking one in front.
+          // Idle limbs (and a limb that has done striking) relax back to rest, on the body.
+          var share = relaxShare(frameMs);
+          for (var _iterator2 = _createForOfIteratorHelperLoose(slotsOf(limbs)), _step2; !(_step2 = _iterator2()).done;) {
+            var _s = _step2.value;
+            if (_s === striking) continue;
+            if (held && held.slot === _s) {
+              this.tips[_s] = _extends({}, held.at, {
+                screen: true
+              });
+              continue;
+            }
+            var t = this.bodyTip(this.tips[_s]),
+              _to = stag ? _extends({}, this.dazedTip(_s, realMs), {
+                d: 1
+              }) : restTip(_s, realMs);
+            this.tips[_s] = {
+              x: t.x + (_to.x - t.x) * share,
+              y: t.y + (_to.y - t.y) * share,
+              d: t.d + (_to.d - t.d) * share,
+              screen: false
+            };
+          }
+          this.flingNow = feel.fling;
+          var x = this.T.bx,
+            y = this.T.by;
+          var body = this.flashed(this.bodyColor(type, f), feel.flash);
+          var limbCol = shade(body, 0.8);
+          this.drawShadow(g, type, x, r, dead);
+          this.drawLegs(g, type, x, y, r, body);
+          // Tail and the limbs that are not striking go behind the body; the striking one in front of everything.
           var slots = slotsOf(limbs);
+          var front = this.fg || g;
+          var outward = function outward(s) {
+            return s !== striking && !(held && held.slot === s);
+          };
           for (var _iterator3 = _createForOfIteratorHelperLoose(slots), _step3; !(_step3 = _iterator3()).done;) {
             var _s2 = _step3.value;
-            if (_s2 === 'tail' && _s2 !== striking) this.drawLimb(g, _s2, limbs, x, y, r, limbCol, body, false);
+            if (_s2 === 'tail' && outward(_s2)) this.drawLimb(g, _s2, limbs, x, y, r, limbCol, body, false);
           }
           this.drawBody(g, type, x, y, r, body);
-          if (trail) {
-            g.strokeColor = trail.color;
-            g.lineWidth = 5;
-            g.moveTo(x + trail.from.x * r, y + trail.from.y * r);
-            g.quadraticCurveTo(x, y, x + trail.to.x * r, y + trail.to.y * r);
-            g.stroke();
-          }
           for (var _iterator4 = _createForOfIteratorHelperLoose(slots), _step4; !(_step4 = _iterator4()).done;) {
             var _s3 = _step4.value;
-            if (_s3 !== striking && _s3 !== 'tail') this.drawLimb(g, _s3, limbs, x, y, r, limbCol, body, false);
+            if (_s3 !== 'tail' && outward(_s3)) this.drawLimb(g, _s3, limbs, x, y, r, limbCol, body, false);
           }
-          if (striking) this.drawLimb(g, striking, limbs, x, y, r, limbCol, body, true);
+          if (smear) this.drawSmear(front, smear, x, y, r);
+          if (striking) this.drawLimb(front, striking, limbs, x, y, r, limbCol, body, true);
+          if (held) this.drawLimb(front, held.slot, limbs, x, y, r, limbCol, body, false);
           this.drawEyes(g, f, x, y, r);
-          if (stag) this.drawDizzy(g, x, y, r, realMs);
+          if (exposed) this.drawExposed(g, x, y, r, realMs);else if (stag) this.drawDizzy(g, x, y, r, realMs);
           if (extras.roaring) this.drawRoar(g, x, y, r, realMs);
+        }
+
+        /** A tip in body coordinates (radii from the body centre), whatever it was stored as. */;
+        _proto.bodyTip = function bodyTip(t) {
+          if (!t.screen) return {
+            x: t.x,
+            y: t.y,
+            d: t.d
+          };
+          var T = this.T,
+            r = FIGHT_LAYOUT.bodyRadius;
+          var lx = (FIGHT_LAYOUT.monsterX + t.x * r - T.x) / T.sx,
+            ly = (FIGHT_LAYOUT.monsterY + t.y * r - T.y) / T.sy;
+          return {
+            x: (lx - T.bx) / r,
+            y: (ly - T.by) / r,
+            d: t.d / Math.max(0.01, T.sx)
+          };
+        }
+
+        /** A tip in node coordinates, and the size factor to draw its end at (node scale already applies). */;
+        _proto.nodeTip = function nodeTip(t, bx, by, r) {
+          if (!t.screen) return {
+            x: bx + t.x * r,
+            y: by + t.y * r,
+            d: t.d
+          };
+          var T = this.T;
+          return {
+            x: (FIGHT_LAYOUT.monsterX + t.x * r - T.x) / T.sx,
+            y: (FIGHT_LAYOUT.monsterY + t.y * r - T.y) / T.sy,
+            d: t.d / Math.max(0.01, T.sx)
+          };
+        }
+
+        /** The strike's motion smear: a see-through band from where the tip was a moment ago to where it is, widening as it nears. */;
+        _proto.drawSmear = function drawSmear(g, s, bx, by, r) {
+          var a = this.nodeTip(_extends({}, s.from, {
+              screen: true
+            }), bx, by, r),
+            b = this.nodeTip(_extends({}, s.to, {
+              screen: true
+            }), bx, by, r);
+          var len = Math.hypot(b.x - a.x, b.y - a.y);
+          if (len < 2) return;
+          var nx = -(b.y - a.y) / len,
+            ny = (b.x - a.x) / len;
+          var wa = r * 0.06 * a.d,
+            wb = r * 0.22 * b.d;
+          g.fillColor = s.color;
+          g.moveTo(a.x + nx * wa, a.y + ny * wa);
+          g.lineTo(b.x + nx * wb, b.y + ny * wb);
+          g.lineTo(b.x - nx * wb, b.y - ny * wb);
+          g.lineTo(a.x - nx * wa, a.y - ny * wa);
+          g.close();
+          g.fill();
+        }
+
+        /** The contact shadow on the floor under the feet (fainter and smaller under a hovering body). */;
+        _proto.drawShadow = function drawShadow(g, type, x, r, dead) {
+          var hover = HOVER[type.looks.shape];
+          var c = FIGHT_SCENE.colors.shadow;
+          for (var i = 0; i < 3; i++) {
+            g.fillColor = rgba(c[0], c[1], c[2], Math.round((hover ? 45 : 70) * (1 - dead * 0.5) * (1 - i * 0.25)));
+            var w = r * (hover ? 0.6 : 0.95) * (1 + i * 0.18),
+              h = r * (hover ? 0.13 : 0.2) * (1 + i * 0.18);
+            g.ellipse(x * 0.4, 0, w, h);
+            g.fill();
+          }
+        }
+
+        /** What stands the body on the floor: legs, haunches, a coil; nothing for a hovering body. Ground = local y 0. */;
+        _proto.drawLegs = function drawLegs(g, type, x, y, r, body) {
+          var dark = shade(body, 0.55),
+            mid = shade(body, 0.72);
+          var leg = function leg(hx, hy, fx, width, knee) {
+            if (knee === void 0) {
+              knee = 0;
+            }
+            g.strokeColor = mid;
+            g.lineWidth = width;
+            g.moveTo(x + hx, y + hy);
+            g.quadraticCurveTo(x + (hx + fx) / 2 + knee, (y + hy) / 2, x + fx, width * 0.3);
+            g.stroke();
+            g.fillColor = dark;
+            g.ellipse(x + fx + Math.sign(fx || 1) * width * 0.25, width * 0.22, width * 0.75, width * 0.3);
+            g.fill();
+          };
+          switch (type.looks.shape) {
+            case 'bat':
+            case 'wraith':
+              break;
+            case 'golem':
+              g.fillColor = mid;
+              for (var _i2 = 0, _arr2 = [-1, 1]; _i2 < _arr2.length; _i2++) {
+                var s = _arr2[_i2];
+                g.roundRect(x + s * r * 0.45 - r * 0.22, 0, r * 0.44, y - r * 0.7, 10);
+                g.fill();
+              }
+              g.fillColor = dark;
+              for (var _i3 = 0, _arr3 = [-1, 1]; _i3 < _arr3.length; _i3++) {
+                var _s4 = _arr3[_i3];
+                g.roundRect(x + _s4 * r * 0.45 - r * 0.28, 0, r * 0.56, r * 0.2, 8);
+                g.fill();
+              }
+              break;
+            case 'knight':
+            case 'warden':
+              for (var _i4 = 0, _arr4 = [-1, 1]; _i4 < _arr4.length; _i4++) {
+                var _s5 = _arr4[_i4];
+                leg(_s5 * r * 0.3, -r * 0.75, _s5 * r * 0.4, r * 0.24, _s5 * r * 0.05);
+              }
+              break;
+            case 'goblin':
+              for (var _i5 = 0, _arr5 = [-1, 1]; _i5 < _arr5.length; _i5++) {
+                var _s6 = _arr5[_i5];
+                leg(_s6 * r * 0.3, -r * 0.6, _s6 * r * 0.45, r * 0.18, _s6 * r * 0.12);
+              }
+              break;
+            case 'toad':
+              // Folded frog legs: big haunches on the floor at both sides.
+              for (var _i6 = 0, _arr6 = [-1, 1]; _i6 < _arr6.length; _i6++) {
+                var _s7 = _arr6[_i6];
+                g.fillColor = mid;
+                g.ellipse(x + _s7 * r * 0.75, r * 0.35, r * 0.42, r * 0.35);
+                g.fill();
+                g.strokeColor = mid;
+                g.lineWidth = r * 0.22;
+                g.moveTo(x + _s7 * r * 0.55, y - r * 0.6);
+                g.lineTo(x + _s7 * r * 0.75, r * 0.4);
+                g.stroke();
+                g.fillColor = dark;
+                g.ellipse(x + _s7 * r * 0.95, r * 0.05, r * 0.3, r * 0.1);
+                g.fill();
+              }
+              break;
+            case 'spider':
+              // Its standing legs reach the floor.
+              g.strokeColor = mid;
+              g.lineWidth = 7;
+              for (var _i7 = 0, _arr7 = [-1, 1]; _i7 < _arr7.length; _i7++) {
+                var _s8 = _arr7[_i7];
+                for (var i = 0; i < 3; i++) {
+                  var ky = y + r * (0.2 - i * 0.25),
+                    kx = x + _s8 * r * (1.0 + 0.15 * i);
+                  g.moveTo(x + _s8 * r * 0.35, y - r * 0.1 * i);
+                  g.lineTo(kx, ky + r * 0.3);
+                  g.lineTo(x + _s8 * r * (1.2 + 0.25 * i), 0);
+                }
+              }
+              g.stroke();
+              break;
+            case 'serpent':
+              // Coils on the floor under the raised body.
+              g.fillColor = dark;
+              g.ellipse(x, r * 0.22, r * 1.05, r * 0.3);
+              g.fill();
+              g.fillColor = mid;
+              g.ellipse(x - r * 0.1, r * 0.45, r * 0.8, r * 0.26);
+              g.fill();
+              g.strokeColor = mid;
+              g.lineWidth = r * 0.45;
+              g.moveTo(x - r * 0.1, r * 0.5);
+              g.quadraticCurveTo(x + r * 0.35, (y - r * 0.6) * 0.6, x, y - r * 0.6);
+              g.stroke();
+              break;
+            default:
+              // rat: reared up on its hind legs, a tail on the floor behind
+              for (var _i8 = 0, _arr8 = [-1, 1]; _i8 < _arr8.length; _i8++) {
+                var _s9 = _arr8[_i8];
+                leg(_s9 * r * 0.4, -r * 0.55, _s9 * r * 0.5, r * 0.22, _s9 * r * 0.15);
+              }
+              g.strokeColor = dark;
+              g.lineWidth = r * 0.07;
+              g.moveTo(x + r * 0.2, y - r * 0.6);
+              g.quadraticCurveTo(x + r * 1.0, r * 0.1, x + r * 1.4, r * 0.25);
+              g.stroke();
+          }
         }
 
         /** Staggered: the arms hang down and swing a little (dazed), instead of standing ready. */;
@@ -8893,13 +9846,25 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           }
         }
 
-        /** The boss roars: red rings spread out from the body. */;
+        /** Left open by your perfect dodge: a pulsing gold ring around the body (strike now). */;
+        _proto.drawExposed = function drawExposed(g, x, y, r, realMs) {
+          var pulse = 0.5 + 0.5 * Math.sin(realMs / 90);
+          g.strokeColor = rgba(255, 215, 70, Math.round(140 + 100 * pulse));
+          g.lineWidth = 5 + 3 * pulse;
+          g.circle(x, y, r * (1.05 + 0.06 * pulse));
+          g.stroke();
+        }
+
+        /** The boss roars: red rings spread out from the body, and shock rings run out over the floor from its feet. */;
         _proto.drawRoar = function drawRoar(g, x, y, r, realMs) {
           g.lineWidth = 6;
           for (var i = 0; i < 2; i++) {
             var t = (realMs / FM.roarRingMs + i / 2) % 1;
             g.strokeColor = rgba(230, 40, 50, Math.round(160 * (1 - t)));
             g.circle(x, y, r * (0.9 + 1.3 * t));
+            g.stroke();
+            g.strokeColor = rgba(230, 40, 50, Math.round(120 * (1 - t)));
+            g.ellipse(x, 0, r * (0.9 + 2.2 * t), r * (0.2 + 0.5 * t));
             g.stroke();
           }
         };
@@ -8915,12 +9880,28 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
             cr = _type$looks$color[0],
             cg = _type$looks$color[1],
             cb = _type$looks$color[2];
-          if (f.monster.phase === 'staggered') return rgba(150, 110, 190);
+          if (f.monster.phase === 'staggered' && f.monster.staggerReason !== 'dodge') return rgba(150, 110, 190);
           // A boss in a later stage turns redder.
           if (f.monster.stage > 0) return rgba(Math.min(255, cr + 90), Math.max(0, cg - 30), Math.max(0, cb - 30));
           return rgba(cr, cg, cb);
-        };
+        }
+
+        /**
+         * The body with simple shading so it reads as a body, not a flat icon: the shape in a dark tone, the same shape
+         * a little smaller and higher in its own colour (a darker underside and rim), and a soft light patch on top.
+         */;
         _proto.drawBody = function drawBody(g, type, x, y, r, body) {
+          this.drawShape(g, type, x, y, r, shade(body, 0.5));
+          this.drawShape(g, type, x, y + r * 0.07, r * 0.92, body);
+          var lit = toward(body, 255, 0.35, 110);
+          g.fillColor = lit;
+          g.ellipse(x - r * 0.12, y + r * 0.42, r * 0.42, r * 0.17);
+          g.fill();
+          g.fillColor = toward(body, 255, 0.5, 70);
+          g.ellipse(x - r * 0.2, y + r * 0.48, r * 0.18, r * 0.07);
+          g.fill();
+        };
+        _proto.drawShape = function drawShape(g, type, x, y, r, body) {
           g.fillColor = body;
           var tri = function tri(ax, ay, bx, by, qx, qy) {
             g.moveTo(ax, ay);
@@ -8961,8 +9942,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
               // three pairs of standing legs; the front pair are its striking limbs
               g.strokeColor = body;
               g.lineWidth = 7;
-              for (var _i = 0, _arr = [-1, 1]; _i < _arr.length; _i++) {
-                var sx = _arr[_i];
+              for (var _i9 = 0, _arr9 = [-1, 1]; _i9 < _arr9.length; _i9++) {
+                var sx = _arr9[_i9];
                 for (var k = 1; k < 4; k++) {
                   var ly = y + r * (0.35 - k * 0.3);
                   g.moveTo(x + sx * r * 0.3, ly);
@@ -9023,12 +10004,12 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           var m = f.monster;
           var ey = y + r * 0.12,
             ex = r * 0.3;
-          if (m.phase === 'staggered') {
+          if (m.phase === 'staggered' && m.staggerReason !== 'dodge') {
             // Crosses while staggered.
             g.strokeColor = rgba(30, 20, 40);
             g.lineWidth = 5;
-            for (var _i2 = 0, _arr2 = [-ex, ex]; _i2 < _arr2.length; _i2++) {
-              var sx = _arr2[_i2];
+            for (var _i10 = 0, _arr10 = [-ex, ex]; _i10 < _arr10.length; _i10++) {
+              var sx = _arr10[_i10];
               g.moveTo(x + sx - 9, ey - 9);
               g.lineTo(x + sx + 9, ey + 9);
               g.moveTo(x + sx - 9, ey + 9);
@@ -9056,30 +10037,72 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
         _proto.drawLimb = function drawLimb(g, slot, limbs, x, y, r, armCol, body, striking) {
           var kind = this.kindOf(slot, limbs);
           if (!kind) return;
-          var root = limbRoot(slot),
-            t0 = this.tips[slot];
+          var root = limbRoot(slot);
+          var t0 = this.tips[slot];
+          if (!t0) return;
           // A hit flings the idle arms up and out for a moment.
-          var fl = !striking && (slot === 'left' || slot === 'right') ? this.flingNow * FM.fling : 0;
-          var tip = {
+          var fl = !striking && !t0.screen && (slot === 'left' || slot === 'right') ? this.flingNow * FM.fling : 0;
+          var at = this.nodeTip(_extends({}, t0, {
             x: t0.x + (slot === 'left' ? -1 : 1) * fl * 0.6,
             y: t0.y + fl
-          };
+          }), x, y, r);
+          // d: how much bigger the hand end is drawn (it comes at the camera, or is drawn back in the hold).
+          var d = at.d,
+            rt = r * d;
           var sx = x + root.x * r,
             sy = y + root.y * r;
-          var hx = x + tip.x * r,
-            hy = y + tip.y * r;
+          var hx = at.x,
+            hy = at.y;
           var side = slot === 'left' ? -1 : 1;
           // Elbow: halfway, pushed outward and down a little (the prototype's bend).
           var ex = (sx + hx) / 2 + side * r * 0.18,
             ey = (sy + hy) / 2 - r * 0.1;
           var ang = Math.atan2(hy - ey, hx - ex);
           var hot = striking ? rgba(255, 222, 222) : BONE;
+
+          // An arm (or neck, tongue) from the root to the hand, thicker toward a hand that is near the camera,
+          // lit on its upper edge.
           var arm = function arm(width, color) {
-            g.strokeColor = color;
-            g.lineWidth = width;
-            g.moveTo(sx, sy);
-            g.quadraticCurveTo(ex, ey, hx, hy);
-            g.stroke();
+            if (Math.abs(d - 1) < 0.08) {
+              g.strokeColor = color;
+              g.lineWidth = width;
+              g.moveTo(sx, sy);
+              g.quadraticCurveTo(ex, ey, hx, hy);
+              g.stroke();
+              return;
+            }
+            var n = 10,
+              L1 = [],
+              R1 = [];
+            for (var i = 0; i <= n; i++) {
+              var t = i / n,
+                u = 1 - t;
+              var px = u * u * sx + 2 * u * t * ex + t * t * hx,
+                py = u * u * sy + 2 * u * t * ey + t * t * hy;
+              var tx = 2 * u * (ex - sx) + 2 * t * (hx - ex),
+                ty = 2 * u * (ey - sy) + 2 * t * (hy - ey);
+              var tl = Math.hypot(tx, ty) || 1;
+              var hw = width * (1 + (d - 1) * t * t) / 2;
+              L1.push({
+                x: px - ty / tl * hw,
+                y: py + tx / tl * hw
+              });
+              R1.push({
+                x: px + ty / tl * hw,
+                y: py - tx / tl * hw
+              });
+            }
+            g.fillColor = color;
+            g.moveTo(L1[0].x, L1[0].y);
+            for (var _i11 = 0, _L = L1; _i11 < _L.length; _i11++) {
+              var q = _L[_i11];
+              g.lineTo(q.x, q.y);
+            }
+            for (var _i12 = R1.length - 1; _i12 >= 0; _i12--) g.lineTo(R1[_i12].x, R1[_i12].y);
+            g.close();
+            g.fill();
+            g.circle(hx, hy, width * d / 2);
+            g.fill();
           };
           var fan = function fan(n, len, spread, width, color) {
             g.strokeColor = color;
@@ -9091,16 +10114,16 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
             }
             g.stroke();
           };
-          var along = function along(d) {
+          var along = function along(dist) {
             return {
-              x: hx + Math.cos(ang) * d,
-              y: hy + Math.sin(ang) * d
+              x: hx + Math.cos(ang) * dist,
+              y: hy + Math.sin(ang) * dist
             };
           };
           switch (kind) {
             case 'claws':
               arm(r * 0.2, armCol);
-              fan(3, r * 0.3, 0.45, 5, hot);
+              fan(3, rt * 0.3, 0.45, 5 * d, hot);
               break;
             case 'wing':
               {
@@ -9113,22 +10136,22 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
                 g.close();
                 g.fill();
                 arm(r * 0.08, armCol);
-                fan(1, r * 0.18, 0, 4, hot);
+                fan(1, rt * 0.18, 0, 4 * d, hot);
                 break;
               }
             case 'blade':
               {
                 arm(r * 0.2, armCol);
-                var t = along(r * 0.85);
+                var t = along(rt * 0.85);
                 g.strokeColor = STEEL;
-                g.lineWidth = 7;
+                g.lineWidth = 7 * d;
                 g.moveTo(hx, hy);
                 g.lineTo(t.x, t.y);
                 g.stroke();
                 g.strokeColor = WOOD;
-                g.lineWidth = 7;
-                g.moveTo(hx - Math.sin(ang) * r * 0.13, hy + Math.cos(ang) * r * 0.13);
-                g.lineTo(hx + Math.sin(ang) * r * 0.13, hy - Math.cos(ang) * r * 0.13);
+                g.lineWidth = 7 * d;
+                g.moveTo(hx - Math.sin(ang) * rt * 0.13, hy + Math.cos(ang) * rt * 0.13);
+                g.lineTo(hx + Math.sin(ang) * rt * 0.13, hy - Math.cos(ang) * rt * 0.13);
                 g.stroke();
                 break;
               }
@@ -9136,34 +10159,30 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
               arm(r * 0.2, armCol);
               g.fillColor = rgba(120, 85, 45);
               g.strokeColor = rgba(185, 190, 200);
-              g.lineWidth = 5;
-              g.circle(hx, hy, r * 0.36);
+              g.lineWidth = 5 * d;
+              g.circle(hx, hy, rt * 0.36);
               g.fill();
               g.stroke();
               g.fillColor = rgba(185, 190, 200);
-              g.circle(hx, hy, r * 0.09);
+              g.circle(hx, hy, rt * 0.09);
               g.fill();
               break;
             case 'foot':
               arm(r * 0.22, armCol);
-              fan(3, r * 0.22, 0.6, 6, striking ? hot : rgba(Math.min(255, body.r + 40), Math.min(255, body.g + 40), body.b));
+              fan(3, rt * 0.22, 0.6, 6 * d, striking ? hot : rgba(Math.min(255, body.r + 40), Math.min(255, body.g + 40), body.b));
               break;
             case 'tongue':
               if (Math.hypot(hx - sx, hy - sy) < r * 0.08) break; // rolled up in the mouth
-              g.strokeColor = rgba(230, 110, 140);
-              g.lineWidth = r * 0.09;
-              g.moveTo(sx, sy);
-              g.quadraticCurveTo(ex, ey, hx, hy);
-              g.stroke();
+              arm(r * 0.09, rgba(230, 110, 140));
               g.fillColor = rgba(240, 130, 160);
-              g.circle(hx, hy, r * 0.12);
+              g.circle(hx, hy, rt * 0.12);
               g.fill();
               break;
             case 'leg':
               {
                 // A long jointed leg: knee out and up, a sharp tip.
-                var kx = (sx + hx) / 2 + side * r * 0.35,
-                  ky = Math.max(sy, hy) + r * 0.35;
+                var kx = (sx + hx) / 2 + side * rt * 0.35,
+                  ky = Math.max(sy, hy) + rt * 0.35;
                 g.strokeColor = armCol;
                 g.lineWidth = r * 0.09;
                 g.moveTo(sx, sy);
@@ -9172,59 +10191,55 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
                 g.stroke();
                 var a = Math.atan2(hy - ky, hx - kx);
                 g.strokeColor = hot;
-                g.lineWidth = 4;
+                g.lineWidth = 4 * d;
                 g.moveTo(hx, hy);
-                g.lineTo(hx + Math.cos(a) * r * 0.22, hy + Math.sin(a) * r * 0.22);
+                g.lineTo(hx + Math.cos(a) * rt * 0.22, hy + Math.sin(a) * rt * 0.22);
                 g.stroke();
                 break;
               }
             case 'fist':
               arm(r * 0.26, armCol);
               g.fillColor = rgba(Math.round(armCol.r * 0.85), Math.round(armCol.g * 0.85), Math.round(armCol.b * 0.85));
-              g.circle(hx, hy, r * 0.25);
+              g.circle(hx, hy, rt * 0.25);
               g.fill();
               if (striking) {
                 g.strokeColor = rgba(255, 222, 222, 180);
-                g.lineWidth = 3;
-                g.circle(hx, hy, r * 0.25);
+                g.lineWidth = 3 * d;
+                g.circle(hx, hy, rt * 0.25);
                 g.stroke();
               }
               break;
             case 'sword':
               {
                 arm(r * 0.2, armCol);
-                var _t = along(r * 1.2);
+                var _t = along(rt * 1.2);
                 g.strokeColor = STEEL;
-                g.lineWidth = 6;
+                g.lineWidth = 6 * d;
                 g.moveTo(hx, hy);
                 g.lineTo(_t.x, _t.y);
                 g.stroke();
                 g.strokeColor = GOLDEN;
-                g.lineWidth = 8;
-                g.moveTo(hx - Math.sin(ang) * r * 0.17, hy + Math.cos(ang) * r * 0.17);
-                g.lineTo(hx + Math.sin(ang) * r * 0.17, hy - Math.cos(ang) * r * 0.17);
+                g.lineWidth = 8 * d;
+                g.moveTo(hx - Math.sin(ang) * rt * 0.17, hy + Math.cos(ang) * rt * 0.17);
+                g.lineTo(hx + Math.sin(ang) * rt * 0.17, hy - Math.cos(ang) * rt * 0.17);
                 g.stroke();
                 break;
               }
             case 'fangs':
               {
                 // The serpent's neck and head: the head travels, the neck follows.
-                g.strokeColor = body;
-                g.lineWidth = r * 0.3;
-                g.moveTo(sx, sy);
-                g.quadraticCurveTo(ex, ey, hx, hy);
-                g.stroke();
+                arm(r * 0.3, body);
                 g.fillColor = rgba(Math.round(body.r * 0.85), Math.round(body.g * 0.85), Math.round(body.b * 0.85));
-                g.circle(hx, hy, r * 0.27);
+                g.circle(hx, hy, rt * 0.27);
                 g.fill();
                 g.fillColor = BONE;
-                for (var _i3 = 0, _arr3 = [-0.35, 0.35]; _i3 < _arr3.length; _i3++) {
-                  var o = _arr3[_i3];
-                  var bx = hx + Math.cos(ang + o) * r * 0.2,
-                    by = hy + Math.sin(ang + o) * r * 0.2;
+                for (var _i13 = 0, _arr11 = [-0.35, 0.35]; _i13 < _arr11.length; _i13++) {
+                  var o = _arr11[_i13];
+                  var bx = hx + Math.cos(ang + o) * rt * 0.2,
+                    by = hy + Math.sin(ang + o) * rt * 0.2;
                   g.moveTo(bx - Math.sin(ang) * 4, by + Math.cos(ang) * 4);
                   g.lineTo(bx + Math.sin(ang) * 4, by - Math.cos(ang) * 4);
-                  g.lineTo(bx + Math.cos(ang) * r * 0.2, by + Math.sin(ang) * r * 0.2);
+                  g.lineTo(bx + Math.cos(ang) * rt * 0.2, by + Math.sin(ang) * rt * 0.2);
                   g.close();
                   g.fill();
                 }
@@ -9253,39 +10268,39 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
                 }
                 if (striking) {
                   g.fillColor = hot;
-                  g.circle(hx, hy, r * 0.07);
+                  g.circle(hx, hy, rt * 0.07);
                   g.fill();
                 }
                 break;
               }
             case 'hand':
               arm(r * 0.11, rgba(armCol.r, armCol.g, armCol.b, 220));
-              fan(4, r * 0.42, 0.55, 3, rgba(225, 215, 255, 220));
+              fan(4, rt * 0.42, 0.55, 3 * d, rgba(225, 215, 255, 220));
               break;
             case 'halberd':
               {
                 arm(r * 0.22, armCol);
                 // A long pole through the hand, an axe blade and a spike at the far end.
-                var back = along(-r * 0.45),
-                  front = along(r * 1.3);
+                var back = along(-rt * 0.45),
+                  front = along(rt * 1.3);
                 g.strokeColor = WOOD;
-                g.lineWidth = 8;
+                g.lineWidth = 8 * d;
                 g.moveTo(back.x, back.y);
                 g.lineTo(front.x, front.y);
                 g.stroke();
                 var nx = -Math.sin(ang),
                   ny = Math.cos(ang);
-                var b0 = along(r * 0.85),
-                  b1 = along(r * 1.2);
+                var b0 = along(rt * 0.85),
+                  b1 = along(rt * 1.2);
                 g.fillColor = rgba(185, 188, 198);
                 g.moveTo(b0.x, b0.y);
-                g.quadraticCurveTo(b0.x + nx * r * 0.55, b0.y + ny * r * 0.55, b1.x + nx * r * 0.5, b1.y + ny * r * 0.5);
+                g.quadraticCurveTo(b0.x + nx * rt * 0.55, b0.y + ny * rt * 0.55, b1.x + nx * rt * 0.5, b1.y + ny * rt * 0.5);
                 g.lineTo(b1.x, b1.y);
                 g.close();
                 g.fill();
-                var tipPt = along(r * 1.55);
+                var tipPt = along(rt * 1.55);
                 g.strokeColor = STEEL;
-                g.lineWidth = 5;
+                g.lineWidth = 5 * d;
                 g.moveTo(front.x, front.y);
                 g.lineTo(tipPt.x, tipPt.y);
                 g.stroke();
@@ -9301,13 +10316,14 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
 });
 
 System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat.ts', './monsters.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, MONSTER_TIMING, MONSTERS, nextRandom, pick, nextInt;
+  var _createForOfIteratorHelperLoose, cclegacy, DODGE, MONSTER_TIMING, MONSTERS, nextRandom, pick, nextInt;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
     }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
+      DODGE = module.DODGE;
       MONSTER_TIMING = module.MONSTER_TIMING;
     }, function (module) {
       MONSTERS = module.MONSTERS;
@@ -9322,6 +10338,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         attackById: attackById,
         checkStage: checkStage,
         currentStage: currentStage,
+        dodgeClassOf: dodgeClassOf,
         feintSwitch: feintSwitch,
         gapEnd: gapEnd,
         gapMiddle: gapMiddle,
@@ -9350,6 +10367,18 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
           if (a.id === id) return a;
         }
         throw new Error('unknown attack: ' + id);
+      }
+
+      /**
+       * Which dodge beats this attack when it strikes from `dir` (types.ts DodgeClass): a parry-only attack and a
+       * sweep never; a fixed class as set; by default from the side (data/combat.ts DODGE.byDir).
+       */
+      function dodgeClassOf(a, dir) {
+        if (a.kind === 'parryOnly') return 'none';
+        var d = a.dodge === undefined ? 'byDir' : a.dodge;
+        if (d === 'sweep') return 'none';
+        if (d === 'byDir') return DODGE.byDir[dir];
+        return d;
       }
 
       /** Strike gap of a monster level: through Eric's anchor points, the same factor per level in between. */
@@ -9491,10 +10520,12 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         var hitAtMs = strikeAtMs + strike;
         m.phase = 'windup';
         m.phaseUntilMs = hitAtMs;
+        var dodge = dodgeClassOf(a, side);
         m.windup = {
           attackId: a.id,
           dir: side,
           kind: a.kind,
+          dodge: dodge,
           startedAtMs: now,
           feintAtMs: feint ? now + hold : null,
           strikeAtMs: strikeAtMs,
@@ -9509,7 +10540,8 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
           strikeAtMs: strikeAtMs,
           kind: a.kind,
           attackId: a.id,
-          riposte: riposte
+          riposte: riposte,
+          dodge: dodge
         });
       }
 
@@ -9523,12 +10555,14 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         });
         var from = w.dir;
         w.dir = others.length ? pick(f, others) : w.dir;
+        w.dodge = dodgeClassOf(a, w.dir);
         w.feintAtMs = null;
         events.push({
           type: 'windupFeint',
           atMs: f.timeMs,
           from: from,
-          dir: w.dir
+          dir: w.dir,
+          dodge: w.dodge
         });
       }
 
@@ -9574,7 +10608,16 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
             m.guardSetIndex = idx;
             setGuard(f, st.guardSets[idx], 'read', events);
           } else {
-            setGuard(f, m.guard.concat([input]), 'read', events);
+            // m.guard already has any running guard strip taken out: rebuild the guard it would hold without the
+            // strip (its set plus sides it added earlier), add the side, and strip once (a second strip on the
+            // stripped guard took out more sides than the skill's).
+            var base = naturalGuard(f);
+            for (var _iterator5 = _createForOfIteratorHelperLoose(m.guard), _step5; !(_step5 = _iterator5()).done;) {
+              var g = _step5.value;
+              if (base.indexOf(g) < 0) base.push(g);
+            }
+            base.push(input);
+            setGuard(f, base, 'read', events);
           }
         }
         if (intoGuard && free && st.riposte && st.riposteChance > 0 && nextRandom(f) < st.riposteChance) {
@@ -9601,6 +10644,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
           type: 'staggerEnd',
           atMs: f.timeMs
         });
+        m.staggerReason = null;
         m.stage = next;
         m.guardSetIndex = 0;
         m.repeat = null;
@@ -9636,6 +10680,10 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
       // (data/combat.ts). Levels are the outline's "monster level = floor x 0.5" rounded up (a guess for floors
       // 1..10). Any `holdScale`, `strikeScale` or `gapScale` other than 1 deviates from Eric's times: marked
       // "deviation" below, for him to rule on. How to add a monster: docs/components/monsters/USE.md.
+      // Dodge (Eric, R-20261208-2120): every attack is dodged by its side by default (data/combat.ts DODGE.byDir:
+      // from the right -> dodge left, from the left -> dodge right, from above or below -> either side); an attack
+      // marked `dodge: 'sweep'` is a wide sweep no dodge escapes (block or parry it). Which attacks are sweeps is an
+      // agent's choice.
       var STRAIGHT = ['N', 'E', 'S', 'W'];
       var DIAGONAL = ['NE', 'SE', 'SW', 'NW'];
       var ALL = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -9859,7 +10907,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           name: 'Tunnel Spider',
           floor: 5,
           level: 3,
-          description: ['Bites in strings of three from any side, quickly one after another; keep your eyes on the next flash.', 'Shoots web from above (purple): dodge it.', 'It covers either its four straight sides or its four corners and swaps every time: strike the other kind.'],
+          description: ['Bites twice from any side, quickly one after another, then sweeps a leg across low: that sweep cannot be dodged, block it.', 'Shoots web from above (purple): dodge it.', 'It covers either its four straight sides or its four corners and swaps every time: strike the other kind.'],
           looks: {
             shape: 'spider',
             color: [70, 60, 60],
@@ -9896,13 +10944,16 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               damage: 7,
               kind: 'normal',
               then: 'triple3'
-            }, {
+            },
+            // agent: the third hit of the string is a leg sweep from a side or low (it was a third bite from any side).
+            {
               id: 'triple3',
-              name: 'Triple bite',
+              name: 'Leg sweep',
               weight: 0,
-              dirs: ALL,
+              dirs: ['W', 'E', 'SW', 'SE'],
               damage: 7,
-              kind: 'normal'
+              kind: 'normal',
+              dodge: 'sweep'
             }, {
               id: 'web',
               name: 'Web',
@@ -9921,7 +10972,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           name: 'Stone Golem',
           floor: 6,
           level: 3,
-          description: ['Slow, heavy punches from above; blocking them costs double stamina. Its guard is wide: three sides and the centre.', 'When it raises both arms (purple, a long pose) it drops its whole guard: hit it, then dodge the slam, which cannot be blocked.', 'Stone does not bleed.'],
+          description: ['Slow, heavy punches from above; blocking them costs double stamina. Its arm sweep from the side cannot be dodged: block or parry it. Its guard is wide: three sides and the centre.', 'When it raises both arms (purple, a long pose) it drops its whole guard: hit it, then dodge the slam, which cannot be blocked.', 'Stone does not bleed.'],
           looks: {
             shape: 'golem',
             color: [130, 125, 120],
@@ -9940,11 +10991,22 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
             attacks: [{
               id: 'punch',
               name: 'Punch',
-              weight: 3,
+              weight: 2,
               dirs: ['N', 'NW', 'NE'],
               damage: 8,
               kind: 'normal',
               blockCostScale: 2
+            },
+            // agent: a wide arm sweep (it was a third of the punches): no dodge escapes it.
+            {
+              id: 'armSweep',
+              name: 'Arm sweep',
+              weight: 1,
+              dirs: ['W', 'E'],
+              damage: 8,
+              kind: 'normal',
+              blockCostScale: 2,
+              dodge: 'sweep'
             },
             // deviation: the slam holds 2.5x Eric's pose (0.625 s): the opening the player is meant to use.
             {
@@ -10114,7 +11176,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           name: 'Mossgate Warden',
           floor: 10,
           level: 5,
-          description: ['Boss of the first ten floors. First stage: halberd sweeps from the sides (some feinted), a thrust from above that can only be parried (gold-white), and a pommel answer when you hit its guard, which turns clockwise.', 'At half health it enrages: faster, strings of three blows, a ground quake from below (purple: dodge) and a guard that jumps and covers what you repeat.', 'Save stamina for the second stage and parry the thrust: it opens the Warden for a long counter.'],
+          description: ['Boss of the first ten floors. First stage: halberd sweeps from the sides (some feinted; no dodge escapes a sweep: block or parry it), a thrust from above that can only be parried (gold-white), and a pommel answer when you hit its guard, which turns clockwise.', 'At half health it enrages: faster, strings of three blows, a ground quake from below (purple: dodge) and a guard that jumps and covers what you repeat.', 'Save stamina for the second stage and parry the thrust: it opens the Warden for a long counter.'],
           looks: {
             shape: 'warden',
             color: [90, 110, 70],
@@ -10136,7 +11198,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               dirs: ['W', 'E', 'SW', 'SE'],
               damage: 45,
               kind: 'normal',
-              feintChance: 0.3
+              feintChance: 0.3,
+              dodge: 'sweep'
             },
             // deviation: the thrust holds 1.6x Eric's pose (0.4 s) so a parry is learnable.
             {
@@ -10195,7 +11258,8 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
               dirs: ['W', 'E', 'SW', 'SE'],
               damage: 49,
               kind: 'normal',
-              feintChance: 0.5
+              feintChance: 0.5,
+              dodge: 'sweep'
             }, {
               id: 'quake',
               name: 'Ground quake',
@@ -10277,11 +11341,21 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
             kind: 'normal'
           }, {
             id: 'purple',
-            name: 'Low sweep',
+            name: 'Purple strike',
             weight: 0,
             dirs: ALL,
             damage: 1,
             kind: 'unblockable'
+          },
+          // A wide sweep: no dodge escapes it (block or parry); for the fight page's checks and later lessons.
+          {
+            id: 'sweep',
+            name: 'Sweep',
+            weight: 0,
+            dirs: ALL,
+            damage: 1,
+            kind: 'normal',
+            dodge: 'sweep'
           }, {
             id: 'white',
             name: 'Heavy thrust',
@@ -10482,7 +11556,11 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './config.ts', './ge
       dirVector = module.dirVector;
     }],
     execute: function () {
-      exports('playerPose', playerPose);
+      exports({
+        guardPoint: guardPoint,
+        playerHitPoint: playerHitPoint,
+        playerPose: playerPose
+      });
       cclegacy._RF.push({}, "2ade7SVqblOJbk6tttatz+P", "player-pose", undefined); // The player figure's pose (Eric's prototype, 2026-12-08: head, shoulders, sword in hand at the bottom of
       var F = FIGHT_FIGURE;
       var FF = FIGHT_FEEL;
@@ -10506,7 +11584,8 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './config.ts', './ge
         var hand = rest,
           swordAngle = F.restAngle,
           guardGrip = false,
-          swing = null;
+          swing = null,
+          bladeScale = 1;
         var a = i.lastAttack;
         var since = a ? i.nowMs - a.atMs : Infinity;
         var bounce = fade(i.bounceAtMs === undefined ? null : i.bounceAtMs, i.nowMs, F.slashMs);
@@ -10561,6 +11640,7 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './config.ts', './ge
             y: rest.y + F.thrustReach * s * out
           };
           swordAngle = F.restAngle + (Math.PI / 2 - F.restAngle) * out;
+          bladeScale = 1 - (1 - F.stabBlade) * out;
         }
         var hurt = fade(i.hitAtMs, i.nowMs, F.flinchMs);
         var shake = hurt > 0 ? Math.sin(i.nowMs / 18) * F.flinch * hurt : 0;
@@ -10579,9 +11659,38 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './config.ts', './ge
           hand: hand,
           swordAngle: swordAngle,
           guardGrip: guardGrip,
+          bladeScale: bladeScale,
           swing: swing,
           parryFlash: fade(i.parryAtMs, i.nowMs, F.parryFlashMs),
           hurt: hurt
+        };
+      }
+
+      /** Your raised sword's middle on screen when you block side `dir` (where a blocked limb is stopped). */
+      function guardPoint(dir) {
+        var v = dirVector(dir),
+          s = F.size;
+        return {
+          x: F.x + (F.swingCentre.x + v.x * F.blockReach) * s,
+          y: F.y + (F.swingCentre.y + v.y * F.blockReach) * s
+        };
+      }
+
+      /**
+       * Where a monster's strike from side `dir` lands on you on screen: at the screen edge on its side, at your
+       * shoulders' height; a straight overhead one on your head, a straight low one on your middle.
+       */
+      function playerHitPoint(dir) {
+        var v = dirVector(dir),
+          s = F.size;
+        var side = Math.abs(v.x) < 0.1 ? 0 : Math.sign(v.x);
+        if (side === 0) return {
+          x: F.x,
+          y: F.y + (v.y > 0 ? 1.0 : 0.15) * s
+        };
+        return {
+          x: side * F.hitEdgeX,
+          y: F.y + (F.hitY + 0.35 * v.y) * s
         };
       }
       cclegacy._RF.pop();
@@ -10589,8 +11698,8 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './config.ts', './ge
   };
 });
 
-System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './feel-model.ts', './player-pose.ts'], function (exports) {
-  var _createClass, cclegacy, Node, Layers, UITransform, Graphics, Color, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_FIGURE, approach, playerPose;
+System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './feel-model.ts', './gestures.ts', './player-pose.ts', './scene-projection.ts'], function (exports) {
+  var _createClass, cclegacy, Node, Layers, UITransform, Graphics, Color, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_FIGURE, FIGHT_LINES, FIGHT_SCENE, approach, dirVector, playerPose, monsterDepth, playerDepth, travel, axisPoint;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -10605,10 +11714,19 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
       FIGHT_FEEL = module.FIGHT_FEEL;
       FIGHT_FIGURE = module.FIGHT_FIGURE;
+      FIGHT_LINES = module.FIGHT_LINES;
+      FIGHT_SCENE = module.FIGHT_SCENE;
     }, function (module) {
       approach = module.approach;
     }, function (module) {
+      dirVector = module.dirVector;
+    }, function (module) {
       playerPose = module.playerPose;
+    }, function (module) {
+      monsterDepth = module.monsterDepth;
+      playerDepth = module.playerDepth;
+      travel = module.travel;
+      axisPoint = module.axisPoint;
     }],
     execute: function () {
       cclegacy._RF.push({}, "1cb7fTSGpZDT7wk2VfCX12m", "player-view", undefined);
@@ -10701,7 +11819,7 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
           var ghosts = level === 'full' ? FIGHT_FEEL.dodge.ghosts : level === 'reduced' ? 1 : 0;
           for (var k = ghosts; k >= 1 && smear > 0.05; k--) {
             var _back = -Math.sign(speed) * k * FIGHT_FEEL.dodge.ghostSpacing * FIGHT_FEEL.dodge.travelPx * smear;
-            this.silhouette(FIGHT_FIGURE.x + pose.offset.x + _back, FIGHT_FIGURE.y + pose.offset.y, pose.tilt, rgba(120, 210, 255, Math.round(110 * smear * (1 - k / (ghosts + 1)))));
+            this.silhouette(FIGHT_FIGURE.x + pose.offset.x + _back, FIGHT_FIGURE.y + pose.offset.y, pose.tilt, rgba(120, 210, 255, Math.round(90 * smear * (1 - k / (ghosts + 1)))));
           }
           var ox = FIGHT_FIGURE.x + pose.offset.x,
             oy = FIGHT_FIGURE.y + pose.offset.y;
@@ -10715,80 +11833,231 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
             };
           };
           var red = pose.hurt;
-          var tint = function tint(r, gg, b) {
-            return rgba(Math.round(r + (230 - r) * red * 0.6), Math.round(gg * (1 - red * 0.5)), Math.round(b * (1 - red * 0.5)));
+          var tint = function tint(r, gg, b, a) {
+            if (a === void 0) {
+              a = 255;
+            }
+            return rgba(Math.round(r + (230 - r) * red * 0.6), Math.round(gg * (1 - red * 0.5)), Math.round(b * (1 - red * 0.5)), a);
           };
+          var A = FIGHT_FIGURE.bodyAlpha;
 
-          // Shoulders: a half ellipse (polygon so it can tilt).
-          g.fillColor = tint(45, 58, 82);
-          var n = 20;
-          for (var i = 0; i <= n; i++) {
-            var a = Math.PI * i / n;
-            var q = at(Math.cos(a) * 0.9 * s, Math.sin(a) * 0.55 * s);
-            if (i === 0) g.moveTo(q.x, q.y);else g.lineTo(q.x, q.y);
-          }
+          // Seen from behind (Eric's references: the camera behind the player): back and shoulders, the back of
+          // the head, the sword arm. See-through, so the monster's feet and the lower lines show through.
+          var back = this.backOutline(s).map(function (q) {
+            return at(q.x, q.y);
+          });
+          g.fillColor = tint(46, 56, 82, A);
+          back.forEach(function (q, i) {
+            return i === 0 ? g.moveTo(q.x, q.y) : g.lineTo(q.x, q.y);
+          });
           g.close();
           g.fill();
-          // Head and hair.
-          var head = at(0, 0.62 * s);
-          g.fillColor = tint(216, 176, 140);
-          g.circle(head.x, head.y, 0.32 * s);
-          g.fill();
-          g.fillColor = tint(59, 42, 30);
-          for (var _i = 0; _i <= n; _i++) {
-            var _a = Math.PI * 0.02 + Math.PI * 0.96 * _i / n;
-            var _q = at(Math.cos(_a) * 0.33 * s, 0.66 * s + Math.sin(_a) * 0.33 * s);
-            if (_i === 0) g.moveTo(_q.x, _q.y);else g.lineTo(_q.x, _q.y);
+          // Shoulder blades and the spine: a few darker strokes so it reads as a back.
+          g.strokeColor = tint(10, 12, 20, Math.round(A * 0.7));
+          g.lineWidth = 4;
+          var q0 = at(0, 0.5 * s),
+            q1 = at(0, -0.9 * s);
+          g.moveTo(q0.x, q0.y);
+          g.lineTo(q1.x, q1.y);
+          for (var _i = 0, _arr = [-1, 1]; _i < _arr.length; _i++) {
+            var sx = _arr[_i];
+            q0 = at(sx * 0.15 * s, 0.35 * s);
+            q1 = at(sx * 0.5 * s, -0.05 * s);
+            var qc = at(sx * 0.55 * s, 0.35 * s);
+            g.moveTo(q0.x, q0.y);
+            g.quadraticCurveTo(qc.x, qc.y, q1.x, q1.y);
           }
+          g.stroke();
+          // Neck and the back of the head (all hair), ears at the sides.
+          var neck = [at(-0.15 * s, 0.6 * s), at(-0.13 * s, 0.82 * s), at(0.13 * s, 0.82 * s), at(0.15 * s, 0.6 * s)];
+          g.fillColor = tint(150, 115, 90, A);
+          neck.forEach(function (q, i) {
+            return i === 0 ? g.moveTo(q.x, q.y) : g.lineTo(q.x, q.y);
+          });
           g.close();
           g.fill();
+          var head = at(0, 0.98 * s);
+          for (var _i2 = 0, _arr2 = [-1, 1]; _i2 < _arr2.length; _i2++) {
+            var _sx = _arr2[_i2];
+            var e = at(_sx * 0.29 * s, 0.94 * s);
+            g.fillColor = tint(170, 130, 100, A);
+            g.ellipse(e.x, e.y, 0.06 * s, 0.09 * s);
+            g.fill();
+          }
+          g.fillColor = tint(74, 54, 38, Math.min(255, A + 40));
+          g.circle(head.x, head.y, 0.29 * s);
+          g.fill();
+          // Rim light along the shoulders and the head.
+          g.strokeColor = rgba(150, 200, 250, FIGHT_FIGURE.rimAlpha);
+          g.lineWidth = 4;
+          var rim = back.slice(1, back.length - 1);
+          rim.forEach(function (q, i) {
+            return i === 0 ? g.moveTo(q.x, q.y) : g.lineTo(q.x, q.y);
+          });
+          g.stroke();
+          g.circle(head.x, head.y, 0.29 * s);
+          g.stroke();
 
-          // Sword: from the hand (or centred on it for a block), a crossguard at the hand.
+          // Sword arm: right shoulder to the hand (an elbow out to the side), see-through like the back.
           var hand = at(pose.hand.x, pose.hand.y);
+          var sh = at(0.78 * s, 0.42 * s);
+          var elbow = at((0.78 * s + pose.hand.x) / 2 + 0.28 * s, (0.42 * s + pose.hand.y) / 2 - 0.2 * s);
+          g.strokeColor = tint(52, 64, 94, Math.min(255, A + 30));
+          g.lineWidth = 0.24 * s;
+          g.moveTo(sh.x, sh.y);
+          g.quadraticCurveTo(elbow.x, elbow.y, hand.x, hand.y);
+          g.stroke();
+          g.fillColor = tint(150, 115, 90, Math.min(255, A + 50));
+          g.circle(hand.x, hand.y, 0.11 * s);
+          g.fill();
+
+          // Sword: from the hand (or centred on it for a block), a crossguard at the hand. A stab draws it shorter:
+          // it points away into the picture.
           var ang = pose.swordAngle + pose.tilt;
-          var len = FIGHT_FIGURE.swordLength * s;
+          var len = FIGHT_FIGURE.swordLength * s * pose.bladeScale;
           var ux = Math.cos(ang),
             uy = Math.sin(ang);
-          var back = pose.guardGrip ? 0.35 * len : 0;
+          var grip = pose.guardGrip ? 0.35 * len : 0;
           var b0 = {
-            x: hand.x - ux * back,
-            y: hand.y - uy * back
+            x: hand.x - ux * grip,
+            y: hand.y - uy * grip
           };
           var b1 = {
-            x: hand.x + ux * (len - back),
-            y: hand.y + uy * (len - back)
+            x: hand.x + ux * (len - grip),
+            y: hand.y + uy * (len - grip)
           };
           if (pose.swing !== null) {
             // A faint trail of the blade tip behind a slash.
             g.strokeColor = rgba(255, 255, 255, Math.round(120 * (1 - pose.swing)));
-            g.lineWidth = 10;
-            g.moveTo(b1.x - ux * 30, b1.y - uy * 30);
+            g.lineWidth = 14;
+            g.moveTo(b1.x - ux * 40, b1.y - uy * 40);
             g.lineTo(b1.x, b1.y);
             g.stroke();
           }
           var gold = pose.parryFlash;
           if (gold > 0) {
             g.strokeColor = rgba(255, 215, 70, Math.round(200 * gold));
-            g.lineWidth = 18;
+            g.lineWidth = 22;
             g.moveTo(b0.x, b0.y);
             g.lineTo(b1.x, b1.y);
             g.stroke();
           }
           g.strokeColor = gold > 0.3 ? rgba(255, 235, 150) : rgba(204, 204, 221);
-          g.lineWidth = 8;
+          g.lineWidth = 10;
           g.moveTo(b0.x, b0.y);
           g.lineTo(b1.x, b1.y);
           g.stroke();
+          // A bright edge along the blade.
+          g.strokeColor = rgba(245, 248, 255, 200);
+          g.lineWidth = 3;
+          g.moveTo(b0.x - uy * 2, b0.y + ux * 2);
+          g.lineTo(b1.x - uy * 2, b1.y + ux * 2);
+          g.stroke();
           g.strokeColor = rgba(168, 135, 58);
-          g.lineWidth = 8;
-          var gx = -uy * 0.12 * s,
-            gy = ux * 0.12 * s;
+          g.lineWidth = 10;
+          var gx = -uy * 0.15 * s,
+            gy = ux * 0.15 * s;
           g.moveTo(hand.x - gx, hand.y - gy);
           g.lineTo(hand.x + gx, hand.y + gy);
           g.stroke();
+          this.drawStrikeFx(g, realMs);
         }
 
-        /** Shoulders and head in one colour (a dodge ghost). */;
+        /**
+         * Your strike sent away from the camera: a slash is a white crescent along the swipe that flies from your sword
+         * to the monster, shrinking with distance; a stab a bright point that shoots straight in. The streak or ring on
+         * the monster itself is drawn by lines-view.ts when it arrives.
+         */;
+        _proto.drawStrikeFx = function drawStrikeFx(g, realMs) {
+          var a = this.lastAttack;
+          if (!a) return;
+          var t = (realMs - a.atMs) / FIGHT_LINES.playerFxMs;
+          if (t < 0 || t >= 1) return;
+          var from = {
+            x: FIGHT_FIGURE.x,
+            y: FIGHT_FIGURE.y + FIGHT_FIGURE.swingCentre.y * FIGHT_FIGURE.size
+          };
+          var to = {
+            x: FIGHT_LAYOUT.monsterX,
+            y: FIGHT_LAYOUT.monsterY
+          };
+          var dm = monsterDepth(FIGHT_SCENE),
+            dp = playerDepth(FIGHT_SCENE);
+          var q = travel(from, dp, to, dm, Math.min(1, t * 1.4), axisPoint(FIGHT_SCENE));
+          var k = dp / q.depth; // 1 at your sword, small at the monster
+          var fade = 1 - t;
+          if (a.kind === 'stab' || !a.dir) {
+            g.fillColor = rgba(255, 255, 255, Math.round(220 * fade));
+            g.circle(q.x, q.y, 6 + 26 * k);
+            g.fill();
+            return;
+          }
+          var v = dirVector(a.dir);
+          // The crescent bows to the left of its travel, like a blade's edge.
+          var n = {
+            x: -v.y,
+            y: v.x
+          };
+          var R = 150 * k + 30;
+          var p0 = {
+              x: q.x - v.x * R,
+              y: q.y - v.y * R
+            },
+            p1 = {
+              x: q.x + v.x * R,
+              y: q.y + v.y * R
+            };
+          g.fillColor = rgba(255, 255, 255, Math.round(200 * fade));
+          g.moveTo(p0.x, p0.y);
+          g.quadraticCurveTo(q.x + n.x * R * 0.9, q.y + n.y * R * 0.9, p1.x, p1.y);
+          g.quadraticCurveTo(q.x + n.x * R * 0.4, q.y + n.y * R * 0.4, p0.x, p0.y);
+          g.close();
+          g.fill();
+        }
+
+        /** Shoulders and back from behind (origin = middle of the shoulders' base, y up), as a closed outline. */;
+        _proto.backOutline = function backOutline(s) {
+          var pts = [{
+            x: -0.66 * s,
+            y: -1.15 * s
+          }];
+          // Left side up to the shoulder, over the shoulders to the neck, and down the right side.
+          pts.push({
+            x: -0.86 * s,
+            y: 0.05 * s
+          });
+          for (var i = 0; i <= 6; i++) {
+            var a = Math.PI - Math.PI / 2 * (i / 6);
+            pts.push({
+              x: -0.62 * s + Math.cos(a) * 0.3 * s,
+              y: 0.28 * s + Math.sin(a) * 0.3 * s
+            });
+          }
+          pts.push({
+            x: -0.2 * s,
+            y: 0.62 * s
+          }, {
+            x: 0.2 * s,
+            y: 0.62 * s
+          });
+          for (var _i3 = 0; _i3 <= 6; _i3++) {
+            var _a = Math.PI / 2 - Math.PI / 2 * (_i3 / 6);
+            pts.push({
+              x: 0.62 * s + Math.cos(_a) * 0.3 * s,
+              y: 0.28 * s + Math.sin(_a) * 0.3 * s
+            });
+          }
+          pts.push({
+            x: 0.86 * s,
+            y: 0.05 * s
+          }, {
+            x: 0.66 * s,
+            y: -1.15 * s
+          });
+          return pts;
+        }
+
+        /** Back and head in one colour (a dodge ghost). */;
         _proto.silhouette = function silhouette(ox, oy, tilt, color) {
           var g = this.g,
             s = FIGHT_FIGURE.size;
@@ -10801,15 +12070,14 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
             };
           };
           g.fillColor = color;
-          var n = 16;
-          for (var i = 0; i <= n; i++) {
-            var q = at(Math.cos(Math.PI * i / n) * 0.9 * s, Math.sin(Math.PI * i / n) * 0.55 * s);
+          this.backOutline(s).forEach(function (q0, i) {
+            var q = at(q0.x, q0.y);
             if (i === 0) g.moveTo(q.x, q.y);else g.lineTo(q.x, q.y);
-          }
+          });
           g.close();
           g.fill();
-          var head = at(0, 0.62 * s);
-          g.circle(head.x, head.y, 0.32 * s);
+          var head = at(0, 0.98 * s);
+          g.circle(head.x, head.y, 0.29 * s);
           g.fill();
         };
         _proto.destroy = function destroy() {
@@ -11501,6 +12769,737 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
   };
 });
 
+System.register("chunks:///_virtual/scene-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './scene-projection.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, project, horizonY, monsterCentre;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      project = module.project;
+      horizonY = module.horizonY;
+      monsterCentre = module.monsterCentre;
+    }],
+    execute: function () {
+      exports({
+        backdropLayers: backdropLayers,
+        cameraNow: cameraNow,
+        floorAlpha: floorAlpha,
+        floorBands: floorBands,
+        floorLines: floorLines,
+        floorRowDepths: floorRowDepths,
+        layerShift: layerShift,
+        skyBands: skyBands
+      });
+      cclegacy._RF.push({}, "acd77uVJuVDn7D/wqm0WJ2t", "scene-model", undefined); // What the arena around the duel looks like, without the engine (tested by games/karaya/tests/scene-projection.test.ts):
+      var mix = function mix(a, b, k) {
+        return [0, 1, 2].map(function (i) {
+          return Math.round(a[i] + (b[i] - a[i]) * k);
+        });
+      };
+
+      /** Where the camera is now: a slow breathing bob, and a share of your dodge step (`dodgeShare` -1..1). */
+      function cameraNow(sc, clockMs, dodgeShare) {
+        return {
+          x: dodgeShare * sc.dodgeFollowM,
+          y: Math.sin(clockMs / sc.bobMs * Math.PI * 2) * sc.bobM
+        };
+      }
+
+      /** Depths of the floor's cross lines: closer together far away (equal steps in the log of the depth). */
+      function floorRowDepths(sc, level) {
+        var F = sc.floor;
+        var n = level === 'full' ? F.rows : F.reducedRows;
+        var out = [];
+        for (var i = 0; i < n; i++) out.push(F.nearZ * Math.pow(F.farZ / F.nearZ, i / n));
+        return out;
+      }
+
+      /** How bright a floor line is at depth z: strong near you, fading to nothing at the far end. */
+      function floorAlpha(sc, z) {
+        var F = sc.floor;
+        var t = Math.log(Math.max(F.nearZ, z) / F.nearZ) / Math.log(F.farZ / F.nearZ);
+        return Math.max(0, Math.min(1, 1 - t)) * 0.55;
+      }
+
+      /**
+       * The floor's lines: lanes along the depth (they meet at the vanishing point on the horizon), each in a few
+       * pieces that fade with distance, and cross lines at floorRowDepths. Fewer of both on a slow phone.
+       */
+      function floorLines(sc, cam, level) {
+        var F = sc.floor;
+        var lanes = level === 'full' ? F.lanes : F.reducedLanes;
+        var span = lanes * F.laneM;
+        var out = [];
+        var pieces = level === 'full' ? 4 : 2;
+        var zs = [];
+        for (var i = 0; i <= pieces; i++) zs.push(F.nearZ * Math.pow(F.farZ / F.nearZ, i / pieces));
+        // Lanes sit symmetric around the arena's middle (x = 0), half a lane off it so none runs through the monster.
+        for (var k = -lanes; k < lanes; k++) {
+          var x = (k + 0.5) * F.laneM;
+          for (var _i = 0; _i < pieces; _i++) {
+            var a = project(sc, {
+                x: x,
+                y: 0,
+                z: zs[_i]
+              }, cam),
+              b = project(sc, {
+                x: x,
+                y: 0,
+                z: zs[_i + 1]
+              }, cam);
+            out.push({
+              x0: a.x,
+              y0: a.y,
+              x1: b.x,
+              y1: b.y,
+              alpha: floorAlpha(sc, (zs[_i] + zs[_i + 1]) / 2),
+              width: 2
+            });
+          }
+        }
+        for (var _iterator = _createForOfIteratorHelperLoose(floorRowDepths(sc, level)), _step; !(_step = _iterator()).done;) {
+          var z = _step.value;
+          var _a = project(sc, {
+              x: -span,
+              y: 0,
+              z: z
+            }, cam),
+            _b = project(sc, {
+              x: span,
+              y: 0,
+              z: z
+            }, cam);
+          out.push({
+            x0: _a.x,
+            y0: _a.y,
+            x1: _b.x,
+            y1: _b.y,
+            alpha: floorAlpha(sc, z) * 0.8,
+            width: 2
+          });
+        }
+        return out;
+      }
+
+      /** The floor's colour bands from the bottom of the screen up to the horizon: darker near, hazier far. */
+      function floorBands(sc, cam, bottomY) {
+        var F = sc.floor,
+          C = sc.colors;
+        var n = 7;
+        var hz = horizonY(sc, cam);
+        var out = [];
+        var prev = bottomY;
+        for (var i = 1; i <= n; i++) {
+          var z = i === n ? 1e7 : F.nearZ * Math.pow(F.farZ / F.nearZ, i / n);
+          var y = i === n ? hz : Math.min(hz, project(sc, {
+            x: 0,
+            y: 0,
+            z: z
+          }, cam).y);
+          out.push({
+            yTop: y,
+            yBottom: prev,
+            rgb: mix(C.floorNear, C.floorFar, (i - 1) / (n - 1))
+          });
+          prev = y;
+        }
+        return out;
+      }
+
+      /** The sky above the horizon: bands from the glow at the horizon to the dark at the top. */
+      function skyBands(sc, hz, topY) {
+        var n = 6,
+          out = [];
+        for (var i = 0; i < n; i++) {
+          var y0 = hz + (topY - hz) * i / n,
+            y1 = hz + (topY - hz) * (i + 1) / n;
+          out.push({
+            yTop: y1,
+            yBottom: y0,
+            rgb: mix(sc.colors.skyHorizon, sc.colors.skyTop, Math.pow(i / (n - 1), 0.7))
+          });
+        }
+        return out;
+      }
+
+      /** A repeatable 0..1 "random" for silhouette heights (no Math.random: the same cave every time). */
+      var hash = function hash(i) {
+        var v = Math.sin(i * 12.9898 + 4.1) * 43758.5453;
+        return v - Math.floor(v);
+      };
+
+      /** Representative depths of the backdrop layers (their parallax is computed at this depth). */
+      var LAYER_DEPTH = exports('LAYER_DEPTH', {
+        ridge: 30,
+        walls: 14
+      });
+
+      /**
+       * The cave backdrop at the camera's rest place, back to front: a far jagged ridge across the horizon and two
+       * rock walls closing in at the sides (they meet toward the vanishing point). At 'minimal' none (sky and floor only);
+       * at 'reduced' the ridge only.
+       */
+      function backdropLayers(sc, level) {
+        if (level === 'minimal') return [];
+        var C = sc.colors;
+        var P = function P(p) {
+          var q = project(sc, p);
+          return {
+            x: q.x,
+            y: q.y
+          };
+        };
+        // Far ridge: peaks every 2.5 m across 60 m at depth 30, 1 to 6 m high.
+        var zr = LAYER_DEPTH.ridge;
+        var ridge = [P({
+          x: -32,
+          y: -0.5,
+          z: zr
+        })];
+        for (var i = 0; i <= 24; i++) {
+          var x = -30 + i * 2.5;
+          ridge.push(P({
+            x: x,
+            y: 1 + 5 * hash(i) * (0.4 + 0.6 * Math.abs(x) / 30),
+            z: zr
+          }));
+        }
+        ridge.push(P({
+          x: 32,
+          y: -0.5,
+          z: zr
+        }));
+        var layers = [{
+          name: 'ridge',
+          polys: [{
+            pts: ridge,
+            rgb: C.farRock,
+            alpha: 255
+          }]
+        }];
+        if (level === 'reduced') return layers;
+        // Side walls 3.4 m left and right, from 7 m to 28 m deep, a ragged top 3.5 to 6 m high.
+        var walls = [];
+        for (var _i2 = 0, _arr = [-1, 1]; _i2 < _arr.length; _i2++) {
+          var side = _arr[_i2];
+          var pts = [];
+          var _x = side * 3.4;
+          pts.push(P({
+            x: _x,
+            y: -0.3,
+            z: 7
+          }));
+          for (var _i3 = 0; _i3 <= 10; _i3++) {
+            var z = 7 + 21 * _i3 / 10;
+            pts.push(P({
+              x: _x + side * 0.4 * hash(_i3 + 40 * side),
+              y: 3.5 + 2.5 * hash(_i3 * 3 + side),
+              z: z
+            }));
+          }
+          pts.push(P({
+            x: _x,
+            y: -0.3,
+            z: 28
+          }));
+          walls.push({
+            pts: pts,
+            rgb: C.midRock,
+            alpha: 255
+          });
+          // A few stalagmites in front of the wall's foot.
+          for (var _i4 = 0; _i4 < 3; _i4++) {
+            var _z = 8 + _i4 * 5.5,
+              h = 0.8 + 1.4 * hash(_i4 + 7 * side),
+              bx = side * (2.6 - 0.3 * _i4);
+            walls.push({
+              pts: [P({
+                x: bx - 0.35,
+                y: 0,
+                z: _z
+              }), P({
+                x: bx + 0.05 * side,
+                y: h,
+                z: _z
+              }), P({
+                x: bx + 0.35,
+                y: 0,
+                z: _z
+              })],
+              rgb: C.midRock,
+              alpha: 255
+            });
+          }
+        }
+        layers.push({
+          name: 'walls',
+          polys: walls
+        });
+        return layers;
+      }
+
+      /** How far (design px) a backdrop layer at depth z slides on screen when the camera moves from rest to `cam`. */
+      function layerShift(sc, z, cam) {
+        var p = {
+          x: 0,
+          y: monsterCentre(sc).y,
+          z: z
+        };
+        var a = project(sc, p),
+          b = project(sc, p, cam);
+        return {
+          x: b.x - a.x,
+          y: b.y - a.y
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/scene-projection.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      exports({
+        axisPoint: axisPoint,
+        depthScale: depthScale,
+        focal: focal,
+        horizonY: horizonY,
+        monsterCentre: monsterCentre,
+        monsterDepth: monsterDepth,
+        monsterOnScreen: monsterOnScreen,
+        playerDepth: playerDepth,
+        project: project,
+        travel: travel,
+        vanishX: vanishX
+      });
+      cclegacy._RF.push({}, "44dd185wgpNhLUJn0O/YsCz", "scene-projection", undefined); // The fight's drawn ("fake 3D") camera, without the engine (tested by games/karaya/tests/scene-projection.test.ts).
+      // Eric, R-20261208-2121: "change the game perspective alittle bit, rightnow it's a top view, make it more
+      // horizontal view, so the player can feel the strike and dodging." A camera low behind the player looks slightly
+      // down the arena at the monster; world points (x across, y up, z depth from the camera, metres) become screen
+      // points (design pixels, origin at the screen centre, y up) and a scale (pixels per metre at that depth).
+      // Every number is in FIGHT_SCENE (config.ts). Real 3D replaces this when proper models exist.
+      /** Where the camera is beyond its rest place: sideways (dodge follow) and up (breathing bob), metres. */
+      var CAMERA_AT_REST = exports('CAMERA_AT_REST', {
+        x: 0,
+        y: 0
+      });
+
+      /** The nearest depth drawn (metres): nearer points are clamped so nothing divides by zero. */
+      var NEAR = 0.05;
+      var rad = function rad(deg) {
+        return deg * Math.PI / 180;
+      };
+
+      /** Focal length in design pixels: half the screen height covers half the vertical field of view. */
+      function focal(sc) {
+        return sc.halfH / Math.tan(rad(sc.fovDeg) / 2);
+      }
+
+      /** Screen y of the optical axis, chosen so the horizon lands on sc.horizonY. */
+      function axisY(sc) {
+        return sc.horizonY - focal(sc) * Math.tan(rad(sc.tiltDeg));
+      }
+
+      /** The plain projection (no look-at correction). */
+      function raw(sc, p, cam) {
+        var t = rad(sc.tiltDeg);
+        var px = p.x - cam.x,
+          py = p.y - (sc.cameraHeight + cam.y),
+          pz = p.z;
+        var zc = pz * Math.cos(t) - py * Math.sin(t);
+        var yc = py * Math.cos(t) + pz * Math.sin(t);
+        var d = Math.max(NEAR, zc);
+        var s = focal(sc) / d;
+        return {
+          x: px * s,
+          y: axisY(sc) + yc * s,
+          scale: s,
+          depth: zc
+        };
+      }
+
+      /** The point the camera keeps still on screen when it moves: the monster's body centre. */
+      function monsterCentre(sc) {
+        return {
+          x: 0,
+          y: sc.monsterHeight,
+          z: sc.monsterZ
+        };
+      }
+
+      /**
+       * A world point on screen. When the camera moves (dodge follow, bob) it keeps looking at the monster, so the
+       * monster's centre stays on the same screen spot (the 8 lines and the touch areas never move); nearer things
+       * slide the other way and farther things the same way (parallax).
+       */
+      function project(sc, p, cam) {
+        if (cam === void 0) {
+          cam = CAMERA_AT_REST;
+        }
+        var q = raw(sc, p, cam);
+        if (cam.x === 0 && cam.y === 0) return q;
+        var a0 = raw(sc, monsterCentre(sc), CAMERA_AT_REST),
+          a1 = raw(sc, monsterCentre(sc), cam);
+        return {
+          x: q.x + (a0.x - a1.x),
+          y: q.y + (a0.y - a1.y),
+          scale: q.scale,
+          depth: q.depth
+        };
+      }
+
+      /** Screen y of the horizon (the ground far away) for this camera. */
+      function horizonY(sc, cam) {
+        if (cam === void 0) {
+          cam = CAMERA_AT_REST;
+        }
+        return project(sc, {
+          x: 0,
+          y: 0,
+          z: 1e7
+        }, cam).y;
+      }
+
+      /** Screen x of the vanishing point straight ahead (where the floor's depth lines meet). */
+      function vanishX(sc, cam) {
+        if (cam === void 0) {
+          cam = CAMERA_AT_REST;
+        }
+        // Lines along z at any x meet where x/z -> 0: the projection of a point at the camera's x, far away.
+        return project(sc, {
+          x: cam.x,
+          y: 0,
+          z: 1e7
+        }, cam).x;
+      }
+
+      /** The monster's body centre on screen and its size there: FIGHT_LAYOUT's monsterX/Y and bodyRadius come from this. */
+      function monsterOnScreen(sc) {
+        var c = project(sc, monsterCentre(sc));
+        var ground = project(sc, {
+          x: 0,
+          y: 0,
+          z: sc.monsterZ
+        });
+        return {
+          x: c.x,
+          y: c.y,
+          radius: sc.monsterRadius * c.scale,
+          groundY: ground.y
+        };
+      }
+
+      /**
+       * How much bigger something is drawn at camera depth `depth` than at the monster's depth (1 at the monster,
+       * above 1 nearer the camera).
+       */
+      function depthScale(sc, depth) {
+        return raw(sc, monsterCentre(sc), CAMERA_AT_REST).depth / Math.max(NEAR, depth);
+      }
+
+      /** The camera depth of the monster's centre and of the player (metres). */
+      function monsterDepth(sc) {
+        return raw(sc, monsterCentre(sc), CAMERA_AT_REST).depth;
+      }
+      function playerDepth(sc) {
+        return Math.max(NEAR, sc.playerZ);
+      }
+
+      /**
+       * A point travelling in a straight line in the world, given by its screen ends and camera depths (the strike of
+       * a limb toward the camera): where it is on screen at progress p (0..1) and its depth. Screen motion speeds up
+       * as it comes near (perspective), so a strike "comes at you". Screen points are relative to the optical axis's
+       * screen spot `axis` (any point works for points given relative to it; the monster centre is close enough
+       * because the camera barely tilts).
+       */
+      function travel(a, da, b, db, p, axis) {
+        var c = p <= 0 ? 0 : p >= 1 ? 1 : p;
+        var depth = da + (db - da) * c;
+        var wa = (1 - c) * da,
+          wb = c * db;
+        return {
+          x: axis.x + (wa * (a.x - axis.x) + wb * (b.x - axis.x)) / depth,
+          y: axis.y + (wa * (a.y - axis.y) + wb * (b.y - axis.y)) / depth,
+          depth: depth
+        };
+      }
+
+      /** The screen spot of the optical axis (for travel()). */
+      function axisPoint(sc) {
+        return {
+          x: 0,
+          y: axisY(sc)
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/scene-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './scene-model.ts', './scene-projection.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Graphics, Color, Node, Layers, UITransform, FIGHT_SCENE, FIGHT_LAYOUT, layerShift, LAYER_DEPTH, skyBands, backdropLayers, floorBands, floorLines, horizonY;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _extends = module.extends;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+      Graphics = module.Graphics;
+      Color = module.Color;
+      Node = module.Node;
+      Layers = module.Layers;
+      UITransform = module.UITransform;
+    }, function (module) {
+      FIGHT_SCENE = module.FIGHT_SCENE;
+      FIGHT_LAYOUT = module.FIGHT_LAYOUT;
+    }, function (module) {
+      layerShift = module.layerShift;
+      LAYER_DEPTH = module.LAYER_DEPTH;
+      skyBands = module.skyBands;
+      backdropLayers = module.backdropLayers;
+      floorBands = module.floorBands;
+      floorLines = module.floorLines;
+    }, function (module) {
+      horizonY = module.horizonY;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "cc39dpyC9VGir9Is3dIAQ9V", "scene-view", undefined);
+      var rgba = function rgba(c, a) {
+        if (a === void 0) {
+          a = 255;
+        }
+        return new Color(c[0], c[1], c[2], Math.max(0, Math.min(255, Math.round(a))));
+      };
+      function graphicsNode(parent, name) {
+        var n = new Node(name);
+        n.layer = Layers.Enum.UI_2D;
+        n.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
+        parent.addChild(n);
+        return n.addComponent(Graphics);
+      }
+
+      /** A segment cut to the design screen (nothing drawn into the dark bands of a tall phone). */
+      function clipToScreen(x0, y0, x1, y1) {
+        var t0 = 0,
+          t1 = 1;
+        var dx = x1 - x0,
+          dy = y1 - y0;
+        var edges = [[-dx, x0 + FIGHT_LAYOUT.halfW + 40], [dx, FIGHT_LAYOUT.halfW + 40 - x0], [-dy, y0 + FIGHT_LAYOUT.halfH], [dy, FIGHT_LAYOUT.halfH - y0]];
+        for (var _i = 0, _edges = edges; _i < _edges.length; _i++) {
+          var _edges$_i = _edges[_i],
+            p = _edges$_i[0],
+            q = _edges$_i[1];
+          if (p === 0) {
+            if (q < 0) return null;
+            continue;
+          }
+          var r = q / p;
+          if (p < 0) {
+            if (r > t1) return null;
+            if (r > t0) t0 = r;
+          } else {
+            if (r < t0) return null;
+            if (r < t1) t1 = r;
+          }
+        }
+        return [x0 + dx * t0, y0 + dy * t0, x0 + dx * t1, y0 + dy * t1];
+      }
+
+      /** A polygon cut to lo <= y <= hi (the design screen's height; the walls reach far above it). */
+      function clipPolyY(pts, lo, hi) {
+        var cut = function cut(inp, inside, edge) {
+          var out = [];
+          for (var i = 0; i < inp.length; i++) {
+            var a = inp[i],
+              b = inp[(i + 1) % inp.length];
+            var ia = inside(a.y),
+              ib = inside(b.y);
+            if (ia) out.push(a);
+            if (ia !== ib) {
+              var t = (edge - a.y) / (b.y - a.y);
+              out.push({
+                x: a.x + (b.x - a.x) * t,
+                y: edge
+              });
+            }
+          }
+          return out;
+        };
+        return cut(cut(pts, function (y) {
+          return y <= hi;
+        }, hi), function (y) {
+          return y >= lo;
+        }, lo);
+      }
+      var SceneView = exports('SceneView', /*#__PURE__*/function () {
+        function SceneView() {
+          /** Sky (static), the backdrop layers (drawn once, moved for parallax), floor (redrawn when the camera moves), vignette (static). */
+          this.sky = void 0;
+          this.layers = [];
+          this.floor = void 0;
+          this.vignette = void 0;
+          this.level = null;
+          this.lastCam = null;
+        }
+        var _proto = SceneView.prototype;
+        /** `parent` = the arena (it shakes); `top` = the page root, for the vignette over the arena and under the labels. */
+        _proto.build = function build(parent, top) {
+          // Back to front: sky, far ridge, floor, the walls standing on the floor, vignette.
+          this.sky = graphicsNode(parent, 'scene-sky');
+          this.layers.push({
+            name: 'ridge',
+            g: graphicsNode(parent, 'scene-ridge')
+          });
+          this.floor = graphicsNode(parent, 'scene-floor');
+          this.layers.push({
+            name: 'walls',
+            g: graphicsNode(parent, 'scene-walls')
+          });
+          this.vignette = graphicsNode(top, 'scene-vignette');
+          this.drawSky();
+          this.drawVignette();
+        }
+
+        /** The vignette's node (the page keeps it just over the arena, under the bars and labels). */;
+        /** Once per frame with the camera now and the effects level (a slow phone drops layers and floor lines). */
+        _proto.update = function update(camNow, level) {
+          // On a slow phone the camera does not bob, so the floor is only redrawn while a dodge moves the camera.
+          var cam = level === 'full' ? camNow : {
+            x: camNow.x,
+            y: 0
+          };
+          if (level !== this.level) {
+            this.drawLayers(level);
+            this.level = level;
+            this.lastCam = null;
+          }
+          for (var _iterator = _createForOfIteratorHelperLoose(this.layers), _step; !(_step = _iterator()).done;) {
+            var l = _step.value;
+            var s = layerShift(FIGHT_SCENE, LAYER_DEPTH[l.name], cam);
+            l.g.node.setPosition(s.x, s.y, 0);
+          }
+          var last = this.lastCam;
+          if (last && Math.abs(last.x - cam.x) < 1e-4 && Math.abs(last.y - cam.y) < 1e-4) return;
+          this.lastCam = _extends({}, cam);
+          this.drawFloor(cam, level);
+        };
+        _proto.fillBands = function fillBands(g, bands, halfW) {
+          for (var _iterator2 = _createForOfIteratorHelperLoose(bands), _step2; !(_step2 = _iterator2()).done;) {
+            var b = _step2.value;
+            if (b.yTop <= b.yBottom) continue;
+            g.fillColor = rgba(b.rgb);
+            g.rect(-halfW, b.yBottom, halfW * 2, b.yTop - b.yBottom + 1);
+            g.fill();
+          }
+        };
+        _proto.drawSky = function drawSky() {
+          var g = this.sky,
+            hz = horizonY(FIGHT_SCENE);
+          g.clear();
+          // Overscan: the arena shakes and the camera bobs, so the sky reaches a little past the edges.
+          // Exactly the design height (a tall phone shows the page's dark bands above and below, as on every page).
+          this.fillBands(g, skyBands(FIGHT_SCENE, hz - 30, FIGHT_LAYOUT.halfH), FIGHT_LAYOUT.halfW + 40);
+          // A faint glow over the abyss at the horizon.
+          for (var i = 0; i < 5; i++) {
+            g.fillColor = rgba(FIGHT_SCENE.colors.glow, 18 - i * 3);
+            g.ellipse(0, hz, 160 + i * 70, 22 + i * 12);
+            g.fill();
+          }
+        };
+        _proto.drawLayers = function drawLayers(level) {
+          var polys = {};
+          for (var _iterator3 = _createForOfIteratorHelperLoose(backdropLayers(FIGHT_SCENE, level)), _step3; !(_step3 = _iterator3()).done;) {
+            var l = _step3.value;
+            polys[l.name] = l.polys;
+          }
+          var _loop = function _loop() {
+            var l = _step4.value;
+            var g = l.g;
+            g.clear();
+            for (var _iterator5 = _createForOfIteratorHelperLoose(polys[l.name] || []), _step5; !(_step5 = _iterator5()).done;) {
+              var p = _step5.value;
+              var _pts = clipPolyY(p.pts, -FIGHT_LAYOUT.halfH, FIGHT_LAYOUT.halfH);
+              if (_pts.length < 3) continue;
+              g.fillColor = rgba(p.rgb, p.alpha);
+              _pts.forEach(function (q, i) {
+                return i === 0 ? g.moveTo(q.x, q.y) : g.lineTo(q.x, q.y);
+              });
+              g.close();
+              g.fill();
+            }
+            // A lighter rim along the ridge top reads as rock lit from the abyss below the horizon.
+            if (l.name === 'ridge' && polys.ridge) {
+              g.strokeColor = rgba(FIGHT_SCENE.colors.glow, 70);
+              g.lineWidth = 2;
+              var pts = polys.ridge[0].pts;
+              for (var i = 1; i < pts.length - 1; i++) i === 1 ? g.moveTo(pts[i].x, pts[i].y) : g.lineTo(pts[i].x, pts[i].y);
+              g.stroke();
+            }
+          };
+          for (var _iterator4 = _createForOfIteratorHelperLoose(this.layers), _step4; !(_step4 = _iterator4()).done;) {
+            _loop();
+          }
+        };
+        _proto.drawFloor = function drawFloor(cam, level) {
+          var g = this.floor;
+          g.clear();
+          this.fillBands(g, floorBands(FIGHT_SCENE, cam, -FIGHT_LAYOUT.halfH), FIGHT_LAYOUT.halfW + 40);
+          g.lineWidth = 2;
+          for (var _iterator6 = _createForOfIteratorHelperLoose(floorLines(FIGHT_SCENE, cam, level)), _step6; !(_step6 = _iterator6()).done;) {
+            var s = _step6.value;
+            if (s.alpha <= 0.01) continue;
+            var c = clipToScreen(s.x0, s.y0, s.x1, s.y1);
+            if (!c) continue;
+            g.strokeColor = rgba(FIGHT_SCENE.colors.floorLine, 255 * s.alpha * 0.8);
+            g.moveTo(c[0], c[1]);
+            g.lineTo(c[2], c[3]);
+            g.stroke();
+          }
+        }
+
+        /** A soft dark frame: stacked see-through borders, darkest at the edge. */;
+        _proto.drawVignette = function drawVignette() {
+          var g = this.vignette;
+          g.clear();
+          var steps = 8,
+            w = 22;
+          for (var i = 0; i < steps; i++) {
+            var inset = i * w + w / 2;
+            g.strokeColor = rgba(FIGHT_SCENE.colors.vignette, 70 * Math.pow(1 - i / steps, 1.6));
+            g.lineWidth = w;
+            g.rect(-FIGHT_LAYOUT.halfW + inset, -FIGHT_LAYOUT.halfH + inset, (FIGHT_LAYOUT.halfW - inset) * 2, (FIGHT_LAYOUT.halfH - inset) * 2);
+            g.stroke();
+          }
+        };
+        _proto.destroy = function destroy() {
+          for (var _i2 = 0, _arr = [this.sky, this.floor, this.vignette].concat(this.layers.map(function (l) {
+              return l.g;
+            })); _i2 < _arr.length; _i2++) {
+            var g = _arr[_i2];
+            if (g && g.node.isValid) g.node.destroy();
+          }
+        };
+        _createClass(SceneView, [{
+          key: "vignetteNode",
+          get: function get() {
+            return this.vignette.node;
+          }
+        }]);
+        return SceneView;
+      }());
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/skills.ts", ['cc'], function (exports) {
   var cclegacy;
   return {
@@ -12115,9 +14114,9 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           this.g = this.panel.addComponent(Graphics);
           makeLabel(this.panel, 'Tune the fight  (paused)', 34, 0, TUNE_LAYOUT.titleY, C_GOLD);
           TUNE_SLIDERS.forEach(function (_, i) {
-            return _this.rowLabels.push(makeLabel(_this.panel, '', 22, 0, _this.rowY(i), C_TEXT));
+            return _this.rowLabels.push(makeLabel(_this.panel, '', TUNE_LAYOUT.rowFont, 0, _this.rowY(i), C_TEXT));
           });
-          this.soundRowLabel = makeLabel(this.panel, '', 22, 0, this.rowY(SOUND_ROW), C_TEXT);
+          this.soundRowLabel = makeLabel(this.panel, '', TUNE_LAYOUT.rowFont, 0, this.rowY(SOUND_ROW), C_TEXT);
           this.changesLabel = makeLabel(this.panel, '', 19, 0, Math.min(TUNE_LAYOUT.changesTopY, this.trackY(SOUND_ROW) - TUNE_SOUND_ROW.changesGap), C_TEXT);
           this.changesLabel.node.getComponent(UITransform).setAnchorPoint(0.5, 1);
           BOTTOM.forEach(function (_, i) {
@@ -12464,6 +14463,10 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
           monsterDamageScale: DEFAULT_TUNING.monsterDamageScale,
           parryStaggerMs: DEFAULT_TUNING.parryStaggerMs,
           staminaRegenScale: DEFAULT_TUNING.staminaRegenScale,
+          dodgeWindowMs: DEFAULT_TUNING.dodgeWindowMs,
+          perfectDodgeWindowMs: DEFAULT_TUNING.perfectDodgeWindowMs,
+          dodgeExposedMs: DEFAULT_TUNING.dodgeExposedMs,
+          dodgeStaminaCost: DEFAULT_TUNING.dodgeStaminaCost,
           swipeMinDist: FIGHT_INPUT.swipeMinDist,
           holdMs: FIGHT_INPUT.holdMs,
           screenShake: 1,
@@ -12530,7 +14533,11 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
           playerDamageScale: values.playerDamageScale,
           monsterDamageScale: values.monsterDamageScale,
           parryStaggerMs: values.parryStaggerMs,
-          staminaRegenScale: values.staminaRegenScale
+          staminaRegenScale: values.staminaRegenScale,
+          dodgeWindowMs: values.dodgeWindowMs,
+          perfectDodgeWindowMs: values.perfectDodgeWindowMs,
+          dodgeExposedMs: values.dodgeExposedMs,
+          dodgeStaminaCost: values.dodgeStaminaCost
         };
       }
 
@@ -12611,7 +14618,11 @@ System.register("chunks:///_virtual/tuning.ts", ['./rollupPluginModLoBabelHelper
         playerDamageScale: 1,
         monsterDamageScale: 1,
         parryStaggerMs: COMBAT.parryStaggerMs,
-        staminaRegenScale: 1
+        staminaRegenScale: 1,
+        dodgeWindowMs: COMBAT.dodgeMs,
+        perfectDodgeWindowMs: COMBAT.dodge.perfectWindowMs,
+        dodgeExposedMs: COMBAT.dodge.exposedMs,
+        dodgeStaminaCost: COMBAT.staminaCost.dodge
       }));
 
       /** A full tuning: the defaults with the given values on top (unknown keys and non-numbers are ignored). */
@@ -12719,7 +14730,8 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
           opts.tuning = {
             monsterWindupScale: TUTORIAL.slow.windupScale,
             monsterGapScale: TUTORIAL.slow.gapScale,
-            parryWindowMs: TUTORIAL.slow.parryWindowMs
+            parryWindowMs: TUTORIAL.slow.parryWindowMs,
+            perfectDodgeWindowMs: TUTORIAL.slow.perfectDodgeWindowMs
           };
         }
         if (l && l.goal === 'skill') {
@@ -12794,8 +14806,27 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
               break;
             case 'dodge':
               if (e.type === 'dodged') {
-                if (done(s, 'Dodged.')) return true;
-              } else if (e.type === 'monsterHit') s.note = e.guardIgnored ? 'Purple goes through a block. Flick at a screen edge.' : 'Flick sideways at the left or right edge before it strikes.';
+                if (done(s, 'Dodged: away from the strike.')) return true;
+              } else if (e.type === 'monsterHit') {
+                s.note = e.dodgeMiss === 'wrongSide' ? 'Wrong way: that steps into it. Dodge left, away from it.' : e.guardIgnored ? 'Purple goes through a block. Press the ← corner button.' : 'Press the ← corner button (or flick left at an edge) before it strikes.';
+              }
+              break;
+            case 'dodgeWrong':
+              if (e.type === 'monsterHit' && e.dodgeMiss === 'wrongSide') {
+                if (done(s, 'See? The wrong way runs into it.')) return true;
+              } else if (e.type === 'dodged') s.note = 'That was the right way. Try → this once.';else if (e.type === 'monsterHit') s.note = 'Press the → corner button before it strikes.';
+              break;
+            case 'perfectDodge':
+              if (e.type === 'dodged' && e.perfect) {
+                s.reeling = true;
+                s.note = 'Perfect! Now slash it!';
+              } else if (e.type === 'dodged') s.note = 'Dodged, but early. Wait until it strikes (gold).';else if (e.type === 'strike' && s.reeling && !e.blocked) {
+                s.reeling = false;
+                if (done(s, 'Perfect dodge and counter.')) return true;
+              } else if (e.type === 'staggerEnd' && s.reeling) {
+                s.reeling = false;
+                s.note = 'Perfect, but slash sooner while it is open.';
+              } else if (e.type === 'monsterHit') s.note = e.dodgeMiss === 'wrongSide' ? 'From the left = dodge RIGHT (→).' : 'Too late. Press → just as it strikes.';
               break;
             case 'parryWhite':
               if (e.type === 'parried' && s.windupKind === 'parryOnly') {
@@ -12862,8 +14893,8 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
   };
 });
 
-System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './monsters.ts', './skills.ts', './tutorial.ts', './hit.ts', './config.ts', './fight-page.ts', './gestures.ts', './tutorial-model.ts'], function (exports) {
-  var _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, TRAINING_DUMMY_ID, SKILLS, TUTORIAL, inside, FIGHT_LAYOUT, FIGHT_INPUT, FightPage, dirVector, lessonFightOptions, isFinished, feedTutorial, tutorialView, newTutorial;
+System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './monsters.ts', './skills.ts', './tutorial.ts', './hit.ts', './config.ts', './fight-page.ts', './gestures.ts', './dodge-buttons.ts', './tutorial-model.ts'], function (exports) {
+  var _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, TRAINING_DUMMY_ID, SKILLS, TUTORIAL, inside, FIGHT_LAYOUT, FIGHT_INPUT, FightPage, dirVector, dodgeButtonRect, fightDodgeFrame, lessonFightOptions, isFinished, feedTutorial, tutorialView, newTutorial;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -12891,6 +14922,9 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
       FightPage = module.FightPage;
     }, function (module) {
       dirVector = module.dirVector;
+    }, function (module) {
+      dodgeButtonRect = module.dodgeButtonRect;
+      fightDodgeFrame = module.fightDodgeFrame;
     }, function (module) {
       lessonFightOptions = module.lessonFightOptions;
       isFinished = module.isFinished;
@@ -13119,6 +15153,23 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
             g.stroke();
             g.circle(cx, cy, 22);
             g.fill();
+          } else if (t.kind === 'dodgeButton') {
+            // A pulsing gold frame around that corner's dodge button, and an arrow above it pointing the dodge's way.
+            var _r = dodgeButtonRect(t.side, fightDodgeFrame());
+            var grow = 6 + 6 * pulse;
+            g.lineWidth = 6;
+            g.roundRect(_r.x - _r.w / 2 - grow, _r.y - _r.h / 2 - grow, _r.w + 2 * grow, _r.h + 2 * grow, 22);
+            g.stroke();
+            var sx = t.side === 'left' ? -1 : 1,
+              y = _r.y + _r.h / 2 + 46,
+              d = 30;
+            g.moveTo(_r.x - sx * d, y);
+            g.lineTo(_r.x + sx * d, y);
+            g.moveTo(_r.x + sx * d, y);
+            g.lineTo(_r.x + sx * (d - 14), y + 14);
+            g.moveTo(_r.x + sx * d, y);
+            g.lineTo(_r.x + sx * (d - 14), y - 14);
+            g.stroke();
           } else if (t.kind === 'edges') {
             var _w = FIGHT_INPUT.edgeWidth;
             var y0 = FIGHT_LAYOUT.statusY + 30,
@@ -13130,20 +15181,20 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
             // A double arrow in each strip: start the flick there and move sideways fast.
             g.lineWidth = 6;
             for (var _i = 0, _arr = [-1, 1]; _i < _arr.length; _i++) {
-              var sx = _arr[_i];
-              var x = sx * (FIGHT_LAYOUT.halfW - _w / 2),
-                y = FIGHT_LAYOUT.monsterY - 120,
-                d = 34;
-              g.moveTo(x - d, y);
-              g.lineTo(x + d, y);
-              g.moveTo(x - d, y);
-              g.lineTo(x - d + 14, y + 14);
-              g.moveTo(x - d, y);
-              g.lineTo(x - d + 14, y - 14);
-              g.moveTo(x + d, y);
-              g.lineTo(x + d - 14, y + 14);
-              g.moveTo(x + d, y);
-              g.lineTo(x + d - 14, y - 14);
+              var _sx = _arr[_i];
+              var x = _sx * (FIGHT_LAYOUT.halfW - _w / 2),
+                _y = FIGHT_LAYOUT.monsterY - 120,
+                _d = 34;
+              g.moveTo(x - _d, _y);
+              g.lineTo(x + _d, _y);
+              g.moveTo(x - _d, _y);
+              g.lineTo(x - _d + 14, _y + 14);
+              g.moveTo(x - _d, _y);
+              g.lineTo(x - _d + 14, _y - 14);
+              g.moveTo(x + _d, _y);
+              g.lineTo(x + _d - 14, _y + 14);
+              g.moveTo(x + _d, _y);
+              g.lineTo(x + _d - 14, _y - 14);
               g.stroke();
             }
           }
@@ -13255,7 +15306,8 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         slow: {
           windupScale: 4,
           gapScale: 1.5,
-          parryWindowMs: 300
+          parryWindowMs: 300,
+          perfectDodgeWindowMs: 300
         },
         /** The "Good!" line after a lesson is done, in real ms, before the next lesson's fight starts. */
         doneNoteMs: 1200,
@@ -13320,15 +15372,42 @@ System.register("chunks:///_virtual/tutorial.ts", ['cc'], function (exports) {
         }
       }, {
         goal: 'dodge',
-        text: 'Purple cannot be blocked. Flick sideways\nat the left or right edge to dodge.',
+        text: 'Purple cannot be blocked: dodge it. From the\nright = dodge LEFT: the ← corner button.',
         need: 1,
         script: [{
           attackId: 'purple',
-          dir: 'S'
+          dir: 'E'
         }],
         slow: true,
         target: {
-          kind: 'edges'
+          kind: 'dodgeButton',
+          side: 'left'
+        }
+      }, {
+        goal: 'dodgeWrong',
+        text: 'Now dodge the wrong way once (→, into it)\nto see what happens. It only taps you.',
+        need: 1,
+        script: [{
+          attackId: 'purple',
+          dir: 'E'
+        }],
+        slow: true,
+        target: {
+          kind: 'dodgeButton',
+          side: 'right'
+        }
+      }, {
+        goal: 'perfectDodge',
+        text: 'From the left = dodge → just as it strikes\n(tag turns gold): perfect. Then slash at once.',
+        need: 1,
+        script: [{
+          attackId: 'swing',
+          dir: 'W'
+        }],
+        slow: true,
+        target: {
+          kind: 'dodgeButton',
+          side: 'right'
         }
       }, {
         goal: 'parryWhite',
@@ -13394,6 +15473,17 @@ System.register("chunks:///_virtual/types.ts", ['cc'], function () {
        * it (a held block does nothing, a parry is impossible). 'parryOnly': only a parry stops it (a plain block
        * is broken, a dodge does not get far enough).
        */
+      /** A dodge to one side: the player steps to the screen's left or right. */
+      /**
+       * Which dodge beats an attack as it comes (Eric, R-20261208-2120, as told to him on 12-08): 'left' / 'right' =
+       * only a dodge to that side (a swing from the screen's right is dodged to the left), 'both' = either side
+       * (an overhead chop, a straight thrust, a low strike), 'none' = no dodge at all (a wide sweep; block or parry
+       * it). A parry-only attack is always 'none' (a dodge does not get far enough).
+       */
+      /**
+       * How an attack's dodge class is set in the data: 'byDir' (the default) = from the side it strikes from
+       * (data/combat.ts DODGE.byDir), 'sweep' = a wide sweep that cannot be dodged, or a fixed class.
+       */
       /**
        * One monster attack. Timing (Eric, 2026-12-08): the monster holds the pose (the tell) for the hold time,
        * then strikes (the strike time); the hit lands at the end of the strike. Hold and strike are the fight's
@@ -13417,6 +15507,9 @@ System.register("chunks:///_virtual/types.ts", ['cc'], function () {
        * floor (zone debuffs). Every default is "no change": 1 for scales, 0 for bonuses.
        */
       // ---- events ----
+      /** 'recovering': a dodge in its recovery after the last dodge (player.dodgeReadyAtMs). */
+      /** Why the monster is staggered: a parry, a skill's stun, a perfect dodge. */
+      /** Why a dodge that was on did not avoid a hit: the wrong side, or an attack no dodge beats (sweep, parry-only). */
       /** One recorded step, for replays: what step() was called with. */
       cclegacy._RF.pop();
     }
