@@ -1964,7 +1964,7 @@ System.register("chunks:///_virtual/blacksmith-text.ts", ['cc', './i18n.ts'], fu
 });
 
 System.register("chunks:///_virtual/board-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './hit.ts', './ui-page.ts', './guild-model.ts'], function (exports) {
-  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, t, language, wrapText, UI, rgba, UiPage, boardView;
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, HorizontalTextAlignment, UITransform, t, language, wrapText, textUnits, UI, rgba, UiPage, boardView;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -1972,11 +1972,14 @@ System.register("chunks:///_virtual/board-page.ts", ['./rollupPluginModLoBabelHe
       _createClass = module.createClass;
     }, function (module) {
       cclegacy = module.cclegacy;
+      HorizontalTextAlignment = module.HorizontalTextAlignment;
+      UITransform = module.UITransform;
     }, function (module) {
       t = module.t;
       language = module.language;
     }, function (module) {
       wrapText = module.wrapText;
+      textUnits = module.textUnits;
     }, function (module) {
       UI = module.UI;
       rgba = module.rgba;
@@ -1985,11 +1988,17 @@ System.register("chunks:///_virtual/board-page.ts", ['./rollupPluginModLoBabelHe
       boardView = module.boardView;
     }],
     execute: function () {
-      cclegacy._RF.push({}, "0076c3OMCJKO5aVo/MYO4hk", "board-page", undefined); // The leaderboard (outline 7: "deepest floor reached among WeChat friends"). No server and no friends list yet: the
+      cclegacy._RF.push({}, "0076c3OMCJKO5aVo/MYO4hk", "board-page", undefined);
+
+      /** Rows: the rank at -330, the name from -270, the floor right-aligned at `right` (inside the band behind the
+       * player's row, which ends at 350). A row whose name and floor would meet takes smaller type (gap 20). */
       var ROW = {
         top: 380,
         step: 54,
-        font: 24
+        font: 24,
+        nameX: -270,
+        right: 335,
+        gap: 20
       };
       var BoardPage = exports('BoardPage', /*#__PURE__*/function (_UiPage) {
         _inheritsLoose(BoardPage, _UiPage);
@@ -2014,8 +2023,14 @@ System.register("chunks:///_virtual/board-page.ts", ['./rollupPluginModLoBabelHe
             var y = ROW.top - i * ROW.step;
             var col = r.you ? UI.gold : UI.text;
             _this2.leftLabel(String(r.rank), ROW.font, -330, y, col);
-            _this2.leftLabel(r.name, ROW.font, -270, y, r.you ? UI.gold : UI.dim);
-            _this2.leftLabel(r.floor, ROW.font, 190, y, col);
+            // A 12-letter name and "no floor cleared yet" share the row: both smaller when they would meet (a Chinese
+            // character is about 2 units of half the size; on-screen check of build 29).
+            var size = Math.min(ROW.font, Math.floor((ROW.right - ROW.nameX - ROW.gap) / (0.5 * (textUnits(r.name) + textUnits(r.floor)))));
+            _this2.leftLabel(r.name, size, ROW.nameX, y, r.you ? UI.gold : UI.dim);
+            // Right-aligned inside the band: "no floor cleared yet" is wider than a floor number (review 4).
+            var fl = _this2.label(r.floor, size, ROW.right, y, col);
+            fl.horizontalAlign = HorizontalTextAlignment.RIGHT;
+            fl.node.getComponent(UITransform).setAnchorPoint(1, 0.5);
           });
           var y = ROW.top - v.rows.length * ROW.step - 30;
           this.label(v.recordsTitle, 26, 0, y, UI.gold);
@@ -3151,6 +3166,30 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- Review 4 page fixes (page helper of 2026-12-09) ----
+      {
+        build: 29,
+        date: '2026-12-09 03:15',
+        text: 'Clearer pages: traits no longer cover the run page, long duel titles take two lines, Practice opens on the monster list, the merchant points to furniture, plainer Tune words in seconds.',
+        zh: '页面更清楚：特性不再盖住下潜页，长的对决标题分两行，练习先选对手，商人那里能去看家具，调节面板用秒和更好懂的说法。'
+      }, {
+        build: 28,
+        date: '2026-12-09 03:15',
+        text: 'Fairer: the slow tutorial dodge lasts as long as its slow strike and says when you pressed too early. Reloading mid-duel goes straight back into that duel, with no potion in between.',
+        zh: '更公平：慢速教程里的闪避和慢速出手一样变长，按早了会告诉你。对决中途重新打开游戏会直接回到这场对决，中间不能喝药。'
+      },
+      // ---- Home training and guild rules after review 4 (home helper of 2026-12-09) ----
+      {
+        build: 27,
+        date: '2026-12-09 03:10',
+        text: 'Training is fairer: a session is used when you press Start, points from training stop at your level in each stat, and only a good score counts for guild quests. Setting the clock back gives nothing.',
+        zh: '训练更公平了：按“开始”就用掉一次；每个属性训练的点最多等于你的等级；得分够一半才算公会任务。把手机日期往回调不会多给次数或任务。'
+      }, {
+        build: 26,
+        date: '2026-12-09 03:10',
+        text: 'Two new pieces of training equipment at home: the weight rack (VIT: hold, let go in the green) and the skipping rope (END: tap on the beat). All five fit on the Training tab.',
+        zh: '家里多了两件训练器材：举重架（体质：按住，在绿色里松手）和跳绳（耐力：跟着节拍点）。五件都在训练页上。'
+      },
       // ---- Home, guild hall, leaderboard, zone arenas (helper of 2026-12-09) ----
       {
         build: 25,
@@ -7341,20 +7380,24 @@ System.register("chunks:///_virtual/config2.ts", ['./rollupPluginModLoBabelHelpe
         buttonW: 116,
         buttonH: 48,
         titleY: 615,
-        /** First slider row (its name line), and the distance between rows (40: twenty-two sliders, the sound row and
+        /** First slider row (its name line), and the distance between rows (43: twenty-two sliders, the sound row and
          * the "Practice only" heading fit above the change list). Rows: the comfort sliders, the sound row, the
          * heading, the rule sliders (tune-values.ts tuneRows). */
-        firstRowY: 556,
-        rowGap: 40,
+        firstRowY: 576,
+        rowGap: 43,
         /** Height of the "Practice only" heading (a title line and one line saying where the values apply). */
-        headingH: 56,
-        /** The track sits this far under the row's name line; touches within trackHitH/2 of it grab the slider. */
-        trackDy: 22,
+        headingH: 52,
+        /** The track sits this far under the row's name line; touches within trackHitH/2 of it grab the slider. A knob
+         * (radius 8, its 3 px rim included) spans 9 .. 29 px under its name line: clear of its own name and of the next
+         * row's text, Chinese at 20 px included (review 4 on screen: a radius-10 knob 20 px down still cut the Chinese
+         * names of the row below). The default tick is as tall as the knob (tickHalfH). */
+        trackDy: 19,
+        tickHalfH: 9,
         trackHalfW: 290,
         trackHitH: 40,
         /** Knob and row-name size: with 22 rows 44 apart, a knob must not touch the next row's name, and the longest
          * name ("Monster open after a perfect dodge ... (default ...)") must stay within the track's width. */
-        knobRadius: 11,
+        knobRadius: 8,
         rowFont: 18,
         /** The change list: line height (font 19). It starts under the last row (TUNE_SOUND_ROW.changesGap) and shows
          * as many lines as fit above the bottom buttons; the rest is "... and n more" (Copy copies all). */
@@ -7375,7 +7418,7 @@ System.register("chunks:///_virtual/config2.ts", ['./rollupPluginModLoBabelHelpe
        */
       var TUNE_SOUND_ROW = exports('TUNE_SOUND_ROW', {
         /** Space kept between the last slider track and the change list below it. */
-        changesGap: 40,
+        changesGap: 26,
         /** Half height of the name line's tap area (the on/off switch). */
         toggleHitHalfH: 20
       });
@@ -8705,7 +8748,7 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
 });
 
 System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './skills.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonRect, runFightFrame, speedButtonAt, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textUnits, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, skillName, stageName, monsterName, monsterDescription;
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonRect, runFightFrame, speedButtonAt, fightNameFit, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, skillName, stageName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -8748,6 +8791,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       speedButtonRect = module.speedButtonRect;
       runFightFrame = module.runFightFrame;
       speedButtonAt = module.speedButtonAt;
+      fightNameFit = module.fightNameFit;
     }, function (module) {
       playFightEvent = module.playFightEvent;
     }, function (module) {
@@ -8785,7 +8829,6 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       fightTuning = module.fightTuning;
     }, function (module) {
       inside = module.inside;
-      textUnits = module.textUnits;
       textWidthUnits = module.textWidthUnits;
       wrapText = module.wrapText;
     }, function (module) {
@@ -8925,6 +8968,11 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           /** Fight time a revived monster stands up until (Bone Kingdom), for its RISING text. */
           this.risingUntilMs = 0;
           this.buttons = [];
+          /** The end screen's "Fight again" (hidden while picking before a fight). */
+          this.againButton = null;
+          /** The monster list shows before a fight (pickFirst, or "Pick a monster" in Pause): the fight does not run. */
+          this.picking = false;
+          this.pickTitle = null;
           /** The end screen's monster list by zone (practice-list.ts), the zone shown and its title label. */
           this.pickGroups = [];
           this.pickZone = 0;
@@ -9003,10 +9051,11 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.resultTitle = makeLabel(this.overlay, '', 70, 0, P.titleY, C_TEXT);
           this.resultInfo = makeLabel(this.overlay, '', P.infoFont, 0, P.infoY, C_DIM);
           if (!this.opts.onEnd) {
-            this.buttons.push(this.makeButton(0, P.againY, 380, 90, t('fight.again'), function () {
+            this.againButton = this.makeButton(0, P.againY, 380, 90, t('fight.again'), function () {
               return _this.startFight(_this.monsterId);
-            }));
-            makeLabel(this.overlay, t('fight.pickTitleZones'), 26, 0, P.pickTitleY, C_DIM);
+            });
+            this.buttons.push(this.againButton);
+            this.pickTitle = makeLabel(this.overlay, t('fight.pickTitleZones'), 26, 0, P.pickTitleY, C_DIM);
             this.pickGroups = practiceGroups();
             this.pickZoneLabel = makeLabel(this.overlay, '', P.zoneFont, 0, P.zoneY, C_TEXT);
             var turn = function turn(by) {
@@ -9033,7 +9082,15 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             return _this.onTuneClosed(was);
           });
           var leave = this.opts.leave;
-          this.pause = new PauseMenu(root, FIGHT_LAYOUT.halfW, FIGHT_LAYOUT.halfH, leave ? [leave] : [], function () {});
+          var pauseItems = leave ? [leave] : [];
+          if (this.opts.pickFirst && !this.opts.onEnd) pauseItems.unshift({
+            label: t('fight.pause.pick'),
+            action: function action() {
+              _this.pause.close();
+              _this.showPicker();
+            }
+          });
+          this.pause = new PauseMenu(root, FIGHT_LAYOUT.halfW, FIGHT_LAYOUT.halfH, pauseItems, function () {});
           input.on(Input.EventType.TOUCH_START, this.onTouchStart, this);
           input.on(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
           input.on(Input.EventType.TOUCH_END, this.onTouchEnd, this);
@@ -9041,6 +9098,22 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           // Debug handle for the browser build (inspect fight / log from the console). Never read by game code.
           globalThis.karayaFightPage = this;
           this.startFight(this.monsterId);
+          if (this.opts.pickFirst) this.showPicker();
+        }
+
+        /** The monster list before a fight: the fight stands still behind it until a monster is picked. */;
+        _proto.showPicker = function showPicker() {
+          if (this.opts.onEnd || !this.pickZoneLabel) return;
+          this.gestures.reset();
+          this.pending = [];
+          this.picking = true;
+          this.overlay.active = true;
+          this.resultTitle.string = t('fight.pickHeading');
+          this.resultTitle.color = C_GOLD;
+          this.resultInfo.string = wrap(t('fight.pickInfo'), FIGHT_PICKER.infoChars);
+          if (this.againButton) this.againButton.label.string = '';
+          if (this.pickTitle) this.pickTitle.string = t('fight.pickTitleFirst');
+          this.showPickZone(practiceGroupOf(this.pickGroups, this.monsterId));
         };
         _proto.exit = function exit() {
           this.left = true;
@@ -9122,7 +9195,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         _proto.onTuneClosed = function onTuneClosed(openedWith) {
           this.gestures = new Gestures(tunedInput(), FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY, FIGHT_LAYOUT.halfW);
           // A reward fight never restarts (its rules are the game's own; Reset all there only changes Practice's).
-          if (!this.opts.rewardFight && !this.fight.winner && coreChanged(openedWith, tuneValues())) this.startFight(this.monsterId);
+          if (!this.opts.rewardFight && !this.fight.winner && !this.picking && coreChanged(openedWith, tuneValues())) this.startFight(this.monsterId);
         };
         _proto.startFight = function startFight(monsterId) {
           var _this2 = this;
@@ -9176,6 +9249,9 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.linesView.reset();
           this.playerView.reset();
           this.overlay.active = false;
+          this.picking = false;
+          if (this.againButton) this.againButton.label.string = t('fight.again');
+          if (this.pickTitle) this.pickTitle.string = t('fight.pickTitleZones');
           this.setMonsterName(this.displayName());
         };
         _proto.update = function update(dtSeconds) {
@@ -9188,13 +9264,13 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           var sideways = uprightShown();
           var wasSideways = this.wasSideways;
           this.wasSideways = sideways;
-          this.pause.showButton(!this.fight.winner && !this.tune.isOpen && !this.news.isOpen && !this.covered); // never over a panel
+          this.pause.showButton(!this.fight.winner && !this.picking && !this.tune.isOpen && !this.news.isOpen && !this.covered); // never over a panel
           if (sideways && !wasSideways) this.letGoForPanel();
           var tv = tuneValues();
           this.feel.shakeStrength = tv.screenShake;
           this.feel.pauseStrength = tv.hitPause;
           this.frameStrikes = 0;
-          if (!this.fight.winner && !this.tune.isOpen && !this.news.isOpen && !this.pause.isOpen && !sideways) {
+          if (!this.fight.winner && !this.picking && !this.tune.isOpen && !this.news.isOpen && !this.pause.isOpen && !sideways) {
             var _events = runFightFrame(this.fight, this.gestures, this.pending, this.log, this.clockMs, dt * 1000, tv.gameSpeed * this.feel.timeScale(this.clockMs), FIGHT_LAYOUT.maxFrameMs);
             for (var _iterator2 = _createForOfIteratorHelperLoose(_events), _step2; !(_step2 = _iterator2()).done;) {
               var e = _step2.value;
@@ -9276,7 +9352,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             this.hintFromMs = this.hintFromMs !== null && hintAlpha(this.clockMs - this.hintFromMs) > 0 ? null : this.clockMs;
             return;
           }
-          if (this.fight.winner) {
+          if (this.fight.winner || this.picking) {
             if (this.endingUntilMs !== null) this.skipArmed = true;
             return;
           }
@@ -9306,7 +9382,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             return;
           }
           if (this.news.isOpen || this.pause.isOpen) return;
-          if (this.fight.winner || this.speedTouches[this.touchId(e)]) return;
+          if (this.fight.winner || this.picking || this.speedTouches[this.touchId(e)]) return;
           var p = this.toScreen(e);
           this.queue(this.gestures.move(this.touchId(e), p.x, p.y, this.clockMs));
         };
@@ -9330,7 +9406,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             delete this.speedTouches[id];
             return;
           }
-          if (this.fight.winner) {
+          if (this.fight.winner || this.picking) {
             // A finger that went down during the death/victory moment skips it; it presses nothing.
             if (this.endingUntilMs !== null) {
               if (this.skipArmed) this.finishEnding();
@@ -9338,6 +9414,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             }
             for (var _iterator3 = _createForOfIteratorHelperLoose(this.buttons), _step3; !(_step3 = _iterator3()).done;) {
               var b = _step3.value;
+              if (!b.label.string) continue; // the hidden Fight again while picking
               if (Math.abs(p.x - b.x) <= b.w / 2 && Math.abs(p.y - b.y) <= b.h / 2) {
                 b.action();
                 return;
@@ -9509,9 +9586,11 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
 
         /** The name between the Tune button and the speed row: smaller type for long names so it never overlaps them. */;
         _proto.setMonsterName = function setMonsterName(text) {
-          this.monsterName.string = text;
-          this.monsterName.fontSize = Math.min(34, Math.floor(FIGHT_LAYOUT.nameMaxWidth / (0.56 * textUnits(text)))); // a Chinese character counts 2
-          this.monsterName.lineHeight = Math.round(this.monsterName.fontSize * 1.25);
+          var fit = fightNameFit(text); // one line, or two at a " · " when one would be under 22 px (frame.ts)
+          this.monsterName.string = fit.text;
+          this.monsterName.fontSize = fit.size;
+          this.monsterName.lineHeight = Math.round(fit.size * 1.25);
+          this.monsterName.node.setPosition(fit.x, FIGHT_LAYOUT.monsterBarY + 44, 0);
         };
         _proto.say = function say(text, color) {
           this.eventLines.unshift({
@@ -9796,7 +9875,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           g.fill();
           for (var _iterator5 = _createForOfIteratorHelperLoose(this.buttons), _step5; !(_step5 = _iterator5()).done;) {
             var b = _step5.value;
-            var current = b.monsterId === this.monsterId;
+            if (!b.label.string) continue; // the hidden Fight again while picking
+            var current = b.monsterId === this.monsterId && !this.picking;
             g.fillColor = current ? rgba(70, 90, 140) : rgba(50, 50, 66);
             g.strokeColor = b.label.string === t('fight.again') ? C_GOLD : rgba(150, 150, 170);
             g.lineWidth = 4;
@@ -10442,7 +10522,7 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
 });
 
 System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', './floors2.ts', './guild2.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './day.ts', './board-page.ts', './guild-page.ts', './house-page.ts', './training-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './run-model.ts', './town-page.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
-  var cclegacy, showPage, t, zoneOf, noteRunEnd, startRun, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, winDuel, loseDuel, duelHpToSave, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, localDay, BoardPage, GuildPage, HousePage, TrainingPage, HomePage, InventoryPage, MerchantPage, saveFailedText, ResultPage, RunPage, duelFightTexts, TownPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
+  var cclegacy, showPage, t, zoneOf, noteRunEnd, startRun, duelInProgress, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, startDuel, winDuel, loseDuel, duelHpToSave, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, localDay, BoardPage, GuildPage, HousePage, TrainingPage, HomePage, InventoryPage, MerchantPage, saveFailedText, ResultPage, RunPage, duelFightTexts, TownPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -10456,11 +10536,13 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
       noteRunEnd = module.noteRunEnd;
     }, function (module) {
       startRun = module.startRun;
+      duelInProgress = module.duelInProgress;
       leaveRun = module.leaveRun;
       giveUpRun = module.giveUpRun;
       drinkPotion = module.drinkPotion;
       nextDuel = module.nextDuel;
       duelFightOptions = module.duelFightOptions;
+      startDuel = module.startDuel;
       winDuel = module.winDuel;
       loseDuel = module.loseDuel;
       duelHpToSave = module.duelHpToSave;
@@ -10650,9 +10732,10 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
           save(r.value);
           flow.run();
         },
-        /** The run page between duels. */run: function run() {
+        /** The run page between duels; a started duel (Continue after a reload) goes straight back into that duel. */run: function run() {
           if (!character) return flow.home();
           if (!character.run) return flow.town();
+          if (duelInProgress(character)) return flow.duel();
           showPage(new RunPage(character, lastDuel, {
             fight: function fight() {
               return flow.duel();
@@ -10683,6 +10766,11 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
           var fo = duelFightOptions(character);
           var texts = duelFightTexts(character);
           if (!d || !fo || !texts) return flow.run();
+          // The run remembers the started duel (core/run.ts startDuel) until it is won or the run ends.
+          if (!character.run.inDuel) {
+            var started = startDuel(character);
+            if (started) save(started);
+          }
           var hint = hintNextDuel ? 'start' : 'none';
           hintNextDuel = false;
           duelEnd = null;
@@ -10810,6 +10898,9 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
             },
             back: function back() {
               return flow.town();
+            },
+            furniture: function furniture() {
+              return flow.house('furniture');
             }
           }, saveNotice));
         },
@@ -10883,6 +10974,7 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
           showPage(new FightPage({
             monsterId: FIGHT_MONSTERS[0],
             hint: 'button',
+            pickFirst: true,
             onBack: function onBack() {
               return flow.town();
             },
@@ -10907,8 +10999,8 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
   };
 });
 
-System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './config.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, step, FIGHT_SPEED;
+System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './config.ts', './hit.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, step, FIGHT_SPEED, FIGHT_LAYOUT, textUnits;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -10918,9 +11010,13 @@ System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers
       step = module.step;
     }, function (module) {
       FIGHT_SPEED = module.FIGHT_SPEED;
+      FIGHT_LAYOUT = module.FIGHT_LAYOUT;
+    }, function (module) {
+      textUnits = module.textUnits;
     }],
     execute: function () {
       exports({
+        fightNameFit: fightNameFit,
         gameFrameMs: gameFrameMs,
         runFightFrame: runFightFrame,
         speedButtonAt: speedButtonAt,
@@ -10930,6 +11026,53 @@ System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers
       /** Game milliseconds for one frame: the real frame is first cut to maxFrameMs, then scaled by the speed. */
       function gameFrameMs(realDtMs, speed, maxFrameMs) {
         return Math.min(realDtMs, maxFrameMs) * speed;
+      }
+
+      /** The monster's name / duel title between the Tune button and the speed row: one line up to 34 px, centred
+       * (nameMaxWidth); when one line would be smaller than `twoLineMaxSize`, two lines split at a " · " in the whole gap
+       * between the Tune button (right edge -247) and the speed row (left edge 146), 8 px clear of each (review 4:
+       * "Floor 181 · duel 1/3 · Frost Wolf XII" shrank to about 8 px). Two lines of 1.25 x 22 px fit between the HP bar
+       * (top 605) and the screen top (667) around the name's centre (monsterBarY + 44). */
+      var FIGHT_NAME = exports('FIGHT_NAME', {
+        maxSize: 34,
+        twoLineMaxSize: 22,
+        charW: 0.56,
+        twoLineX: -50,
+        twoLineWidth: 377
+      });
+      function fightNameFit(text) {
+        var fit = function fit(units, cap, width) {
+          return Math.min(cap, Math.floor(width / (FIGHT_NAME.charW * Math.max(1, units))));
+        };
+        var one = {
+          text: text,
+          size: fit(textUnits(text), FIGHT_NAME.maxSize, FIGHT_LAYOUT.nameMaxWidth),
+          x: 0
+        };
+        if (one.size >= FIGHT_NAME.twoLineMaxSize) return one;
+        var sep = ' · ';
+        var parts = text.split(sep);
+        var best = one;
+        for (var i = 1; i < parts.length; i++) {
+          var a = parts.slice(0, i).join(sep);
+          var b = parts.slice(i).join(sep);
+          var size = fit(Math.max(textUnits(a), textUnits(b)), FIGHT_NAME.twoLineMaxSize, FIGHT_NAME.twoLineWidth);
+          if (size > best.size) best = {
+            text: a + '\n' + b,
+            size: size,
+            x: FIGHT_NAME.twoLineX
+          };
+        }
+        // No " · " to split at: one line in the whole gap.
+        if (best === one) {
+          var wide = fit(textUnits(text), FIGHT_NAME.twoLineMaxSize, FIGHT_NAME.twoLineWidth);
+          if (wide > one.size) best = {
+            text: text,
+            size: wide,
+            x: FIGHT_NAME.twoLineX
+          };
+        }
+        return best;
       }
 
       /** Rectangle (centre and size) of speed button i, in design pixels around the screen centre. */
@@ -12345,9 +12488,9 @@ System.register("chunks:///_virtual/guild-model.ts", ['./rollupPluginModLoBabelH
             }) : t('board.sample', {
               name: t('board.rival.' + e.rival)
             }),
-            floor: t('board.floor', {
+            floor: e.deepest > 0 ? t('board.floor', {
               n: e.deepest
-            }),
+            }) : t('board.floorNone'),
             you: e.rival === null
           };
         });
@@ -12740,9 +12883,10 @@ System.register("chunks:///_virtual/guild2.ts", ['./rollupPluginModLoBabelHelper
         return Number.isInteger(day) && day >= 0;
       }
 
-      /** The guild with its counts of `day`: a different day starts at zero (agent: any other day, also an earlier one). */
+      /** The guild on `day`: a day later than any seen before starts the day's counts and claims at zero; the same or an
+       * earlier day (the clock set back) keeps the latest day's, so moving the clock back and forth gives nothing. */
       function guildOnDay(g, day) {
-        if (g.day === day) return g;
+        if (day <= g.day) return g;
         return _extends({}, g, {
           day: day,
           today: {
@@ -12774,9 +12918,10 @@ System.register("chunks:///_virtual/guild2.ts", ['./rollupPluginModLoBabelHelper
         var cp = cps[cps.length - 1];
         return Math.round(GUILD.rewardFloorGold * q.rewardScale * Math.pow(FLOORS.goldGrowth, cp - 1));
       }
+      /** Today's quests: those of the latest day seen (an earlier day shows the latest day's quests, never another set). */
       function questLines(c, day) {
         var g = guildOnDay(c.guild, day);
-        return dailyQuests(day).map(function (def) {
+        return dailyQuests(Math.max(day, g.day)).map(function (def) {
           var have = Math.min(def.need, g.today[def.count]);
           return {
             def: def,
@@ -12829,7 +12974,7 @@ System.register("chunks:///_virtual/guild2.ts", ['./rollupPluginModLoBabelHelper
         return out;
       }
 
-      /** Counts a finished training session (core/home.ts finishTraining calls this). Changes `c`. */
+      /** Counts a training session with a good score (core/home.ts finishTraining calls this only then). Changes `c`. */
       function noteTrainingInPlace(c, day) {
         var g = guildOnDay(c.guild, day);
         g.today = _extends({}, g.today, {
@@ -13169,8 +13314,8 @@ System.register("chunks:///_virtual/hit.ts", ['./rollupPluginModLoBabelHelpers.j
   };
 });
 
-System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names.ts', './audio-settings.ts'], function (exports) {
-  var cclegacy, t, raceName, volumeAtFraction;
+System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names.ts', './audio-settings.ts', './hit.ts'], function (exports) {
+  var cclegacy, t, raceName, volumeAtFraction, textUnits;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -13180,12 +13325,15 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
       raceName = module.raceName;
     }, function (module) {
       volumeAtFraction = module.volumeAtFraction;
+    }, function (module) {
+      textUnits = module.textUnits;
     }],
     execute: function () {
       exports({
         homeView: homeView,
         homeVolumeAt: homeVolumeAt,
-        onNewGame: onNewGame
+        onNewGame: onNewGame,
+        saveLineSize: saveLineSize
       });
       cclegacy._RF.push({}, "e336aqu2kFCXrizKAdgir16", "home-model", undefined); // The home page's choices without the engine. Tested by games/karaya/tests/pages.test.ts.
       /** What the home page says about a save it cannot read (review 2: it used to show only "New game"). */
@@ -13201,6 +13349,19 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
         }
       });
 
+      /** The save line under the title ("Name · Race · level n · ..."): 26 px, smaller when a 12-letter name, a long race
+       * and "no floor cleared yet" would run past the screen's edges (on-screen check of build 29; a Chinese character
+       * counts 2 units of half its size). */
+      var HOME_SAVE_LINE = exports('HOME_SAVE_LINE', {
+        size: 26,
+        maxWidth: 680,
+        unitW: 0.5
+      });
+      function saveLineSize(line) {
+        var L = HOME_SAVE_LINE;
+        return Math.min(L.size, Math.floor(L.maxWidth / (L.unitW * Math.max(1, textUnits(line)))));
+      }
+
       /**
        * `saved` is the character on this device (null = none). `confirming` = the player pressed New game while a
        * save exists: the page asks before the save is replaced. `unreadable` = a save is there that this game cannot
@@ -13210,7 +13371,8 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
         if (unreadable === void 0) {
           unreadable = null;
         }
-        var saveLine = saved ? t('home.saveLine', {
+        // A new player has cleared no floor: said in words, not "deepest floor 0" (review 4).
+        var saveLine = saved ? t(saved.highestFloorCleared > 0 ? 'home.saveLine' : 'home.saveLineNew', {
           name: saved.name,
           race: raceName(saved.race),
           level: saved.level,
@@ -13301,7 +13463,7 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
 });
 
 System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './lang.ts', './audio.ts', './audio-settings.ts', './ui-page.ts', './home-model.ts'], function (exports) {
-  var _inheritsLoose, cclegacy, input, Input, t, language, chooseLanguage, preloadSounds, audioSettings, playSound, toggleMuted, setVolume, soundLabel, UI, rgba, UiPage, homeView, LANG_ORDER, LANG_LABELS, homeVolumeAt, onNewGame, HOME_SOUND, HOME_LANG;
+  var _inheritsLoose, cclegacy, input, Input, t, language, chooseLanguage, preloadSounds, audioSettings, playSound, toggleMuted, setVolume, soundLabel, UI, rgba, UiPage, homeView, saveLineSize, LANG_ORDER, LANG_LABELS, homeVolumeAt, onNewGame, HOME_SOUND, HOME_LANG;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -13328,6 +13490,7 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
       UiPage = module.UiPage;
     }, function (module) {
       homeView = module.homeView;
+      saveLineSize = module.saveLineSize;
       LANG_ORDER = module.LANG_ORDER;
       LANG_LABELS = module.LANG_LABELS;
       homeVolumeAt = module.homeVolumeAt;
@@ -13382,7 +13545,7 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
           var v = homeView(this.saved, this.confirming, this.unreadable);
           this.label('KARAYA', 110, 0, 420, UI.gold);
           this.label(t('home.subtitle'), 32, 0, 320, UI.dim);
-          if (v.saveLine) this.label(v.saveLine, 26, 0, 210, UI.text);
+          if (v.saveLine) this.label(v.saveLine, saveLineSize(v.saveLine), 0, 210, UI.text);
           if (v.warning) this.label(v.warning, 22, 0, v.question ? 235 : 200, UI.red);
           if (v.question) this.label(v.question, 28, 0, 110, UI.text);
           v.buttons.forEach(function (b, i) {
@@ -13504,8 +13667,8 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/home-state.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './home2.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, cclegacy, START_FLOOR, FURNITURE, HOME_LEVELS, WELL_RESTED, TRAINING_RULES, TRAINING_IDS, FURNITURE_SETS;
+System.register("chunks:///_virtual/home-state.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './home2.ts', './training.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, START_FLOOR, FURNITURE, HOME_LEVELS, WELL_RESTED, TRAINING_RULES, TRAINING_IDS, FURNITURE_SETS, TRAINING, startTraining;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -13520,6 +13683,9 @@ System.register("chunks:///_virtual/home-state.ts", ['./rollupPluginModLoBabelHe
       TRAINING_RULES = module.TRAINING_RULES;
       TRAINING_IDS = module.TRAINING_IDS;
       FURNITURE_SETS = module.FURNITURE_SETS;
+      TRAINING = module.TRAINING;
+    }, function (module) {
+      startTraining = module.startTraining;
     }],
     execute: function () {
       exports({
@@ -13534,6 +13700,7 @@ System.register("chunks:///_virtual/home-state.ts", ['./rollupPluginModLoBabelHe
         ownsFurniture: ownsFurniture,
         readGuild: readGuild,
         readHome: readHome,
+        trainedCap: trainedCap,
         trainedTotal: trainedTotal,
         wellRestedShare: wellRestedShare
       });
@@ -13562,7 +13729,8 @@ System.register("chunks:///_virtual/home-state.ts", ['./rollupPluginModLoBabelHe
           },
           day: -1,
           sessions: perTraining(0),
-          best: perTraining(0)
+          best: perTraining(0),
+          open: null
         };
       }
       function emptyGuild() {
@@ -13592,7 +13760,8 @@ System.register("chunks:///_virtual/home-state.ts", ['./rollupPluginModLoBabelHe
           equipment: _extends({}, h.equipment),
           trained: _extends({}, h.trained),
           sessions: _extends({}, h.sessions),
-          best: _extends({}, h.best)
+          best: _extends({}, h.best),
+          open: h.open ? _extends({}, h.open) : null
         });
       }
       function copyGuild(g) {
@@ -13665,6 +13834,11 @@ System.register("chunks:///_virtual/home-state.ts", ['./rollupPluginModLoBabelHe
         }) || null;
       }
 
+      /** The most training points one stat can hold at this character level (data/home.ts TRAINING_RULES). */
+      function trainedCap(level) {
+        return Math.max(0, Math.floor(level)) * TRAINING_RULES.trainedPerLevel;
+      }
+
       /** Stat points from training, all stats together. */
       function trainedTotal(h) {
         var n = 0;
@@ -13686,6 +13860,11 @@ System.register("chunks:///_virtual/home-state.ts", ['./rollupPluginModLoBabelHe
         return i < min ? min : i > max ? max : i;
       }
       var ID_LIST_MAX = 200;
+
+      /** The best score a game can give (a stored best above it is clamped). */
+      function bestPossible(game) {
+        return startTraining(game, 1).maxScore;
+      }
       function idList(v, ok) {
         if (!Array.isArray(v)) return [];
         var out = [];
@@ -13696,11 +13875,24 @@ System.register("chunks:///_virtual/home-state.ts", ['./rollupPluginModLoBabelHe
         return out;
       }
 
-      /** The home of a loaded character: an unknown piece is dropped, a piece not owned is taken off, counts clamped. */
-      function readHome(d, highestFloorCleared) {
+      /** An integer inside [min, max], else `dflt` (never pulled to the nearest end: a count out of range is not read as
+       * the best one). */
+      function intIn(v, min, max, dflt) {
+        if (typeof v !== 'number' || !Number.isFinite(v)) return dflt;
+        var i = Math.floor(v);
+        return i < min || i > max ? dflt : i;
+      }
+
+      /**
+       * The home of a loaded character: an unknown piece is dropped, a piece not owned is taken off, counts clamped. Like
+       * save.ts's points, a hand-edited number never adds anything: a home level or equipment tier out of range is read as
+       * none (not as the best), a tier the home is too small for drops to the best it allows, and training points are
+       * kept only in a stat whose equipment is owned and only up to what the character's level allows.
+       */
+      function readHome(d, highestFloorCleared, level) {
         var h = emptyHome();
         if (!isObj(d)) return h;
-        h.level = _int(d.level, 0, HOME_LEVELS.length - 1, 0);
+        h.level = intIn(d.level, 0, HOME_LEVELS.length - 1, 0);
         h.owned = idList(d.owned, function (id) {
           var f = furnitureDef(id);
           return !!f && f.price !== null && id !== START_FLOOR;
@@ -13712,22 +13904,38 @@ System.register("chunks:///_virtual/home-state.ts", ['./rollupPluginModLoBabelHe
         h.placed = placed.slice(0, homeSlots(h));
         var floor = typeof d.floor === 'string' ? furnitureDef(d.floor) : undefined;
         h.floor = floor && floor.kind === 'floor' && floor.minHome <= h.level && ownsFurniture(h, highestFloorCleared, floor.id) ? floor.id : START_FLOOR;
-        var tiers = TRAINING_RULES.tiers.length;
+        var tiers = TRAINING_RULES.tiers;
         var eq = isObj(d.equipment) ? d.equipment : {};
         var ses = isObj(d.sessions) ? d.sessions : {};
         var best = isObj(d.best) ? d.best : {};
-        for (var _iterator5 = _createForOfIteratorHelperLoose(TRAINING_IDS), _step5; !(_step5 = _iterator5()).done;) {
+        for (var _iterator5 = _createForOfIteratorHelperLoose(TRAINING), _step5; !(_step5 = _iterator5()).done;) {
           var t = _step5.value;
-          h.equipment[t] = _int(eq[t], 0, tiers, 0);
-          h.sessions[t] = _int(ses[t], 0, TRAINING_RULES.sessionsPerDay, 0);
-          h.best[t] = _int(best[t], 0, 1000, 0);
+          var tier = intIn(eq[t.id], 0, tiers.length, 0);
+          while (tier > 0 && tiers[tier - 1].minHome > h.level) tier--;
+          h.equipment[t.id] = tier;
+          h.sessions[t.id] = _int(ses[t.id], 0, TRAINING_RULES.sessionsPerDay, 0);
+          h.best[t.id] = _int(best[t.id], 0, bestPossible(t.game), 0);
         }
         var tr = isObj(d.trained) ? d.trained : {};
-        for (var _i3 = 0, _arr3 = Object.keys(h.trained); _i3 < _arr3.length; _i3++) {
+        var cap = trainedCap(level);
+        var _loop2 = function _loop2() {
           var s = _arr3[_i3];
-          h.trained[s] = _int(tr[s], 0, TRAINING_RULES.trainedMax, 0);
+          var trains = TRAINING.some(function (t) {
+            return t.stat === s && h.equipment[t.id] > 0;
+          });
+          h.trained[s] = trains ? _int(tr[s], 0, cap, 0) : 0;
+        };
+        for (var _i3 = 0, _arr3 = Object.keys(h.trained); _i3 < _arr3.length; _i3++) {
+          _loop2();
         }
         h.day = _int(d.day, -1, 1e7, -1);
+        var open = isObj(d.open) ? d.open : null;
+        if (open && typeof open.id === 'string' && TRAINING_IDS.includes(open.id) && typeof open.seed === 'number' && Number.isInteger(open.seed)) {
+          h.open = {
+            id: open.id,
+            seed: open.seed
+          };
+        }
         return h;
       }
       var BIG = 1e9;
@@ -13760,7 +13968,7 @@ System.register("chunks:///_virtual/home-state.ts", ['./rollupPluginModLoBabelHe
 });
 
 System.register("chunks:///_virtual/home.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './home2.ts', './guild2.ts', './home-state.ts', './training.ts'], function (exports) {
-  var _extends, cclegacy, copyCharacter, HOME_LEVELS, START_FLOOR, FURNITURE, TRAINING, TRAINING_RULES, noteTrainingInPlace, furnitureDef, ownsFurniture, homeSlots, playTraining, trainingShare;
+  var _extends, cclegacy, copyCharacter, HOME_LEVELS, START_FLOOR, FURNITURE, TRAINING, TRAINING_RULES, noteTrainingInPlace, furnitureDef, ownsFurniture, homeSlots, trainedCap, playTraining, trainingShare;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -13780,12 +13988,14 @@ System.register("chunks:///_virtual/home.ts", ['./rollupPluginModLoBabelHelpers.
       furnitureDef = module.furnitureDef;
       ownsFurniture = module.ownsFurniture;
       homeSlots = module.homeSlots;
+      trainedCap = module.trainedCap;
     }, function (module) {
       playTraining = module.playTraining;
       trainingShare = module.trainingShare;
     }],
     execute: function () {
       exports({
+        beginTraining: beginTraining,
         buyEquipment: buyEquipment,
         buyFurniture: buyFurniture,
         cannotTrain: cannotTrain,
@@ -13797,6 +14007,7 @@ System.register("chunks:///_virtual/home.ts", ['./rollupPluginModLoBabelHelpers.
         placeFurniture: placeFurniture,
         removeFurniture: removeFurniture,
         sessionsLeft: sessionsLeft,
+        trainedAtCap: trainedAtCap,
         trainingDef: trainingDef,
         trainingGain: trainingGain,
         upgradeHome: upgradeHome
@@ -13941,9 +14152,10 @@ System.register("chunks:///_virtual/home.ts", ['./rollupPluginModLoBabelHelpers.
         return ok(out);
       }
 
-      /** The home with its session counts of `day` (another day starts at zero). */
+      /** The home on `day`: a day later than any seen before starts the session counts at zero; the same or an earlier
+       * day (the clock set back) keeps the latest day's counts, so moving the clock back and forth gives nothing. */
       function homeOnDay(h, day) {
-        if (h.day === day) return h;
+        if (day <= h.day) return h;
         var sessions = _extends({}, h.sessions);
         for (var _i = 0, _arr = Object.keys(sessions); _i < _arr.length; _i++) {
           var k = _arr[_i];
@@ -13976,30 +14188,59 @@ System.register("chunks:///_virtual/home.ts", ['./rollupPluginModLoBabelHelpers.
         if (!t || !(share >= TRAINING_RULES.goodShare)) return 0;
         return Math.max(1, Math.round(t.maxGain * Math.min(1, share)));
       }
+
+      /** True when this equipment's stat already holds all the training points the character's level allows. */
+      function trainedAtCap(c, id) {
+        var def = trainingDef(id);
+        return !!def && c.home.trained[def.stat] >= trainedCap(c.level);
+      }
+
       /**
-       * A finished session: the game is played again from `seed` and the recorded `inputs` (the page's own count is not
-       * used), the stat gets its points (capped at TRAINING_RULES.trainedMax), the day's session is used up, the best
-       * score and the guild's count are kept.
+       * Starts a session: it is used up now (and saved by the page before the game begins), so leaving the page in the
+       * middle never gives it back. `seed` (drawn by the page) is kept with it: the session is scored from it later.
        */
-      function finishTraining(c, id, day, seed, inputs) {
+      function beginTraining(c, id, day, seed) {
         var _extends2;
         var why = cannotTrain(c, id, day);
         if (why) return fail(why);
-        var def = trainingDef(id);
-        var game = playTraining(def.game, seed, inputs);
-        var share = trainingShare(game);
+        if (!Number.isInteger(seed)) return fail('bad seed');
         var out = copyCharacter(c);
         out.home = homeOnDay(out.home, day);
         out.home.sessions = _extends({}, out.home.sessions, (_extends2 = {}, _extends2[id] = out.home.sessions[id] + 1, _extends2));
+        out.home.open = {
+          id: id,
+          seed: seed
+        };
+        return ok(out);
+      }
+      /**
+       * Scores the session begun by beginTraining: the game is played again from its seed and the recorded `inputs` (the
+       * page's own count is not used), the stat gets its points (never above trainedCap(level)), the best score is kept.
+       * Only a good score (TRAINING_RULES.goodShare, the same bar as a stat point) counts for the guild's quests and
+       * records. A session can be scored once; one that was never begun, or was left, cannot.
+       */
+      function finishTraining(c, id, day, inputs) {
+        if (c.run) return fail('not during a run');
+        var def = trainingDef(id);
+        if (!def) return fail('no such equipment');
+        var open = c.home.open;
+        if (!open || open.id !== id) return fail('no session started');
+        var game = playTraining(def.game, open.seed, inputs);
+        var share = trainingShare(game);
+        var out = copyCharacter(c);
+        out.home.open = null;
         var before = out.home.trained[def.stat];
-        out.home.trained[def.stat] = Math.min(TRAINING_RULES.trainedMax, before + trainingGain(c.home.equipment[id], share));
+        var cap = trainedCap(c.level);
+        var gain = trainingGain(c.home.equipment[id], share);
+        out.home.trained[def.stat] = Math.max(before, Math.min(cap, before + gain));
         out.home.best[id] = Math.max(out.home.best[id], game.score);
-        noteTrainingInPlace(out, day);
+        if (share >= TRAINING_RULES.goodShare && Number.isInteger(day) && day >= 0) noteTrainingInPlace(out, day);
         return ok({
           character: out,
           game: game,
           share: share,
-          gain: out.home.trained[def.stat] - before
+          gain: out.home.trained[def.stat] - before,
+          capped: out.home.trained[def.stat] >= cap
         });
       }
       cclegacy._RF.pop();
@@ -14203,8 +14444,7 @@ System.register("chunks:///_virtual/home2.ts", ['cc'], function (exports) {
 
       // ---------------- training equipment (outline 6.2) ----------------
 
-      /** outline 6.2's table: the equipment built so far (three of the five; the weight rack (VIT) and the rope (END) are
-       * not built yet: agent). `game` = the mini game it opens. */
+      /** outline 6.2's table, all five pieces in its order. `game` = the mini game it opens. */
       var TRAINING = exports('TRAINING', [{
         id: 'dummy',
         stat: 'str',
@@ -14213,6 +14453,14 @@ System.register("chunks:///_virtual/home2.ts", ['cc'], function (exports) {
         id: 'fencing',
         stat: 'agi',
         game: 'stab'
+      }, {
+        id: 'rack',
+        stat: 'vit',
+        game: 'lift'
+      }, {
+        id: 'rope',
+        stat: 'end',
+        game: 'skip'
       }, {
         id: 'desk',
         stat: 'int',
@@ -14242,11 +14490,12 @@ System.register("chunks:///_virtual/home2.ts", ['cc'], function (exports) {
         /** outline "Good scores give permanent stat points": a session below this share of the best score gives none;
          * at or above it gives max(1, round(maxGain x share)) (agent). */
         goodShare: 0.5,
-        /** The most points one stat can have from training (a ceiling for broken saves; agent). */
-        trainedMax: 999
+        /** The most points one stat can have from training: this many per character level (agent, guesses.md 212: at
+         * level 10 at most +10 in each stat). Points above it are not earned. */
+        trainedPerLevel: 1
       });
 
-      /** The three mini games (agent: the outline asks 30 to 60 s; these are 10 to 20 s, touch-first, and use the
+      /** The five mini games (agent: the outline asks 30 to 60 s; these are 10 to 20 s, touch-first, and use the
        * fight's own inputs: a swipe = a slash in that direction, a tap = a stab). Times in ms. */
       var TRAIN_GAMES = exports('TRAIN_GAMES', {
         /** Training dummy (STR), outline "swipe the arrows as they appear (rhythm)": an arrow appears on every beat; swipe
@@ -14279,6 +14528,35 @@ System.register("chunks:///_virtual/home2.ts", ['cc'], function (exports) {
             points: 1
           }]
         },
+        /** Weight rack (VIT), outline "hold and release at the right moment": hold a finger still (the fight's block) and
+         * the bar fills; let go (the block's release) while it is in the green band. The band sits somewhere between
+         * `bandLow` and `bandHigh` of the bar and gets narrower; the bar fills faster each lift. Held to the top = the
+         * weight drops (0). Not held within `waitMaxMs` = 0. Points: in the band's middle third 3, in the band 2, just
+         * outside it (within `nearShare` of the bar) 1. */
+        lift: {
+          lifts: 8,
+          firstFillMs: 1500,
+          lastFillMs: 1000,
+          bandLow: 0.45,
+          bandHigh: 0.85,
+          firstBand: 0.2,
+          lastBand: 0.12,
+          nearShare: 0.06,
+          waitMaxMs: 1200,
+          gapMs: 600
+        },
+        /** Rope (END), outline "tap fast to keep pace" (Eric's brief: tap in rhythm): the rope comes round on every beat;
+         * tap (a stab) as it passes your feet. Within `greatMs` of the beat 2 points, within `okMs` 1. A tap that is near
+         * no beat trips you: the next beat scores 0 (so tapping without stop does not pay). Beats get faster. */
+        skip: {
+          beats: 18,
+          firstAtMs: 1200,
+          firstBeatMs: 760,
+          lastBeatMs: 560,
+          greatMs: 90,
+          okMs: 190,
+          points: 2
+        },
         /** Study desk (INT), outline "memorize and repeat combo sequences": a combo is shown, then hidden; repeat it
          * (swipes and taps). A whole correct combo scores its length; one wrong input ends that round with 0. */
         memory: {
@@ -14296,7 +14574,7 @@ System.register("chunks:///_virtual/home2.ts", ['cc'], function (exports) {
 });
 
 System.register("chunks:///_virtual/house-model.ts", ['cc', './home2.ts', './home.ts', './home-state.ts', './i18n.ts', './names.ts', './gear-view.ts'], function (exports) {
-  var cclegacy, HOME_LEVELS, TRAINING, FURNITURE, TRAINING_RULES, FURNITURE_SETS, nextHomeLevel, nextEquipmentTier, sessionsLeft, cannotTrain, buyEquipment, removeFurniture, placeFurniture, buyFurniture, upgradeHome, furnitureState, comfortOf, homeSlots, furnitureDef, wellRestedShare, nextWellRested, t, statShort, pageOf;
+  var cclegacy, HOME_LEVELS, TRAINING, FURNITURE, TRAINING_RULES, FURNITURE_SETS, nextHomeLevel, nextEquipmentTier, sessionsLeft, trainedAtCap, cannotTrain, buyEquipment, removeFurniture, placeFurniture, buyFurniture, upgradeHome, furnitureState, comfortOf, homeSlots, trainedCap, furnitureDef, wellRestedShare, nextWellRested, t, statShort, pageOf;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -14310,6 +14588,7 @@ System.register("chunks:///_virtual/house-model.ts", ['cc', './home2.ts', './hom
       nextHomeLevel = module.nextHomeLevel;
       nextEquipmentTier = module.nextEquipmentTier;
       sessionsLeft = module.sessionsLeft;
+      trainedAtCap = module.trainedAtCap;
       cannotTrain = module.cannotTrain;
       buyEquipment = module.buyEquipment;
       removeFurniture = module.removeFurniture;
@@ -14320,6 +14599,7 @@ System.register("chunks:///_virtual/house-model.ts", ['cc', './home2.ts', './hom
     }, function (module) {
       comfortOf = module.comfortOf;
       homeSlots = module.homeSlots;
+      trainedCap = module.trainedCap;
       furnitureDef = module.furnitureDef;
       wellRestedShare = module.wellRestedShare;
       nextWellRested = module.nextWellRested;
@@ -14400,9 +14680,9 @@ System.register("chunks:///_virtual/house-model.ts", ['cc', './home2.ts', './hom
             bonus: FURNITURE_SETS[f.set].bonus
           });
         }
-        if (f.foundFloor !== undefined) text += ' · ' + t('house.foundTag', {
+        if (f.foundFloor !== undefined) text += '\n' + t('house.foundTag', {
           floor: f.foundFloor
-        });
+        }); // own line (review 4: a wrap started with "·")
         var row = function row(button, enabled, press, inUse) {
           if (inUse === void 0) {
             inUse = false;
@@ -14471,6 +14751,9 @@ System.register("chunks:///_virtual/house-model.ts", ['cc', './home2.ts', './hom
             }),
             enabled: c.gold >= next.price
           };
+          var capLine = tier > 0 && trainedAtCap(c, d.id) ? '\n' + t('house.atCap', {
+            n: trainedCap(c.level)
+          }) : '';
           return {
             id: d.id,
             text: t('house.trainRow', {
@@ -14478,7 +14761,7 @@ System.register("chunks:///_virtual/house-model.ts", ['cc', './home2.ts', './hom
               stat: statShort(d.stat),
               tier: tierText,
               left: left
-            }),
+            }) + capLine,
             train: {
               label: t('house.train'),
               enabled: cannotTrain(c, d.id, day) === null
@@ -14562,11 +14845,12 @@ System.register("chunks:///_virtual/house-model.ts", ['cc', './home2.ts', './hom
               });
             });
           case 'buy':
-            return say(buyFurniture(c, p.id), function () {
-              return t('house.bought', {
+            return say(buyFurniture(c, p.id), function (n) {
+              return t(n.home.placed.indexOf(p.id) < 0 && n.home.floor !== p.id ? 'house.boughtNoRoom' : 'house.bought', {
                 what: furnitureName(p.id)
               });
             });
+          // review 4: a full room said nothing
           case 'place':
             {
               var f = furnitureDef(p.id);
@@ -14639,6 +14923,8 @@ System.register("chunks:///_virtual/house-page.ts", ['./rollupPluginModLoBabelHe
         rowStep: 96,
         rowH: 88,
         pagerY: -380,
+        trainTop: 270,
+        trainStep: 128,
         messageY: -450,
         backY: -528,
         noticeY: -592
@@ -14705,7 +14991,7 @@ System.register("chunks:///_virtual/house-page.ts", ['./rollupPluginModLoBabelHe
             // The drawing sits between the note and the lines (drawExtra); the lines below it.
             var y = 100;
             v.lines.forEach(function (line, i) {
-              _this2.label(wrapText(line, zh ? 50 : 54), i === 0 ? 28 : 24, 0, y, i === 2 ? UI.green : i === 0 ? UI.gold : UI.text);
+              _this2.label(wrapText(line, zh ? 50 : 54), i === 0 ? 28 : 24, 0, y, i === 2 && line !== t('house.notRested') ? UI.green : i === 0 ? UI.gold : UI.text); // not rested: plain (review 4)
               y -= i === 0 ? 54 : 46;
             });
             if (v.upgrade) this.button(0, -220, 620, 88, v.upgrade.label, function () {
@@ -14749,10 +15035,11 @@ System.register("chunks:///_virtual/house-page.ts", ['./rollupPluginModLoBabelHe
               });
             }
           } else {
+            // Five rows (outline 6.2's five pieces): up to four text lines each beside two 88 px buttons.
             v.training.forEach(function (r, i) {
-              var y = Math.min(260, noteBottom - 90) - i * 160;
-              var l = _this2.leftLabel(wrapText(r.text, zh ? 30 : 33), 22, -345, y, UI.text);
-              l.lineHeight = 28;
+              var y = Math.min(L.trainTop, noteBottom - 80) - i * L.trainStep;
+              var l = _this2.leftLabel(wrapText(r.text, zh ? 30 : 33), 21, -345, y, UI.text);
+              l.lineHeight = 25;
               _this2.button(120, y, 145, L.rowH, r.train.label, function () {
                 return _this2.on.train(r.id);
               }, {
@@ -15186,6 +15473,8 @@ System.register("chunks:///_virtual/inventory-page.ts", ['./rollupPluginModLoBab
           if (!r.ok) return false;
           this.c = r.value;
           this.notice = this.on.changed(this.c) ? '' : t('common.saveFailed');
+          // Back to the lists, where the piece now shows as worn or in the bag (review 4: the page stayed on the piece).
+          this.selected = null;
           this.refresh();
           return true;
         };
@@ -16389,7 +16678,8 @@ System.register("chunks:///_virtual/merchant-model.ts", ['./rollupPluginModLoBab
             empty: '',
             page: 0,
             pages: 1,
-            pageLine: ''
+            pageLine: '',
+            furnitureLink: MERCHANT_TEXT.furniture
           };
         }
         var pg = pageOf(c.inventory.bag, page, SELL_PER_PAGE);
@@ -16413,7 +16703,8 @@ System.register("chunks:///_virtual/merchant-model.ts", ['./rollupPluginModLoBab
           empty: c.inventory.bag.length ? '' : MERCHANT_TEXT.sellEmpty,
           page: pg.page,
           pages: pg.pages,
-          pageLine: MERCHANT_TEXT.page(pg.page + 1, pg.pages)
+          pageLine: MERCHANT_TEXT.page(pg.page + 1, pg.pages),
+          furnitureLink: ''
         };
       }
 
@@ -16577,6 +16868,12 @@ System.register("chunks:///_virtual/merchant-page.ts", ['./rollupPluginModLoBabe
               enabled: v.page < v.pages - 1
             });
           }
+          // Under the seven Buy rows (the last ends at -124), above the message (-290).
+          if (v.furnitureLink && this.on.furniture) this.button(0, -200, 560, 88, v.furnitureLink, function () {
+            return _this2.on.furniture();
+          }, {
+            size: 24
+          });
           if (this.message) this.label(wrapText(this.message, 54), 22, 0, -290, UI.cyan);
           this.button(0, -430, 360, 80, MERCHANT_TEXT.back, function () {
             return _this2.on.back();
@@ -16695,6 +16992,10 @@ System.register("chunks:///_virtual/merchant-text.ts", ['cc', './i18n.ts'], func
         },
         get potionName() {
           return t('merchant.potionName');
+        },
+        /** The Buy tab's way to the home's Furniture tab (review 4: the merchant did not say where furniture is). */
+        get furniture() {
+          return t('merchant.furniture');
         },
         get bagFull() {
           return t('merchant.bagFull');
@@ -21044,8 +21345,8 @@ System.register("chunks:///_virtual/monsters.ts", ['cc', './monster-parts.ts', '
   };
 });
 
-System.register("chunks:///_virtual/names.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './gear2.ts', './skills.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, t, tLines, hasText, MATERIAL_COUNT, MATERIAL_FLOORS, SKILLS;
+System.register("chunks:///_virtual/names.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './gear2.ts', './skills.ts', './run2.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, t, tLines, hasText, MATERIAL_COUNT, MATERIAL_FLOORS, SKILLS, TRAITS;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -21060,6 +21361,8 @@ System.register("chunks:///_virtual/names.ts", ['./rollupPluginModLoBabelHelpers
       MATERIAL_FLOORS = module.MATERIAL_FLOORS;
     }, function (module) {
       SKILLS = module.SKILLS;
+    }, function (module) {
+      TRAITS = module.TRAITS;
     }],
     execute: function () {
       exports({
@@ -21085,6 +21388,7 @@ System.register("chunks:///_virtual/names.ts", ['./rollupPluginModLoBabelHelpers
         statShort: statShort,
         tieredMonsterName: tieredMonsterName,
         traitName: traitName,
+        traitStacks: traitStacks,
         traitText: traitText,
         zoneDebuff: zoneDebuff,
         zoneName: zoneName,
@@ -21207,8 +21511,23 @@ System.register("chunks:///_virtual/names.ts", ['./rollupPluginModLoBabelHelpers
       function traitName(id) {
         return t('trait.' + id + '.name');
       }
-      function traitText(id) {
-        return t('trait.' + id + '.text');
+      /** The trait's line for `count` copies of it on one monster: {n} = levels added (Fast), {pct} = the HP or damage
+       * added in percent (Armored, Brutal), both summed over the copies as the fight sums them (core/run.ts). */
+      function traitText(id, count) {
+        if (count === void 0) {
+          count = 1;
+        }
+        var d = TRAITS[id] || {};
+        var scale = d.hpScale || d.damageScale || 1;
+        return t('trait.' + id + '.text', {
+          n: (d.levelAdd || 0) * count,
+          pct: Math.round((Math.pow(scale, count) - 1) * 100)
+        });
+      }
+      /** True for a trait whose copies add up (HP, damage, levels); the others work the same with one copy or more. */
+      function traitStacks(id) {
+        var d = TRAITS[id] || {};
+        return !!(d.hpScale || d.damageScale || d.levelAdd);
       }
 
       // ---- gear ----
@@ -22526,12 +22845,18 @@ System.register("chunks:///_virtual/result-text.ts", ['cc', './i18n.ts'], functi
         get titleGaveUp() {
           return t('result.titleGaveUp');
         },
+        /** No floor cleared: one floor named, not "From floor 1 to floor 1: 0 floors cleared" (review 4). */
         reached: function reached(start, floor, cleared, duels) {
-          return t('result.reached', {
+          return cleared > 0 ? t('result.reached', {
             start: start,
             floor: floor,
             cleared: tn('result.floorsCleared', cleared),
             duels: tn('result.duelsWon', duels)
+          }) : duels > 0 ? t('result.reachedNone', {
+            floor: floor,
+            duels: tn('result.duelsWon', duels)
+          }) : t('result.reachedNothing', {
+            floor: floor
           });
         },
         get expKept() {
@@ -22649,7 +22974,7 @@ System.register("chunks:///_virtual/rng.ts", ['cc'], function (exports) {
 });
 
 System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './i18n.ts', './names.ts', './gear2.ts', './floors2.ts', './run.ts', './gear-view.ts', './hit.ts', './run-text.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, CHARACTER, t, language, skillName$1, skillCombo, zoneName, zoneDebuff, zoneTag, MERCHANT, zoneOf, floorEffectZones, nextDuel, maxHpOf, atCheckpoint, pieceShort, textUnits, RUN_TEXT;
+  var _createForOfIteratorHelperLoose, cclegacy, CHARACTER, t, language, skillName$1, skillCombo, zoneName, zoneDebuff, zoneTag, MERCHANT, zoneOf, floorEffectZones, nextDuel, maxHpOf, atCheckpoint, pieceShort, wrapText, textUnits, RUN_TEXT;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -22678,6 +23003,7 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
     }, function (module) {
       pieceShort = module.pieceShort;
     }, function (module) {
+      wrapText = module.wrapText;
       textUnits = module.textUnits;
     }, function (module) {
       RUN_TEXT = module.RUN_TEXT;
@@ -22685,11 +23011,72 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
     execute: function () {
       exports({
         duelFightTexts: duelFightTexts,
+        runMonsterLines: runMonsterLines,
         runView: runView,
         zoneEffectTag: zoneEffectTag
       });
       cclegacy._RF.push({}, "29b2b/DnrFKvLWasnlkqum+", "run-model", undefined); // The run page without the engine: between two duels of a run it shows what the last duel gave (duel and floor
       var RUN_PIECES_SHOWN = exports('RUN_PIECES_SHOWN', 4);
+
+      /**
+       * The monster's lines under "Next: ..." on the run page (review 4: two or more traits wrapped over the Next line
+       * and the description). Font size, units a line (textUnits; the 680 px inside the panel / (0.56 x size) per unit,
+       * a Chinese character being 2 units) and the lines the panel holds below the Next line (top RUN_MONSTER_TOP, down
+       * to the panel's bottom at 120 + 4: 5 lines of 1.25 x size). Traits take up to `traitRows` lines with their texts
+       * (three traits fit in both languages); more traits are named without their texts. The description gets the rest.
+       */
+      var RUN_MONSTER_LAYOUT = exports('RUN_MONSTER_LAYOUT', {
+        en: {
+          size: 18,
+          chars: 66,
+          rows: 5,
+          traitRows: 3
+        },
+        zh: {
+          size: 20,
+          chars: 60,
+          rows: 5,
+          traitRows: 3
+        }
+      });
+      /** The top of the traits block (the Next line is centred at 266, 24 px). */
+      var RUN_MONSTER_TOP = exports('RUN_MONSTER_TOP', 250);
+      /** Lays out the traits and the description in the run panel's lines (RUN_MONSTER_LAYOUT). */
+      function runMonsterLines(traits, description) {
+        var L = RUN_MONSTER_LAYOUT[language() === 'zh' ? 'zh' : 'en'];
+        var tr = '';
+        if (traits.length) {
+          var full = wrapText(RUN_TEXT.traits(traits.map(function (x) {
+            return RUN_TEXT.trait(x.name, x.text);
+          }).join(t('common.listJoin'))), L.chars);
+          tr = full.split('\n').length <= L.traitRows ? full : wrapText(RUN_TEXT.traits(traits.map(function (x) {
+            return x.name;
+          }).join(t('common.listJoin'))), L.chars);
+        }
+        var used = tr ? tr.split('\n').length : 0;
+        var left = Math.max(0, L.rows - used);
+        var all = description && left > 0 ? wrapText(description, L.chars).split('\n') : [];
+        var lines = all.slice(0, left);
+        // A description cut short ends in "…" (review 4 on screen: it stopped mid-sentence, "It covers a side you strike
+        // twice in a").
+        if (all.length > lines.length && lines.length) lines[lines.length - 1] = withEllipsis(lines[lines.length - 1], L.chars);
+        return {
+          size: L.size,
+          traits: tr,
+          description: lines.join('\n')
+        };
+      }
+
+      /** A line that goes on: "…" at its end, dropping the last word (a Chinese character) when it would not fit. */
+      function withEllipsis(line, chars) {
+        var trim = function trim(x) {
+          return x.replace(/[\s,，、;；:：]+$/, '');
+        };
+        var s = trim(line);
+        var last = Array.from(s).pop() || '';
+        if (textUnits(s) + 2 > chars) s = trim(textUnits(last) === 1 && /\s/.test(s) ? s.replace(/\s+\S*$/, '') : Array.from(s).slice(0, -1).join(''));
+        return s + '…';
+      }
       function skillName(id) {
         return RUN_TEXT.skillWithCombo(skillName$1(id), skillCombo(id));
       }
@@ -22740,7 +23127,7 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
         buttons.push({
           id: 'potion',
           label: c.inventory.potions > 0 ? RUN_TEXT.potion(Math.max(0, heal), c.inventory.potions) : RUN_TEXT.noPotion,
-          enabled: c.inventory.potions > 0 && run.hp < max && !!d,
+          enabled: c.inventory.potions > 0 && run.hp < max && !!d && !run.inDuel,
           primary: false
         });
         if (checkpoint) buttons.push({
@@ -22769,12 +23156,18 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
           hp: run.hp,
           maxHp: max,
           hpLine: RUN_TEXT.hp(run.hp, max),
-          nextLine: d ? (d.spec.kind !== 'normal' ? RUN_TEXT.boss : '') + RUN_TEXT.next(d.monster.name, d.monster.level, d.monster.maxHp) : '',
+          // A zone boss is named once: "ZONE BOSS · Next: Myconid Queen" (review 4: "BOSS · Next: Zone boss: ...").
+          nextLine: d ? (d.spec.kind === 'zoneBoss' ? RUN_TEXT.zoneBoss : d.spec.kind === 'boss' ? RUN_TEXT.boss : '') + RUN_TEXT.next(d.monster.baseName, d.monster.floorLevel, d.monster.maxHp) : '',
           boss: !!d && d.spec.kind !== 'normal',
           traitsLine: d && d.monster.traits.length ? RUN_TEXT.traits(d.monster.traits.map(function (tr) {
             return RUN_TEXT.trait(tr.name, tr.text);
           }).join(t('common.listJoin'))) : '',
           description: d ? d.monster.description.join(t('common.sentenceJoin')) : '',
+          monster: d ? runMonsterLines(d.monster.traits, d.monster.description.join(t('common.sentenceJoin'))) : {
+            size: RUN_MONSTER_LAYOUT.en.size,
+            traits: '',
+            description: ''
+          },
           lootLine: RUN_TEXT.loot(run.loot.gold, run.loot.ore, run.loot.gear.length),
           pieces: shown,
           buttons: buttons
@@ -22824,7 +23217,7 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
 });
 
 System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rarity-color.ts', './i18n.ts', './hit.ts', './ui-page.ts', './run-model.ts'], function (exports) {
-  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, rarityColor, language, wrapText, textUnits, UI, rgba, UiPage, runView;
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, rarityColor, language, wrapText, textUnits, UI, rgba, UiPage, runView, RUN_MONSTER_TOP;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -22845,6 +23238,7 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
       UiPage = module.UiPage;
     }, function (module) {
       runView = module.runView;
+      RUN_MONSTER_TOP = module.RUN_MONSTER_TOP;
     }],
     execute: function () {
       cclegacy._RF.push({}, "3c5d7N2A/RAsJRg4BRJqwXD", "run-page", undefined); // The run page between duels: the last duel's result (and a cleared floor), HP carried, the next duel, the loot
@@ -22872,19 +23266,6 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
         chars: 55,
         rows: 7
       }];
-      /** The monster's lines under the next duel: English at 18, Chinese at 20 (fewer units a line). */
-      var SMALL = {
-        en: {
-          size: 18,
-          traits: 60,
-          desc: 64
-        },
-        zh: {
-          size: 20,
-          traits: 54,
-          desc: 57
-        }
-      };
       var RunPage = exports('RunPage', /*#__PURE__*/function (_UiPage) {
         _inheritsLoose(RunPage, _UiPage);
         function RunPage(c, last, on, notice) {
@@ -22925,7 +23306,6 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
           var fit = fits.find(function (f) {
             return rows(f) <= f.rows;
           }) || fits[fits.length - 1];
-          var sm = SMALL[language() === 'zh' ? 'zh' : 'en'];
           var y = 532;
           for (var _iterator = _createForOfIteratorHelperLoose(v.outcome), _step; !(_step = _iterator()).done;) {
             var line = _step.value;
@@ -22934,15 +23314,12 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
           if (v.banner) this.block(wrapText(v.banner, fit.chars), fit.size, y - 4, UI.gold, 0);
           this.label(v.hpLine, 22, 0, 300, UI.text);
           if (v.nextLine) {
-            var n = this.label(v.nextLine, 24, 0, 248, v.boss ? UI.red : UI.text);
+            var n = this.label(v.nextLine, 24, 0, 266, v.boss ? UI.red : UI.text);
             n.fontSize = Math.min(24, Math.floor(700 / (0.55 * textUnits(v.nextLine))));
-            var ty = 214;
-            if (v.traitsLine) {
-              this.label(wrapText(v.traitsLine, sm.traits), sm.size, 0, ty, UI.red);
-              ty -= 30;
-            }
-            var desc = wrapText(v.description, sm.desc).split('\n').slice(0, ty < 214 ? 2 : 3).join('\n');
-            this.block(desc, sm.size, ty + 10, UI.dim, 0);
+            // Traits, then the description, top down from under the Next line (run-model.ts runMonsterLines).
+            var ty = RUN_MONSTER_TOP;
+            if (v.monster.traits) ty = this.block(v.monster.traits, v.monster.size, ty, UI.red, 0);
+            if (v.monster.description) this.block(v.monster.description, v.monster.size, ty, UI.dim, 0);
           }
           this.label(v.lootLine, 22, 0, 98, UI.gold);
           v.pieces.forEach(function (p, i) {
@@ -23128,6 +23505,9 @@ System.register("chunks:///_virtual/run-text.ts", ['cc', './i18n.ts'], function 
         get boss() {
           return t('run.boss');
         },
+        get zoneBoss() {
+          return t('run.zoneBoss');
+        },
         traits: function traits(list) {
           return t('run.traits', {
             list: list
@@ -23212,7 +23592,7 @@ System.register("chunks:///_virtual/run-text.ts", ['cc', './i18n.ts'], function 
 });
 
 System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './floors.ts', './gear2.ts', './monsters.ts', './run2.ts', './floors2.ts', './i18n.ts', './names.ts', './gear.ts', './rng.ts', './run-state.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, toFightOptions, copyCharacter, addWin, markFloorCleared, addGold, CHARACTER, RACES, FLOORS, GEAR, MERCHANT, MONSTERS, FLOOR_MONSTERS, RUN, TRAIT_IDS, RUN_CONFIG, TRAITS, floorPool, floorMonsterId, monsterOnFloor, zoneEnvironment, floorKind, t, tieredMonsterName, traitName, traitText, monsterDescription, rollDrop, rollOre, MAX_ORE, sellPrice, nextInt, seedRng, copyRun;
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, toFightOptions, copyCharacter, addWin, markFloorCleared, addGold, CHARACTER, RACES, FLOORS, GEAR, MERCHANT, MONSTERS, FLOOR_MONSTERS, RUN, TRAIT_IDS, RUN_CONFIG, TRAITS, floorPool, floorMonsterId, monsterOnFloor, zoneEnvironment, floorKind, t, tieredMonsterName, monsterDescription, traitName, traitStacks, traitText, rollDrop, rollOre, MAX_ORE, sellPrice, nextInt, seedRng, copyRun;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -23251,9 +23631,10 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
       t = module.t;
     }, function (module) {
       tieredMonsterName = module.tieredMonsterName;
-      traitName = module.traitName;
-      traitText = module.traitText;
       monsterDescription = module.monsterDescription;
+      traitName = module.traitName;
+      traitStacks = module.traitStacks;
+      traitText = module.traitText;
     }, function (module) {
       rollDrop = module.rollDrop;
       rollOre = module.rollOre;
@@ -23274,6 +23655,7 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
         duelFightOptions: duelFightOptions,
         duelGold: duelGold,
         duelHpToSave: duelHpToSave,
+        duelInProgress: duelInProgress,
         duelLoot: duelLoot,
         duelMonster: duelMonster,
         duelPool: duelPool,
@@ -23286,6 +23668,7 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
         maxHpOf: maxHpOf,
         nextDuel: nextDuel,
         readRun: readRun,
+        startDuel: startDuel,
         startRun: startRun,
         traitCount: traitCount,
         winDuel: winDuel
@@ -23403,17 +23786,38 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
           }) : base,
           baseName: base,
           level: level,
+          floorLevel: s.level,
           maxHp: Math.max(1, Math.round(type.maxHp * hpScale)),
-          traits: spec.traits.map(function (id) {
-            return {
-              id: id,
-              name: traitName(id),
-              text: traitText(id)
-            };
-          }),
+          traits: groupTraits(spec.traits),
           description: monsterDescription(type.id),
           options: options
         };
+      }
+
+      /** The drawn traits for display: each id once with its count; a name gets "×n" when its copies add up. */
+      function groupTraits(ids) {
+        var out = [];
+        var _loop = function _loop() {
+          var id = _step2.value;
+          var have = out.find(function (x) {
+            return x.id === id;
+          });
+          if (have) have.count++;else out.push({
+            id: id,
+            count: 1,
+            name: '',
+            text: ''
+          });
+        };
+        for (var _iterator2 = _createForOfIteratorHelperLoose(ids), _step2; !(_step2 = _iterator2()).done;) {
+          _loop();
+        }
+        for (var _i = 0, _out = out; _i < _out.length; _i++) {
+          var x = _out[_i];
+          x.name = traitName(x.id) + (x.count > 1 && traitStacks(x.id) ? ' ×' + x.count : '');
+          x.text = traitText(x.id, x.count);
+        }
+        return out;
       }
 
       /** Gold for a won duel: outline x 1.03^(floor - 1); a boss x3; the race's gold scale (Human +10%). */
@@ -23529,6 +23933,7 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
             run.loot.gold = Math.min(CHARACTER.goldMax, run.loot.gold + soldOnSpot);
           }
         }
+        delete run.inDuel;
         run.duelsWon += 1;
         run.duel += 1;
         var floorCleared = null;
@@ -23578,9 +23983,24 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
         };
       }
 
+      /** The next duel starts: the run remembers it until the duel is won or the run ends, so a reload goes back into
+       * that duel (duelInProgress) and not to the run page. Null when there is no next duel. */
+      function startDuel(c) {
+        if (!c.run || !nextDuel(c)) return null;
+        var out = copyCharacter(c);
+        out.run.inDuel = true;
+        return out;
+      }
+
+      /** True while a started duel is not over (also after a reload). */
+      function duelInProgress(c) {
+        return !!c && !!c.run && !!c.run.inDuel && nextDuel(c) !== null;
+      }
+
       /** Drinks a healing potion between duels (MERCHANT.potionHeal of max HP). */
       function drinkPotion(c) {
         if (!c.run) return fail('not in a run');
+        if (c.run.inDuel) return fail('in a duel');
         if (c.inventory.potions < 1) return fail('no potions');
         var max = maxHpOf(c);
         if (c.run.hp >= max) return fail('HP is full');
@@ -23621,8 +24041,8 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
           count: 0,
           gold: 0
         };
-        for (var _iterator2 = _createForOfIteratorHelperLoose(loot.gear), _step2; !(_step2 = _iterator2()).done;) {
-          var spec = _step2.value;
+        for (var _iterator3 = _createForOfIteratorHelperLoose(loot.gear), _step3; !(_step3 = _iterator3()).done;) {
+          var spec = _step3.value;
           if (out.inventory.bag.length < GEAR.bagSize) {
             var p = _extends({}, spec, {
               extras: spec.extras.map(function (e) {
@@ -23740,8 +24160,8 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
         var seed = _int(d.seed);
         if (seed === null || !Array.isArray(d.traits) || d.traits.length > 20) return null;
         var traits = [];
-        for (var _iterator3 = _createForOfIteratorHelperLoose(d.traits), _step3; !(_step3 = _iterator3()).done;) {
-          var _t3 = _step3.value;
+        for (var _iterator4 = _createForOfIteratorHelperLoose(d.traits), _step4; !(_step4 = _iterator4()).done;) {
+          var _t3 = _step4.value;
           if (typeof _t3 !== 'string' || !TRAIT_IDS.includes(_t3)) return null;
           traits.push(_t3);
         }
@@ -23770,8 +24190,8 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
         if (floor < startFloor || floor > c.highestFloorCleared + 1 || floor > CHARACTER.floorCount + 1) return null;
         if (!Array.isArray(d.plan) || d.plan.length > 10) return null;
         var plan = [];
-        for (var _iterator4 = _createForOfIteratorHelperLoose(d.plan), _step4; !(_step4 = _iterator4()).done;) {
-          var s = _step4.value;
+        for (var _iterator5 = _createForOfIteratorHelperLoose(d.plan), _step5; !(_step5 = _iterator5()).done;) {
+          var s = _step5.value;
           var spec = readSpec(s);
           if (!spec) return null;
           plan.push(spec);
@@ -23782,14 +24202,14 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
         var ore = _int(d.loot.ore);
         if (gold === null || ore === null || !Array.isArray(d.loot.gear)) return null;
         var gear = [];
-        for (var _iterator5 = _createForOfIteratorHelperLoose(d.loot.gear.slice(0, GEAR.runLootMax)), _step5; !(_step5 = _iterator5()).done;) {
-          var _raw = _step5.value;
+        for (var _iterator6 = _createForOfIteratorHelperLoose(d.loot.gear.slice(0, GEAR.runLootMax)), _step6; !(_step6 = _iterator6()).done;) {
+          var _raw = _step6.value;
           var p = readPieceSpec(_raw);
           if (p) gear.push(p);
         }
         var won = _int(d.duelsWon);
         var cleared = _int(d.floorsCleared);
-        return {
+        return _extends({
           startFloor: startFloor,
           floor: floor,
           duel: duel,
@@ -23803,7 +24223,9 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
           },
           duelsWon: won === null ? 0 : Math.max(0, Math.min(100000, won)),
           floorsCleared: Math.max(0, Math.min(floor - startFloor, cleared === null ? 0 : cleared))
-        };
+        }, d.inDuel === true ? {
+          inDuel: true
+        } : {});
       }
       cclegacy._RF.pop();
     }
@@ -24179,7 +24601,7 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
         var gold = clampInt(goldN, 0, CHARACTER.goldMax);
         var inventory = readInventory(d.inventory);
         // The home and the guild (version 4) are read gently: anything wrong is dropped or clamped, never the character.
-        var home = readHome(d.home, highestFloorCleared);
+        var home = readHome(d.home, highestFloorCleared, level);
         var guild = readGuild(d.guild, isQuestId, isAchievementId);
         var c = {
           name: name,
@@ -26066,11 +26488,11 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "zone.10.name": "Heart of the Abyss",
         "zone.10.debuff": "All of the above, mixed",
         "trait.armored.name": "Armored",
-        "trait.armored.text": "+25% HP",
+        "trait.armored.text": "+{pct}% HP",
         "trait.fast.name": "Fast",
-        "trait.fast.text": "strikes sooner (as if 10 levels higher)",
+        "trait.fast.text": "strikes sooner, as if {n} levels higher",
         "trait.brutal.name": "Brutal",
-        "trait.brutal.text": "+20% damage",
+        "trait.brutal.text": "+{pct}% damage",
         "zone.2.tag": "Spore mist",
         "zone.3.tag": "Wet",
         "zone.4.tag": "Cold",
@@ -26171,6 +26593,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         // ---- home page (pages/home) ----
         "home.subtitle": "Floors of the Abyss",
         "home.saveLine": "{name} · {race} · level {level} · deepest floor {floor}",
+        "home.saveLineNew": "{name} · {race} · level {level} · no floor cleared yet",
         "home.replaceQuestion": "Start a new game?\nYour character {name} (level {level}) will be replaced\nwhen the new one is created.",
         "home.confirmNew": "Yes, new game",
         "home.keepIt": "No, keep it",
@@ -26204,6 +26627,8 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "result.titleDied": "You fell",
         "result.titleGaveUp": "You gave up",
         "result.reached": "From floor {start} to floor {floor}: {cleared} cleared, {duels} won.",
+        "result.reachedNone": "On floor {floor}: {duels} won, no floor cleared this time.",
+        "result.reachedNothing": "On floor {floor}: no duel won this time.",
         "result.floorsCleared": "{n} floors",
         "result.floorsCleared.one": "{n} floor",
         "result.duelsWon": "{n} duels",
@@ -26287,6 +26712,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "run.hp": "Your HP {hp} / {max}",
         "run.next": "Next: {name} · level {level} · {hp} HP",
         "run.boss": "BOSS · ",
+        "run.zoneBoss": "ZONE BOSS · ",
         "run.traits": "Traits: {list}",
         "run.trait": "{name} ({text})",
         "run.fightTitle": "Floor {floor} · duel {duel}/{count} · {name}",
@@ -26350,6 +26776,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "merchant.bought": "Bought: {what}",
         "merchant.sold": "Sold {what} for {gold} gold",
         "merchant.potionName": "a healing potion",
+        "merchant.furniture": "Furniture is delivered to your home →",
         "merchant.bagFull": "The bag is full: sell something first.",
         // ---- character page (pages/charsheet) ----
         "sheet.stat.str": "Slash damage: +{pct} per point",
@@ -26381,15 +26808,15 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         // ---- tune panel (pages/tune) ----
         "tune.slider.gameSpeed": "Game speed",
         "tune.slider.monsterWindupScale": "Monster wind-up (tell) time",
-        "tune.slider.monsterHoldLv1Ms": "Monster pose hold, level 1 (counter time)",
+        "tune.slider.monsterHoldLv1Ms": "Level 1 monster's pose (time to counter)",
         "tune.slider.monsterStrikeMs": "Monster strike",
-        "tune.slider.monsterGapLv1Ms": "Monster gap between attacks, level 1",
+        "tune.slider.monsterGapLv1Ms": "Level 1 monster's time between attacks",
         "tune.slider.playerChainGapMs": "Your gap between strikes of a chain",
         "tune.slider.playerChainPauseMs": "Your rest after 3 strikes",
         "tune.slider.blockStaminaCost": "Block stamina cost per hit",
         "tune.slider.playerDamageScale": "Your damage",
         "tune.slider.monsterDamageScale": "Monster damage",
-        "tune.slider.counterPerfectLv1Ms": "Perfect counter window, level 1",
+        "tune.slider.counterPerfectLv1Ms": "Level 1 monster's perfect counter time",
         "tune.slider.counterPerfectDamageMult": "Perfect counter damage",
         "tune.slider.counterStaggerMs": "Monster stun after a perfect counter",
         "tune.slider.staminaRegenScale": "Stamina regen",
@@ -26397,15 +26824,15 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "tune.slider.perfectDodgeWindowMs": "Perfect dodge window",
         "tune.slider.dodgeExposedMs": "Monster open after a perfect dodge",
         "tune.slider.dodgeStaminaCost": "Dodge stamina cost",
-        "tune.slider.swipeMinDist": "Swipe length for a slash",
+        "tune.slider.swipeMinDist": "Swipe length for a slash (short ← → long)",
         "tune.slider.holdMs": "Hold time for a block",
         "tune.slider.screenShake": "Screen shake",
         "tune.slider.hitPause": "Hit pause",
         "tune.button": "Tune",
         "tune.title": "Tune the fight  (paused)",
         "tune.unit.x": "{v}x",
-        "tune.unit.ms": "{v} ms",
-        "tune.unit.px": "{v} px",
+        "tune.unit.s": "{v} s",
+        "tune.unit.px": "{v}",
         "tune.row": "{name}:  {value}   (default {default})",
         "tune.changedLine": "{name}: {from} → {to}",
         "tune.copyHeader": "Karaya tuning changes:",
@@ -26514,6 +26941,9 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "fight.pause.giveUp": "Give up",
         "fight.pause.giveUpNote": "Giving up ends the run:\nyou keep your EXP but lose\nhalf of the run's loot.",
         "fight.pause.skipTutorial": "Skip the tutorial",
+        "fight.pause.pick": "Pick a monster",
+        "fight.pickHeading": "Practice",
+        "fight.pickInfo": "Pick a monster to fight. Practice gives no rewards and costs nothing.",
         // ---- tutorial (core/data/tutorial.ts lessons by goal, pages/tutorial): read in a split second, keep short ----
         "tutorial.lesson.openSlash": "Yellow lines are open sides, blue ones guarded.\nSwipe along the yellow line to slash it.",
         "tutorial.lesson.stab": "Tap the middle of the dummy to stab.",
@@ -26522,7 +26952,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "tutorial.lesson.counter": "Better: COUNTER. While the red line lights up,\nswipe along it, toward its arrow: no damage.",
         "tutorial.lesson.counterPerfect": "PERFECT counter: wait until the line turns\nGOLD, then swipe along it. It stuns the dummy.",
         "tutorial.lesson.counterFeint": "A fake: the red line jumps to the other side.\nWait for the jump, then counter the new line.",
-        "tutorial.lesson.dodge": "Purple cannot be blocked: dodge it. From the\nright = dodge LEFT: the ← corner button.",
+        "tutorial.lesson.dodge": "Purple cannot be blocked: dodge it.\nFrom the right, dodge LEFT: the ← corner button.",
         "tutorial.lesson.dodgeWrong": "Now dodge the wrong way once (→, into it)\nto see what happens. It only taps you.",
         "tutorial.lesson.perfectDodge": "From the left = dodge → just as it strikes\n(tag turns gold): perfect. Then slash at once.",
         "tutorial.lesson.counterWhite": "White cannot be blocked or dodged:\ncounter it. Swipe along the white line.",
@@ -26557,6 +26987,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "tutorial.note.dodge.2": "Wrong way: that steps into it. Dodge left, away from it.",
         "tutorial.note.dodge.3": "Purple goes through a block. Press the ← corner button.",
         "tutorial.note.dodge.4": "Press the ← corner button (or flick left at an edge) before it strikes.",
+        "tutorial.note.dodgeEarly": "Too early: your dodge was over. Press when the strike starts.",
         "tutorial.note.dodgeWrong.1": "See? The wrong way runs into it.",
         "tutorial.note.dodgeWrong.2": "That was the right way. Try → this once.",
         "tutorial.note.dodgeWrong.3": "Press the → corner button before it strikes.",
@@ -26589,6 +27020,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "tutorial.done.home.button": "Back to the title",
         // ---- Practice list by zone (pages/fight/practice-list.ts; the arrows change the zone) ----
         "fight.pickTitleZones": "or pick a monster (arrows change the zone):",
+        "fight.pickTitleFirst": "Pick a monster (arrows change the zone):",
         "fight.pickZone": "Zone {n}: {name} (floors {from} to {to})",
         // ---- Home, training, guild hall, leaderboard (outline 6 and 7; pages/house, pages/guild) ----
         "town.house": "Your home",
@@ -26629,6 +27061,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "house.needs.manor": "Needs a manor",
         "house.floorButton": "Floor {floor}",
         "house.bought": "Bought: {what}",
+        "house.boughtNoRoom": "Bought: {what}. No free place: put one piece away first.",
         "house.placedMsg": "{what} is placed.",
         "house.removedMsg": "{what} is put away.",
         "house.laidMsg": "{what} is laid.",
@@ -26670,12 +27103,21 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "training.dummy.name": "Training dummy",
         "training.fencing.name": "Fencing target",
         "training.desk.name": "Study desk",
+        "training.rack.name": "Weight rack",
+        "training.rope.name": "Skipping rope",
+        "train.how.lift": "Hold a finger still: the bar fills. Let go while it is in the green band (its middle scores most). At the top the weight drops.",
+        "train.how.skip": "The rope comes round. Tap as it reaches your feet, on the beat. A tap off the beat trips you.",
+        "train.hold": "Hold…",
+        "train.letGo": "Let go in the green!",
+        "train.capped": "{stat} is at the max for your level (+{n}): no point this time.",
+        "train.capNote": "{stat} is now at the max for your level (+{n}).",
+        "house.atCap": "Max for your level (+{n})",
         "train.how.swipe": "Swipe the way each arrow points, before the next one comes. Fast = 2 points.",
         "train.how.stab": "The bullseye swings across. Tap when it is in the middle (a stab).",
         "train.how.memory": "Remember the combo. When it hides, repeat it: swipe the arrows, ● = tap the middle.",
         "train.start": "Start",
         "train.stop": "Stop",
-        "train.stopNote": "Stop ends the session: it counts.",
+        "train.stopNote": "Start uses up one of today's sessions; Stop ends it with the score so far.",
         "train.score": "Score {score} / {max}",
         "train.great": "Great!",
         "train.good": "Good",
@@ -26707,7 +27149,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "guild.a.comfort": "Reach {need} Comfort",
         "guild.a.trained": "Earn {need} stat points by training",
         "guild.achLine": "{what} ({have}/{need})",
-        "guild.take": "Take {gold}",
+        "guild.take": "Take {gold} gold",
         "guild.reward": "{gold} gold",
         "guild.taken": "Taken",
         "guild.got": "+{gold} gold",
@@ -26719,6 +27161,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "board.you": "{name} (you)",
         "board.sample": "{name} · sample",
         "board.floor": "Floor {n}",
+        "board.floorNone": "no floor cleared yet",
         "board.records": "Your records",
         "board.training": "Best training: {list}",
         "board.rival.0": "Brann",
@@ -27104,11 +27547,11 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "zone.10.name": "深渊之心",
         "zone.10.debuff": "以上效果混合出现",
         "trait.armored.name": "坚甲",
-        "trait.armored.text": "生命 +25%",
+        "trait.armored.text": "生命 +{pct}%",
         "trait.fast.name": "迅捷",
-        "trait.fast.text": "出手更快（相当于高 10 级）",
+        "trait.fast.text": "出手更快，如同高 {n} 级",
         "trait.brutal.name": "凶暴",
-        "trait.brutal.text": "伤害 +20%",
+        "trait.brutal.text": "伤害 +{pct}%",
         "zone.2.tag": "孢子雾",
         "zone.3.tag": "潮湿",
         "zone.4.tag": "寒冷",
@@ -27209,6 +27652,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         // ---- home page (pages/home) ----
         "home.subtitle": "深渊诸层",
         "home.saveLine": "{name} · {race} · {level} 级 · 最深第 {floor} 层",
+        "home.saveLineNew": "{name} · {race} · {level} 级 · 还没有通过任何一层",
         "home.replaceQuestion": "开始新游戏？\n新角色创建后，你的角色 {name}（{level} 级）\n会被替换。",
         "home.confirmNew": "是，开始新游戏",
         "home.keepIt": "不，保留",
@@ -27242,6 +27686,8 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "result.titleDied": "你倒下了",
         "result.titleGaveUp": "你放弃了",
         "result.reached": "从第 {start} 层到第 {floor} 层：通过 {cleared}，赢下 {duels}。",
+        "result.reachedNone": "在第 {floor} 层赢下 {duels}，这次还没有通过一层。",
+        "result.reachedNothing": "在第 {floor} 层：这次一场也没赢下。",
         "result.floorsCleared": "{n} 层",
         "result.duelsWon": "{n} 场",
         "result.pieces": "{n} 件装备",
@@ -27317,6 +27763,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "run.hp": "你的生命 {hp}/{max}",
         "run.next": "下一场：{name} · {level} 级 · 生命 {hp}",
         "run.boss": "首领 · ",
+        "run.zoneBoss": "区域首领 · ",
         "run.traits": "特性：{list}",
         "run.trait": "{name}（{text}）",
         "run.fightTitle": "第 {floor} 层 · {duel}/{count} · {name}",
@@ -27374,12 +27821,13 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "merchant.basicNote": "物品等级 {level} 的基础装备（按你到过的最深存档点）。在背包里穿上。",
         "merchant.sellNote": "只能卖背包里的装备；穿着的要先脱下再卖。",
         "merchant.sellEmpty": "背包里没有能卖的东西。",
-        "merchant.sellButton": "卖 {gold}",
+        "merchant.sellButton": "卖：{gold} 金币",
         "merchant.sellSure": "确定卖掉",
         "merchant.sellQuestion": "卖掉{piece}，得 {gold} 金币？",
         "merchant.bought": "买了：{what}",
         "merchant.sold": "卖掉{what}，得到 {gold} 金币",
         "merchant.potionName": "一瓶治疗药水",
+        "merchant.furniture": "家具会送到我的家 →",
         "merchant.bagFull": "背包满了：先卖掉一些。",
         // ---- character page (pages/charsheet) ----
         "sheet.stat.str": "挥砍伤害：每点 +{pct}",
@@ -27411,15 +27859,15 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         // ---- tune panel (pages/tune) ----
         "tune.slider.gameSpeed": "游戏速度",
         "tune.slider.monsterWindupScale": "怪物蓄力时间（倍数）",
-        "tune.slider.monsterHoldLv1Ms": "怪物蓄力，1 级（反击时间）",
+        "tune.slider.monsterHoldLv1Ms": "1 级怪物的蓄力时间（可反击）",
         "tune.slider.monsterStrikeMs": "怪物出手时长",
-        "tune.slider.monsterGapLv1Ms": "怪物出招间隔，1 级",
+        "tune.slider.monsterGapLv1Ms": "1 级怪物两次出招的间隔",
         "tune.slider.playerChainGapMs": "你连击中每下的间隔",
         "tune.slider.playerChainPauseMs": "你三连击后的停顿",
         "tune.slider.blockStaminaCost": "每次格挡的体力消耗",
         "tune.slider.playerDamageScale": "你的伤害",
         "tune.slider.monsterDamageScale": "怪物伤害",
-        "tune.slider.counterPerfectLv1Ms": "完美反击窗口，1 级",
+        "tune.slider.counterPerfectLv1Ms": "1 级怪物的完美反击时间",
         "tune.slider.counterPerfectDamageMult": "完美反击伤害",
         "tune.slider.counterStaggerMs": "完美反击后怪物眩晕",
         "tune.slider.staminaRegenScale": "体力恢复",
@@ -27427,15 +27875,15 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "tune.slider.perfectDodgeWindowMs": "完美闪避窗口",
         "tune.slider.dodgeExposedMs": "完美闪避后怪物破绽",
         "tune.slider.dodgeStaminaCost": "闪避体力消耗",
-        "tune.slider.swipeMinDist": "滑多长算挥砍",
+        "tune.slider.swipeMinDist": "挥砍要划多长（短 ← → 长）",
         "tune.slider.holdMs": "按多久算格挡",
         "tune.slider.screenShake": "屏幕震动",
         "tune.slider.hitPause": "打击停顿",
         "tune.button": "调节",
         "tune.title": "调节战斗（已暂停）",
         "tune.unit.x": "{v}x",
-        "tune.unit.ms": "{v} 毫秒",
-        "tune.unit.px": "{v} 像素",
+        "tune.unit.s": "{v} 秒",
+        "tune.unit.px": "{v}",
         "tune.row": "{name}：{value}（默认 {default}）",
         "tune.changedLine": "{name}：{from} → {to}",
         "tune.copyHeader": "Karaya 调节改动：",
@@ -27544,6 +27992,9 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "fight.pause.giveUp": "放弃",
         "fight.pause.giveUpNote": "放弃会结束这次下潜：\n经验保留，\n但会丢掉一半战利品。",
         "fight.pause.skipTutorial": "跳过教程",
+        "fight.pause.pick": "选一个对手",
+        "fight.pickHeading": "练习",
+        "fight.pickInfo": "选一个对手来打。练习没有奖励，也没有损失。",
         // ---- tutorial (core/data/tutorial.ts lessons by goal, pages/tutorial): read in a split second, keep short ----
         "tutorial.lesson.openSlash": "黄线是没护住的边，蓝线是护住的边。\n顺着黄线滑动，砍它。",
         "tutorial.lesson.stab": "点假人的中间，刺击。",
@@ -27552,7 +28003,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "tutorial.lesson.counter": "更好的是反击：红线亮起时，\n朝箭头方向顺着它划，不掉血。",
         "tutorial.lesson.counterPerfect": "完美反击：等线变成金色，\n再顺着它划，能把假人打晕。",
         "tutorial.lesson.counterFeint": "假动作：红线会跳到另一边。\n等它跳过去，再反击新的线。",
-        "tutorial.lesson.dodge": "紫色挡不住：要闪避。从右边来\n= 往左闪：按角落的 ← 按钮。",
+        "tutorial.lesson.dodge": "紫色挡不住：要闪避。从右边来就往左闪：\n按角落的 ← 按钮。",
         "tutorial.lesson.dodgeWrong": "现在故意闪错一次（→，迎上去），\n看看会怎样。它只会轻轻碰你。",
         "tutorial.lesson.perfectDodge": "从左边来 = 往 → 闪。在出手瞬间闪\n（标签变金）= 完美。然后马上砍。",
         "tutorial.lesson.counterWhite": "白色挡不住也闪不开：\n只能反击。顺着白线划。",
@@ -27587,6 +28038,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "tutorial.note.dodge.2": "闪错边了：那是迎上去。往左闪，躲开它。",
         "tutorial.note.dodge.3": "紫色能穿过格挡。按角落的 ← 按钮。",
         "tutorial.note.dodge.4": "在它出手前按角落的 ← 按钮（或在屏幕边缘往左一划）。",
+        "tutorial.note.dodgeEarly": "太早了：闪避已经结束了。等它出手时再按。",
         "tutorial.note.dodgeWrong.1": "看到了吗？闪错边会撞上去。",
         "tutorial.note.dodgeWrong.2": "那是对的方向。这次试试 →。",
         "tutorial.note.dodgeWrong.3": "在它出手前按角落的 → 按钮。",
@@ -27619,6 +28071,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "tutorial.done.home.button": "回到首页",
         // ---- Practice list by zone (pages/fight/practice-list.ts; the arrows change the zone) ----
         "fight.pickTitleZones": "或选一个对手（箭头切换区域）：",
+        "fight.pickTitleFirst": "选一个对手（箭头切换区域）：",
         "fight.pickZone": "区域 {n}：{name}（第 {from} 到 {to} 层）",
         // ---- 家、训练、公会大厅、排行榜（大纲第 6、7 节；pages/house、pages/guild） ----
         "town.house": "我的家",
@@ -27659,6 +28112,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "house.needs.manor": "要庄园",
         "house.floorButton": "第 {floor} 层",
         "house.bought": "买了：{what}",
+        "house.boughtNoRoom": "买了：{what}。没有空位了：先收起一件再摆上。",
         "house.placedMsg": "{what}摆好了。",
         "house.removedMsg": "{what}收起来了。",
         "house.laidMsg": "{what}铺好了。",
@@ -27670,8 +28124,8 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "house.left": "今天还剩 {n}/{max} 次",
         "house.trainRow": "{name} · {stat}\n{tier}\n{left}",
         "house.train": "训练",
-        "house.buyEq": "买 {gold}",
-        "house.improveEq": "升级 {gold}",
+        "house.buyEq": "买：{gold} 金币",
+        "house.improveEq": "升级：{gold} 金币",
         "house.eqTop": "最好",
         "house.eqBought": "{what}：{n} 级。",
         "furniture.stool.name": "凳子",
@@ -27700,12 +28154,21 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "training.dummy.name": "训练假人",
         "training.fencing.name": "击剑靶",
         "training.desk.name": "书桌",
+        "training.rack.name": "举重架",
+        "training.rope.name": "跳绳",
+        "train.how.lift": "按住不动：进度条往上涨。在绿色区间里松手（正中间分最高）。涨到顶杠铃就掉了。",
+        "train.how.skip": "绳子一圈圈转。绳子到脚下时点一下，跟着节拍。不在节拍上点会被绊倒。",
+        "train.hold": "按住……",
+        "train.letGo": "在绿色里松手！",
+        "train.capped": "{stat} 已经是你这一级的上限（+{n}）：这次没有点。",
+        "train.capNote": "{stat} 已经到你这一级的上限（+{n}）。",
+        "house.atCap": "已到本级上限（+{n}）",
         "train.how.swipe": "按每个箭头的方向划，要在下一个出来之前。快 = 2 分。",
         "train.how.stab": "靶心左右摆动。它到正中间时点一下（刺击）。",
         "train.how.memory": "记住连招。它藏起来后照着做：箭头就划，● 就点中间。",
         "train.start": "开始",
         "train.stop": "停止",
-        "train.stopNote": "停止就结束这一次：会算一次。",
+        "train.stopNote": "按开始就用掉今天的一次；停止按当时的分数结束。",
         "train.score": "得分 {score} / {max}",
         "train.great": "漂亮！",
         "train.good": "不错",
@@ -27737,7 +28200,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "guild.a.comfort": "舒适度达到 {need}",
         "guild.a.trained": "训练得到 {need} 个属性点",
         "guild.achLine": "{what}（{have}/{need}）",
-        "guild.take": "领 {gold}",
+        "guild.take": "领取 {gold} 金币",
         "guild.reward": "{gold} 金币",
         "guild.taken": "已领取",
         "guild.got": "+{gold} 金币",
@@ -27749,6 +28212,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "board.you": "{name}（你）",
         "board.sample": "{name} · 示例",
         "board.floor": "第 {n} 层",
+        "board.floorNone": "还没有通过任何一层",
         "board.records": "你的记录",
         "board.training": "训练最好成绩：{list}",
         "board.rival.0": "布兰",
@@ -28274,8 +28738,8 @@ System.register("chunks:///_virtual/town.ts", ['./rollupPluginModLoBabelHelpers.
   };
 });
 
-System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './home.ts', './i18n.ts', './names.ts', './training.ts', './house-model.ts'], function (exports) {
-  var cclegacy, TRAINING, TRAINING_RULES, sessionsLeft, t, statShort, memoryPhase, trainingName;
+System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './home.ts', './i18n.ts', './names.ts', './home-state.ts', './training.ts', './house-model.ts'], function (exports) {
+  var cclegacy, TRAINING, TRAINING_RULES, sessionsLeft, t, statShort, trainedCap, memoryPhase, trainingName;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -28289,6 +28753,8 @@ System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './
     }, function (module) {
       statShort = module.statShort;
     }, function (module) {
+      trainedCap = module.trainedCap;
+    }, function (module) {
       memoryPhase = module.memoryPhase;
     }, function (module) {
       trainingName = module.trainingName;
@@ -28297,6 +28763,8 @@ System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './
       exports({
         againLabel: againLabel,
         feedbackWord: feedbackWord,
+        liftHint: liftHint,
+        liveHint: liveHint,
         memoryHint: memoryHint,
         memorySlots: memorySlots,
         resultLines: resultLines,
@@ -28326,6 +28794,8 @@ System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './
         swingPx: 280,
         /** Memory: the combo's symbols, this far apart. */
         symbolGap: 120,
+        /** Weight rack: the height of the filling bar. */
+        liftBarPx: 360,
         /** Touches that start below this y belong to the buttons, never to the game. */
         buttonsBelowY: -430
       });
@@ -28353,6 +28823,19 @@ System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './
         return ph === 'show' ? t('train.watch') : ph === 'answer' ? t('train.yourTurn') : '';
       }
 
+      /** The weight rack's hint line now: hold to lift, then let go in the band ('' when nothing to say). */
+      function liftHint(s) {
+        if (s.game !== 'lift' || s.done) return '';
+        var r = s.reps[s.round];
+        if (!r || r.startMs === null || s.timeMs < r.startMs) return '';
+        return r.holdAtMs === null ? t('train.hold') : t('train.letGo');
+      }
+
+      /** The live hint line of any game. */
+      function liveHint(s) {
+        return s.game === 'lift' ? liftHint(s) : memoryHint(s);
+      }
+
       /** What the memory game's symbol slots show now: the combo while shown, then the right inputs so far and '?'. */
       function memorySlots(s) {
         if (s.game !== 'memory' || s.done) return [];
@@ -28373,22 +28856,31 @@ System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './
         return Math.ceil(maxScore * TRAINING_RULES.goodShare);
       }
 
-      /** The lines after a session: the score, what it gave, the best. */
+      /** The lines after a session: the score, what it gave (or that the stat is at the max for the level), the best. */
       function resultLines(o, id) {
         var g = o.game;
+        var stat = statShort(trainingDefOf(id).stat);
+        var cap = trainedCap(o.character.level);
         var lines = [t('train.result', {
           score: g.score,
           max: g.maxScore,
           pct: Math.round(o.share * 100)
         })];
-        lines.push(o.gain > 0 ? t('train.gain', {
-          stat: statShort(trainingDefOf(id).stat),
+        if (o.gain > 0) lines.push(t('train.gain', {
+          stat: stat,
           n: o.gain
-        }) : t('train.noGain', {
+        }));else if (o.capped && g.score >= scoreForPoint(g.maxScore)) lines.push(t('train.capped', {
+          stat: stat,
+          n: cap
+        }));else lines.push(t('train.noGain', {
           need: scoreForPoint(g.maxScore)
         }));
         lines.push(t('train.best', {
           n: o.character.home.best[id]
+        }));
+        if (o.capped && o.gain > 0) lines.push(t('train.capNote', {
+          stat: stat,
+          n: cap
         }));
         return lines;
       }
@@ -28406,7 +28898,7 @@ System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './
 });
 
 System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './home2.ts', './home.ts', './i18n.ts', './training.ts', './day.ts', './hit.ts', './ui-page.ts', './upright-cover.ts', './config.ts', './gestures.ts', './training-model.ts'], function (exports) {
-  var _inheritsLoose, _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, input, Input, TRAINING_RULES, sessionsLeft, finishTraining, t, language, startTraining, trainingLongestMs, stepTraining, stabSwing, TRAIN_DIRS, localDay, wrapText, UI, rgba, UiPage, uprightShown, FIGHT_INPUT, Gestures, dirVector, trainingDefOf, TRAIN_LAYOUT, feedbackWord, trainTitle, trainHow, resultLines, againLabel, memoryHint, memorySlots, TRAIN_GLYPH;
+  var _inheritsLoose, _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, input, Input, TRAINING_RULES, sessionsLeft, beginTraining, finishTraining, t, language, startTraining, trainingLongestMs, stepTraining, stabSwing, liftFill, skipPhase, TRAIN_DIRS, localDay, wrapText, UI, rgba, UiPage, uprightShown, FIGHT_INPUT, Gestures, dirVector, trainingDefOf, TRAIN_LAYOUT, feedbackWord, trainTitle, trainHow, resultLines, againLabel, liveHint, memorySlots, TRAIN_GLYPH;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -28421,6 +28913,7 @@ System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabe
       TRAINING_RULES = module.TRAINING_RULES;
     }, function (module) {
       sessionsLeft = module.sessionsLeft;
+      beginTraining = module.beginTraining;
       finishTraining = module.finishTraining;
     }, function (module) {
       t = module.t;
@@ -28430,6 +28923,8 @@ System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabe
       trainingLongestMs = module.trainingLongestMs;
       stepTraining = module.stepTraining;
       stabSwing = module.stabSwing;
+      liftFill = module.liftFill;
+      skipPhase = module.skipPhase;
       TRAIN_DIRS = module.TRAIN_DIRS;
     }, function (module) {
       localDay = module.localDay;
@@ -28454,7 +28949,7 @@ System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabe
       trainHow = module.trainHow;
       resultLines = module.resultLines;
       againLabel = module.againLabel;
-      memoryHint = module.memoryHint;
+      liveHint = module.liveHint;
       memorySlots = module.memorySlots;
       TRAIN_GLYPH = module.TRAIN_GLYPH;
     }],
@@ -28520,6 +29015,15 @@ System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabe
             return;
           }
           this.seed = Math.floor(Math.random() * 0x7ffffffe) + 1 | 0;
+          // The session is used up now and saved before the game begins.
+          var begun = beginTraining(this.c, this.id, this.day, this.seed);
+          if (!begun.ok) {
+            this.message = begun.reason;
+            this.refresh();
+            return;
+          }
+          this.c = begun.value;
+          this.notice = this.on.changed(this.c) ? '' : t('common.saveFailed');
           var game = trainingDefOf(this.id).game;
           this.state = startTraining(game, this.seed);
           this.longestMs = trainingLongestMs(game);
@@ -28529,10 +29033,13 @@ System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabe
           this.outcome = null;
           this.message = '';
           this.feedback = '';
-          // The fight's gestures around the game's centre; the fencing target and the study desk (● = a tap) take a tap
-          // anywhere (their circle is the screen): nothing on the desk marks where "the middle" ends.
-          var cfg = game === 'stab' || game === 'memory' ? _extends({}, FIGHT_INPUT, {
+          // The fight's gestures around the game's centre; the fencing target, the rope and the study desk (● = a tap) take
+          // a tap anywhere (their circle is the screen): nothing on the desk marks where "the middle" ends. The weight
+          // rack takes a hold (the fight's block) anywhere: no centre circle.
+          var cfg = game === 'stab' || game === 'memory' || game === 'skip' ? _extends({}, FIGHT_INPUT, {
             centreRadius: 2000
+          }) : game === 'lift' ? _extends({}, FIGHT_INPUT, {
+            centreRadius: 0
           }) : FIGHT_INPUT;
           this.gestures = new Gestures(cfg, TRAIN_LAYOUT.centreX, TRAIN_LAYOUT.centreY, 100000);
           this.phase = 'play';
@@ -28542,7 +29049,7 @@ System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabe
         /** Stop, or the game ran out: the session is scored by the core and saved. */;
         _proto.finish = function finish() {
           if (this.phase !== 'play') return;
-          var r = finishTraining(this.c, this.id, this.day, this.seed, this.inputs);
+          var r = finishTraining(this.c, this.id, this.day, this.inputs);
           this.phase = 'done';
           this.gestures = null;
           if (!r.ok) {
@@ -28558,6 +29065,7 @@ System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabe
         _proto.update = function update(dt) {
           if (this.phase === 'play' && this.state && !this.news.isOpen) {
             this.clockMs += Math.min(100, dt * 1000);
+            if (this.gestures) this.take(this.gestures.tick(this.clockMs)); // a still finger becomes a hold (the rack)
             var fb = stepTraining(this.state, this.pending, this.clockMs);
             this.pending = [];
             for (var _iterator = _createForOfIteratorHelperLoose(fb), _step; !(_step = _iterator()).done;) {
@@ -28653,7 +29161,7 @@ System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabe
             score: s.score,
             max: s.maxScore
           }));
-          set(this.hintLabel, memoryHint(s));
+          set(this.hintLabel, liveHint(s));
           set(this.feedbackLabel, this.clockMs - this.feedbackAt < FEEDBACK_MS ? this.feedback : '');
           var slots = memorySlots(s);
           this.slotLabels.forEach(function (l, i) {
@@ -28744,6 +29252,73 @@ System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabe
               g.circle(x, cy, 10);
               g.fill();
             }
+          } else if (s.game === 'lift') {
+            // The weight rack: a barbell over a tall bar that fills while held; let go in the green band.
+            var _r = s.reps[s.round];
+            var H = TRAIN_LAYOUT.liftBarPx,
+              x0 = cx - 40,
+              y0 = cy - H / 2;
+            g.fillColor = rgba(45, 45, 58);
+            g.roundRect(x0, y0, 80, H, 10);
+            g.fill();
+            if (_r) {
+              g.fillColor = rgba(60, 150, 80);
+              g.rect(x0, y0 + _r.bandLow * H, 80, (_r.bandHigh - _r.bandLow) * H);
+              g.fill();
+              var f = _r.points === null ? liftFill(_r, s.timeMs) : 0;
+              if (f > 0) {
+                g.fillColor = f > _r.bandHigh ? rgba(230, 90, 60) : rgba(255, 200, 80);
+                g.roundRect(x0 + 12, y0 + 4, 56, Math.max(8, f * H - 8), 8);
+                g.fill();
+              }
+              // The barbell rises with the bar.
+              var by = y0 + H + 30 + f * 30;
+              g.fillColor = rgba(170, 170, 185);
+              g.rect(cx - 200, by - 6, 400, 12);
+              g.fill();
+              g.fillColor = rgba(90, 90, 105);
+              g.roundRect(cx - 220, by - 40, 36, 80, 6);
+              g.fill();
+              g.roundRect(cx + 184, by - 40, 36, 80, 6);
+              g.fill();
+            }
+          } else if (s.game === 'skip') {
+            // The rope: it turns round the jumper and reaches the feet on every beat (bright as it comes).
+            var _p = skipPhase(s, s.timeMs);
+            var feet = cy - 150,
+              hands = cy + 10;
+            g.fillColor = rgba(220, 200, 170);
+            g.circle(cx, cy + 120, 34);
+            g.fill();
+            g.strokeColor = rgba(220, 200, 170);
+            g.lineWidth = 14;
+            g.moveTo(cx, cy + 86);
+            g.lineTo(cx, cy - 60);
+            g.stroke();
+            g.moveTo(cx, cy - 60);
+            g.lineTo(cx - 40, feet);
+            g.stroke();
+            g.moveTo(cx, cy - 60);
+            g.lineTo(cx + 40, feet);
+            g.stroke();
+            g.moveTo(cx, cy + 50);
+            g.lineTo(cx - 120, hands);
+            g.stroke();
+            g.moveTo(cx, cy + 50);
+            g.lineTo(cx + 120, hands);
+            g.stroke();
+            var low = Math.cos(2 * Math.PI * _p); // 1 at the feet, -1 overhead
+            var yMid = hands - low * (hands - feet + 30);
+            var near = _p < 0.12 || _p > 0.88;
+            g.strokeColor = near ? rgba(255, 215, 70) : rgba(140, 140, 160);
+            g.lineWidth = 8;
+            g.moveTo(cx - 120, hands);
+            g.quadraticCurveTo(cx, 2 * yMid - hands, cx + 120, hands);
+            g.stroke();
+            g.strokeColor = rgba(90, 90, 110);
+            g.lineWidth = 4;
+            g.circle(cx, feet - 20, 70);
+            g.stroke();
           } else {
             // The desk: a dark board behind the combo.
             g.fillColor = rgba(40, 34, 30);
@@ -28772,6 +29347,12 @@ System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabe
             });else if (_c.kind === 'stab') this.record({
               kind: 'tap',
               atMs: this.clockMs
+            });else if (_c.kind === 'blockStart') this.record({
+              kind: 'hold',
+              atMs: this.clockMs
+            });else if (_c.kind === 'blockStop') this.record({
+              kind: 'release',
+              atMs: this.clockMs
             });
           }
         };
@@ -28798,7 +29379,10 @@ System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabe
         _proto.onGameCancel = function onGameCancel(e) {
           if (!this.gestures) return;
           var p = this.gamePos(e);
-          this.gestures.up(e.getID() || 0, p.x, p.y, this.clockMs);
+          // Only a held block's end counts (the rack's let-go); a cancelled touch is never a swipe or a tap.
+          this.take(this.gestures.up(e.getID() || 0, p.x, p.y, this.clockMs).filter(function (c) {
+            return c.kind === 'blockStop';
+          }));
         }
 
         /** Debug handle: the glyph of each symbol (browser checks read the memory combo). */;
@@ -28841,10 +29425,14 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
     }],
     execute: function () {
       exports({
+        liftFill: liftFill,
+        liftPoints: liftPoints,
         memoryAnswerMs: memoryAnswerMs,
         memoryPhase: memoryPhase,
         memoryShowMs: memoryShowMs,
         playTraining: playTraining,
+        skipPhase: skipPhase,
+        skipPoints: skipPoints,
         stabPoints: stabPoints,
         stabSwing: stabSwing,
         startTraining: startTraining,
@@ -28928,10 +29516,62 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
             nextStartMs: _G2.gapMs
           };
         }
+        if (game === 'lift') {
+          var _G3 = TRAIN_GAMES.lift;
+          var reps = [];
+          for (var _i2 = 0; _i2 < _G3.lifts; _i2++) {
+            var k = _G3.lifts > 1 ? _i2 / (_G3.lifts - 1) : 0;
+            var width = lerp(_G3.firstBand, _G3.lastBand, k);
+            var low = _G3.bandLow + nextRandom(rng) * (_G3.bandHigh - width - _G3.bandLow);
+            reps.push({
+              bandLow: low,
+              bandHigh: low + width,
+              fillMs: Math.round(lerp(_G3.firstFillMs, _G3.lastFillMs, k)),
+              startMs: null,
+              holdAtMs: null,
+              points: null
+            });
+          }
+          return {
+            game: game,
+            seed: seed,
+            timeMs: 0,
+            score: 0,
+            maxScore: _G3.lifts * 3,
+            done: false,
+            reps: reps,
+            round: 0,
+            nextStartMs: _G3.gapMs,
+            holding: false
+          };
+        }
+        if (game === 'skip') {
+          var _G4 = TRAIN_GAMES.skip;
+          var beats = [];
+          var _at = _G4.firstAtMs;
+          for (var _i3 = 0; _i3 < _G4.beats; _i3++) {
+            beats.push({
+              atMs: _at,
+              points: null
+            });
+            // The gaps shorten, with a small seeded swing so no two games keep the same beat (agent).
+            var gap = lerp(_G4.firstBeatMs, _G4.lastBeatMs, _G4.beats > 1 ? _i3 / (_G4.beats - 1) : 0);
+            _at += Math.round(gap * (0.95 + 0.1 * nextRandom(rng)));
+          }
+          return {
+            game: game,
+            seed: seed,
+            timeMs: 0,
+            score: 0,
+            maxScore: _G4.beats * _G4.points,
+            done: false,
+            beats: beats
+          };
+        }
         var G = TRAIN_GAMES.memory;
         var rounds = G.lengths.map(function (len) {
           var seq = [];
-          for (var _i2 = 0; _i2 < len; _i2++) seq.push(freshSymbol(rng, SYMBOLS, _i2 > 0 ? seq[_i2 - 1] : null));
+          for (var _i4 = 0; _i4 < len; _i4++) seq.push(freshSymbol(rng, SYMBOLS, _i4 > 0 ? seq[_i4 - 1] : null));
           return {
             seq: seq,
             startMs: null,
@@ -28968,6 +29608,43 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
           if (distance <= g.within) return g.points;
         }
         return 0;
+      }
+
+      // ---------------- the weight rack and the rope ----------------
+
+      /** How full the lift's bar is at game time t (0..1; 0 before the hold). */
+      function liftFill(r, t) {
+        if (r.holdAtMs === null) return 0;
+        return Math.max(0, Math.min(1, (t - r.holdAtMs) / r.fillMs));
+      }
+
+      /** The points of letting go with the bar this full: the band's middle third 3, the band 2, just outside it 1. */
+      function liftPoints(r, fill) {
+        var mid = (r.bandLow + r.bandHigh) / 2,
+          half = (r.bandHigh - r.bandLow) / 2;
+        var d = Math.abs(fill - mid);
+        if (fill >= 1) return 0;
+        if (d <= half / 3) return 3;
+        if (d <= half) return 2;
+        return d <= half + TRAIN_GAMES.lift.nearShare ? 1 : 0;
+      }
+
+      /** Where the rope is at game time t: 0 = at the feet (a beat), 0.5 = overhead, going on to 1 at the next beat. */
+      function skipPhase(s, t) {
+        var b = s.beats;
+        var i = 0;
+        while (i < b.length && b[i].atMs <= t) i++;
+        if (i >= b.length) return 0;
+        var prev = i > 0 ? b[i - 1].atMs : b[0].atMs - (b.length > 1 ? b[1].atMs - b[0].atMs : TRAIN_GAMES.skip.firstBeatMs);
+        var k = (t - prev) / (b[i].atMs - prev);
+        return k < 0 ? 0 : k - Math.floor(k);
+      }
+
+      /** The points of a tap this far (ms) from its beat. */
+      function skipPoints(offMs) {
+        var G = TRAIN_GAMES.skip;
+        var d = Math.abs(offMs);
+        return d <= G.greatMs ? G.points : d <= G.okMs ? 1 : 0;
       }
 
       /** The memory round's phase at game time t. */
@@ -29030,15 +29707,17 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
             s.nextStartMs = end + G.gapMs;
           }
           if (s.round >= s.rounds.length) s.done = true;
-        } else {
-          var _G3 = TRAIN_GAMES.memory;
-          while (s.round < s.rounds.length) {
-            var _r = s.rounds[s.round];
+        } else if (s.game === 'lift') {
+          var _G5 = TRAIN_GAMES.lift;
+          while (s.round < s.reps.length) {
+            var _r = s.reps[s.round];
             if (_r.startMs === null) {
               if (t < s.nextStartMs) break;
               _r.startMs = s.nextStartMs;
+              if (s.holding) _r.holdAtMs = _r.startMs; // a finger already down lifts at once
             }
-            var _end = _r.startMs + memoryShowMs(_r) + memoryAnswerMs(_r);
+            // Not held in time, or held to the top (the weight drops): 0.
+            var _end = _r.holdAtMs === null ? _r.startMs + _G5.waitMaxMs : _r.holdAtMs + _r.fillMs;
             if (t < _end) break;
             _r.points = 0;
             out.push({
@@ -29048,7 +29727,44 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
               atMs: _end
             });
             s.round += 1;
-            s.nextStartMs = _end + _G3.gapMs;
+            s.nextStartMs = _end + _G5.gapMs;
+          }
+          if (s.round >= s.reps.length) s.done = true;
+        } else if (s.game === 'skip') {
+          var _G6 = TRAIN_GAMES.skip;
+          s.beats.forEach(function (b, i) {
+            if (b.points === null && b.atMs + _G6.okMs < t) {
+              b.points = 0;
+              out.push({
+                grade: 'miss',
+                points: 0,
+                index: i,
+                atMs: b.atMs + _G6.okMs
+              });
+            }
+          });
+          if (s.beats.every(function (b) {
+            return b.points !== null;
+          })) s.done = true;
+        } else {
+          var _G7 = TRAIN_GAMES.memory;
+          while (s.round < s.rounds.length) {
+            var _r2 = s.rounds[s.round];
+            if (_r2.startMs === null) {
+              if (t < s.nextStartMs) break;
+              _r2.startMs = s.nextStartMs;
+            }
+            var _end2 = _r2.startMs + memoryShowMs(_r2) + memoryAnswerMs(_r2);
+            if (t < _end2) break;
+            _r2.points = 0;
+            out.push({
+              grade: 'miss',
+              points: 0,
+              index: s.round,
+              atMs: _end2
+            });
+            s.round += 1;
+            s.nextStartMs = _end2 + _G7.gapMs;
           }
           if (s.round >= s.rounds.length) s.done = true;
         }
@@ -29083,10 +29799,10 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
         }
         if (s.game === 'stab') {
           if (input.kind !== 'tap') return;
-          var _r2 = s.rounds[s.round];
-          if (!_r2 || _r2.startMs === null || t < _r2.startMs) return; // in the gap between rounds
-          var _points = stabPoints(Math.abs(stabSwing(_r2, t - _r2.startMs)));
-          _r2.points = _points;
+          var _r3 = s.rounds[s.round];
+          if (!_r3 || _r3.startMs === null || t < _r3.startMs) return; // in the gap between rounds
+          var _points = stabPoints(Math.abs(stabSwing(_r3, t - _r3.startMs)));
+          _r3.points = _points;
           s.score += _points;
           out.push({
             grade: gradeOf(_points, TRAIN_GAMES.stab.grades[0].points),
@@ -29099,6 +29815,68 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
           if (s.round >= s.rounds.length) s.done = true;
           return;
         }
+        if (s.game === 'lift') {
+          if (input.kind === 'hold') {
+            s.holding = true;
+            var _r4 = s.reps[s.round];
+            if (_r4 && _r4.startMs !== null && t >= _r4.startMs && _r4.holdAtMs === null) _r4.holdAtMs = t;
+            return;
+          }
+          if (input.kind !== 'release') return;
+          s.holding = false;
+          var _r5 = s.reps[s.round];
+          if (!_r5 || _r5.holdAtMs === null || _r5.points !== null) return; // let go in the gap: nothing
+          var _points2 = liftPoints(_r5, liftFill(_r5, t));
+          _r5.points = _points2;
+          s.score += _points2;
+          out.push({
+            grade: gradeOf(_points2, 3),
+            points: _points2,
+            index: s.round,
+            atMs: t
+          });
+          s.round += 1;
+          s.nextStartMs = t + TRAIN_GAMES.lift.gapMs;
+          if (s.round >= s.reps.length) s.done = true;
+          return;
+        }
+        if (s.game === 'skip') {
+          if (input.kind !== 'tap') return;
+          var _G8 = TRAIN_GAMES.skip;
+          var _i5 = s.beats.findIndex(function (b) {
+            return b.points === null && Math.abs(t - b.atMs) <= _G8.okMs;
+          });
+          if (_i5 >= 0) {
+            var _points3 = skipPoints(t - s.beats[_i5].atMs);
+            s.beats[_i5].points = _points3;
+            s.score += _points3;
+            out.push({
+              grade: _points3 >= _G8.points ? 'great' : 'good',
+              points: _points3,
+              index: _i5,
+              atMs: t
+            });
+          } else {
+            // Near no beat: you trip, and the next beat is lost.
+            var j = s.beats.findIndex(function (b) {
+              return b.points === null && b.atMs > t;
+            });
+            if (j >= 0) {
+              s.beats[j].points = 0;
+              out.push({
+                grade: 'miss',
+                points: 0,
+                index: j,
+                atMs: t
+              });
+            }
+          }
+          if (s.beats.every(function (b) {
+            return b.points !== null;
+          })) s.done = true;
+          return;
+        }
+        if (input.kind === 'hold' || input.kind === 'release') return;
         var r = s.rounds[s.round];
         if (!r || memoryPhase(r, t) !== 'answer') return; // while the combo is shown, inputs do nothing
         var sym = input.kind === 'tap' ? 'C' : input.dir;
@@ -29158,7 +29936,7 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
       }
       function validInput(i) {
         if (!i || typeof i.atMs !== 'number' || !Number.isFinite(i.atMs) || i.atMs < 0) return false;
-        if (i.kind === 'tap') return true;
+        if (i.kind === 'tap' || i.kind === 'hold' || i.kind === 'release') return true;
         return i.kind === 'swipe' && TRAIN_DIRS.includes(i.dir);
       }
 
@@ -29181,8 +29959,23 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
           return s.arrows[s.arrows.length - 1].endMs;
         }
         if (game === 'stab') {
-          var _G4 = TRAIN_GAMES.stab;
-          return _G4.rounds * (_G4.gapMs + _G4.roundMaxMs);
+          var _G9 = TRAIN_GAMES.stab;
+          return _G9.rounds * (_G9.gapMs + _G9.roundMaxMs);
+        }
+        if (game === 'lift') {
+          // Every lift held at the last moment and to the top.
+          var _s = startTraining('lift', 1);
+          var _G10 = TRAIN_GAMES.lift;
+          return _s.reps.reduce(function (a, r) {
+            return a + _G10.gapMs + _G10.waitMaxMs + r.fillMs;
+          }, 0);
+        }
+        if (game === 'skip') {
+          // The beats swing a little per seed: the longest they can be.
+          var _G11 = TRAIN_GAMES.skip;
+          var _t = _G11.firstAtMs;
+          for (var i = 0; i < _G11.beats - 1; i++) _t += Math.round(lerp(_G11.firstBeatMs, _G11.lastBeatMs, _G11.beats > 1 ? i / (_G11.beats - 1) : 0) * 1.05);
+          return _t + _G11.okMs;
         }
         var G = TRAIN_GAMES.memory;
         var t = 0;
@@ -29442,7 +30235,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           return (i - 1) * (TUNE_LAYOUT.bottomButtonW + TUNE_LAYOUT.bottomButtonGap);
         };
         _proto.sliderAt = function sliderAt(x, y) {
-          if (Math.abs(x) > TUNE_LAYOUT.trackHalfW + TUNE_LAYOUT.knobRadius * 2) return -1;
+          if (Math.abs(x) > TUNE_LAYOUT.trackHalfW + TUNE_LAYOUT.trackHitH / 2) return -1; // a finger a little past either end still grabs it
           for (var i = 0; i <= SOUND_ROW; i++) if (Math.abs(y - this.trackY(i)) <= TUNE_LAYOUT.trackHitH / 2) return i;
           return -1;
         }
@@ -29507,7 +30300,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             // The default: a thin white tick across the track.
             var dx = x0 + Math.max(0, Math.min(1, fractionOf(s, d[s.key]))) * w;
             g.fillColor = rgba(235, 235, 240, grey ? 70 : 200);
-            g.rect(dx - 2, y - 14, 4, 28);
+            g.rect(dx - 2, y - TUNE_LAYOUT.tickHalfH, 4, 2 * TUNE_LAYOUT.tickHalfH);
             g.fill();
             g.fillColor = grey ? rgba(100, 100, 112) : changed ? C_GOLD : rgba(220, 230, 255);
             g.strokeColor = rgba(20, 20, 30);
@@ -29729,8 +30522,9 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         if (s.unit === 'x') return t('tune.unit.x', {
           v: v.toFixed(2)
         });
-        if (s.unit === 'ms') return t('tune.unit.ms', {
-          v: Math.round(v)
+        // Seconds, not milliseconds; a swipe length as a plain number (review 4: "毫秒", "像素" read as developer words).
+        if (s.unit === 'ms') return t('tune.unit.s', {
+          v: Math.round(v / 10) / 100
         });
         if (s.unit === 'px') return t('tune.unit.px', {
           v: Math.round(v)
@@ -29970,7 +30764,7 @@ System.register("chunks:///_virtual/tuning.ts", ['./rollupPluginModLoBabelHelper
 });
 
 System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './combat.ts', './monsters.ts', './skills.ts', './tutorial.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, SKILL_UNLOCKS, PLAYER_TIMING, TRAINING_DUMMY_ID, SKILLS, TUTORIAL_LESSONS, TUTORIAL, t, skillName;
+  var _createForOfIteratorHelperLoose, cclegacy, SKILL_UNLOCKS, COMBAT, PLAYER_TIMING, TRAINING_DUMMY_ID, SKILLS, TUTORIAL_LESSONS, TUTORIAL, t, skillName;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -29979,6 +30773,7 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
     }, function (module) {
       SKILL_UNLOCKS = module.SKILL_UNLOCKS;
     }, function (module) {
+      COMBAT = module.COMBAT;
       PLAYER_TIMING = module.PLAYER_TIMING;
     }, function (module) {
       TRAINING_DUMMY_ID = module.TRAINING_DUMMY_ID;
@@ -30001,6 +30796,7 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
         lessonFightOptions: lessonFightOptions,
         lessons: lessons,
         newTutorial: newTutorial,
+        slowDodgeWindowMs: slowDodgeWindowMs,
         tutorialMarksShown: tutorialMarksShown,
         tutorialView: tutorialView
       });
@@ -30034,7 +30830,8 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
           feinted: false,
           comboDone: 0,
           lastStrikeAtMs: null,
-          skillId: skillId
+          skillId: skillId,
+          dodgeUntilMs: null
         };
       }
       function lessons() {
@@ -30077,15 +30874,28 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
           tuning: {}
         };
         if (l && l.slow) {
+          // The dodge lasts longer in the same proportion as the slow strike (review 4: a 350 ms dodge against a 1.4 s
+          // hold was over before the hit, and the player was told to press before it strikes, which he had done).
           opts.tuning = {
             monsterWindupScale: TUTORIAL.slow.windupScale,
             monsterGapLv1Ms: TUTORIAL.slow.gapLv1Ms,
-            perfectDodgeWindowMs: TUTORIAL.slow.perfectDodgeWindowMs
+            perfectDodgeWindowMs: TUTORIAL.slow.perfectDodgeWindowMs,
+            dodgeWindowMs: slowDodgeWindowMs()
           };
         }
         // The combo lesson uses the real chain (three strikes 0.2 s apart fit in it; R-20261209-0026).
         if (l && l.goal === 'skill') opts.skillRanks = (_opts$skillRanks = {}, _opts$skillRanks[s.skillId] = 1, _opts$skillRanks);
         return opts;
+      }
+
+      /** The dodge's length in the slow lessons: the real one x the slow wind-up scale. */
+      function slowDodgeWindowMs() {
+        return Math.round(COMBAT.dodgeMs * TUTORIAL.slow.windupScale);
+      }
+
+      /** A hit that landed after the player's dodge was already over (the dodge was pressed too early). */
+      function dodgedTooEarly(s, e) {
+        return e.type === 'monsterHit' && !e.dodgeMiss && s.dodgeUntilMs != null && s.dodgeUntilMs < e.atMs;
       }
       function done(s, note) {
         s.count++;
@@ -30118,6 +30928,8 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
             s.feinted = false;
           }
           if (e.type === 'windupFeint') s.feinted = true;
+          var early = dodgedTooEarly(s, e);
+          if (e.type === 'dodgeStart') s.dodgeUntilMs = e.untilMs;else if (e.type === 'monsterHit' || e.type === 'dodged' || e.type === 'blocked' || e.type === 'countered') s.dodgeUntilMs = null;
           switch (l.goal) {
             case 'openSlash':
               if (e.type === 'strike' && e.attack === 'slash' && !e.skillId) {
@@ -30162,13 +30974,13 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
               if (e.type === 'dodged') {
                 if (done(s, t('tutorial.note.dodge.1'))) return true;
               } else if (e.type === 'monsterHit') {
-                s.note = e.dodgeMiss === 'wrongSide' ? t('tutorial.note.dodge.2') : e.guardIgnored ? t('tutorial.note.dodge.3') : t('tutorial.note.dodge.4');
+                s.note = e.dodgeMiss === 'wrongSide' ? t('tutorial.note.dodge.2') : early ? t('tutorial.note.dodgeEarly') : e.guardIgnored ? t('tutorial.note.dodge.3') : t('tutorial.note.dodge.4');
               }
               break;
             case 'dodgeWrong':
               if (e.type === 'monsterHit' && e.dodgeMiss === 'wrongSide') {
                 if (done(s, t('tutorial.note.dodgeWrong.1'))) return true;
-              } else if (e.type === 'dodged') s.note = t('tutorial.note.dodgeWrong.2');else if (e.type === 'monsterHit') s.note = t('tutorial.note.dodgeWrong.3');
+              } else if (e.type === 'dodged') s.note = t('tutorial.note.dodgeWrong.2');else if (e.type === 'monsterHit') s.note = early ? t('tutorial.note.dodgeEarly') : t('tutorial.note.dodgeWrong.3');
               break;
             case 'perfectDodge':
               if (e.type === 'dodged' && e.perfect) {
@@ -30180,7 +30992,7 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
               } else if (e.type === 'staggerEnd' && s.reeling) {
                 s.reeling = false;
                 s.note = t('tutorial.note.perfectDodge.4');
-              } else if (e.type === 'monsterHit') s.note = e.dodgeMiss === 'wrongSide' ? t('tutorial.note.perfectDodge.5') : t('tutorial.note.perfectDodge.6');
+              } else if (e.type === 'monsterHit') s.note = e.dodgeMiss === 'wrongSide' ? t('tutorial.note.perfectDodge.5') : early ? t('tutorial.note.dodgeEarly') : t('tutorial.note.perfectDodge.6');
               break;
             case 'counterWhite':
               if (e.type === 'countered' && e.kind === 'counterOnly') {
@@ -30190,7 +31002,7 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
             case 'defendRealSpeed':
               if (e.type === 'blocked' || e.type === 'countered' || e.type === 'dodged') {
                 if (done(s, e.type === 'countered' ? t('tutorial.note.defendRealSpeed.1') : t('tutorial.note.defendRealSpeed.2'))) return true;
-              } else if (e.type === 'monsterHit') s.note = t('tutorial.note.defendRealSpeed.3');
+              } else if (e.type === 'monsterHit') s.note = early ? t('tutorial.note.dodgeEarly') : t('tutorial.note.defendRealSpeed.3');
               break;
             case 'skill':
               {
