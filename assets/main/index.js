@@ -748,6 +748,16 @@ System.register("chunks:///_virtual/audio-settings.ts", ['./rollupPluginModLoBab
         ting: {
           files: ['ting'],
           gain: 0.8
+        },
+        // Test version (build 51): the bright attack of a hit that a phone speaker plays (tools/make-crack.py): the heavy
+        // strike's crack (with the thud and the flesh hit) and a light strike's snap (with the flesh hit). Guess 301.
+        crack: {
+          files: ['crack'],
+          gain: 0.9
+        },
+        snap: {
+          files: ['snap'],
+          gain: 0.7
         }
       });
 
@@ -4146,6 +4156,20 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- Subtle arrow instead of the 8-line star (Jonathan's play test, helper of 2026-12-09) ----
+      {
+        build: 52,
+        date: '2026-12-09 15:54',
+        text: 'Test version: no 8-line star. One slim arrow fades in on the attack side, gold for the perfect counter, red for the strike, then out. The monster shows the side: earlier reach, lean, eye flash, glint. Tune: Guide lines.',
+        zh: '测试版：八条线去掉了。怪物出招时只在那一侧淡淡出现一支细箭头，完美反击时变金色，出手时变红，然后淡出。怪物本身更早伸手、侧身、眼睛闪光、武器闪亮。调节面板可切换引导线。'
+      },
+      // ---- Stronger hit feel of the test version, with an Impact strength dial (helper of 2026-12-09) ----
+      {
+        build: 51,
+        date: '2026-12-09 15:50',
+        text: 'Test version: hits hit much harder: longer freezes, big shake, the monster squashes and staggers back, rings, sparks, camera punch, louder crack and thud. New Tune setting Impact strength (0.5x to 3x, default 2x).',
+        zh: '测试版：打击感强很多：停顿更长、震屏更大、怪物被打扁再踉跄后退，有冲击圈、火花、镜头推近，声音更响更脆。“调节”里新加“打击感强度”（0.5x 到 3x，默认 2x）。'
+      },
       // ---- The perfect guard, an experiment of the test version (helper of 2026-12-09) ----
       {
         build: 50,
@@ -8538,37 +8562,44 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
       });
 
       /**
-       * The test version's hit feel (build 49; games/karaya/docs/design-notes/hit-feel-analysis-zh.md sections 7 and 8).
-       * Only "v0.3 test" fights read this block; "v0.3" keeps FIGHT_FEEL above exactly. Presentation only: the core result
-       * of a strike stays instant (the fight log, damage and timing of the core do not change); what is seen and heard of a
-       * strike's impact is held until the knight's blade reaches the monster (impact-hold.ts, the contact times come from
-       * knight-pose.ts). Times are real ms (page clock). Numbers from the analysis' table (section 8) unless a guess number
-       * says otherwise (docs/guesses.md 299).
+       * The test version's hit feel (build 49, made much stronger in build 51; games/karaya/docs/design-notes/hit-feel-analysis-zh.md
+       * sections 7 and 8). Only "v0.3 test" fights read this block; "v0.3" keeps FIGHT_FEEL above exactly. Presentation only:
+       * the core result of a strike stays instant (the fight log, damage and timing of the core do not change); what is seen
+       * and heard of a strike's impact is held until the knight's blade reaches the monster (impact-hold.ts, the contact times
+       * come from knight-pose.ts). Times are real ms (page clock).
+       *
+       * Build 51 (owner, 2026-12-09, on build 49: "it's too subtle i think, can't feel a thing"): every number below is the
+       * "1x" of the Tune panel's "Impact strength" (impact.steps; default 2x), which scales them by impact.scale. The hit pause
+       * of the test version freezes the PICTURE (monster and knight), not the fight: the core clock keeps running, so a
+       * chain's timing in real time is the same at every strength (impact-hold.ts freezeYields, fight-page.ts). Numbers are
+       * agent's choices (docs/guesses.md 301), the pauses after Monster Hunter World's (a big hit about 217 ms).
        */
       var FIGHT_FEEL_TEST = exports('FIGHT_FEEL_TEST', {
-        /** Hit pause from the moment of contact (before the tune panel's Hit pause slider). */
+        /** Hit pause (picture freeze) from the moment of contact at 1x, before the strength and the Hit pause slider. */
         hitStop: {
-          light: 60,
+          light: 70,
           /** Crits and skill hits keep v0.3's formula (FIGHT_FEEL.hitStop) but never under `light`. */
-          heavy: 160,
-          counter: 70,
-          perfectCounter: 180,
-          guarded: 30,
-          block: 35,
-          hurt: 50,
-          guardBreak: 90,
-          kill: 150,
-          /** Build 50: the perfect guard (between the block's 35 and the counter's 70; analysis 12.3). */
-          perfectGuard: 60,
-          /** Nothing pauses longer than this (before the slider). */
-          maxMs: 200
+          heavy: 200,
+          counter: 90,
+          perfectCounter: 240,
+          guarded: 40,
+          block: 45,
+          hurt: 60,
+          /** A monster's heavy hit (its wind-up's hit type, core/burst.ts). */
+          hurtHeavy: 110,
+          guardBreak: 120,
+          kill: 220,
+          /** Build 50: the perfect guard (between the block and the counter; analysis 12.3). */
+          perfectGuard: 80,
+          /** Nothing pauses longer than this at 1x. */
+          maxMs: 250
         },
-        /** Screen shake (px, real ms): pushed along the strike's line, or away from the side you were hit from, then it
-         * springs back (one swing every springMs, dying out as in v0.3). Shakes with no direction swing as v0.3's. */
+        /** Screen shake at 1x (px, real ms): pushed along the strike's line, or away from the side you were hit from, then
+         * it springs back (one swing every springMs, dying out as in v0.3). */
         shake: {
           light: {
-            px: 4,
-            ms: 100
+            px: 6,
+            ms: 120
           },
           crit: {
             px: 9,
@@ -8583,51 +8614,232 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
             ms: 90
           },
           heavy: {
-            px: 13,
-            ms: 260
+            px: 16,
+            ms: 280
           },
           counter: {
-            px: 5,
-            ms: 110
+            px: 6,
+            ms: 130
           },
           perfectCounter: {
-            px: 9,
-            ms: 200
+            px: 12,
+            ms: 240
           },
           block: {
             px: 5,
             ms: 110
           },
           hurt: {
-            px: 14,
-            ms: 260
+            px: 12,
+            ms: 240
+          },
+          hurtHeavy: {
+            px: 18,
+            ms: 300
           },
           guardBreak: {
             px: 20,
             ms: 320
           },
           kill: {
-            px: 12,
-            ms: 280
+            px: 14,
+            ms: 320
           },
           /** Build 50: the perfect guard, pushed away from the side of the hit (analysis 12.3: 4 px). */
           perfectGuard: {
-            px: 4,
+            px: 5,
             ms: 120
           },
           springMs: 90
         },
-        /** A perfect counter: v0.3's slow motion after its hit pause, its knock-back, and a camera push toward the monster. */
+        /**
+         * The monster's reaction at 1x (px, real ms, squash share, metres pushed away). Heavy kinds (the heavy third strike,
+         * the perfect counter) squash on contact, stretch as they fly back, stagger back and hold there (staggerHold of their
+         * time), then recover with a small overshoot (impact-hold.ts heavyRecoil). Light kinds: out fast, back (v0.3's curve).
+         */
+        recoil: {
+          light: {
+            px: 14,
+            ms: 180,
+            squash: 0.12,
+            awayM: 0.4
+          },
+          crit: {
+            px: 22,
+            ms: 220,
+            squash: 0.16,
+            awayM: 0.55
+          },
+          skill: {
+            px: 28,
+            ms: 240,
+            squash: 0.2,
+            awayM: 0.7
+          },
+          counter: {
+            px: 24,
+            ms: 260,
+            squash: 0.16,
+            awayM: 0.6
+          },
+          heavy: {
+            px: 44,
+            ms: 560,
+            squash: 0.3,
+            awayM: 1.3
+          },
+          perfectCounter: {
+            px: 50,
+            ms: 600,
+            squash: 0.3,
+            awayM: 1.5
+          },
+          /** Heavy kinds: share of their time spent staggered back before recovering. */
+          staggerHold: 0.35
+        },
+        /** A perfect counter: v0.3's slow motion after its hit pause (its length is not scaled: it is game time). */
         perfectCounter: {
           slowScale: 0.3,
-          slowMs: 280,
-          recoilPx: 40,
-          recoilMs: 260,
-          squash: 0.2,
-          awayM: 1.1,
-          zoom: 0.06,
-          zoomInMs: 60,
-          zoomOutMs: 300
+          slowMs: 280
+        },
+        /** Camera punch at 1x: the arena is scaled about the monster by 1 + amount, in inMs and back over outMs (a hurt
+         * punch is negative: the camera pulls away from the hit). */
+        zoom: {
+          light: {
+            amount: 0.008,
+            inMs: 30,
+            outMs: 80
+          },
+          heavy: {
+            amount: 0.03,
+            inMs: 40,
+            outMs: 110
+          },
+          perfectCounter: {
+            amount: 0.035,
+            inMs: 60,
+            outMs: 300
+          },
+          kill: {
+            amount: 0.035,
+            inMs: 50,
+            outMs: 260
+          },
+          hurt: {
+            amount: -0.012,
+            inMs: 40,
+            outMs: 160
+          },
+          hurtHeavy: {
+            amount: -0.022,
+            inMs: 40,
+            outMs: 200
+          }
+        },
+        /**
+         * What is drawn at the contact point at 1x (feel-view.ts): a shock ring (radius from r0 to r1 px, line width from
+         * width to 1, over ms), a slash trail across the monster along the cut (length, width, real ms), sparks (count,
+         * speed px/ms) and falling debris (count), a darkening of the background behind the fighters (alpha 0..255 over ms
+         * after the pause), the monster's colour after its white (rgb, ms), a screen flash (rgb, alpha, ms).
+         */
+        hit: {
+          light: {
+            ring: {
+              r0: 12,
+              r1: 46,
+              width: 5,
+              ms: 140
+            },
+            trail: {
+              len: 230,
+              width: 9,
+              ms: 130
+            },
+            sparks: 7,
+            speed: 0.6,
+            debris: 0,
+            darken: 0,
+            tint: null,
+            flash: null
+          },
+          heavy: {
+            ring: {
+              r0: 20,
+              r1: 120,
+              width: 14,
+              ms: 260
+            },
+            trail: {
+              len: 420,
+              width: 26,
+              ms: 220
+            },
+            sparks: 18,
+            speed: 0.95,
+            debris: 8,
+            darken: 110,
+            tint: {
+              rgb: [255, 140, 40],
+              ms: 260
+            },
+            flash: {
+              rgb: [255, 235, 200],
+              alpha: 70,
+              ms: 110
+            }
+          },
+          perfectCounter: {
+            ring: {
+              r0: 24,
+              r1: 140,
+              width: 16,
+              ms: 300
+            },
+            trail: {
+              len: 440,
+              width: 28,
+              ms: 240
+            },
+            sparks: 20,
+            speed: 1.0,
+            debris: 8,
+            darken: 130,
+            tint: {
+              rgb: [255, 215, 70],
+              ms: 320
+            },
+            flash: {
+              rgb: [255, 240, 180],
+              alpha: 110,
+              ms: 140
+            }
+          },
+          kill: {
+            ring: {
+              r0: 30,
+              r1: 170,
+              width: 18,
+              ms: 360
+            },
+            sparks: 14,
+            speed: 1.1,
+            debris: 10,
+            darken: 140,
+            flash: {
+              rgb: [255, 255, 255],
+              alpha: 150,
+              ms: 170
+            }
+          },
+          /** The darkening lasts the pause and then fades over this long. */
+          darkenFadeMs: 140
+        },
+        /** You get hit (1x): the red edge flash (alpha 0..255, real ms); a heavy hit's stronger. */
+        hurt: {
+          vignetteAlpha: 150,
+          vignetteMs: 320,
+          heavyAlpha: 210,
+          heavyMs: 420
         },
         /** The kill: after its hit pause, everything on screen runs at slowScale for slowMs real ms (a boss: bossSlowMs).
          * The result screen comes at most that much later than before (0.7 x slowMs). */
@@ -8636,23 +8848,60 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
           slowMs: 400,
           bossSlowMs: 600
         },
-        /** Damage numbers (px; colour rgb): the heavy third strike, the counters. Others as v0.3. */
+        /** Damage numbers (px; colour rgb; pop = start size at 1x, settling with a bounce when `bounce`). Others as v0.3. */
         numbers: {
+          light: {
+            size: 40,
+            rgb: [235, 235, 240],
+            pop: 1.8,
+            bounce: true
+          },
           heavy: {
-            size: 64,
+            size: 72,
             rgb: [255, 150, 40],
-            pop: 2
+            pop: 2.2,
+            bounce: true
           },
           perfectCounter: {
-            size: 72,
+            size: 80,
             rgb: [255, 215, 70],
-            pop: 2
+            pop: 2.3,
+            bounce: true
           },
           counter: {
-            size: 44,
+            size: 46,
             rgb: [235, 235, 240],
-            pop: 1.7
+            pop: 1.8,
+            bounce: true
+          },
+          /** The bounce: the extra size dies out with time constant tauMs while swinging once every periodMs. */
+          bounce: {
+            tauMs: 90,
+            periodMs: 190
           }
+        },
+        /**
+         * The Tune panel's "Impact strength" (test version only, saved apart: tune-values.ts IMPACT_KEY). Each step scales
+         * the numbers above: pause = hit pauses, motion = shake, knock-back, squash, zoom, ring size and trail width, count
+         * = sparks and debris, flash = flash, darkening and number pop, sound = the impact sounds' loudness. Caps: no hit
+         * pause over maxPauseMs (after the Hit pause slider too), no shake over maxShakePx, no zoom over maxZoom.
+         */
+        impact: {
+          steps: [0.5, 1, 1.5, 2, 3],
+          defaultStep: 2,
+          scale: {
+            pause: [0.6, 1, 1.3, 1.6, 2.2],
+            motion: [0.5, 1, 1.5, 2, 3],
+            count: [0.6, 1, 1.3, 1.6, 2],
+            flash: [0.6, 1, 1.2, 1.4, 1.7],
+            sound: [0.7, 0.85, 0.95, 1, 1]
+          },
+          maxPauseMs: 450,
+          maxShakePx: 40,
+          maxZoom: 0.12,
+          maxSquash: 0.45,
+          /** The picture freeze ends early when the monster's strike is this close (fight ms), so it never hides an attack. */
+          yieldBeforeStrikeMs: 150
         },
         /**
          * How a body takes your hit (analysis 6.1; never the core's stagger): heavy bodies move less and stop longer,
@@ -9740,7 +9989,7 @@ System.register("chunks:///_virtual/dodge-buttons.ts", ['cc', './combat.ts', './
 });
 
 System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './gestures.ts', './player-pose.ts', './impact-hold.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _createClass, cclegacy, FIGHT_LAYOUT, FIGHT_FEEL_TEST, FIGHT_SCENE, FIGHT_FEEL, dirVector, guardPoint, bodyReaction, counterZoom, testMomentStopMs, killSlowMs, hurtPush, testHitOf, strikePush, testHitStopMs, pushShake;
+  var _createForOfIteratorHelperLoose, _createClass, cclegacy, FIGHT_LAYOUT, FIGHT_FEEL_TEST, FIGHT_SCENE, FIGHT_FEEL, dirVector, guardPoint, bodyReaction, zoomPunch, testMomentStopMs, scaledShake, killSlowMs, hurtPush, testHitOf, strikePush, testHitStopMs, pushShake, heavyRecoil, DEFAULT_IMPACT;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -9758,14 +10007,17 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
       guardPoint = module.guardPoint;
     }, function (module) {
       bodyReaction = module.bodyReaction;
-      counterZoom = module.counterZoom;
+      zoomPunch = module.zoomPunch;
       testMomentStopMs = module.testMomentStopMs;
+      scaledShake = module.scaledShake;
       killSlowMs = module.killSlowMs;
       hurtPush = module.hurtPush;
       testHitOf = module.testHitOf;
       strikePush = module.strikePush;
       testHitStopMs = module.testHitStopMs;
       pushShake = module.pushShake;
+      heavyRecoil = module.heavyRecoil;
+      DEFAULT_IMPACT = module.DEFAULT_IMPACT;
     }],
     execute: function () {
       exports({
@@ -9887,12 +10139,18 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
 
       /** What the monster view applies this frame. */
 
+      /** Test version (build 51): a shock ring at the contact point (feel-view.ts draws it). */
+
+      /** Test version (build 51): a slash trail across the monster along the cut (unit vector v), its middle at (x, y). */
+
       /** A shake; `vec` (test version) = the way the screen is pushed first, then springs back. */
 
       var GOLD = [255, 215, 70];
       var WHITE = [255, 250, 235];
       var CYAN = [150, 235, 255];
       var BLOOD = [190, 20, 35];
+      var ORANGE = [255, 170, 60];
+      var DEBRIS = [150, 128, 110];
 
       /**
        * The page keeps one per fight-page and feeds it every fight event and every frame. Views read from it.
@@ -9923,6 +10181,18 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           this.clang = null;
           /** Test version, build 50: the perfect guard's blue-white ring at the sword (FIGHT_FEEL_TEST.perfectGuard). */
           this.guardRing = null;
+          /** Test version (build 51): the Tune panel's Impact strength (impact-hold.ts impactScale); the page sets it. */
+          this.impact = DEFAULT_IMPACT;
+          /** Test version (build 51): shock rings, slash trails, the background darkening, the monster's colour after white. */
+          this.rings = [];
+          this.trails = [];
+          this.darken = null;
+          this.tint = null;
+          this.zooms = [];
+          /** The monster's last wind-up was a heavy hit type (its hit on you is the heavy kind). */
+          this.windupHeavy = false;
+          /** Where the slow motion begins (page clock): the test version slows after the picture freeze, not during it. */
+          this.slowFromMs = 0;
           this.shakes = [];
           this.hit = null;
           this.monsterFlash = null;
@@ -9944,8 +10214,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           this.counterNext = null;
           /** The way your last strike pushed the screen (the kill's shake follows it). */
           this.lastPush = null;
-          /** The perfect counter's camera push began (page clock), and the kill's slow motion (page clock, from .. to). */
-          this.zoomAtMs = null;
+          /** The kill's slow motion (page clock, from .. to). */
           this.killSlow = null;
         }
         var _proto = FightFeel.prototype;
@@ -9977,8 +10246,14 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           this.nextDropAtMs = 0;
           this.counterNext = null;
           this.lastPush = null;
-          this.zoomAtMs = null;
           this.killSlow = null;
+          this.rings = [];
+          this.trails = [];
+          this.darken = null;
+          this.tint = null;
+          this.zooms = [];
+          this.windupHeavy = false;
+          this.slowFromMs = 0;
         }
 
         /**
@@ -9990,13 +10265,64 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           return k && nowMs >= k.fromMs && nowMs < k.toMs ? FIGHT_FEEL_TEST.kill.slowScale : 1;
         }
 
-        /** Test version: the arena's scale now (the perfect counter's push toward the monster); 1 = none. */;
+        /** Test version: the arena's scale now (camera punches: in toward the monster on your hits, out on its hits); 1 = none. */;
         _proto.zoom = function zoom(nowMs) {
-          return this.zoomAtMs === null ? 1 : counterZoom(nowMs - this.zoomAtMs);
+          if (!this.zooms.length) return 1;
+          var z = 0;
+          this.zooms = this.zooms.filter(function (p) {
+            return nowMs < p.atMs + p.z.inMs + p.z.outMs;
+          });
+          for (var _iterator = _createForOfIteratorHelperLoose(this.zooms), _step; !(_step = _iterator()).done;) {
+            var p = _step.value;
+            z += zoomPunch(p.z, nowMs - p.atMs);
+          }
+          var cap = FIGHT_FEEL_TEST.impact.maxZoom;
+          return 1 + Math.max(-cap, Math.min(cap, z));
         }
 
-        /** How fast game time runs now (x the game speed): 0 in a hit pause, slow after a counter, else 1. */;
+        /**
+         * Test version (build 51): the picture is frozen now (the hit pause of the test version: the monster and the knight
+         * hold still while the fight's clock runs on; fight-page.ts). v0.3 never: its pause stops game time (timeScale).
+         */;
+        _proto.frozen = function frozen(nowMs) {
+          return this.test && nowMs < this.stopUntilMs;
+        }
+
+        /** Test version: ends the picture freeze now (the monster moves, you act); what was to start after it starts now. */;
+        _proto.endFreeze = function endFreeze(nowMs) {
+          if (!this.frozen(nowMs)) return;
+          var cut = this.stopUntilMs - nowMs;
+          if (this.hit && this.hit.startMs > nowMs) this.hit.startMs = Math.max(nowMs, this.hit.startMs - cut);
+          if (this.monsterFlash) this.monsterFlash.ms = Math.max(0, this.monsterFlash.ms - cut);
+          if (this.darken) this.darken.untilMs = Math.min(this.darken.untilMs, nowMs);
+          if (this.slowUntilMs > nowMs && this.slowFromMs > nowMs) {
+            this.slowFromMs -= cut;
+            this.slowUntilMs -= cut;
+          }
+          if (this.killSlow && this.killSlow.fromMs > nowMs) {
+            this.killSlow.fromMs -= cut;
+            this.killSlow.toMs -= cut;
+          }
+          this.stopUntilMs = nowMs;
+        }
+
+        /** The background's darkening behind the fighters now (alpha 0..255; test version's heavy hits). */;
+        _proto.darkenAlpha = function darkenAlpha(nowMs) {
+          var d = this.darken;
+          if (!d || nowMs < d.atMs) return 0;
+          if (nowMs < d.untilMs) return d.alpha;
+          return Math.round(d.alpha * decay(d.untilMs, nowMs, FIGHT_FEEL_TEST.hit.darkenFadeMs));
+        }
+
+        /**
+         * How fast game time runs now (x the game speed): v0.3: 0 in a hit pause, slow after a counter, else 1. The test
+         * version (build 51) never stops game time (its pause freezes the picture: frozen), and slows only from slowFromMs.
+         */;
         _proto.timeScale = function timeScale(nowMs) {
+          if (this.test) {
+            if (nowMs >= this.slowFromMs && nowMs < this.slowUntilMs) return this.perfectSlow ? FF.perfectDodge.slowScale : FF.counter.slowScale;
+            return 1;
+          }
           if (nowMs < this.stopUntilMs) return 0;
           if (nowMs < this.slowUntilMs) return this.perfectSlow ? FF.perfectDodge.slowScale : FF.counter.slowScale;
           return 1;
@@ -10052,7 +10378,8 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
                 }
                 // A perfect counter: the old parry's feel (slow motion, gold flash, shake, many sparks).
                 this.perfectSlow = false;
-                this.slowUntilMs = Math.max(this.stopUntilMs, nowMs) + FF.counter.slowMs;
+                this.slowFromMs = Math.max(this.stopUntilMs, nowMs);
+                this.slowUntilMs = this.slowFromMs + FF.counter.slowMs;
                 this.flash = {
                   rgb: [255, 240, 180],
                   atMs: nowMs,
@@ -10100,6 +10427,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
                 // A perfect dodge: a short, lighter slow motion than a counter's, a pale cyan flash, a small shake.
                 var P = FF.perfectDodge;
                 this.slowUntilMs = Math.max(this.slowUntilMs, nowMs + P.slowMs);
+                this.slowFromMs = Math.min(this.slowFromMs, nowMs);
                 this.perfectSlow = true;
                 this.flash = {
                   rgb: [170, 240, 255],
@@ -10143,12 +10471,13 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
         }
 
         /**
-         * The test version's moments (FIGHT_FEEL_TEST). True = handled; false = as v0.3 (bleed, dodges, the fight's end).
-         * A strike comes here at its blade's contact, so its hit pause starts then.
+         * The test version's moments (FIGHT_FEEL_TEST, build 51: every number x the Impact strength). True = handled; false =
+         * as v0.3 (bleed, dodges, the fight's end). A strike comes here at its blade's contact, so its picture freeze starts
+         * then.
          */;
         _proto.onTestEvent = function onTestEvent(e, nowMs) {
           var T = FIGHT_FEEL_TEST,
-            M = FF.monster;
+            S = this.impact;
           switch (e.type) {
             case 'strike':
               {
@@ -10158,139 +10487,135 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
                 var at = impactPoint(e.input);
                 var vec = strikePush(e.input);
                 this.lastPush = vec;
-                this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testHitStopMs(e, hit, this.body, this.pauseStrength));
+                this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testHitStopMs(e, hit, this.body, this.pauseStrength, S));
                 if (hit === 'guarded') {
-                  this.addShake(T.shake.guarded, nowMs, vec);
+                  this.addShake(scaledShake(T.shake.guarded, S), nowMs, vec);
                   this.clang = {
                     x: at.x,
                     y: at.y,
                     atMs: nowMs
                   };
-                  this.burst('spark', at, FF.impact.clangSparks, FF.impact.sparkSpeed, FF.impact.clangMs, WHITE, 4, 0);
+                  this.burst('spark', at, Math.round(FF.impact.clangSparks * S.count), FF.impact.sparkSpeed, FF.impact.clangMs, WHITE, 4, 0);
                   return true;
                 }
                 var B = this.body,
-                  H = FF.heavy;
-                var tier = strikeTier(e);
-                if (hit === 'heavy') {
-                  // As build 48's heavy strike (a boss gets bossShare of the extra), shaken along the cut, the body's factors on top.
-                  var k = e.heavy === 'boss' ? H.bossShare : 1;
-                  var mix = function mix(plain, heavy) {
-                    return plain + (heavy - plain) * k;
-                  };
-                  this.addShake({
-                    px: mix(T.shake.light.px, T.shake.heavy.px),
-                    ms: mix(T.shake.light.ms, T.shake.heavy.ms)
-                  }, nowMs, vec);
-                  this.hit = {
-                    startMs: this.stopUntilMs,
-                    vec: recoilVector(e.input),
-                    ms: mix(M.recoilMs.hit, H.recoilMs),
-                    px: mix(M.recoilPx.hit, H.recoilPx) * B.recoil,
-                    squash: mix(M.squash.hit, H.squash) * B.squash,
-                    away: mix(FIGHT_SCENE.recoilAwayM.hit, H.awayM) * B.recoil
-                  };
-                  this.monsterFlash = {
-                    atMs: nowMs,
-                    ms: this.stopUntilMs - nowMs + mix(M.flashMs, H.flashMs)
-                  };
-                  this.flash = {
-                    rgb: GOLD,
-                    atMs: nowMs,
-                    ms: H.screenFlashMs,
-                    alpha: Math.round(H.screenFlashAlpha * k)
-                  };
-                  this.burst('spark', at, Math.round(mix(FF.impact.sparks, H.sparks)), FF.impact.sparkSpeed * mix(1, H.sparkSpeed / FF.impact.sparkSpeed), FF.impact.sparkMs, GOLD, 6, 0);
-                  return true;
-                }
-                var P = T.perfectCounter;
-                var perfect = hit === 'perfectCounter';
-                var shake = perfect ? T.shake.perfectCounter : hit === 'counter' ? T.shake.counter : hit === 'light' ? T.shake.light : hit === 'crit' ? T.shake.crit : T.shake.skill;
-                this.addShake(shake, nowMs, vec);
+                  R = T.recoil,
+                  M = FF.monster;
+                // A boss's heavy strike gets build 48's share of the extra over a light one.
+                var k = hit === 'heavy' && e.heavy === 'boss' ? FF.heavy.bossShare : 1;
+                var mix = function mix(a, b) {
+                  return a + (b - a) * k;
+                };
+                var heavyKind = hit === 'heavy' || hit === 'perfectCounter';
+                var r = hit === 'heavy' ? {
+                  px: mix(R.light.px, R.heavy.px),
+                  ms: mix(R.light.ms, R.heavy.ms),
+                  squash: mix(R.light.squash, R.heavy.squash),
+                  awayM: mix(R.light.awayM, R.heavy.awayM)
+                } : R[hit];
+                var sh = hit === 'heavy' ? {
+                  px: mix(T.shake.light.px, T.shake.heavy.px),
+                  ms: mix(T.shake.light.ms, T.shake.heavy.ms)
+                } : T.shake[hit];
+                this.addShake(scaledShake(sh, S), nowMs, vec);
+                var m = S.motion;
                 this.hit = {
                   startMs: this.stopUntilMs,
                   vec: recoilVector(e.input),
-                  ms: perfect ? P.recoilMs : M.recoilMs[tier],
-                  px: (perfect ? P.recoilPx : M.recoilPx[tier]) * B.recoil,
-                  squash: (perfect ? P.squash : M.squash[tier]) * B.squash,
-                  away: (perfect ? P.awayM : FIGHT_SCENE.recoilAwayM[tier]) * B.recoil
+                  ms: r.ms,
+                  heavy: heavyKind,
+                  px: r.px * B.recoil * m,
+                  squash: Math.min(T.impact.maxSquash, r.squash * B.squash * Math.min(2, m)),
+                  away: r.awayM * B.recoil * Math.sqrt(m)
                 };
                 this.monsterFlash = {
                   atMs: nowMs,
-                  ms: this.stopUntilMs - nowMs + (tier === 'hit' && !perfect ? M.flashMs : M.critFlashMs)
+                  ms: this.stopUntilMs - nowMs + (hit === 'light' ? M.flashMs : M.critFlashMs)
                 };
-                if (perfect) {
-                  // The slow motion runs after this hit's own pause; the camera pushes in toward the monster at contact.
+                var look = hit === 'heavy' ? T.hit.heavy : hit === 'perfectCounter' ? T.hit.perfectCounter : T.hit.light;
+                var gold = hit !== 'light' && hit !== 'counter';
+                this.addLook(look, at, e.input === 'C' ? null : dirVector(e.input), nowMs, heavyKind ? hit === 'heavy' ? ORANGE : GOLD : gold ? GOLD : WHITE, k);
+                var Z = T.zoom;
+                if (hit === 'heavy') this.addZoom({
+                  amount: mix(Z.light.amount, Z.heavy.amount),
+                  inMs: Z.heavy.inMs,
+                  outMs: Z.heavy.outMs
+                }, nowMs);else this.addZoom(hit === 'perfectCounter' ? Z.perfectCounter : Z.light, nowMs);
+                if (hit === 'perfectCounter') {
+                  // v0.3's slow motion (game time) after the picture freeze; its length is never scaled.
                   this.perfectSlow = false;
-                  this.slowUntilMs = this.stopUntilMs + P.slowMs;
-                  this.zoomAtMs = nowMs;
+                  this.slowFromMs = this.stopUntilMs;
+                  this.slowUntilMs = this.stopUntilMs + T.perfectCounter.slowMs;
                 }
-                var n = tier === 'hit' ? FF.impact.sparks : FF.impact.critSparks;
-                this.burst('spark', at, n, FF.impact.sparkSpeed * (tier === 'hit' ? 1 : 1.4), FF.impact.sparkMs, tier === 'hit' ? WHITE : GOLD, tier === 'hit' ? 4 : 6, 0);
                 return true;
               }
             case 'countered':
               {
-                // Its strike follows at once (same contact): the pause, shake and slow motion come with that strike.
+                // Its strike follows at once (same contact): the pause, shake, flash and slow motion come with that strike.
                 this.counterNext = e.perfect ? 'perfect' : 'normal';
-                if (e.perfect) {
-                  this.flash = {
-                    rgb: [255, 240, 180],
-                    atMs: nowMs,
-                    ms: FF.counter.flashMs,
-                    alpha: FF.counter.flashAlpha
-                  };
-                  this.burst('spark', blockPoint(e.dir), FF.block.sparks + 4, FF.impact.sparkSpeed * 1.5, FF.block.sparkMs, GOLD, 6, 0);
-                } else this.burst('spark', blockPoint(e.dir), FF.block.sparks, FF.impact.sparkSpeed, FF.block.sparkMs, GOLD, 4, 0);
+                var n = Math.round((e.perfect ? FF.block.sparks + 4 : FF.block.sparks) * S.count);
+                this.burst('spark', blockPoint(e.dir), n, FF.impact.sparkSpeed * (e.perfect ? 1.5 : 1), FF.block.sparkMs, GOLD, e.perfect ? 6 : 4, 0);
                 return true;
               }
+            case 'windupStart':
+              // Remembered so its hit on you lands as the heavy kind; nothing shown here (v0.3: nothing either).
+              this.windupHeavy = e.hitType === 'heavy';
+              return false;
             case 'blocked':
               if (e.wall) return false;
               if (e.perfectGuard) {
                 // Build 50: the perfect guard: its own pause and push, blue-white sparks and a ring at the sword.
                 var G = T.perfectGuard,
                   _at = blockPoint(e.dir);
-                this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('perfectGuard', this.pauseStrength));
-                this.addShake(T.shake.perfectGuard, nowMs, hurtPush(e.dir));
+                this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('perfectGuard', this.pauseStrength, S));
+                this.addShake(scaledShake(T.shake.perfectGuard, S), nowMs, hurtPush(e.dir));
                 this.guardRing = {
                   x: _at.x,
                   y: _at.y,
                   atMs: nowMs
                 };
-                this.burst('spark', _at, G.sparks, FF.impact.sparkSpeed * 1.3, G.ringMs, G.rgb, 5, 0);
+                this.burst('spark', _at, Math.round(G.sparks * S.count), FF.impact.sparkSpeed * 1.3, G.ringMs, G.rgb, 5, 0);
                 return true;
               }
-              this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('block', this.pauseStrength));
-              this.addShake(T.shake.block, nowMs, hurtPush(e.dir));
-              this.burst('spark', blockPoint(e.dir), FF.block.sparks, FF.impact.sparkSpeed, FF.block.sparkMs, CYAN, 4, 0);
+              this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('block', this.pauseStrength, S));
+              this.addShake(scaledShake(T.shake.block, S), nowMs, hurtPush(e.dir));
+              this.burst('spark', blockPoint(e.dir), Math.round(FF.block.sparks * S.count), FF.impact.sparkSpeed, FF.block.sparkMs, CYAN, 4, 0);
               return true;
             case 'monsterHit':
-              this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('hurt', this.pauseStrength));
-              this.addShake(T.shake.hurt, nowMs, hurtPush(e.dir));
-              this.vignette = {
-                atMs: nowMs,
-                ms: FF.hurt.vignetteMs,
-                alpha: FF.hurt.vignetteAlpha
-              };
-              this.clawAtMs = nowMs;
-              return true;
+              {
+                // A red edge flash and the camera pulled away from the hit; a heavy wind-up's hit harder.
+                var heavy = this.windupHeavy;
+                this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs(heavy ? 'hurtHeavy' : 'hurt', this.pauseStrength, S));
+                this.addShake(scaledShake(heavy ? T.shake.hurtHeavy : T.shake.hurt, S), nowMs, hurtPush(e.dir));
+                this.hurtFlash(heavy, nowMs);
+                this.addZoom(heavy ? T.zoom.hurtHeavy : T.zoom.hurt, nowMs);
+                this.clawAtMs = nowMs;
+                return true;
+              }
             case 'guardBreak':
-              this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('guardBreak', this.pauseStrength));
-              this.addShake(T.shake.guardBreak, nowMs, hurtPush(e.dir));
-              this.vignette = {
-                atMs: nowMs,
-                ms: FF.hurt.breakVignetteMs,
-                alpha: FF.hurt.vignetteAlpha
-              };
+              this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('guardBreak', this.pauseStrength, S));
+              this.addShake(scaledShake(T.shake.guardBreak, S), nowMs, hurtPush(e.dir));
+              this.hurtFlash(true, nowMs);
+              this.addZoom(T.zoom.hurtHeavy, nowMs);
               this.clawAtMs = nowMs;
-              this.burst('shard', blockPoint(e.dir), FF.block.shards, FF.impact.sparkSpeed * 0.9, FF.block.shardMs, CYAN, 9, 0.0012);
+              this.burst('shard', blockPoint(e.dir), Math.round(FF.block.shards * S.count), FF.impact.sparkSpeed * 0.9, FF.block.shardMs, CYAN, 9, 0.0012);
               return true;
             case 'death':
               {
                 if (e.who !== 'monster') return false;
-                // The kill: its pause, a shake along your last cut, then everything on screen in slow motion (viewScale).
-                this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('kill', this.pauseStrength));
-                this.addShake(T.shake.kill, nowMs, this.lastPush || undefined);
+                // The kill: a hard freeze, a bright flash, a ring and debris, a shake along your last cut, then everything on
+                // screen in slow motion (viewScale).
+                this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('kill', this.pauseStrength, S));
+                this.addShake(scaledShake(T.shake.kill, S), nowMs, this.lastPush || undefined);
+                this.addLook(T.hit.kill, {
+                  x: FIGHT_LAYOUT.monsterX,
+                  y: FIGHT_LAYOUT.monsterY
+                }, null, nowMs, WHITE, 1);
+                this.addZoom(T.zoom.kill, nowMs);
+                this.monsterFlash = {
+                  atMs: nowMs,
+                  ms: this.stopUntilMs - nowMs + FF.monster.critFlashMs
+                };
                 var from = this.stopUntilMs;
                 this.killSlow = {
                   fromMs: from,
@@ -10301,6 +10626,79 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
             default:
               return false;
           }
+        }
+
+        /** Test version: what a hit draws at its contact point (FIGHT_FEEL_TEST.hit), at the Impact strength. */;
+        _proto.addLook = function addLook(look, at, cut, nowMs, rgb, share) {
+          var S = this.impact,
+            m = S.motion,
+            w = Math.sqrt(m);
+          var R = look.ring;
+          this.rings.push({
+            x: at.x,
+            y: at.y,
+            atMs: nowMs,
+            ms: R.ms,
+            r0: R.r0,
+            r1: R.r0 + (R.r1 - R.r0) * m * (0.5 + 0.5 * share),
+            width: R.width * w,
+            rgb: rgb
+          });
+          if (look.trail && cut) {
+            // Across the monster along the cut, its middle between the body's centre and the contact point.
+            var mid = {
+              x: FIGHT_LAYOUT.monsterX + (at.x - FIGHT_LAYOUT.monsterX) * 0.35,
+              y: FIGHT_LAYOUT.monsterY + (at.y - FIGHT_LAYOUT.monsterY) * 0.35
+            };
+            this.trails.push({
+              x: mid.x,
+              y: mid.y,
+              v: cut,
+              atMs: nowMs,
+              ms: look.trail.ms,
+              len: look.trail.len * Math.min(1.5, w),
+              width: look.trail.width * w,
+              rgb: rgb
+            });
+          }
+          if (this.rings.length > 6) this.rings.shift();
+          if (this.trails.length > 4) this.trails.shift();
+          this.burst('spark', at, Math.round(look.sparks * S.count), look.speed, FF.impact.sparkMs * 1.2, rgb, look === FIGHT_FEEL_TEST.hit.light ? 4 : 7, 0);
+          if (look.debris) this.burst('shard', at, Math.round(look.debris * S.count), look.speed * 0.6, 560, DEBRIS, 8, 0.0018);
+          if (look.darken) this.darken = {
+            atMs: nowMs,
+            untilMs: this.stopUntilMs,
+            alpha: Math.min(220, Math.round(look.darken * S.flash * (0.4 + 0.6 * share)))
+          };
+          this.tint = look.tint || null;
+          if (look.flash) this.flash = {
+            rgb: look.flash.rgb,
+            atMs: nowMs,
+            ms: look.flash.ms,
+            alpha: Math.min(255, Math.round(look.flash.alpha * S.flash * (0.4 + 0.6 * share)))
+          };
+        }
+
+        /** Test version: the red edge flash of a hit on you (a heavy one stronger and longer). */;
+        _proto.hurtFlash = function hurtFlash(heavy, nowMs) {
+          var H = FIGHT_FEEL_TEST.hurt;
+          this.vignette = {
+            atMs: nowMs,
+            ms: heavy ? H.heavyMs : H.vignetteMs,
+            alpha: Math.min(255, Math.round((heavy ? H.heavyAlpha : H.vignetteAlpha) * this.impact.flash))
+          };
+        }
+
+        /** Test version: a camera punch at the Impact strength (amount x motion). */;
+        _proto.addZoom = function addZoom(z, nowMs) {
+          this.zooms.push({
+            atMs: nowMs,
+            z: {
+              amount: z.amount * this.impact.motion,
+              inMs: z.inMs,
+              outMs: z.outMs
+            }
+          });
         }
 
         /**
@@ -10321,6 +10719,12 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
             p.x += p.vx * dt;
             p.y += p.vy * dt;
             return true;
+          });
+          if (this.rings.length) this.rings = this.rings.filter(function (r) {
+            return nowMs < r.atMs + r.ms;
+          });
+          if (this.trails.length) this.trails = this.trails.filter(function (t) {
+            return nowMs < t.atMs + t.ms;
           });
           var b = f.monster.bleed;
           if (b && !f.winner && nowMs >= this.nextDropAtMs) {
@@ -10346,8 +10750,8 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           });
           // Test version: the strongest shake now decides; a pushed one moves the screen along its way and back.
           var top = null;
-          for (var _iterator = _createForOfIteratorHelperLoose(this.shakes), _step; !(_step = _iterator()).done;) {
-            var s = _step.value;
+          for (var _iterator2 = _createForOfIteratorHelperLoose(this.shakes), _step2; !(_step2 = _iterator2()).done;) {
+            var s = _step2.value;
             var k = decay(s.atMs, nowMs, s.ms);
             if (s.px * k * k > amp) top = s;
             amp = Math.max(amp, s.px * k * k);
@@ -10387,19 +10791,43 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           };
           if (this.monsterFlash) out.flash = decay(this.monsterFlash.atMs, nowMs, this.monsterFlash.ms);
           var h = this.hit;
+          // Test version (build 51): after its white, the body takes the hit's colour for a moment.
+          var tint = this.tint;
+          if (tint && h && nowMs >= h.startMs) {
+            var k = decay(h.startMs, nowMs, tint.ms);
+            if (k > 0) out.tint = {
+              rgb: tint.rgb,
+              k: k
+            };
+          }
           if (!h) return out;
           if (nowMs < h.startMs) {
-            // In the hit pause: frozen in the white flash, trembling.
+            // In the hit pause: frozen in the white flash, trembling (a heavy kind squashed by the blow).
             out.offset = {
-              x: Math.sin(nowMs / 9) * M.tremblePx,
+              x: Math.sin(nowMs / 9) * M.tremblePx * (h.heavy ? 2 : 1),
               y: 0
             };
             out.flash = 1;
+            if (h.heavy) {
+              out.scaleX = 1 + h.squash;
+              out.scaleY = 1 - h.squash;
+            }
             return out;
           }
           var t = (nowMs - h.startMs) / h.ms;
           if (t >= 1) {
             this.hit = null;
+            return out;
+          }
+          if (h.heavy) {
+            // Test version, heavy kinds: stretched as it flies back, staggered back a while, then back with an overshoot.
+            var r = heavyRecoil(t);
+            out.offset.x = h.vec.x * h.px * r.push;
+            out.offset.y = h.vec.y * h.px * r.push;
+            out.scaleX = 1 + h.squash * r.squash;
+            out.scaleY = 1 - h.squash * r.squash;
+            out.fling = Math.max(0, r.push);
+            out.away = h.away * Math.max(0, r.push);
             return out;
           }
           var c = recoilCurve(t);
@@ -10573,16 +11001,35 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
         function FeelView() {
           this.arenaG = void 0;
           this.screenG = void 0;
+          /** Test version (build 51): the background's darkening, drawn behind the monster and the knight. */
+          this.backG = void 0;
         }
         var _proto = FeelView.prototype;
         /** `arena` shakes with the fight; `top` sits over the labels and never shakes. */
         _proto.build = function build(arena, top) {
+          this.backG = graphicsNode(arena, 'feel-back');
           this.arenaG = graphicsNode(arena, 'feel-arena');
           this.screenG = graphicsNode(top, 'feel-screen');
         }
 
         /** The top node, so the page can keep it just under the end screen. */;
         _proto.update = function update(feel, f, nowMs, playerX) {
+          var b = this.backG;
+          b.clear();
+          var dark = feel.darkenAlpha(nowMs);
+          if (dark > 0) {
+            // Test version: the background goes dark around the fighters for the hit (darkest at the edges).
+            b.fillColor = rgba(0, 0, 0, dark * 0.55);
+            b.rect(-FIGHT_LAYOUT.halfW, -FIGHT_LAYOUT.halfH, FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
+            b.fill();
+            if (feel.level !== 'minimal') for (var i = 0; i < 4; i++) {
+              var inset = i * 60 + 30;
+              b.strokeColor = rgba(0, 0, 0, dark * 0.45 * (1 - i / 4));
+              b.lineWidth = 60;
+              b.rect(-FIGHT_LAYOUT.halfW + inset, -FIGHT_LAYOUT.halfH + inset, (FIGHT_LAYOUT.halfW - inset) * 2, (FIGHT_LAYOUT.halfH - inset) * 2);
+              b.stroke();
+            }
+          }
           var g = this.arenaG;
           g.clear();
           this.drawWall(g, feel, f, nowMs, playerX);
@@ -10590,7 +11037,9 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
           this.drawClaws(g, feel, nowMs, playerX);
           this.drawClang(g, feel, nowMs);
           this.drawGuardRing(g, feel, nowMs);
+          this.drawTrails(g, feel, nowMs);
           this.drawParticles(g, feel);
+          this.drawRings(g, feel, nowMs);
           var s = this.screenG;
           s.clear();
           this.drawVignette(s, feel, nowMs);
@@ -10657,6 +11106,58 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
           g.stroke();
         }
 
+        /** Test version (build 51): shock rings opening at the contact point, thinning and fading as they grow. */;
+        _proto.drawRings = function drawRings(g, feel, nowMs) {
+          for (var _iterator2 = _createForOfIteratorHelperLoose(feel.rings), _step2; !(_step2 = _iterator2()).done;) {
+            var r = _step2.value;
+            var k = decay(r.atMs, nowMs, r.ms);
+            if (k <= 0) continue;
+            var t = 1 - k,
+              grow = 1 - (1 - t) * (1 - t) * (1 - t);
+            var rad = r.r0 + (r.r1 - r.r0) * grow;
+            g.strokeColor = rgba(r.rgb[0], r.rgb[1], r.rgb[2], 110 * k);
+            g.lineWidth = Math.max(1, r.width * k * 2.2);
+            g.circle(r.x, r.y, rad);
+            g.stroke();
+            g.strokeColor = rgba(255, 255, 255, 255 * k);
+            g.lineWidth = Math.max(1, r.width * k);
+            g.circle(r.x, r.y, rad);
+            g.stroke();
+          }
+        }
+
+        /** Test version (build 51): a thick slash trail across the monster along the cut: a coloured glow under a white core,
+         * a lens that thins and fades. */;
+        _proto.drawTrails = function drawTrails(g, feel, nowMs) {
+          for (var _iterator3 = _createForOfIteratorHelperLoose(feel.trails), _step3; !(_step3 = _iterator3()).done;) {
+            var s = _step3.value;
+            var k = decay(s.atMs, nowMs, s.ms);
+            if (k <= 0) continue;
+            var half = s.len / 2,
+              n = {
+                x: -s.v.y,
+                y: s.v.x
+              };
+            var ax = s.x - s.v.x * half,
+              ay = s.y - s.v.y * half,
+              bx = s.x + s.v.x * half,
+              by = s.y + s.v.y * half;
+            for (var _i = 0, _arr = [[s.width * 2.4, s.rgb, 120], [s.width, [255, 255, 255], 255]]; _i < _arr.length; _i++) {
+              var _arr$_i = _arr[_i],
+                w = _arr$_i[0],
+                c = _arr$_i[1],
+                a = _arr$_i[2];
+              var h = w * (0.35 + 0.65 * k);
+              g.fillColor = rgba(c[0], c[1], c[2], a * k);
+              g.moveTo(ax, ay);
+              g.quadraticCurveTo(s.x + n.x * h, s.y + n.y * h, bx, by);
+              g.quadraticCurveTo(s.x - n.x * h * 0.4, s.y - n.y * h * 0.4, ax, ay);
+              g.close();
+              g.fill();
+            }
+          }
+        }
+
         /** Test version, build 50: a perfect guard's blue-white ring opening at the sword. */;
         _proto.drawGuardRing = function drawGuardRing(g, feel, nowMs) {
           var c = feel.guardRing;
@@ -10690,11 +11191,11 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
             ay = sy + (ey - sy) * Math.max(0, t * 1.6 - 0.6);
           var bx = sx + (ex - sx) * Math.min(1, 0.4 + t * 1.6),
             by = sy + (ey - sy) * Math.min(1, 0.4 + t * 1.6);
-          for (var _i = 0, _arr = [[0, 30, 70], [0, 9, 220], [-26, 4, 120], [26, 4, 120]]; _i < _arr.length; _i++) {
-            var _arr$_i = _arr[_i],
-              off = _arr$_i[0],
-              wdt = _arr$_i[1],
-              a = _arr$_i[2];
+          for (var _i2 = 0, _arr2 = [[0, 30, 70], [0, 9, 220], [-26, 4, 120], [26, 4, 120]]; _i2 < _arr2.length; _i2++) {
+            var _arr2$_i = _arr2[_i2],
+              off = _arr2$_i[0],
+              wdt = _arr2$_i[1],
+              a = _arr2$_i[2];
             g.strokeColor = rgba(255, 235, 225, a * k);
             g.lineWidth = wdt;
             g.moveTo(ax + off, ay);
@@ -10776,11 +11277,19 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
         _proto.destroy = function destroy() {
           if (this.arenaG && this.arenaG.node.isValid) this.arenaG.node.destroy();
           if (this.screenG && this.screenG.node.isValid) this.screenG.node.destroy();
+          if (this.backG && this.backG.node.isValid) this.backG.node.destroy();
         };
         _createClass(FeelView, [{
           key: "screenNode",
           get: function get() {
             return this.screenG.node;
+          }
+
+          /** The darkening's node: the page puts it just over the scene, under the monster (fight-page.ts). */
+        }, {
+          key: "backNode",
+          get: function get() {
+            return this.backG.node;
           }
         }]);
         return FeelView;
@@ -10790,8 +11299,8 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './fight-sounds.ts', './impact-hold.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, planImpacts, testNumberStyle, testHitOf, ImpactQueue, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerViewFor, Player3DView, guardPoint, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, perfectGuardSetting, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, fightHintText, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
+System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './fight-sounds.ts', './impact-hold.ts', './gestures.ts', './lines-view.ts', './tune-store.ts', './guide-arrow.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, impactScale, planImpacts, freezeYields, breaksFreeze, testNumberStyle, testHitOf, numberPopScale, ImpactQueue, Gestures, dirVector, LinesView, setTuneValue, tuneValues, guideLinesSetting, perfectGuardSetting, impactStrengthSetting, guideLinesFor, MonsterView, PlayerView, playerViewFor, Player3DView, guardPoint, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, fightHintText, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -10850,15 +11359,27 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       darkTellOf = module.darkTellOf;
       darkTellNow = module.darkTellNow;
     }, function (module) {
+      impactScale = module.impactScale;
       planImpacts = module.planImpacts;
+      freezeYields = module.freezeYields;
+      breaksFreeze = module.breaksFreeze;
       testNumberStyle = module.testNumberStyle;
       testHitOf = module.testHitOf;
+      numberPopScale = module.numberPopScale;
       ImpactQueue = module.ImpactQueue;
     }, function (module) {
       Gestures = module.Gestures;
       dirVector = module.dirVector;
     }, function (module) {
       LinesView = module.LinesView;
+    }, function (module) {
+      setTuneValue = module.setTuneValue;
+      tuneValues = module.tuneValues;
+      guideLinesSetting = module.guideLinesSetting;
+      perfectGuardSetting = module.perfectGuardSetting;
+      impactStrengthSetting = module.impactStrengthSetting;
+    }, function (module) {
+      guideLinesFor = module.guideLinesFor;
     }, function (module) {
       MonsterView = module.MonsterView;
     }, function (module) {
@@ -10891,10 +11412,6 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       fightDodgeFrame = module.fightDodgeFrame;
     }, function (module) {
       DodgeButtonsView = module.DodgeButtonsView;
-    }, function (module) {
-      setTuneValue = module.setTuneValue;
-      tuneValues = module.tuneValues;
-      perfectGuardSetting = module.perfectGuardSetting;
     }, function (module) {
       coreChanged = module.coreChanged;
       fightTuning = module.fightTuning;
@@ -11021,6 +11538,14 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
            */
           this.test = false;
           this.impacts = new ImpactQueue();
+          /**
+           * Test version (build 51): the picture freeze (feel.frozen) holds the knight and the monster as drawn at contact
+           * while the fight's clock runs on. `pictureHeld` = a frozen frame was drawn already (the contact frame itself is
+           * drawn); `knightLagMs` = real ms the knight's own animations were held, so his swing goes on from where it stopped
+           * (back to 0 at his next action or when the monster moves).
+           */
+          this.pictureHeld = false;
+          this.knightLagMs = 0;
           this.counterNext = null;
           this.flash = null;
           this.popups = [];
@@ -11097,6 +11622,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           root.addChild(this.arena);
           // The arena is opaque now (the scene): it goes under the bars, strips and flash drawn by this.g.
           this.sceneView.build(this.arena, root, this.opts.zone || 0);
+          // Test version (build 51): the hit's darkening of the background goes just over the scene, under the fighters.
+          var backAt = this.arena.children.length;
           this.arena.setSiblingIndex(0);
           this.sceneView.vignetteNode.setSiblingIndex(1);
           this.monsterView.build(this.arena);
@@ -11136,6 +11663,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
 
           // Effects: sparks etc. in the arena (shaken), vignette and flashes over the labels (not shaken).
           this.feelView.build(this.arena, root);
+          this.feelView.backNode.setSiblingIndex(backAt);
           this.dodgeButtons.build(root);
           this.overlay = new Node('overlay');
           this.overlay.layer = Layers.Enum.UI_2D;
@@ -11243,7 +11771,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         _proto.openTune = function openTune() {
           if (this.tune.isOpen || !this.panelsAllowed()) return;
           this.letGoForPanel();
-          this.tune.open(!this.fight.winner, !!this.opts.rewardFight, this.test);
+          this.tune.open(!this.fight.winner, !!this.opts.rewardFight, this.test, this.test && !this.opts.classicLines);
         }
 
         /** Opens the What's new panel: the fight pauses, a held block is let go (sent when the fight resumes). */;
@@ -11290,9 +11818,25 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         /** The panel closed: new swipe and hold thresholds at once; changed fight rules start a new fight. */;
         _proto.onTuneClosed = function onTuneClosed(openedWith, guardChanged) {
           this.gestures = new Gestures(tunedInput(), FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY, FIGHT_LAYOUT.halfW);
+          this.applyGuideLines(); // build 51: the "Guide lines" switch is drawing only, it never restarts the fight
           // A reward fight never restarts (its rules are the game's own; Reset all there only changes Practice's). The
           // perfect guard switch (build 50) reaches the next fight; in Practice and the tutorial it restarts this one.
           if (!this.opts.rewardFight && !this.fight.winner && !this.picking && (guardChanged || coreChanged(openedWith, tuneValues()))) this.startFight(this.monsterId);
+        }
+
+        /**
+         * Build 51: which guide lines this fight draws (guide-arrow.ts). A test-version fight draws the Tune switch's choice
+         * (Subtle arrow unless set to Classic); v0.3 and an opener that asks for the classic lines (the tutorial, whose
+         * lessons teach the 8 lines) draw Classic. The monster's stronger tell goes with the subtle arrow.
+         */;
+        _proto.guideLines = function guideLines() {
+          return guideLinesFor(this.test, !!this.opts.classicLines, guideLinesSetting());
+        };
+        _proto.applyGuideLines = function applyGuideLines() {
+          var style = this.guideLines();
+          this.linesView.setGuideLines(style);
+          this.monsterView.setGuideLines(style);
+          if (this.hintLabel) this.hintLabel.string = fightHintText(!!this.fight.perfectGuard, style === 'subtle');
         };
         _proto.startFight = function startFight(monsterId) {
           this.monsterId = monsterId;
@@ -11327,10 +11871,12 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.feel.reset();
           this.test = isTestRules(this.fight.rules);
           this.feel.setFight(this.test, monsterId);
-          // Build 50: the controls hint names the perfect guard while it is on in this fight.
-          if (this.hintLabel) this.hintLabel.string = fightHintText(!!this.fight.perfectGuard);
+          // Build 50: the controls hint names the perfect guard while it is on in this fight (build 51: and the arrow).
+          this.applyGuideLines();
           this.impacts.clear();
           this.counterNext = null;
+          this.pictureHeld = false;
+          this.knightLagMs = 0;
           if (this.test) this.arena.setScale(1, 1, 1);
           this.endingUntilMs = null;
           this.endCallAtMs = null;
@@ -11368,6 +11914,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           var tv = tuneValues();
           this.feel.shakeStrength = tv.screenShake;
           this.feel.pauseStrength = tv.hitPause;
+          // Test version (build 51): the Tune panel's Impact strength scales the whole hit feel.
+          if (this.test) this.feel.impact = impactScale(impactStrengthSetting());
           this.frameStrikes = 0;
           if (!this.fight.winner && !this.picking && !this.tune.isOpen && !this.news.isOpen && !this.pause.isOpen && !sideways) {
             var _events = runFightFrame(this.fight, this.gestures, this.pending, this.log, this.clockMs, dt * 1000, tv.gameSpeed * this.feel.timeScale(this.clockMs), FIGHT_LAYOUT.maxFrameMs);
@@ -11379,6 +11927,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             this.playDarkTell();
             if (this.opts.onEvents && _events.length) this.opts.onEvents(_events);
             if (this.opts.onFrame && !this.left) this.opts.onFrame(this.fight, _events, this.clockMs);
+            // Test version: the picture freeze never hides the monster's strike (it gives way just before it lands).
+            if (this.test && this.feel.frozen(this.clockMs) && freezeYields(this.fight)) this.endFreeze();
           }
           // Test version: the kill's slow motion runs the page clock slower (the fight is over: no input is judged on it).
           var viewDt = this.test ? dt * this.feel.viewScale(this.clockMs) : dt;
@@ -11569,10 +12119,18 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
          */;
         _proto.holdImpact = function holdImpact(e, delayMs) {
           if (e.type === 'strike') {
+            // Build 51: your next swing ends a picture freeze at once (inputs are never held).
+            this.endFreeze();
             this.playerView.onEvent(e, this.clockMs);
             playCues(testFightSounds(e, 'swing'));
           }
           this.impacts.hold(e, this.clockMs + delayMs);
+        }
+
+        /** Test version (build 51): the picture freeze ends now and the knight's held animations catch up. */;
+        _proto.endFreeze = function endFreeze() {
+          this.feel.endFreeze(this.clockMs);
+          this.knightLagMs = 0;
         }
 
         /** One fight event shown: 'all' at once, or 'impact' = a held one at its blade's contact (test version). */;
@@ -11580,13 +12138,15 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           if (part === void 0) {
             part = 'all';
           }
+          // Test version (build 51): the monster moving or you acting ends a picture freeze before this event shows.
+          if (this.test && breaksFreeze(e)) this.endFreeze();
           var m = MONSTERS[this.monsterId];
           var roarMs = e.type === 'stageChange' && m.stages[e.stage] ? m.stages[e.stage].introMs : 0;
           this.linesView.onEvent(e, this.clockMs, roarMs);
           this.monsterView.onEvent(e, this.clockMs);
-          if (part !== 'impact' || e.type !== 'strike') this.playerView.onEvent(e, this.clockMs);else if (this.playerView instanceof Player3DView) this.playerView.onImpact(e, this.clockMs);
+          if (part !== 'impact' || e.type !== 'strike') this.playerView.onEvent(e, this.clockMs - this.knightLagMs);else if (this.playerView instanceof Player3DView) this.playerView.onImpact(e, this.clockMs - this.knightLagMs);
           this.feel.onEvent(e, this.clockMs);
-          if (this.test) playCues(testFightSounds(e, part));else playFightEvent(e);
+          if (this.test) playCues(testFightSounds(e, part, this.feel.impact.sound));else playFightEvent(e);
           var dark = darkTellOf(e, isTestRules(this.fight.rules));
           if (dark) this.darkTell = dark;
           switch (e.type) {
@@ -11599,18 +12159,19 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
                 var size = tier === 'guarded' ? N.guardedSize : tier === 'skill' ? N.skillSize : tier === 'crit' ? N.critSize : N.size;
                 var pop = tier === 'guarded' ? 1.2 : N.popScale;
                 // Test version: the heavy third strike's number is big and orange, a counter's sized by its kind.
-                var style = this.test ? testNumberStyle(testHitOf(e, this.counterNext)) : null;
+                var style = this.test ? testNumberStyle(testHitOf(e, this.counterNext), this.feel.impact) : null;
                 this.counterNext = null;
                 if (style) {
                   color = rgba(style.rgb[0], style.rgb[1], style.rgb[2]);
                   size = style.size;
                   pop = style.pop;
                 }
+                var bounce = !!style && style.bounce;
                 // Several hits at one spot in one frame (Piercing Thrust) fan out sideways.
                 var n = this.frameStrikes++;
                 var fan = [0, -70, 70][n % 3],
                   rise = n % 3 * 30;
-                this.popup(e.crit ? e.damage + '!' : String(e.damage), at.x + fan, at.y + 20 + rise, color, size, pop);
+                this.popup(e.crit ? e.damage + '!' : String(e.damage), at.x + fan, at.y + 20 + rise, color, size, pop, bounce);
                 if (e.blocked && !e.skillId) this.say(t('fight.ev.guarded'), C_DIM);else if (e.crit && !e.skillId) this.say(t('fight.ev.critical'), C_GOLD);
                 break;
               }
@@ -11786,14 +12347,25 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           });
           this.eventLines.length = Math.min(this.eventLines.length, 3);
         };
-        _proto.popup = function popup(text, x, y, color, size, pop) {
+        _proto.popup = function popup(text, x, y, color, size, pop, bounce) {
           if (pop === void 0) {
             pop = 1;
+          }
+          if (bounce === void 0) {
+            bounce = false;
           }
           var label = makeLabel(this.root, text, size, x, y, color);
           label.node.setSiblingIndex(this.overlay.getSiblingIndex()); // under the end screen
           if (pop !== 1) label.node.setScale(pop, pop, 1);
-          this.popups.push({
+          this.popups.push(bounce ? {
+            label: label,
+            x: x,
+            y: y,
+            ageMs: 0,
+            color: color,
+            pop: pop,
+            bounce: bounce
+          } : {
             label: label,
             x: x,
             y: y,
@@ -11855,21 +12427,30 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.drawBar(g, 0, FIGHT_LAYOUT.monsterBarY, FIGHT_LAYOUT.barWidth, 30, f.monster.hp / f.monster.maxHp, rgba(200, 60, 60));
           this.monsterHpText.string = Math.ceil(f.monster.hp) + ' / ' + f.monster.maxHp;
           var sh = this.feel.shake(this.clockMs);
+          // Test version (build 51): in a picture freeze the knight and the monster stay as drawn at contact (the contact
+          // frame itself is drawn); the monster only trembles. Lines, effects, shake and camera go on.
+          var freezing = this.test && this.feel.frozen(this.clockMs);
+          var hold = freezing && this.pictureHeld;
+          this.pictureHeld = freezing;
+          if (hold) this.knightLagMs += frameMs;
           if (this.test) {
-            // The perfect counter's camera push: the arena grows around the monster (1 = none).
+            // Camera punches: the arena grows around the monster (in on your hits, out on its hits; 1 = none).
             var z = this.feel.zoom(this.clockMs);
             this.arena.setScale(z, z, 1);
             this.arena.setPosition(sh.x + FIGHT_LAYOUT.monsterX * (1 - z), sh.y + FIGHT_LAYOUT.monsterY * (1 - z), 0);
           } else this.arena.setPosition(sh.x, sh.y, 0);
           // The camera: a slow breathing bob, and it follows a share of your dodge step (the floor and walls slide).
           this.sceneView.update(cameraNow(FIGHT_SCENE, this.clockMs, this.playerView.offsetX / FIGHT_FEEL.dodge.travelPx), this.feel.level);
-          this.monsterView.update(f, this.clockMs, this.feel.monster(this.clockMs), {
+          if (hold) {
+            var o = this.feel.monster(this.clockMs).offset;
+            this.monsterView.nudge(o.x, o.y);
+          } else this.monsterView.update(f, this.clockMs, this.feel.monster(this.clockMs), {
             roaring: this.isRoaring(f),
             playerShiftX: this.playerView.offsetX,
             level: this.feel.level
           });
           this.linesView.update(f, this.clockMs);
-          this.playerView.update(f, this.clockMs, this.feel.level);
+          if (!hold) this.playerView.update(f, this.clockMs - this.knightLagMs, this.feel.level);
           this.feelView.update(this.feel, f, this.clockMs, this.playerView.offsetX);
           this.drawDodgeBand(g, f);
           this.dodgeButtons.setVisible(!this.overlay.active && !this.covered);
@@ -12081,8 +12662,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               p.label.node.destroy();
               return false;
             }
-            // Pops big, settles in popMs, then floats up and fades.
-            var k = 1 + (p.pop - 1) * Math.max(0, 1 - p.ageMs / N.popMs);
+            // Pops big, settles in popMs (test version: settles with a bounce, impact-hold.ts), then floats up and fades.
+            var k = numberPopScale(p.ageMs, p.pop, !!p.bounce);
             p.label.node.setScale(k, k, 1);
             p.label.node.setPosition(p.x, p.y + p.ageMs * N.floatPxPerMs, 0);
             p.label.color = rgba(p.color.r, p.color.g, p.color.b, Math.round(255 * (1 - p.ageMs / life)));
@@ -12393,17 +12974,43 @@ System.register("chunks:///_virtual/fight-sounds.ts", ['./rollupPluginModLoBabel
       /**
        * Test version (build 49): the sounds of an event in the test version, split for the held impact (fight-page.ts):
        * 'swing' = what plays at the swipe (a strike's whoosh), 'impact' = what plays when the blade reaches the monster (the
-       * hit, the thud), 'all' = both. Other events: as fightSounds, plus the thud under a perfect counter and a kill and a
-       * perfect dodge's own sound.
+       * hit, the crack, the thud), 'all' = both. Other events: as fightSounds, plus the thud under a perfect counter and a
+       * kill and a perfect dodge's own sound. `gain` (build 51) = the Impact strength's sound share: it scales the impact
+       * sounds of a strike, a perfect counter and a kill.
        */
-      function testFightSounds(e, part) {
+      function testFightSounds(e, part, gain) {
         if (part === void 0) {
           part = 'all';
         }
+        if (gain === void 0) {
+          gain = 1;
+        }
         var all = testSoundsOf(e);
-        if (e.type !== 'strike' || part === 'all') return part === 'swing' ? [] : all;
-        return part === 'swing' ? all.slice(0, 1) : all.slice(1);
+        var scaled = function scaled(cs) {
+          return gain === 1 ? cs : cs.map(function (c) {
+            return _extends({}, c, {
+              volume: c.volume * gain
+            });
+          });
+        };
+        if (e.type !== 'strike') {
+          if (part === 'swing') return [];
+          return e.type === 'countered' && e.perfect || e.type === 'death' && e.who === 'monster' ? scaled(all) : all;
+        }
+        if (part === 'all') return [all[0]].concat(scaled(all.slice(1)));
+        return part === 'swing' ? all.slice(0, 1) : scaled(all.slice(1));
       }
+
+      /**
+       * The test version's strike at contact (build 51, owner 2026-12-09 "can't feel a thing"): a light hit is a bright snap
+       * over the flesh hit; the heavy third strike is the thud (first, with priority), a crack and the flesh hit, lower; the
+       * phone plays the snap and the crack (2-4 kHz) where it could not play build 49's low thud. Voices: swing + 3 at most.
+       */
+      var TEST_STRIKE_SOUND = exports('TEST_STRIKE_SOUND', {
+        snap: 0.8,
+        crack: 1,
+        heavyFleshRate: 0.78
+      });
       function testSoundsOf(e) {
         var thud = function thud(volume) {
           return _extends({}, cue('thud', volume), {
@@ -12411,10 +13018,22 @@ System.register("chunks:///_virtual/fight-sounds.ts", ['./rollupPluginModLoBabel
           });
         };
         switch (e.type) {
+          case 'strike':
+            {
+              var base = fightSounds(e);
+              if (e.blocked) return base;
+              var S = TEST_STRIKE_SOUND;
+              if (e.heavy) {
+                var H = HEAVY_STRIKE_SOUND,
+                  boss = e.heavy === 'boss';
+                return [base[0], thud(boss ? H.thud.bossVolume : H.thud.volume), cue('crack', boss ? S.crack * 0.6 : S.crack), cue('hitFlesh', 1, boss ? 0.9 : S.heavyFleshRate)];
+              }
+              return [base[0], cue('snap', S.snap * (e.crit || e.skillId ? 1.15 : 1))].concat(base.slice(1));
+            }
           case 'countered':
             return e.perfect ? [thud(TEST_SOUNDS.counterThud), cue('counter')] : fightSounds(e);
           case 'death':
-            return e.who === 'monster' ? [thud(TEST_SOUNDS.killThud)] : fightSounds(e);
+            return e.who === 'monster' ? [thud(TEST_SOUNDS.killThud), cue('crack', 1)] : fightSounds(e);
           case 'dodged':
             return e.perfect ? [cue('perfectDodge', TEST_SOUNDS.perfectDodge.volume, TEST_SOUNDS.perfectDodge.rate)] : fightSounds(e);
           // Build 50: a perfect guard is the block's clash, softer, under a short bright ting (played first, with priority).
@@ -14953,6 +15572,344 @@ System.register("chunks:///_virtual/gestures.ts", ['cc'], function (exports) {
   };
 });
 
+System.register("chunks:///_virtual/guide-arrow.ts", ['cc', './monster.ts', './config.ts', './lines-model.ts', './monster-art.ts', './monsters.ts', './gestures.ts', './limb-pose.ts'], function (exports) {
+  var cclegacy, shownWindup, FIGHT_LINES, FIGHT_LAYOUT, tellColor, windupPhase, perfectMs, bodyPoint, artOf, bodyLift, MONSTERS, dirVector, limbRoot, strikeSlot;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      shownWindup = module.shownWindup;
+    }, function (module) {
+      FIGHT_LINES = module.FIGHT_LINES;
+      FIGHT_LAYOUT = module.FIGHT_LAYOUT;
+    }, function (module) {
+      tellColor = module.tellColor;
+      windupPhase = module.windupPhase;
+      perfectMs = module.perfectMs;
+    }, function (module) {
+      bodyPoint = module.bodyPoint;
+      artOf = module.artOf;
+      bodyLift = module.bodyLift;
+    }, function (module) {
+      MONSTERS = module.MONSTERS;
+    }, function (module) {
+      dirVector = module.dirVector;
+    }, function (module) {
+      limbRoot = module.limbRoot;
+      strikeSlot = module.strikeSlot;
+    }],
+    execute: function () {
+      exports({
+        arrowSpan: arrowSpan,
+        besideNormal: besideNormal,
+        bodyEdge: bodyEdge,
+        emptyArrowMemory: emptyArrowMemory,
+        guardMarkPoints: guardMarkPoints,
+        guideArrow: guideArrow,
+        guideLinesFor: guideLinesFor,
+        lightColor: lightColor
+      });
+      cclegacy._RF.push({}, "b06a4BpuxVLiLArbiAr/3z2", "guide-arrow", undefined);
+
+      /** Which guide lines a fight draws: 'classic' = the 8-line star (v0.3, and the test version's other choice). */
+
+      /**
+       * The guide lines of a fight: a test-version fight draws the Tune switch's choice (`setting`, Subtle arrow unless set to
+       * Classic); v0.3 always Classic, and so does an opener that asks for the classic lines (the tutorial).
+       */
+      function guideLinesFor(testVersion, classicOnly, setting) {
+        return testVersion && !classicOnly ? setting : 'classic';
+      }
+      var GUIDE_ARROW = exports('GUIDE_ARROW', {
+        /** The arrow runs along its attack line from just past the drawn body (bodyGap px; at least startShare of the line)
+         * out to the line's end (FIGHT_LINES.length), its head at the end, but `beside` px to one side of the line: the side
+         * away from the striking limb's shoulder, so the limb pulled back along the line (limb-pose.ts holdTip) never covers
+         * it (build 51 shots: on the line, the goblin's sword arm hid the whole arrow, gold included). */
+        startShare: 0.5,
+        bodyGap: 14,
+        beside: 56,
+        headLength: 24,
+        /** Half the angle of the head's two strokes, radians. */
+        headSpread: 0.5,
+        /** Fight ms. It fades in over fadeInMs from the pose's start (never over more than fadeInShare of the time to its
+         * gold), a feint's arrow fades out over feintOutMs at the switch before the new one comes, and the arrow fades out
+         * over fadeOutMs after the hit (or after the wind-up ends any other way). */
+        fadeInMs: 160,
+        fadeInShare: 0.5,
+        feintOutMs: 110,
+        fadeOutMs: 240,
+        /** Light: the tell's colour taken `whiten` of the way to white, at alpha (0..255), width px. */
+        light: {
+          whiten: 0.55,
+          alpha: 170,
+          width: 4
+        },
+        /** Gold: the perfect-counter window. */
+        gold: {
+          rgb: [255, 222, 95],
+          alpha: 245,
+          width: 6
+        },
+        /** The strike: the tell's own colour (red for a normal attack). */
+        strike: {
+          alpha: 235,
+          width: 5
+        },
+        /** A dark under-stroke, `pad` px each side, at `share` of the arrow's alpha while it is light (it reads on light
+         * caves; at 0.6 the light arrow read 1.34:1 on zone 4's pale blue), `strongShare` when gold or red. */
+        halo: {
+          rgb: [6, 6, 12],
+          share: 0.8,
+          strongShare: 0.95,
+          pad: 1.5
+        },
+        /** The dodge tag beside the arrow's head (the classic tag's place and size), at `alpha` x the arrow's own fade-in. */
+        tag: {
+          alpha: 0.8
+        },
+        /** A covered side: a short blue arc (± arcRad) just outside the drawn body, `gap` px out, width px, rgba. */
+        guard: {
+          arcRad: 0.3,
+          gap: 8,
+          width: 4,
+          color: [110, 170, 255, 125]
+        },
+        /** The covered centre (no stab): a small blue ring at the body's centre. */
+        centre: {
+          r: 12,
+          width: 3,
+          color: [110, 170, 255, 120]
+        }
+      });
+
+      /** What the one arrow looks like now (null = no arrow). */
+
+      /** What the arrow remembers between frames: the last arrow drawn (for its fade-out after the wind-up is gone). */
+
+      function emptyArrowMemory() {
+        return {
+          last: null
+        };
+      }
+      var clamp01 = function clamp01(v) {
+        return v <= 0 ? 0 : v >= 1 ? 1 : v;
+      };
+      var withAlpha = function withAlpha(c, a) {
+        return [c[0], c[1], c[2], Math.round(Math.max(0, Math.min(255, a)))];
+      };
+
+      /** The light (pale) colour of a tell. */
+      function lightColor(kind, riposte) {
+        var c = tellColor(kind, riposte),
+          k = GUIDE_ARROW.light.whiten;
+        return [Math.round(c[0] + (255 - c[0]) * k), Math.round(c[1] + (255 - c[1]) * k), Math.round(c[2] + (255 - c[2]) * k), GUIDE_ARROW.light.alpha];
+      }
+
+      /**
+       * The one arrow at fight time f.timeMs. `lines` = the lines' memory (the feint switch and its old side, the riposte);
+       * `mem` is updated (the last arrow shown, for its fade-out). Never more than one arrow.
+       */
+      function guideArrow(f, lines, mem) {
+        var A = GUIDE_ARROW,
+          t = f.timeMs;
+        var w = shownWindup(f);
+        if (w) {
+          var ph = windupPhase(w, t, lines.switchedAtMs);
+          var riposte = lines.riposteStartedAtMs === w.startedAtMs;
+          var switched = !ph.feintPose && lines.switchedAtMs !== null && lines.switchedAtMs >= w.startedAtMs ? lines.switchedAtMs : null;
+          // A feint's switch: the old side's arrow fades out first (one arrow at a time), then the new one fades in.
+          if (switched !== null && lines.feintFrom && t < switched + A.feintOutMs) {
+            var from = mem.last && mem.last.dir === lines.feintFrom.dir ? mem.last : null;
+            var _k = 1 - clamp01((t - switched) / A.feintOutMs);
+            var base = from ? from.color : lightColor(w.kind, riposte);
+            var shown0 = from ? from.shown : 1;
+            return {
+              dir: lines.feintFrom.dir,
+              phase: 'out',
+              color: withAlpha(base, base[3] * _k),
+              width: from ? from.width : A.light.width,
+              shown: shown0 * _k,
+              halo: from ? from.halo : A.halo.share,
+              attackId: w.attackId,
+              kind: w.kind,
+              dodge: w.dodge
+            };
+          }
+          var out;
+          if (ph.phase === 'strike') {
+            var c = tellColor(w.kind, riposte);
+            out = {
+              dir: w.dir,
+              phase: 'strike',
+              color: withAlpha(c, A.strike.alpha),
+              width: A.strike.width,
+              shown: 1,
+              halo: A.halo.strongShare,
+              attackId: w.attackId,
+              kind: w.kind,
+              dodge: w.dodge
+            };
+          } else {
+            var poseEnd = ph.feintPose ? w.feintAtMs : w.strikeAtMs;
+            var goldAt = ph.feintPose ? Infinity : poseEnd - perfectMs(f, w.attackId);
+            var start = Math.max(ph.holdStartMs, w.shownAtMs, switched !== null ? switched + A.feintOutMs : -Infinity);
+            if (t >= goldAt) {
+              out = {
+                dir: w.dir,
+                phase: 'gold',
+                color: withAlpha(A.gold.rgb, A.gold.alpha),
+                width: A.gold.width,
+                shown: 1,
+                halo: A.halo.strongShare,
+                attackId: w.attackId,
+                kind: w.kind,
+                dodge: w.dodge
+              };
+            } else {
+              var room = Math.min(goldAt, poseEnd) - start;
+              var len = Math.max(1, Math.min(A.fadeInMs, A.fadeInShare * room));
+              var _k2 = clamp01((t - start) / len);
+              var _c = lightColor(w.kind, riposte);
+              out = {
+                dir: w.dir,
+                phase: _k2 < 1 ? 'in' : 'light',
+                color: withAlpha(_c, _c[3] * _k2),
+                width: A.light.width,
+                shown: _k2,
+                halo: A.halo.share,
+                attackId: w.attackId,
+                kind: w.kind,
+                dodge: w.dodge
+              };
+            }
+          }
+          mem.last = {
+            dir: out.dir,
+            color: out.color,
+            width: out.width,
+            shown: out.shown,
+            halo: out.halo,
+            attackId: out.attackId,
+            kind: out.kind,
+            dodge: out.dodge,
+            atMs: t
+          };
+          return out;
+        }
+        // No wind-up shown (it landed, was countered, cancelled, or the next pose is still dark): the last arrow fades out.
+        var l = mem.last;
+        if (!l) return null;
+        var k = 1 - clamp01((t - l.atMs) / A.fadeOutMs);
+        if (k <= 0) {
+          mem.last = null;
+          return null;
+        }
+        return {
+          dir: l.dir,
+          phase: 'out',
+          color: withAlpha(l.color, l.color[3] * k),
+          width: l.width,
+          shown: l.shown * k,
+          halo: l.halo,
+          attackId: l.attackId,
+          kind: l.kind,
+          dodge: l.dodge
+        };
+      }
+
+      /**
+       * Where the arrow of attack `attackId` from side `dir` runs for monster `typeId` (design px): from (x0, y0) to its head
+       * at (x1, y1), parallel to the classic line's outer part (FIGHT_LINES.startGap..length) and GUIDE_ARROW.beside px to
+       * the side of it away from the striking limb's root (its shoulder, mouth or tail; below the line when that is even).
+       */
+      function arrowSpan(dir, typeId, attackId) {
+        var A = GUIDE_ARROW,
+          L = FIGHT_LAYOUT,
+          len = FIGHT_LINES.length;
+        var v = dirVector(dir);
+        var n = besideNormal(dir, typeId, attackId);
+        var e = bodyEdge(typeId, {
+          x: v.x * len * A.startShare + n.x * A.beside,
+          y: v.y * len * A.startShare + n.y * A.beside
+        });
+        var r0 = Math.min(len - A.headLength - 10, Math.max(len * A.startShare, e + A.bodyGap));
+        var ox = L.monsterX + n.x * A.beside,
+          oy = L.monsterY + n.y * A.beside;
+        return {
+          x0: ox + v.x * r0,
+          y0: oy + v.y * r0,
+          x1: ox + v.x * len,
+          y1: oy + v.y * len
+        };
+      }
+
+      /** The unit normal of side `dir`'s line pointing away from the striking limb's root (below the line when even). */
+      function besideNormal(dir, typeId, attackId) {
+        var v = dirVector(dir);
+        var m = MONSTERS[typeId];
+        var root = m ? bodyPoint(artOf(typeId), limbRoot(strikeSlot(m.looks.limbs, attackId, dir))) : {
+          x: 0,
+          y: 0
+        };
+        var n = {
+          x: v.y,
+          y: -v.x
+        };
+        var d = n.x * root.x + n.y * root.y;
+        if (d > 0.02 || Math.abs(d) <= 0.02 && n.y > 0 || Math.abs(d) <= 0.02 && n.y === 0 && n.x > 0) n = {
+          x: -n.x,
+          y: -n.y
+        };
+        return n;
+      }
+
+      /** How far the drawn body reaches from the 8 lines' centre along vector v (px; an ellipse of the drawn size). */
+      function bodyEdge(typeId, v0) {
+        var l = Math.hypot(v0.x, v0.y) || 1,
+          v = {
+            x: v0.x / l,
+            y: v0.y / l
+          };
+        var art = artOf(typeId),
+          R = FIGHT_LAYOUT.bodyRadius;
+        var rx = R * art.size * art.w,
+          ry = R * art.size * art.h,
+          lift = bodyLift(art) * R;
+        // The ray from the lines' centre to the ellipse centred `lift` px higher.
+        var a = v.x * v.x / (rx * rx) + v.y * v.y / (ry * ry);
+        var b = -2 * v.y * lift / (ry * ry);
+        var c = lift * lift / (ry * ry) - 1;
+        return (-b + Math.sqrt(Math.max(0, b * b - 4 * a * c))) / (2 * a);
+      }
+
+      /** The covered-side mark of side `dir`: a short arc just outside the drawn body, as points (design px). */
+      function guardMarkPoints(typeId, v, steps) {
+        if (steps === void 0) {
+          steps = 6;
+        }
+        var A = GUIDE_ARROW.guard,
+          L = FIGHT_LAYOUT;
+        var ang = Math.atan2(v.y, v.x);
+        var out = [];
+        for (var i = 0; i <= steps; i++) {
+          var a = ang - A.arcRad + 2 * A.arcRad * i / steps,
+            u = {
+              x: Math.cos(a),
+              y: Math.sin(a)
+            };
+          var r = bodyEdge(typeId, u) + A.gap;
+          out.push({
+            x: L.monsterX + u.x * r,
+            y: L.monsterY + u.y * r
+          });
+        }
+        return out;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/guild-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './home2.ts', './guild2.ts', './i18n.ts', './gear-view.ts', './house-model.ts'], function (exports) {
   var _extends, cclegacy, HOME_LEVELS, TRAINING, questLines, achievementLines, claimQuest, claimAchievement, leaderboard, t, pageOf, trainingName;
   return {
@@ -15750,9 +16707,19 @@ System.register("chunks:///_virtual/hint-model.ts", ['cc', './config.ts', './i18
         }
       });
 
-      /** The hint's text; with the perfect guard (build 50, a test-version fight with the switch on) one line more. */
-      function fightHintText(perfectGuard) {
-        return perfectGuard ? t('fight.hint') + '\n' + t('fight.hintPerfectGuard') : t('fight.hint');
+      /** The hint's text; with the perfect guard (build 50, a test-version fight with the switch on) one line more. With the
+       * subtle arrow (build 51, guide-arrow.ts) its second line names the arrow instead of the red line. */
+      function fightHintText(perfectGuard, subtleArrow) {
+        if (subtleArrow === void 0) {
+          subtleArrow = false;
+        }
+        var text = t('fight.hint');
+        if (subtleArrow) {
+          var lines = text.split('\n');
+          lines[1] = t('fight.hintArrowLine');
+          text = lines.join('\n');
+        }
+        return perfectGuard ? text + '\n' + t('fight.hintPerfectGuard') : text;
       }
 
       /** The hint's opacity 0..1, `shownMs` after it was opened: full for hintMs - hintFadeMs, then fading out. */
@@ -18205,13 +19172,15 @@ System.register("chunks:///_virtual/i18n.ts", ['./rollupPluginModLoBabelHelpers.
   };
 });
 
-System.register("chunks:///_virtual/impact-hold.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './monsters.ts', './burst.ts', './config.ts', './gestures.ts', './knight-pose.ts'], function (exports) {
-  var _createClass, cclegacy, MONSTERS, isBossMonster, FIGHT_FEEL, FIGHT_FEEL_TEST, dirVector, stabContactMs, slashContactMs;
+System.register("chunks:///_virtual/impact-hold.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './monster.ts', './monsters.ts', './burst.ts', './config.ts', './gestures.ts', './knight-pose.ts'], function (exports) {
+  var _createClass, cclegacy, shownWindup, MONSTERS, isBossMonster, FIGHT_FEEL, FIGHT_FEEL_TEST, dirVector, stabContactMs, slashContactMs;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
     }, function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      shownWindup = module.shownWindup;
     }, function (module) {
       MONSTERS = module.MONSTERS;
     }, function (module) {
@@ -18228,18 +19197,25 @@ System.register("chunks:///_virtual/impact-hold.ts", ['./rollupPluginModLoBabelH
     execute: function () {
       exports({
         bodyReaction: bodyReaction,
+        breaksFreeze: breaksFreeze,
         contactDelayMs: contactDelayMs,
-        counterZoom: counterZoom,
+        freezeYields: freezeYields,
+        heavyRecoil: heavyRecoil,
         heavyShare: heavyShare,
         hurtPush: hurtPush,
+        impactScale: impactScale,
         killSlowMs: killSlowMs,
+        numberPopScale: numberPopScale,
         planImpacts: planImpacts,
         pushShake: pushShake,
+        scaledPauseMs: scaledPauseMs,
+        scaledShake: scaledShake,
         strikePush: strikePush,
         testHitOf: testHitOf,
         testHitStopMs: testHitStopMs,
         testMomentStopMs: testMomentStopMs,
-        testNumberStyle: testNumberStyle
+        testNumberStyle: testNumberStyle,
+        zoomPunch: zoomPunch
       });
       cclegacy._RF.push({}, "989d1cg5tdI/aeH/9AAFSkx", "impact-hold", undefined); // The test version's held impact and its feel numbers, without the engine (tested by
       /** The knight's swing share of a strike's heaviness (knight-pose.ts lastAttack.heavy): 1, a boss's less, else 0. */
@@ -18354,31 +19330,155 @@ System.register("chunks:///_virtual/impact-hold.ts", ['./rollupPluginModLoBabelH
       }
 
       /**
-       * Real ms of a strike's hit pause from contact (before the Hit pause slider `pause`): the analysis' table; crits and
-       * skill hits keep v0.3's formula but never under the light one; a boss's heavy strike keeps build 48's share of the
-       * extra; a heavy body adds its stop to every hit that lands; never above maxMs.
+       * The Tune panel's "Impact strength" (build 51, test version): a step of FIGHT_FEEL_TEST.impact.steps and what it
+       * multiplies (pause, motion, count, flash, sound). An unknown value is read as the default step.
        */
-      function testHitStopMs(e, hit, body, pause) {
+
+      function impactScale(step) {
+        var I = FIGHT_FEEL_TEST.impact;
+        var i = I.steps.indexOf(step);
+        if (i < 0) i = I.steps.indexOf(I.defaultStep);
+        var S = I.scale;
+        return {
+          step: I.steps[i],
+          pause: S.pause[i],
+          motion: S.motion[i],
+          count: S.count[i],
+          flash: S.flash[i],
+          sound: S.sound[i]
+        };
+      }
+
+      /** The default strength (2x), for a feel that was never told. */
+      var DEFAULT_IMPACT = exports('DEFAULT_IMPACT', impactScale(FIGHT_FEEL_TEST.impact.defaultStep));
+
+      /** A 1x pause (ms) at this strength and Hit pause slider, never above impact.maxPauseMs. */
+      function scaledPauseMs(ms1x, s, pause) {
+        return Math.round(Math.min(FIGHT_FEEL_TEST.impact.maxPauseMs, Math.min(FIGHT_FEEL_TEST.hitStop.maxMs, ms1x) * s.pause * Math.max(0, pause)));
+      }
+
+      /** A 1x shake at this strength: px x motion (at most maxShakePx), ms x pause (it lasts through the picture freeze). */
+      function scaledShake(sh, s) {
+        return {
+          px: Math.min(FIGHT_FEEL_TEST.impact.maxShakePx, sh.px * s.motion),
+          ms: Math.round(sh.ms * Math.max(1, s.pause))
+        };
+      }
+
+      /**
+       * Real ms of a strike's hit pause (picture freeze) from contact, at strength `s` and the Hit pause slider `pause`:
+       * the 1x table; crits and skill hits keep v0.3's formula but never under the light one; a boss's heavy strike keeps
+       * build 48's share of the extra; a heavy body adds its stop to every hit that lands; never above hitStop.maxMs at 1x,
+       * never above impact.maxPauseMs in all.
+       */
+      function testHitStopMs(e, hit, body, pause, s) {
+        if (s === void 0) {
+          s = DEFAULT_IMPACT;
+        }
         var H = FIGHT_FEEL_TEST.hitStop,
           V = FIGHT_FEEL.hitStop;
         var ms;
         if (hit === 'guarded') ms = H.guarded;else if (hit === 'crit' || hit === 'skill') ms = Math.max(H.light, Math.min(V.maxMs, (V.baseMs + V.perDamageMs * Math.max(0, e.damage)) * (hit === 'crit' ? V.critScale : V.skillScale)));else if (hit === 'heavy') ms = H.light + (H.heavy - H.light) * (e.heavy === 'boss' ? FIGHT_FEEL.heavy.bossShare : 1);else ms = hit === 'perfectCounter' ? H.perfectCounter : hit === 'counter' ? H.counter : H.light;
         if (hit !== 'guarded') ms += body.stopMs;
-        return Math.round(Math.min(H.maxMs, ms) * Math.max(0, pause));
+        return scaledPauseMs(ms, s, pause);
       }
 
-      /** The hit pause of the monster's moments on you (block, perfect guard, hit, guard break) and of a kill, before the slider. */
-      function testMomentStopMs(moment, pause) {
-        return Math.round(Math.min(FIGHT_FEEL_TEST.hitStop.maxMs, FIGHT_FEEL_TEST.hitStop[moment]) * Math.max(0, pause));
+      /** The hit pause of the monster's moments on you (block, perfect guard, hit, heavy hit, guard break) and of a kill. */
+      function testMomentStopMs(moment, pause, s) {
+        if (s === void 0) {
+          s = DEFAULT_IMPACT;
+        }
+        return scaledPauseMs(FIGHT_FEEL_TEST.hitStop[moment], s, pause);
       }
 
-      /** The damage number of a strike in the test version: size (px), colour and pop, or null = v0.3's. */
-      function testNumberStyle(hit) {
+      /** The damage number of a strike in the test version: size (px), colour, pop (at this strength) and bounce, or null =
+       * v0.3's (crits, skill hits, a strike into a guard). */
+      function testNumberStyle(hit, s) {
+        if (s === void 0) {
+          s = DEFAULT_IMPACT;
+        }
         var N = FIGHT_FEEL_TEST.numbers;
-        if (hit === 'heavy') return N.heavy;
-        if (hit === 'perfectCounter') return N.perfectCounter;
-        if (hit === 'counter') return N.counter;
-        return null;
+        var n = hit === 'heavy' ? N.heavy : hit === 'perfectCounter' ? N.perfectCounter : hit === 'counter' ? N.counter : hit === 'light' ? N.light : null;
+        if (!n) return null;
+        // The pop grows with the strength's flash share (2x: about 1.4 times the 1x extra size).
+        return {
+          size: n.size,
+          rgb: n.rgb,
+          pop: 1 + (n.pop - 1) * s.flash,
+          bounce: n.bounce
+        };
+      }
+
+      /** A popping number's scale `ageMs` after it appeared: v0.3 settles evenly in popMs; a bouncing one overshoots below
+       * 1 once and settles (FIGHT_FEEL_TEST.numbers.bounce), never under 0.7. */
+      function numberPopScale(ageMs, pop, bounce) {
+        if (!bounce) return 1 + (pop - 1) * Math.max(0, 1 - ageMs / FIGHT_FEEL.numbers.popMs);
+        var B = FIGHT_FEEL_TEST.numbers.bounce;
+        var k = (pop - 1) * Math.exp(-Math.max(0, ageMs) / B.tauMs) * Math.cos(Math.max(0, ageMs) / B.periodMs * Math.PI * 2);
+        return Math.max(0.7, 1 + k);
+      }
+
+      /**
+       * A heavy kind's knock-back over its time (t = 0..1 from the end of the pause): `push` 0..1 of the way back (out fast,
+       * held while staggered back, then back with a small overshoot past rest), `squash` -1..1 (positive = wider and
+       * shorter, negative = taller and thinner): squashed on contact, stretched as it flies, a wobble, then still.
+       */
+      function heavyRecoil(t) {
+        if (t <= 0) return {
+          push: 0,
+          squash: 1
+        };
+        if (t >= 1) return {
+          push: 0,
+          squash: 0
+        };
+        var hold = FIGHT_FEEL_TEST.recoil.staggerHold;
+        var outT = 0.12;
+        var push;
+        if (t < outT) push = 1 - (1 - t / outT) * (1 - t / outT);else if (t < outT + hold) push = 1 - 0.12 * ((t - outT) / hold);else {
+          var u = (t - outT - hold) / (1 - outT - hold);
+          // Back over the rest of the time, smoothly, past rest by 8 % and settling.
+          var back = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
+          push = 0.88 * (1 - back) - 0.08 * Math.sin(Math.PI * u) * u;
+        }
+        var squash = Math.cos(t / 0.22 * Math.PI) * Math.exp(-t / 0.2);
+        return {
+          push: push,
+          squash: squash
+        };
+      }
+
+      /** A camera punch `ageMs` after it began: 0 -> amount in inMs (eased), back to 0 over outMs. */
+      function zoomPunch(z, ageMs) {
+        if (ageMs < 0 || ageMs >= z.inMs + z.outMs) return 0;
+        var k = ageMs < z.inMs ? 1 - (1 - ageMs / z.inMs) * (1 - ageMs / z.inMs) : 1 - (ageMs - z.inMs) / z.outMs;
+        return z.amount * k;
+      }
+
+      /**
+       * Events that end the test version's picture freeze at once (fight-page.ts): the monster's strike reaches you (hit,
+       * blocked, guard broken), you dodge or raise your guard, a boss changes stage. Your own next strike ends it too (its
+       * swing starts at the swipe). A new wind-up does not (its line shows at once; the freeze gives way before its strike:
+       * freezeYields).
+       */
+      var FREEZE_BREAKS = {
+        monsterHit: true,
+        blocked: true,
+        guardBreak: true,
+        dodgeStart: true,
+        blockStart: true,
+        environmentHit: true,
+        stageChange: true,
+        revived: true
+      };
+      function breaksFreeze(e) {
+        return !!FREEZE_BREAKS[e.type];
+      }
+
+      /** True when the picture freeze must give way now: the monster's shown pose strikes within yieldBeforeStrikeMs. */
+      function freezeYields(f) {
+        var w = shownWindup(f);
+        return !!w && w.strikeAtMs - f.timeMs <= FIGHT_FEEL_TEST.impact.yieldBeforeStrikeMs;
       }
 
       /** The way a strike pushes the screen: along its line (a stab: up, into the picture). Unit length. */
@@ -18413,14 +19513,6 @@ System.register("chunks:///_virtual/impact-hold.ts", ['./rollupPluginModLoBabelH
           x: vec.x * a,
           y: vec.y * a
         };
-      }
-
-      /** The perfect counter's camera push: the arena's scale `ageMs` after contact (1 = none). */
-      function counterZoom(ageMs) {
-        var P = FIGHT_FEEL_TEST.perfectCounter;
-        if (ageMs < 0 || ageMs >= P.zoomInMs + P.zoomOutMs) return 1;
-        var k = ageMs < P.zoomInMs ? 1 - (1 - ageMs / P.zoomInMs) * (1 - ageMs / P.zoomInMs) : 1 - (ageMs - P.zoomInMs) / P.zoomOutMs;
-        return 1 + P.zoom * k;
       }
 
       /** The kill's slow motion: how long it lasts in real ms (a boss's longer). */
@@ -20360,10 +21452,14 @@ System.register("chunks:///_virtual/limb-pose.ts", ['./rollupPluginModLoBabelHel
 
       /**
        * The striking tip in the hold: from `from` (where it was when this pose began: at rest, or where a feint's
-       * first pose left it) out along the attack line and back (smaller), arriving at pullBy of the hold and waiting.
+       * first pose left it) out along the attack line and back (smaller), arriving at pullBy of the hold and waiting
+       * (the test version's subtle guide lines bring it sooner: monster-tell.ts MONSTER_TELL.pullBy).
        */
-      function holdTip(from, dir, p, bodyRadius) {
-        var k = smooth(p / FIGHT_LIMBS.pullBy);
+      function holdTip(from, dir, p, bodyRadius, pullBy) {
+        if (pullBy === void 0) {
+          pullBy = FIGHT_LIMBS.pullBy;
+        }
+        var k = smooth(p / pullBy);
         var at = lerp(from, pullPoint(dir, bodyRadius), k);
         return {
           x: at.x,
@@ -20438,17 +21534,17 @@ System.register("chunks:///_virtual/limb-pose.ts", ['./rollupPluginModLoBabelHel
 });
 
 System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './config.ts', './gestures.ts', './dodge-buttons.ts', './i18n.ts', './hit.ts', './figure-look.ts'], function (exports) {
-  var cclegacy, shownWindup, naturalGuard, fightPerfectMs, currentStage, attackHoldMs, attackById, FIGHT_LINES, FIGHT_LAYOUT, dirVector, DODGE_UI, t, isWide, contrastRatio;
+  var cclegacy, fightPerfectMs, currentStage, attackHoldMs, attackById, shownWindup, naturalGuard, FIGHT_LINES, FIGHT_LAYOUT, dirVector, DODGE_UI, t, isWide, contrastRatio;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
-      shownWindup = module.shownWindup;
-      naturalGuard = module.naturalGuard;
       fightPerfectMs = module.fightPerfectMs;
       currentStage = module.currentStage;
       attackHoldMs = module.attackHoldMs;
       attackById = module.attackById;
+      shownWindup = module.shownWindup;
+      naturalGuard = module.naturalGuard;
     }, function (module) {
       FIGHT_LINES = module.FIGHT_LINES;
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
@@ -20476,6 +21572,7 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
         lineContrast: lineContrast,
         lineStates: lineStates,
         lineStyle: lineStyle,
+        perfectMs: perfectMs,
         tagHalfWidthGuess: tagHalfWidthGuess,
         tagSpots: tagSpots,
         tellColor: tellColor,
@@ -20517,7 +21614,8 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
         };
       }
 
-      /** The perfect-counter window of this wind-up's attack in this fight (core fightPerfectMs). */
+      /** The perfect-counter window of this wind-up's attack in this fight (core fightPerfectMs). Also the subtle arrow's
+       * gold (guide-arrow.ts). */
       function perfectMs(f, attackId) {
         // The test version keeps the pose's hold on the wind-up (its hit type and burst place set it).
         var w = f.monster.windup;
@@ -20903,8 +22001,8 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
   };
 });
 
-System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './config.ts', './gestures.ts', './lines-model.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, Node, Layers, UITransform, Graphics, Color, makeLabel, FIGHT_LAYOUT, FIGHT_LINES, dirVector, emptyLinesMemory, lineStates, anyLit, lineStyle, haloAlpha, tagSpots, crossStyle, tagHalfWidthGuess;
+System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './config.ts', './gestures.ts', './lines-model.ts', './guide-arrow.ts', './dodge-buttons.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, Node, Layers, UITransform, Graphics, Color, makeLabel, FIGHT_LAYOUT, FIGHT_LINES, dirVector, emptyLinesMemory, lineStates, anyLit, lineStyle, haloAlpha, tagSpots, crossStyle, dodgeTagText, tagHalfWidthGuess, emptyArrowMemory, guardMarkPoints, GUIDE_ARROW, guideArrow, arrowSpan, DODGE_UI;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -20930,7 +22028,16 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
       haloAlpha = module.haloAlpha;
       tagSpots = module.tagSpots;
       crossStyle = module.crossStyle;
+      dodgeTagText = module.dodgeTagText;
       tagHalfWidthGuess = module.tagHalfWidthGuess;
+    }, function (module) {
+      emptyArrowMemory = module.emptyArrowMemory;
+      guardMarkPoints = module.guardMarkPoints;
+      GUIDE_ARROW = module.GUIDE_ARROW;
+      guideArrow = module.guideArrow;
+      arrowSpan = module.arrowSpan;
+    }, function (module) {
+      DODGE_UI = module.DODGE_UI;
     }],
     execute: function () {
       cclegacy._RF.push({}, "631cebsaaNFUrpMv4tOUmT2", "lines-view", undefined);
@@ -20957,8 +22064,15 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
           };
           /** The player's last strike for the streak or ring (real time). */
           this.fx = null;
+          /** Which guide lines are drawn (set by the fight page per fight and when the Tune switch changes), and the subtle
+           * arrow's memory (its fade-out). */
+          this.style = 'classic';
+          this.arrowMem = emptyArrowMemory();
         }
         var _proto = LinesView.prototype;
+        _proto.setGuideLines = function setGuideLines(style) {
+          this.style = style;
+        };
         _proto.build = function build(parent) {
           this.node = new Node('lines');
           this.node.layer = Layers.Enum.UI_2D;
@@ -20974,6 +22088,7 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
         /** A new fight: forget everything remembered from the last one. */;
         _proto.reset = function reset() {
           this.mem = emptyLinesMemory();
+          this.arrowMem = emptyArrowMemory();
           this.fx = null;
         }
 
@@ -21022,6 +22137,11 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
             cy = FIGHT_LAYOUT.monsterY;
           this.word.node.active = false;
           this.dodgeTag.node.active = false;
+          if (this.style === 'subtle') {
+            this.drawSubtle(g, f, realMs);
+            this.drawPlayerFx(g, realMs);
+            return;
+          }
           var states = lineStates(f, this.mem, realMs);
           var lit = anyLit(states);
           // The lit line last, so no other line's halo crosses its glow near the centre.
@@ -21136,6 +22256,111 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
           this.drawPlayerFx(g, realMs);
         }
 
+        /**
+         * The subtle guide lines (guide-arrow.ts): no star and no crosshair. The monster's covered sides as short blue arcs
+         * at its body (a stripped one dashed), the covered centre as a small blue ring, the player's block bar (or a broken
+         * one) on its side, and the one arrow with its dodge tag. No COUNTER / PERFECT words during the wind-up: the event
+         * line says PERFECT after the fact.
+         */;
+        _proto.drawSubtle = function drawSubtle(g, f, realMs) {
+          var m = f.monster,
+            id = m.typeId;
+          var states = lineStates(f, this.mem, realMs);
+          var GG = GUIDE_ARROW.guard;
+          for (var _iterator2 = _createForOfIteratorHelperLoose(states), _step2; !(_step2 = _iterator2()).done;) {
+            var s = _step2.value;
+            var _v = dirVector(s.dir);
+            if (s.base === 'guarded' || s.stripped) {
+              var pts = guardMarkPoints(id, _v);
+              var _c2 = GG.color;
+              // A dark under-stroke, then the blue arc (a stripped side: every other piece, fainter).
+              for (var _i = 0, _arr = [0, 1]; _i < _arr.length; _i++) {
+                var pass = _arr[_i];
+                g.lineWidth = GG.width + (pass === 0 ? 2 * GUIDE_ARROW.halo.pad : 0);
+                g.strokeColor = pass === 0 ? new Color(GUIDE_ARROW.halo.rgb[0], GUIDE_ARROW.halo.rgb[1], GUIDE_ARROW.halo.rgb[2], Math.round(_c2[3] * GUIDE_ARROW.halo.share)) : new Color(_c2[0], _c2[1], _c2[2], s.stripped ? Math.round(_c2[3] * 0.7) : _c2[3]);
+                for (var i = 0; i + 1 < pts.length; i++) {
+                  if (s.stripped && i % 2 === 1) continue;
+                  if (i === 0 || s.stripped) g.moveTo(pts[i].x, pts[i].y);
+                  g.lineTo(pts[i + 1].x, pts[i + 1].y);
+                }
+                g.stroke();
+              }
+            }
+            var bar = s.blocking || s.guardBroken > 0 ? lineStyle(s, 0).bar : null;
+            if (bar) this.drawBar(g, _v, bar);
+          }
+          if (m.guard.indexOf('C') >= 0 && m.phase !== 'staggered') {
+            var c = GUIDE_ARROW.centre.color;
+            g.lineWidth = GUIDE_ARROW.centre.width;
+            g.strokeColor = new Color(c[0], c[1], c[2], c[3]);
+            g.circle(FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY, GUIDE_ARROW.centre.r);
+            g.stroke();
+          }
+          var a = guideArrow(f, this.mem, this.arrowMem);
+          if (!a || a.color[3] <= 0) return;
+          var v = dirVector(a.dir);
+          var sp = arrowSpan(a.dir, id, a.attackId);
+          var headW = a.width;
+          // The dark under-stroke (so a pale arrow reads on a light cave), then the arrow and its head.
+          var h = GUIDE_ARROW.halo;
+          g.lineWidth = a.width + 2 * h.pad;
+          g.strokeColor = this.haloCol.set(h.rgb[0], h.rgb[1], h.rgb[2], Math.round(a.color[3] * a.halo));
+          g.moveTo(sp.x0, sp.y0);
+          g.lineTo(sp.x1, sp.y1);
+          this.traceArrowHead(g, v.x, v.y, sp.x1, sp.y1);
+          g.stroke();
+          g.lineWidth = headW;
+          g.strokeColor = col(a.color);
+          g.moveTo(sp.x0, sp.y0);
+          g.lineTo(sp.x1, sp.y1);
+          this.traceArrowHead(g, v.x, v.y, sp.x1, sp.y1);
+          g.stroke();
+          // The dodge tag beside the head, quiet: it fades with the arrow (which way to dodge, or that no dodge works).
+          var tagA = Math.round(255 * GUIDE_ARROW.tag.alpha * a.shown);
+          if (tagA > 8) {
+            var _c = a.dodge === 'none' ? DODGE_UI.noDodge : DODGE_UI.tag;
+            this.dodgeTag.node.active = true;
+            this.dodgeTag.string = dodgeTagText(a.dodge);
+            this.dodgeTag.color = new Color(_c[0], _c[1], _c[2], tagA);
+            var p = tagSpots(a.dir, 0, this.halfWidth(this.dodgeTag, FIGHT_LINES.wordFont - 2), this.spots);
+            this.dodgeTag.node.setPosition(p.tagX, p.tagY, 0);
+          }
+        }
+
+        /** The subtle arrow's head: two short strokes back from the tip (x1, y1) of an arrow along (vx, vy). */;
+        _proto.traceArrowHead = function traceArrowHead(g, vx, vy, x1, y1) {
+          var ang = Math.atan2(vy, vx),
+            A = GUIDE_ARROW;
+          g.moveTo(x1 + Math.cos(ang + Math.PI - A.headSpread) * A.headLength, y1 + Math.sin(ang + Math.PI - A.headSpread) * A.headLength);
+          g.lineTo(x1, y1);
+          g.lineTo(x1 + Math.cos(ang + Math.PI + A.headSpread) * A.headLength, y1 + Math.sin(ang + Math.PI + A.headSpread) * A.headLength);
+        }
+
+        /** The player's block bar across a line (as the classic lines draw it): a shield; broken = two halves knocked apart. */;
+        _proto.drawBar = function drawBar(g, v, bar) {
+          var cx = FIGHT_LAYOUT.monsterX,
+            cy = FIGHT_LAYOUT.monsterY;
+          var bx = cx + v.x * FIGHT_LINES.length * FIGHT_LINES.blockBarAt,
+            by = cy + v.y * FIGHT_LINES.length * FIGHT_LINES.blockBarAt;
+          var px = -v.y,
+            py = v.x,
+            h = FIGHT_LINES.blockBarLength / 2;
+          g.lineWidth = FIGHT_LINES.blockBarWidth;
+          g.strokeColor = col(bar.color);
+          if (bar.broken) {
+            var gap = 7,
+              tw = 0.35;
+            g.moveTo(bx + px * gap, by + py * gap);
+            g.lineTo(bx + (px + v.x * tw) * h, by + (py + v.y * tw) * h);
+            g.moveTo(bx - px * gap, by - py * gap);
+            g.lineTo(bx - (px - v.x * tw) * h, by - (py - v.y * tw) * h);
+          } else {
+            g.moveTo(bx + px * h, by + py * h);
+            g.lineTo(bx - px * h, by - py * h);
+          }
+          g.stroke();
+        }
+
         /** The line's path (dashed: 9 pieces), not yet stroked. */;
         _proto.traceLine = function traceLine(g, dashed, x0, y0, x1, y1) {
           if (dashed) {
@@ -21226,9 +22451,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './hint-model.ts', './impact-hold.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './guide-arrow.ts', './hint-model.ts', './impact-hold.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-tell.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
@@ -23586,8 +24811,148 @@ System.register("chunks:///_virtual/monster-parts.ts", ['./rollupPluginModLoBabe
   };
 });
 
-System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './monsters.ts', './monster.ts', './config.ts', './limb-pose.ts', './lines-model.ts', './monster-art.ts', './monster-body-view.ts', './scene-projection.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, Color, Node, Layers, UITransform, UIOpacity, Graphics, MONSTERS, shownWindup, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_LIMBS, strikeEnd, pullPoint, holdDepthScale, pastTip, slotsOf, strikeSlot, holdTip, strikeTip, bodyLean, windupLean, restTip, limbRoot, relaxShare, windupPhase, tellColor, artOf, bodyLift, bodyPoint, eyePoints, FACE, BODY_STROKE, recordMonsterBody, replayMonsterBody, project;
+System.register("chunks:///_virtual/monster-tell.ts", ['cc', './monster.ts', './gestures.ts', './lines-model.ts'], function (exports) {
+  var cclegacy, shownWindup, dirVector, windupPhase, perfectMs;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      shownWindup = module.shownWindup;
+    }, function (module) {
+      dirVector = module.dirVector;
+    }, function (module) {
+      windupPhase = module.windupPhase;
+      perfectMs = module.perfectMs;
+    }],
+    execute: function () {
+      exports({
+        glintShare: glintShare,
+        tellPose: tellPose
+      });
+      cclegacy._RF.push({}, "def9aqk6wlBkpNClWyOhrAn", "monster-tell", undefined);
+      var MONSTER_TELL = exports('MONSTER_TELL', {
+        /** The striking hand arrives at its pulled-back place at this share of the hold (classic: FIGHT_LIMBS.pullBy 0.7). */
+        pullBy: 0.4,
+        /** The body leans away from the attack side by this many px, reached at leanBy of the hold (classic 18 px at 1.0). */
+        lean: {
+          light: 20,
+          normal: 26,
+          heavy: 34
+        },
+        leanBy: 0.5,
+        /** A heavy hit's crouch: the body is this share shorter (and half of it wider) at the end of the hold. */
+        crouch: {
+          light: 0,
+          normal: 0.02,
+          heavy: 0.05
+        },
+        /** Eyes: a flash as the pose shows (fight ms), its halo grown to `glow` x the eye's radius at its peak. */
+        eyeFlashMs: {
+          light: 160,
+          normal: 220,
+          heavy: 320
+        },
+        eyeGlow: {
+          light: 2.6,
+          normal: 3.2,
+          heavy: 4
+        },
+        /** The glint at the striking tip: radius px by hit type, its alpha (0..255) once the limb is in place, and the
+         * flare when the perfect window opens: flareScale x the size, fading over flareMs (fight ms) to `gold` alpha. */
+        glint: {
+          size: {
+            light: 8,
+            normal: 10,
+            heavy: 12
+          },
+          alpha: 170,
+          flareScale: 1.6,
+          flareMs: 140,
+          holdAlpha: 220
+        },
+        /** Where on a limb the glint sits: share of the drawn reach past the hand along the limb (a sword's point, a
+         * halberd's spike), by limb kind. */
+        tipShare: {
+          sword: 1.2,
+          blade: 0.85,
+          halberd: 1.55,
+          claws: 0.3,
+          foot: 0.22,
+          fist: 0.25,
+          leg: 0.22,
+          hand: 0.42,
+          wing: 0.18,
+          fangs: 0.3,
+          tongue: 0.1,
+          shield: 0.36,
+          tail: 0
+        }
+      });
+
+      /** What the body shows of the wind-up now (null = no pose shown). */
+
+      var clamp01 = function clamp01(v) {
+        return v <= 0 ? 0 : v >= 1 ? 1 : v;
+      };
+      var smooth = function smooth(t) {
+        var c = clamp01(t);
+        return c * c * (3 - 2 * c);
+      };
+
+      /** The body's tell at fight time f.timeMs; `switchedAtMs` = the feint switch remembered by the view. */
+      function tellPose(f, switchedAtMs) {
+        var w = shownWindup(f);
+        if (!w) return null;
+        var T = MONSTER_TELL,
+          t = f.timeMs;
+        var hitType = w.hitType || 'normal';
+        var ph = windupPhase(w, t, switchedAtMs);
+        var v = dirVector(w.dir);
+        var k = ph.phase === 'hold' ? smooth(ph.p / T.leanBy) : 1 - smooth(ph.p * 2);
+        var lean = {
+          x: -v.x * T.lean[hitType] * k,
+          y: -v.y * T.lean[hitType] * k
+        };
+        var crouch = ph.phase === 'hold' ? smooth(ph.p) : 1 - smooth(ph.p * 2);
+        var since = t - Math.max(ph.holdStartMs, w.shownAtMs);
+        var eyeFlash = ph.phase === 'hold' ? 1 - clamp01(since / T.eyeFlashMs[hitType]) : 0;
+        var glint = null;
+        if (ph.phase === 'hold') {
+          var inPlace = clamp01((ph.p - T.pullBy * 0.7) / (T.pullBy * 0.3));
+          if (inPlace > 0) {
+            var poseEnd = ph.feintPose ? w.feintAtMs : w.strikeAtMs;
+            var goldAt = ph.feintPose ? Infinity : poseEnd - perfectMs(f, w.attackId);
+            var flare = t >= goldAt ? 1 - clamp01((t - goldAt) / T.glint.flareMs) : 0;
+            var alpha = t >= goldAt ? T.glint.holdAlpha + (255 - T.glint.holdAlpha) * flare : T.glint.alpha * inPlace;
+            glint = {
+              alpha: alpha,
+              scale: 1 + (T.glint.flareScale - 1) * flare,
+              flare: flare
+            };
+          }
+        }
+        return {
+          hitType: hitType,
+          pullBy: T.pullBy,
+          lean: lean,
+          crouch: crouch,
+          eyeFlash: eyeFlash,
+          glint: glint
+        };
+      }
+
+      /** The glint's place on a limb: how far past the hand along the limb, as a share of the drawn reach. */
+      function glintShare(kind) {
+        var s = MONSTER_TELL.tipShare[kind];
+        return s === undefined ? 0.2 : s;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './monsters.ts', './monster.ts', './config.ts', './limb-pose.ts', './lines-model.ts', './monster-tell.ts', './monster-art.ts', './monster-body-view.ts', './scene-projection.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, Color, Node, Layers, UITransform, UIOpacity, Graphics, MONSTERS, shownWindup, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_LIMBS, strikeEnd, pullPoint, holdDepthScale, pastTip, slotsOf, strikeSlot, holdTip, strikeTip, bodyLean, windupLean, restTip, limbRoot, relaxShare, windupPhase, tellColor, tellPose, MONSTER_TELL, glintShare, artOf, bodyLift, bodyPoint, eyePoints, FACE, BODY_STROKE, recordMonsterBody, replayMonsterBody, project;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -23626,6 +24991,10 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
     }, function (module) {
       windupPhase = module.windupPhase;
       tellColor = module.tellColor;
+    }, function (module) {
+      tellPose = module.tellPose;
+      MONSTER_TELL = module.MONSTER_TELL;
+      glintShare = module.glintShare;
     }, function (module) {
       artOf = module.artOf;
       bodyLift = module.bodyLift;
@@ -23756,8 +25125,15 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           };
           /** Your sideways slide last frame (px), for a strike that catches a wrong-way dodge. */
           this.playerShiftX = 0;
+          /** The guide lines this fight draws: with 'subtle' the body carries a stronger tell (monster-tell.ts); 'classic'
+           * draws exactly as before. And this frame's tell (null = none or classic). */
+          this.guide = 'classic';
+          this.tell = null;
         }
         var _proto = MonsterView.prototype;
+        _proto.setGuideLines = function setGuideLines(style) {
+          this.guide = style;
+        };
         _proto.build = function build(parent) {
           this.node = new Node('monster');
           this.node.layer = Layers.Enum.UI_2D;
@@ -23880,6 +25256,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
               screen: false
             });
           }
+          var tell = this.tell = this.guide === 'subtle' ? tellPose(f, this.switchedAtMs) : null;
           if (w) {
             var ph = windupPhase(w, f.timeMs, this.switchedAtMs);
             striking = strikeSlot(limbs, w.attackId, w.dir);
@@ -23896,7 +25273,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
               };
             }
             if (ph.phase === 'hold') {
-              this.tips[striking] = _extends({}, holdTip(this.hold ? this.hold.from : this.restAt(striking, realMs), w.dir, ph.p, r), {
+              this.tips[striking] = _extends({}, holdTip(this.hold ? this.hold.from : this.restAt(striking, realMs), w.dir, ph.p, r, tell ? tell.pullBy : undefined), {
                 screen: false
               });
             } else {
@@ -23912,7 +25289,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
                 color: rgba(c[0], c[1], c[2], 120)
               };
             }
-            lean = bodyLean(w.dir, ph.phase, ph.p);
+            lean = tell ? tell.lean : bodyLean(w.dir, ph.phase, ph.p);
             leanIn = windupLean(ph.phase, ph.p);
           } else {
             this.hold = null;
@@ -23942,6 +25319,12 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           var sx = feel.scaleX * k,
             sy = feel.scaleY * k,
             alpha = 255;
+          // Subtle guide lines: a heavier hit crouches in the hold (monster-tell.ts).
+          if (tell && tell.crouch > 0) {
+            var _c = MONSTER_TELL.crouch[tell.hitType] * tell.crouch;
+            sy *= 1 - _c;
+            sx *= 1 + _c / 2;
+          }
           if (extras.roaring) {
             var sw = 1 + FM.roarSwell * (0.5 + 0.5 * Math.sin(realMs / 70));
             sx *= sw;
@@ -24002,6 +25385,13 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           var yb = y + bodyLift(art) * r;
           var flashStep = Math.ceil(feel.flash * 4) / 4;
           var base = this.bodyColor(type, f);
+          // Test version (build 51): after its white flash the body takes the hit's colour for a moment (in quarter steps,
+          // so the recorded body is redrawn a few times only). v0.3 never sends a tint.
+          if (feel.tint && feel.tint.k > 0) {
+            var tk = Math.ceil(feel.tint.k * 4) / 4 * 0.75,
+              _c2 = feel.tint.rgb;
+            base = rgba(Math.round(base.r + (_c2[0] - base.r) * tk), Math.round(base.g + (_c2[1] - base.g) * tk), Math.round(base.b + (_c2[2] - base.b) * tk));
+          }
           var body = this.flashed(base, flashStep);
           var detail = level;
           var key = m.typeId + '|' + body.r + ',' + body.g + ',' + body.b + '|' + detail;
@@ -24037,6 +25427,17 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           this.drawEyes(g, f, x, y, r, realMs, level);
           if (exposed) this.drawExposed(g, x, yb, rs, realMs);else if (stag) this.drawDizzy(g, x, yb, rs, realMs);
           if (extras.roaring) this.drawRoar(g, x, yb, rs, realMs);
+        }
+
+        /**
+         * Test version (build 51): the picture freeze holds the drawn monster (update is not called); this moves it by
+         * (dx, dy) from where its last update put it (the tremble of a hit pause), without drawing anything.
+         */;
+        _proto.nudge = function nudge(dx, dy) {
+          for (var _i2 = 0, _arr2 = [this.node, this.front]; _i2 < _arr2.length; _i2++) {
+            var n = _arr2[_i2];
+            if (n) n.setPosition(this.T.x + dx, this.T.y + dy, 0);
+          }
         }
 
         /** The recorded body at (x, y), scaled: straight line ends and a coarser curve cut while it draws (BODY_STROKE),
@@ -24161,8 +25562,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
               g.roundRect(x - r * 0.28, 0, r * 0.56, Math.max(r * 0.2, y - r * 0.7), 10);
               g.fill();
               g.fillColor = dark;
-              for (var _i2 = 0, _arr2 = [-1, 0, 1]; _i2 < _arr2.length; _i2++) {
-                var s = _arr2[_i2];
+              for (var _i3 = 0, _arr3 = [-1, 0, 1]; _i3 < _arr3.length; _i3++) {
+                var s = _arr3[_i3];
                 g.ellipse(x + s * r * 0.3, r * 0.06, r * 0.2, r * 0.09);
                 g.fill();
               }
@@ -24171,8 +25572,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
               // Three pairs of jointed legs out to the floor at both sides.
               g.strokeColor = mid;
               g.lineWidth = 9;
-              for (var _i3 = 0, _arr3 = [-1, 1]; _i3 < _arr3.length; _i3++) {
-                var _s4 = _arr3[_i3];
+              for (var _i4 = 0, _arr4 = [-1, 1]; _i4 < _arr4.length; _i4++) {
+                var _s4 = _arr4[_i4];
                 for (var i = 0; i < 3; i++) {
                   var rx = x + _s4 * r * (0.6 + 0.12 * i),
                     ry = y - r * (0.25 + 0.12 * i);
@@ -24185,46 +25586,46 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
               break;
             case 'beast':
               // Four legs: the far pair (behind, darker, thinner) and the near pair.
-              for (var _i4 = 0, _arr4 = [-1, 1]; _i4 < _arr4.length; _i4++) {
-                var _s5 = _arr4[_i4];
+              for (var _i5 = 0, _arr5 = [-1, 1]; _i5 < _arr5.length; _i5++) {
+                var _s5 = _arr5[_i5];
                 leg(_s5 * r * 0.8, -r * 0.35, _s5 * r * 0.95, r * 0.18, _s5 * r * 0.1);
               }
-              for (var _i5 = 0, _arr5 = [-1, 1]; _i5 < _arr5.length; _i5++) {
-                var _s6 = _arr5[_i5];
+              for (var _i6 = 0, _arr6 = [-1, 1]; _i6 < _arr6.length; _i6++) {
+                var _s6 = _arr6[_i6];
                 leg(_s6 * r * 0.4, -r * 0.45, _s6 * r * 0.5, r * 0.24, -_s6 * r * 0.05);
               }
               break;
             case 'golem':
               g.fillColor = mid;
-              for (var _i6 = 0, _arr6 = [-1, 1]; _i6 < _arr6.length; _i6++) {
-                var _s7 = _arr6[_i6];
+              for (var _i7 = 0, _arr7 = [-1, 1]; _i7 < _arr7.length; _i7++) {
+                var _s7 = _arr7[_i7];
                 g.roundRect(x + _s7 * r * 0.45 - r * 0.22, 0, r * 0.44, y - r * 0.7, 10);
                 g.fill();
               }
               g.fillColor = dark;
-              for (var _i7 = 0, _arr7 = [-1, 1]; _i7 < _arr7.length; _i7++) {
-                var _s8 = _arr7[_i7];
+              for (var _i8 = 0, _arr8 = [-1, 1]; _i8 < _arr8.length; _i8++) {
+                var _s8 = _arr8[_i8];
                 g.roundRect(x + _s8 * r * 0.45 - r * 0.28, 0, r * 0.56, r * 0.2, 8);
                 g.fill();
               }
               break;
             case 'knight':
             case 'warden':
-              for (var _i8 = 0, _arr8 = [-1, 1]; _i8 < _arr8.length; _i8++) {
-                var _s9 = _arr8[_i8];
+              for (var _i9 = 0, _arr9 = [-1, 1]; _i9 < _arr9.length; _i9++) {
+                var _s9 = _arr9[_i9];
                 leg(_s9 * r * 0.3, -r * 0.75, _s9 * r * 0.4, r * 0.24, _s9 * r * 0.05);
               }
               break;
             case 'goblin':
-              for (var _i9 = 0, _arr9 = [-1, 1]; _i9 < _arr9.length; _i9++) {
-                var _s10 = _arr9[_i9];
+              for (var _i10 = 0, _arr10 = [-1, 1]; _i10 < _arr10.length; _i10++) {
+                var _s10 = _arr10[_i10];
                 leg(_s10 * r * 0.3, -r * 0.6, _s10 * r * 0.45, r * 0.18, _s10 * r * 0.12);
               }
               break;
             case 'toad':
               // Folded frog legs: big haunches on the floor at both sides.
-              for (var _i10 = 0, _arr10 = [-1, 1]; _i10 < _arr10.length; _i10++) {
-                var _s11 = _arr10[_i10];
+              for (var _i11 = 0, _arr11 = [-1, 1]; _i11 < _arr11.length; _i11++) {
+                var _s11 = _arr11[_i11];
                 g.fillColor = mid;
                 g.ellipse(x + _s11 * r * 0.75, r * 0.35, r * 0.42, r * 0.35);
                 g.fill();
@@ -24242,14 +25643,14 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
               // Its standing legs reach the floor.
               g.strokeColor = mid;
               g.lineWidth = 7;
-              for (var _i11 = 0, _arr11 = [-1, 1]; _i11 < _arr11.length; _i11++) {
-                var _s12 = _arr11[_i11];
-                for (var _i12 = 0; _i12 < 3; _i12++) {
-                  var ky = y + r * (0.2 - _i12 * 0.25),
-                    kx = x + _s12 * r * (1.0 + 0.15 * _i12);
-                  g.moveTo(x + _s12 * r * 0.35, y - r * 0.1 * _i12);
+              for (var _i12 = 0, _arr12 = [-1, 1]; _i12 < _arr12.length; _i12++) {
+                var _s12 = _arr12[_i12];
+                for (var _i13 = 0; _i13 < 3; _i13++) {
+                  var ky = y + r * (0.2 - _i13 * 0.25),
+                    kx = x + _s12 * r * (1.0 + 0.15 * _i13);
+                  g.moveTo(x + _s12 * r * 0.35, y - r * 0.1 * _i13);
                   g.lineTo(kx, ky + r * 0.3);
-                  g.lineTo(x + _s12 * r * (1.2 + 0.25 * _i12), 0);
+                  g.lineTo(x + _s12 * r * (1.2 + 0.25 * _i13), 0);
                 }
               }
               g.stroke();
@@ -24270,8 +25671,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
               break;
             default:
               // rat: reared up on its hind legs, a tail on the floor behind
-              for (var _i13 = 0, _arr12 = [-1, 1]; _i13 < _arr12.length; _i13++) {
-                var _s13 = _arr12[_i13];
+              for (var _i14 = 0, _arr13 = [-1, 1]; _i14 < _arr13.length; _i14++) {
+                var _s13 = _arr13[_i14];
                 leg(_s13 * r * 0.4, -r * 0.55, _s13 * r * 0.5, r * 0.22, _s13 * r * 0.15);
               }
               g.strokeColor = dark;
@@ -24401,13 +25802,17 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           var posing = !!shownWindup(f);
           if (this.art.glow || posing) {
             var pulse = level === 'full' ? 0.5 + 0.5 * Math.sin(realMs / 260) : 0.5;
-            this.glowCol.set(this.eyeCol.r, this.eyeCol.g, this.eyeCol.b, Math.round((posing ? 90 : 45) + 40 * pulse));
+            // Subtle guide lines: the eyes flash as the pose shows, bigger for a heavier hit (monster-tell.ts).
+            var fl = this.tell ? this.tell.eyeFlash : 0;
+            var gr = fl > 0 ? 2.1 + (MONSTER_TELL.eyeGlow[this.tell.hitType] - 2.1) * fl : 2.1;
+            this.glowCol.set(this.eyeCol.r, this.eyeCol.g, this.eyeCol.b, Math.round(Math.min(255, (posing ? 90 : 45) + 40 * pulse + 120 * fl)));
             g.fillColor = this.glowCol;
             for (var _iterator6 = _createForOfIteratorHelperLoose(pts), _step6; !(_step6 = _iterator6()).done;) {
               var _p = _step6.value;
-              g.circle(x + _p.x * r, y + _p.y * r, er * 2.1);
+              g.circle(x + _p.x * r, y + _p.y * r, er * gr);
               g.fill();
             }
+            if (fl > 0) this.eyeCol.set(Math.round(this.eyeCol.r + (255 - this.eyeCol.r) * 0.7 * fl), Math.round(this.eyeCol.g + (255 - this.eyeCol.g) * 0.7 * fl), Math.round(this.eyeCol.b + (255 - this.eyeCol.b) * 0.7 * fl), 255);
           }
           if (!posing && realMs % BLINK_EVERY_MS < BLINK_MS) {
             g.strokeColor = this.eyeCol;
@@ -24498,11 +25903,11 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
             }
             g.fillColor = color;
             g.moveTo(L1[0].x, L1[0].y);
-            for (var _i14 = 0, _L = L1; _i14 < _L.length; _i14++) {
-              var q = _L[_i14];
+            for (var _i15 = 0, _L = L1; _i15 < _L.length; _i15++) {
+              var q = _L[_i15];
               g.lineTo(q.x, q.y);
             }
-            for (var _i15 = R1.length - 1; _i15 >= 0; _i15--) g.lineTo(R1[_i15].x, R1[_i15].y);
+            for (var _i16 = R1.length - 1; _i16 >= 0; _i16--) g.lineTo(R1[_i16].x, R1[_i16].y);
             g.close();
             g.fill();
             g.circle(hx, hy, width * d / 2);
@@ -24655,8 +26060,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
                   g.fillColor = rgba(90, 20, 30);
                   g.circle(hx, hy, rt * 0.14);
                   g.fill();
-                  for (var _i16 = 0, _arr13 = [-0.5, 0.5]; _i16 < _arr13.length; _i16++) {
-                    var o = _arr13[_i16];
+                  for (var _i17 = 0, _arr14 = [-0.5, 0.5]; _i17 < _arr14.length; _i17++) {
+                    var o = _arr14[_i17];
                     var _a = ang + o,
                       nx = -Math.sin(_a),
                       ny = Math.cos(_a),
@@ -24685,8 +26090,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
                 g.circle(hx, hy, rt * 0.27);
                 g.fill();
                 g.fillColor = BONE;
-                for (var _i17 = 0, _arr14 = [-0.35, 0.35]; _i17 < _arr14.length; _i17++) {
-                  var _o = _arr14[_i17];
+                for (var _i18 = 0, _arr15 = [-0.35, 0.35]; _i18 < _arr15.length; _i18++) {
+                  var _o = _arr15[_i18];
                   var bx = hx + Math.cos(ang + _o) * rt * 0.2,
                     by = hy + Math.sin(ang + _o) * rt * 0.2;
                   g.moveTo(bx - Math.sin(ang) * 4, by + Math.cos(ang) * 4);
@@ -24698,8 +26103,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
                 if (serpent) {
                   // Its eyes ride on the head, in the tell's colour.
                   g.fillColor = this.eyeCol;
-                  for (var _i18 = 0, _arr15 = [-1, 1]; _i18 < _arr15.length; _i18++) {
-                    var s = _arr15[_i18];
+                  for (var _i19 = 0, _arr16 = [-1, 1]; _i19 < _arr16.length; _i19++) {
+                    var s = _arr16[_i19];
                     g.circle(hx + s * rt * 0.12, hy + rt * 0.1, Math.max(5, rt * 0.065));
                     g.fill();
                   }
@@ -24768,6 +26173,31 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
                 break;
               }
           }
+          var gl = striking && this.tell ? this.tell.glint : null;
+          if (gl) this.drawGlint(g, gl, this.tell.hitType, along(rt * glintShare(kind)));
+        }
+
+        /** Subtle guide lines: a glint at the striking limb's tip once it is in place on the attack line, flaring white when
+         * the perfect-counter window opens (monster-tell.ts). A soft disc and a thin four-pointed star. */;
+        _proto.drawGlint = function drawGlint(g, gl, hitType, at) {
+          var s = MONSTER_TELL.glint.size[hitType] * gl.scale,
+            a = Math.max(0, Math.min(255, gl.alpha));
+          g.fillColor = rgba(255, 250, 225, Math.round(a * 0.3));
+          g.circle(at.x, at.y, s * 1.5);
+          g.fill();
+          g.fillColor = rgba(255, 252, 235, Math.round(a));
+          var l = s * 1.7,
+            n = s * 0.26;
+          g.moveTo(at.x, at.y + l);
+          g.lineTo(at.x + n, at.y + n);
+          g.lineTo(at.x + l, at.y);
+          g.lineTo(at.x + n, at.y - n);
+          g.lineTo(at.x, at.y - l);
+          g.lineTo(at.x - n, at.y - n);
+          g.lineTo(at.x - l, at.y);
+          g.lineTo(at.x - n, at.y + n);
+          g.close();
+          g.fill();
         };
         return MonsterView;
       }());
@@ -37493,9 +38923,13 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "tune.soundRow": "{sound}   (tap here: {action})",
         "tune.turnOn": "on",
         "tune.turnOff": "off",
+        "tune.impactRow": "Impact strength (test version): {value}",
         "tune.guardRow": "Perfect guard (test version): {state}   (tap here: {action})",
         "tune.guardOn": "on",
         "tune.guardOff": "off",
+        "tune.linesRow": "Guide lines (test version): {state}   (tap here: {action})",
+        "tune.linesSubtle": "Subtle arrow",
+        "tune.linesClassic": "Classic",
         "tune.rulesHeading": "Practice only",
         "tune.rulesNote": "Practice and the tutorial use these; Abyss fights keep the normal rules.",
         "tune.rulesLocked": "Greyed: this fight gives rewards, so it keeps the normal rules.",
@@ -37581,6 +39015,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "fight.noSkills": "No skills yet (first one at level {level})",
         "fight.hint": "Swipe = slash   ·   Tap the monster = stab\nRed line: swipe along it = COUNTER (gold = PERFECT)\nHold a side = block · Dodge: corner buttons, away from the hit\nPurple = no block · White = only a counter · no dodge = block",
         "fight.hintPerfectGuard": "Block just before the hit = PERFECT guard: next strike heavy",
+        "fight.hintArrowLine": "Arrow: swipe along it = COUNTER (gold = PERFECT)",
         "fight.youWin": "You win",
         "fight.youDied": "You died",
         "fight.resultInfo": "{name} (floor {floor}): {desc}",
@@ -38705,9 +40140,13 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "tune.soundRow": "{sound}（点这里：{action}）",
         "tune.turnOn": "开",
         "tune.turnOff": "关",
+        "tune.impactRow": "打击感强度（测试版）：{value}",
         "tune.guardRow": "完美格挡（测试版）：{state}（点这里：{action}）",
         "tune.guardOn": "开",
         "tune.guardOff": "关",
+        "tune.linesRow": "引导线（测试版）：{state}（点这里：{action}）",
+        "tune.linesSubtle": "淡箭头",
+        "tune.linesClassic": "经典八线",
         "tune.rulesHeading": "仅限练习",
         "tune.rulesNote": "练习和教程用这些数值；深渊战斗保持正常规则。",
         "tune.rulesLocked": "灰色：这场战斗有奖励，所以保持正常规则。",
@@ -38793,6 +40232,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "fight.noSkills": "还没有技能（{level} 级学会第一个）",
         "fight.hint": "滑动 = 挥砍   ·   点怪物 = 刺击\n顺着红线划 = 反击（金色时 = 完美）\n按住一边 = 格挡 · 闪避：角落按钮，往攻击的反方向闪\n紫色 = 挡不住 · 白色 = 只能反击 · 不可闪 = 格挡",
         "fight.hintPerfectGuard": "快打到时才按格挡 = 完美格挡：下一刀变重击",
+        "fight.hintArrowLine": "顺着箭头划 = 反击（金色时 = 完美）",
         "fight.youWin": "你赢了",
         "fight.youDied": "你倒下了",
         "fight.resultInfo": "{name}（第 {floor} 层）：{desc}",
@@ -41020,8 +42460,8 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
   };
 });
 
-System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './clipboard.ts', './audio.ts', './audio-settings.ts', './config2.ts', './tune-store.ts', './tune-values.ts', './i18n.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_TAB_ORDER, TUNE_SLIDERS, TUNE_TEXT, perfectGuardSetting, tuneValues, resetTuneValues, setTuneValue, setPerfectGuardSetting, tunePages, defaultTuneValues, tuneTabAt, tuneRowAt, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, coreNoteSentence, cappedLines, tuneTabX, t, language;
+System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './clipboard.ts', './audio.ts', './audio-settings.ts', './config2.ts', './tune-store.ts', './tune-values.ts', './config.ts', './i18n.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_TAB_ORDER, TUNE_SLIDERS, TUNE_TEXT, perfectGuardSetting, tuneValues, resetTuneValues, setTuneValue, setPerfectGuardSetting, setGuideLinesSetting, guideLinesSetting, setImpactStrengthSetting, impactStrengthSetting, tunePages, defaultTuneValues, tuneTabAt, tuneRowAt, impactStepAt, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, coreNoteSentence, cappedLines, impactStepX, tuneTabX, FIGHT_FEEL_TEST, t, language;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -41057,11 +42497,16 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       resetTuneValues = module.resetTuneValues;
       setTuneValue = module.setTuneValue;
       setPerfectGuardSetting = module.setPerfectGuardSetting;
+      setGuideLinesSetting = module.setGuideLinesSetting;
+      guideLinesSetting = module.guideLinesSetting;
+      setImpactStrengthSetting = module.setImpactStrengthSetting;
+      impactStrengthSetting = module.impactStrengthSetting;
     }, function (module) {
       tunePages = module.tunePages;
       defaultTuneValues = module.defaultTuneValues;
       tuneTabAt = module.tuneTabAt;
       tuneRowAt = module.tuneRowAt;
+      impactStepAt = module.impactStepAt;
       valueAtFraction = module.valueAtFraction;
       changesText = module.changesText;
       changedLines = module.changedLines;
@@ -41071,7 +42516,10 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       coreNote = module.coreNote;
       coreNoteSentence = module.coreNoteSentence;
       cappedLines = module.cappedLines;
+      impactStepX = module.impactStepX;
       tuneTabX = module.tuneTabX;
+    }, function (module) {
+      FIGHT_FEEL_TEST = module.FIGHT_FEEL_TEST;
     }, function (module) {
       t = module.t;
       language = module.language;
@@ -41093,17 +42541,26 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       var SOUND_ROW = TUNE_SLIDERS.length;
       /** The panel's pages (one per tab; build 33) and the change list under them. */
       var LAYOUT = tunePages();
+      /** Over a test-version fight (build 51): the same pages, the Comfort page ending with the "Impact strength" row. */
+      var LAYOUT_TEST = tunePages(true);
+      var IMPACT_ROW = LAYOUT_TEST.pages.find(function (p) {
+        return p.tab === 'comfort';
+      }).rows.find(function (r) {
+        return r.kind === 'impact';
+      });
       /** Name-line y of every slider (by TUNE_SLIDERS index; each is on one page), of the volume row (at SOUND_ROW) and
        * of the sound switch. */
       var ROW_Y = [];
       var SWITCH_Y = 0;
       /** The "Perfect guard" switch's name line (Defence page; build 50). */
       var GUARD_Y = 0;
+      /** The "Guide lines" switch's name line (Monster page; build 51). */
+      var LINES_Y = 0;
       for (var _iterator = _createForOfIteratorHelperLoose(LAYOUT.pages), _step; !(_step = _iterator()).done;) {
         var p = _step.value;
-        for (var _iterator2 = _createForOfIteratorHelperLoose(p.rows), _step2; !(_step2 = _iterator2()).done;) {
-          var r = _step2.value;
-          if (r.kind === 'slider') ROW_Y[r.index] = r.y;else if (r.kind === 'volume') ROW_Y[SOUND_ROW] = r.y;else if (r.kind === 'guard') GUARD_Y = r.y;else SWITCH_Y = r.y;
+        for (var _iterator3 = _createForOfIteratorHelperLoose(p.rows), _step3; !(_step3 = _iterator3()).done;) {
+          var r = _step3.value;
+          if (r.kind === 'slider') ROW_Y[r.index] = r.y;else if (r.kind === 'volume') ROW_Y[SOUND_ROW] = r.y;else if (r.kind === 'guard') GUARD_Y = r.y;else if (r.kind === 'lines') LINES_Y = r.y;else SWITCH_Y = r.y;
         }
       }
       var COMFORT_PAGE = LAYOUT.pages.find(function (p) {
@@ -41111,6 +42568,9 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       });
       var DEFENCE_PAGE = LAYOUT.pages.find(function (p) {
         return p.tab === 'defence';
+      });
+      var MONSTER_PAGE = LAYOUT.pages.find(function (p) {
+        return p.tab === 'monster';
       });
       var TunePanel = exports('TunePanel', /*#__PURE__*/function () {
         /**
@@ -41135,6 +42595,12 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           this.test = false;
           this.openedGuard = true;
           this.guardRowLabel = void 0;
+          /** Opened over a test-version fight that may use the subtle arrow: the "Guide lines" switch shows (build 51). */
+          this.linesRow = false;
+          this.linesRowLabel = void 0;
+          /** Build 51: the "Impact strength" row (Comfort page, test-version fights only): its name and its five steps. */
+          this.impactRowLabel = void 0;
+          this.impactStepLabels = [];
           this.notice = null;
           this.fightRunning = true;
           /** Opened from a fight that gives rewards: the rule sliders are greyed and do not move. */
@@ -41166,6 +42632,13 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           this.soundRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, SWITCH_Y - TUNE_LAYOUT.hitDy, C_TEXT);
           this.volumeLabel = makeLabel(this.panel, '', rowFont, 0, this.rowY(SOUND_ROW), C_TEXT);
           this.guardRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, GUARD_Y - TUNE_LAYOUT.hitDy, C_TEXT);
+          this.linesRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, LINES_Y - TUNE_LAYOUT.hitDy, C_TEXT);
+          this.impactRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, IMPACT_ROW.y, C_TEXT);
+          FIGHT_FEEL_TEST.impact.steps.forEach(function (step, i) {
+            return _this.impactStepLabels.push(makeLabel(_this.panel, t('tune.unit.x', {
+              v: String(step)
+            }), 24, impactStepX(i), IMPACT_ROW.y - TUNE_LAYOUT.trackDy, C_TEXT));
+          });
           this.headingLabel = makeLabel(this.panel, TUNE_TEXT.rulesHeading, 24, 0, TUNE_LAYOUT.headingY, C_GOLD);
           this.headingNote = makeLabel(this.panel, '', language() === 'zh' ? 20 : 18, 0, TUNE_LAYOUT.headingNoteY, C_DIM);
           this.changesLabel = makeLabel(this.panel, '', language() === 'zh' ? 20 : 19, 0, LAYOUT.changesTopY, C_TEXT);
@@ -41188,8 +42661,10 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
          * screen, where nothing restarts and the panel says the changes apply to the next fight.
          * @param rulesLocked true in a fight that gives rewards: the rule sliders are greyed (config.ts TuneGroup).
          * @param test true over a "v0.3 test" fight: the Defence page shows the "Perfect guard" switch (build 50).
+         * @param linesRow true where the "Guide lines" switch reaches the fight (a test-version fight, not the tutorial):
+         * the Monster page shows it (build 51).
          */;
-        _proto.open = function open(fightRunning, rulesLocked, test) {
+        _proto.open = function open(fightRunning, rulesLocked, test, linesRow) {
           if (fightRunning === void 0) {
             fightRunning = true;
           }
@@ -41199,10 +42674,16 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           if (test === void 0) {
             test = false;
           }
+          if (linesRow === void 0) {
+            linesRow = test;
+          }
           if (this.isOpen) return;
           this.fightRunning = fightRunning;
           this.rulesLocked = rulesLocked;
           this.test = test;
+          this.linesRow = linesRow;
+          // Build 51: the change list sits a row lower over a test-version fight (the Impact strength row is above it).
+          this.changesLabel.node.setPosition(0, this.layout().changesTopY, 0);
           this.openedGuard = perfectGuardSetting();
           this.openedWith = _extends({}, tuneValues());
           this.fingers = {};
@@ -41257,6 +42738,23 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             };
             return;
           }
+          if (row && row.kind === 'impact') {
+            var step = impactStepAt(x);
+            this.fingers[id] = {
+              slider: -1,
+              button: null,
+              impactStep: this.test && step !== null ? step : undefined
+            };
+            return;
+          }
+          if (row && row.kind === 'lines') {
+            this.fingers[id] = {
+              slider: -1,
+              button: null,
+              linesSwitch: this.linesRow
+            };
+            return;
+          }
           var slider = !row ? -1 : row.kind === 'slider' ? row.index : SOUND_ROW;
           this.fingers[id] = {
             slider: slider,
@@ -41271,9 +42769,12 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           this.fingers = {};
           if (this.isOpen) this.redraw();
         };
+        _proto.layout = function layout() {
+          return this.test ? LAYOUT_TEST : LAYOUT;
+        };
         _proto.page = function page() {
           var _this2 = this;
-          return LAYOUT.pages.find(function (p) {
+          return this.layout().pages.find(function (p) {
             return p.tab === _this2.tab;
           });
         };
@@ -41296,6 +42797,14 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           }
           if (f && f.guardSwitch && this.guardSwitchAt(x, y)) {
             this.toggleGuard();
+            return;
+          }
+          if (f && f.linesSwitch && this.linesSwitchAt(x, y)) {
+            this.toggleLines();
+            return;
+          }
+          if (f && f.impactStep !== undefined && this.impactStepUnder(x, y) === f.impactStep) {
+            this.setImpact(f.impactStep);
             return;
           }
           if (!f || !f.button || this.bottomAt(x, y) !== f.button) return;
@@ -41324,6 +42833,14 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
          * Close in Practice and the tutorial). Also the debug handle's way in (karayaFightPage.tune.toggleGuard()). */;
         _proto.toggleGuard = function toggleGuard() {
           setPerfectGuardSetting(!perfectGuardSetting());
+          playSound('tap');
+          if (this.isOpen) this.redraw();
+        }
+
+        /** The "Guide lines" switch (build 51): Subtle arrow / Classic, saved; the fight draws it from Close on (nothing
+         * restarts: it is drawing only). Also the debug handle's way in (karayaFightPage.tune.toggleLines()). */;
+        _proto.toggleLines = function toggleLines() {
+          setGuideLinesSetting(guideLinesSetting() === 'subtle' ? 'classic' : 'subtle');
           playSound('tap');
           if (this.isOpen) this.redraw();
         };
@@ -41363,6 +42880,28 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           if (this.tab !== 'defence' || !this.test) return false;
           var r = tuneRowAt(DEFENCE_PAGE, x, y);
           return !!r && r.kind === 'guard';
+        }
+
+        /** The "Impact strength" step under (x, y) on its row (Comfort page, test-version fights only), or null. */;
+        _proto.impactStepUnder = function impactStepUnder(x, y) {
+          if (this.tab !== 'comfort' || !this.test) return null;
+          var r = tuneRowAt(this.page(), x, y);
+          return r && r.kind === 'impact' ? impactStepAt(x) : null;
+        }
+
+        /** The "Impact strength" (build 51): one of its steps, saved; the fight uses it at once (drawing and sound only).
+         * Also the debug handle's way in (karayaFightPage.tune.setImpact(3)). */;
+        _proto.setImpact = function setImpact(step) {
+          setImpactStrengthSetting(step);
+          playSound('tap');
+          if (this.isOpen) this.redraw();
+        }
+
+        /** The "Guide lines" switch row (Monster page, where it reaches the fight). */;
+        _proto.linesSwitchAt = function linesSwitchAt(x, y) {
+          if (this.tab !== 'monster' || !this.linesRow) return false;
+          var r = tuneRowAt(MONSTER_PAGE, x, y);
+          return !!r && r.kind === 'lines';
         };
         _proto.bottomAt = function bottomAt(x, y) {
           for (var i = 0; i < BOTTOM.length; i++) {
@@ -41452,12 +42991,22 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             g.stroke();
           });
           var comfort = this.tab === 'comfort';
+          var impact = comfort && this.test;
+          this.impactRowLabel.node.active = impact;
+          for (var _iterator2 = _createForOfIteratorHelperLoose(this.impactStepLabels), _step2; !(_step2 = _iterator2()).done;) {
+            var l = _step2.value;
+            l.node.active = impact;
+          }
+          if (impact) this.drawImpactRow(g);
           this.soundRowLabel.node.active = comfort;
           this.volumeLabel.node.active = comfort;
           if (comfort) this.drawSoundRow(g);
           var guard = this.tab === 'defence' && this.test;
           this.guardRowLabel.node.active = guard;
           if (guard) this.drawGuardRow(g);
+          var linesShown = this.tab === 'monster' && this.linesRow;
+          this.linesRowLabel.node.active = linesShown;
+          if (linesShown) this.drawLinesRow(g);
           var heading = this.page().heading;
           this.headingLabel.node.active = heading;
           this.headingNote.node.active = heading;
@@ -41472,7 +43021,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             note: note
           }) : t('tune.changedHeader');
           var sentence = coreNoteSentence(changedNow, this.fightRunning);
-          this.changesLabel.string = lines.length ? [header].concat(cappedLines(lines, LAYOUT.changesMaxLines - 1)).join('\n') : t('tune.nothingChanged') + (sentence ? '\n' + sentence : '');
+          this.changesLabel.string = lines.length ? [header].concat(cappedLines(lines, this.layout().changesMaxLines - 1)).join('\n') : t('tune.nothingChanged') + (sentence ? '\n' + sentence : '');
           this.changesLabel.color = lines.length ? C_TEXT : C_DIM;
           var texts = [t('tune.reset'), this.notice ? this.notice.text : t('tune.copy'), t('common.close')];
           BOTTOM.forEach(function (b, i) {
@@ -41542,6 +43091,51 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           g.roundRect(-TUNE_LAYOUT.trackHalfW, sy - TUNE_LAYOUT.trackHitH / 2 + 6, 2 * TUNE_LAYOUT.trackHalfW, TUNE_LAYOUT.trackHitH - 12, 14);
           g.fill();
           g.stroke();
+        }
+
+        /** The "Impact strength" row (build 51): "Impact strength (test version): 2x" over five step buttons; the chosen one
+         * gold. */;
+        _proto.drawImpactRow = function drawImpactRow(g) {
+          var _this5 = this;
+          var now = impactStrengthSetting();
+          this.impactRowLabel.string = t('tune.impactRow', {
+            value: t('tune.unit.x', {
+              v: String(now)
+            })
+          });
+          var steps = FIGHT_FEEL_TEST.impact.steps;
+          var w = 2 * TUNE_LAYOUT.trackHalfW / steps.length,
+            y = IMPACT_ROW.y - TUNE_LAYOUT.trackDy,
+            h = 40;
+          steps.forEach(function (step, i) {
+            var on = step === now,
+              x = impactStepX(i);
+            g.fillColor = on ? rgba(80, 70, 40) : rgba(40, 40, 54);
+            g.strokeColor = on ? C_GOLD : rgba(110, 110, 130);
+            g.lineWidth = on ? 4 : 2;
+            g.roundRect(x - w / 2 + 4, y - h / 2, w - 8, h, 10);
+            g.fill();
+            g.stroke();
+            _this5.impactStepLabels[i].color = on ? C_GOLD : C_TEXT;
+          });
+        }
+
+        /** The "Guide lines" switch (build 51), drawn as a button like the guard switch: "Guide lines (test version): Subtle
+         * arrow   (tap here: Classic)"; its rim gold while the subtle arrow is on. */;
+        _proto.drawLinesRow = function drawLinesRow(g) {
+          var subtle = guideLinesSetting() === 'subtle';
+          this.linesRowLabel.string = t('tune.linesRow', {
+            state: t(subtle ? 'tune.linesSubtle' : 'tune.linesClassic'),
+            action: t(subtle ? 'tune.linesClassic' : 'tune.linesSubtle')
+          });
+          this.linesRowLabel.color = C_TEXT;
+          var sy = LINES_Y - TUNE_LAYOUT.hitDy;
+          g.fillColor = rgba(40, 40, 54);
+          g.strokeColor = subtle ? rgba(255, 222, 95) : rgba(110, 110, 130);
+          g.lineWidth = subtle ? 3 : 2;
+          g.roundRect(-TUNE_LAYOUT.trackHalfW, sy - TUNE_LAYOUT.trackHitH / 2 + 6, 2 * TUNE_LAYOUT.trackHalfW, TUNE_LAYOUT.trackHitH - 12, 14);
+          g.fill();
+          g.stroke();
         };
         _proto.addNode = function addNode(parent, name) {
           var n = new Node(name);
@@ -41564,7 +43158,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
 });
 
 System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tune-values.ts'], function (exports) {
-  var cclegacy, storage, loadTuneValues, snapToSlider, sliderDef, saveTuneValues, defaultTuneValues, loadPerfectGuard, savePerfectGuard;
+  var cclegacy, storage, loadTuneValues, snapToSlider, sliderDef, saveTuneValues, defaultTuneValues, loadPerfectGuard, savePerfectGuard, loadGuideLines, saveGuideLines, loadImpactStrength, saveImpactStrength;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -41578,11 +43172,19 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
       defaultTuneValues = module.defaultTuneValues;
       loadPerfectGuard = module.loadPerfectGuard;
       savePerfectGuard = module.savePerfectGuard;
+      loadGuideLines = module.loadGuideLines;
+      saveGuideLines = module.saveGuideLines;
+      loadImpactStrength = module.loadImpactStrength;
+      saveImpactStrength = module.saveImpactStrength;
     }],
     execute: function () {
       exports({
+        guideLinesSetting: guideLinesSetting,
+        impactStrengthSetting: impactStrengthSetting,
         perfectGuardSetting: perfectGuardSetting,
         resetTuneValues: resetTuneValues,
+        setGuideLinesSetting: setGuideLinesSetting,
+        setImpactStrengthSetting: setImpactStrengthSetting,
         setPerfectGuardSetting: setPerfectGuardSetting,
         setTuneValue: setTuneValue,
         tuneValues: tuneValues
@@ -41616,13 +43218,38 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
         guard = on;
         savePerfectGuard(storage, on);
       }
+      var lines = null;
+
+      /** The "Guide lines" switch (build 51): Subtle arrow unless set to Classic; only test-version fights read it. */
+      function guideLinesSetting() {
+        if (lines === null) lines = loadGuideLines(storage);
+        return lines;
+      }
+      function setGuideLinesSetting(style) {
+        if (guideLinesSetting() === style) return;
+        lines = style;
+        saveGuideLines(storage, style);
+      }
+      var impact = null;
+
+      /** The "Impact strength" of the test version's hit feel (build 51): a step of FIGHT_FEEL_TEST.impact.steps, 2x unless
+       * changed; only test-version fights read it. */
+      function impactStrengthSetting() {
+        if (impact === null) impact = loadImpactStrength(storage);
+        return impact;
+      }
+      function setImpactStrengthSetting(step) {
+        if (impactStrengthSetting() === step) return;
+        impact = step;
+        saveImpactStrength(storage, step);
+      }
       cclegacy._RF.pop();
     }
   };
 });
 
 System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './tuning.ts', './config.ts', './config2.ts', './i18n.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, DEFAULT_TUNING, FIGHT_SPEED, FIGHT_INPUT, TUNE_SLIDERS, TUNE_TAB_ORDER, TUNE_TEXT, TUNE_STORAGE_KEY, TUNE_SOUND_ROW, TUNE_LAYOUT, t;
+  var _createForOfIteratorHelperLoose, cclegacy, DEFAULT_TUNING, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL_TEST, TUNE_SLIDERS, TUNE_TAB_ORDER, TUNE_TEXT, TUNE_STORAGE_KEY, TUNE_SOUND_ROW, TUNE_LAYOUT, t;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -41633,6 +43260,7 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
     }, function (module) {
       FIGHT_SPEED = module.FIGHT_SPEED;
       FIGHT_INPUT = module.FIGHT_INPUT;
+      FIGHT_FEEL_TEST = module.FIGHT_FEEL_TEST;
     }, function (module) {
       TUNE_SLIDERS = module.TUNE_SLIDERS;
       TUNE_TAB_ORDER = module.TUNE_TAB_ORDER;
@@ -41657,8 +43285,14 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         formatValue: formatValue,
         fractionOf: fractionOf,
         groupKeys: groupKeys,
+        impactStepAt: impactStepAt,
+        impactStepX: impactStepX,
+        loadGuideLines: loadGuideLines,
+        loadImpactStrength: loadImpactStrength,
         loadPerfectGuard: loadPerfectGuard,
         loadTuneValues: loadTuneValues,
+        saveGuideLines: saveGuideLines,
+        saveImpactStrength: saveImpactStrength,
         savePerfectGuard: savePerfectGuard,
         saveTuneValues: saveTuneValues,
         sliderDef: sliderDef,
@@ -41806,7 +43440,10 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
        * (under the lowest row of the longest page, so it stays put when the tab changes), `changesMaxLines` = how many
        * lines fit above the bottom buttons.
        */
-      function tunePages() {
+      function tunePages(test) {
+        if (test === void 0) {
+          test = false;
+        }
         var T = TUNE_LAYOUT;
         var pages = TUNE_TAB_ORDER.map(function (tab) {
           var rows = [];
@@ -41832,8 +43469,22 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
               y: y
             });
           }
+          // Build 51: over a test-version fight the Comfort page ends with the "Impact strength" row (the change list below
+          // moves down a row there; v0.3's panel is laid out as before).
+          if (tab === 'comfort' && test) {
+            y -= T.rowGap;
+            rows.push({
+              kind: 'impact',
+              y: y
+            });
+          }
           if (tab === 'defence') rows.push({
             kind: 'guard',
+            y: y
+          });
+          // Build 51: the "Guide lines" switch (test version) ends the Monster page; it does not grow the longest page.
+          if (tab === 'monster') rows.push({
+            kind: 'lines',
             y: y
           });
           return {
@@ -41877,12 +43528,31 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         var T = TUNE_LAYOUT;
         for (var _iterator2 = _createForOfIteratorHelperLoose(page.rows), _step2; !(_step2 = _iterator2()).done;) {
           var r = _step2.value;
-          var toggle = r.kind === 'sound' || r.kind === 'guard';
+          var toggle = r.kind === 'sound' || r.kind === 'guard' || r.kind === 'lines' || r.kind === 'impact';
           var half = toggle ? TUNE_SOUND_ROW.toggleHitHalfH : T.trackHitH / 2;
           var halfW = toggle ? T.trackHalfW : T.trackHalfW + T.trackHitH / 2;
           if (Math.abs(y - (r.y - T.hitDy)) <= half && Math.abs(x) <= halfW) return r;
         }
         return null;
+      }
+
+      /**
+       * The "Impact strength" row (build 51): its five steps (FIGHT_FEEL_TEST.impact.steps) as buttons side by side across
+       * the track's width; the step under x, or null.
+       */
+      function impactStepAt(x) {
+        var T = TUNE_LAYOUT,
+          steps = FIGHT_FEEL_TEST.impact.steps;
+        var w = 2 * T.trackHalfW / steps.length;
+        var i = Math.floor((x + T.trackHalfW) / w);
+        return i >= 0 && i < steps.length ? steps[i] : null;
+      }
+
+      /** The x of the middle of step button i of the "Impact strength" row. */
+      function impactStepX(i) {
+        var T = TUNE_LAYOUT,
+          n = FIGHT_FEEL_TEST.impact.steps.length;
+        return -T.trackHalfW + 2 * T.trackHalfW / n * (i + 0.5);
       }
 
       /** At most `max` lines: the first ones, then "... and n more" in the last place. Copy still copies all. */
@@ -41949,6 +43619,40 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
       /** On = the entry is removed (the default); off = '0'. */
       function savePerfectGuard(storage, on) {
         if (on) storage.remove(PERFECT_GUARD_KEY);else storage.set(PERFECT_GUARD_KEY, '0');
+      }
+
+      /**
+       * The "Guide lines" switch (build 51; pages/fight/guide-arrow.ts): Classic (the 8-line star) or Subtle arrow, read by
+       * test-version fights only (v0.3 always draws Classic). Saved apart from the slider values under its own key, like the
+       * perfect guard; 'classic' = Classic, anything else (or nothing saved) = Subtle arrow, the test version's default.
+       */
+      var GUIDE_LINES_KEY = exports('GUIDE_LINES_KEY', 'karaya.guideLines.v1');
+      function loadGuideLines(storage) {
+        return storage.get(GUIDE_LINES_KEY) === 'classic' ? 'classic' : 'subtle';
+      }
+
+      /** Subtle (the default) = the entry is removed; Classic = 'classic'. */
+      function saveGuideLines(storage, style) {
+        if (style === 'subtle') storage.remove(GUIDE_LINES_KEY);else storage.set(GUIDE_LINES_KEY, 'classic');
+      }
+
+      /**
+       * The "Impact strength" of the test version's hit feel (build 51; FIGHT_FEEL_TEST.impact): one of its steps, 2x unless
+       * the player chose another. Saved apart (like the Perfect guard switch), so Reset all and the change list leave it
+       * alone; nothing saved or anything not a step = the default.
+       */
+      var IMPACT_KEY = exports('IMPACT_KEY', 'karaya.impact.v1');
+      function loadImpactStrength(storage) {
+        var I = FIGHT_FEEL_TEST.impact;
+        var raw = storage.get(IMPACT_KEY);
+        var v = raw === null ? NaN : Number(raw);
+        return I.steps.indexOf(v) >= 0 ? v : I.defaultStep;
+      }
+
+      /** The default = the entry is removed; another step = its number. */
+      function saveImpactStrength(storage, step) {
+        var I = FIGHT_FEEL_TEST.impact;
+        if (step === I.defaultStep || I.steps.indexOf(step) < 0) storage.remove(IMPACT_KEY);else storage.set(IMPACT_KEY, String(step));
       }
 
       /** Saves only the changed values; nothing changed = the saved entry is removed. */
@@ -42485,6 +44189,8 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
             },
             hint: 'none',
             look: look,
+            // Build 51: the lessons teach the 8 lines (yellow open, blue guarded, red attack, gold perfect): always Classic.
+            classicLines: true,
             leave: {
               label: t('fight.pause.skipTutorial'),
               action: function action() {

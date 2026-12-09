@@ -4,6 +4,7 @@
     "name": "resources",
     "deps": [],
     "uuids": [
+        "04f89f8a-47b0-4911-9a74-ed2c29013553",
         "094aa936-c6ec-4213-9b5c-a1cff343b68f",
         "094bf583-0d05-4683-a99f-f2f00974e275",
         "12a0a037-7a61-4f5e-a788-285cdca53bcf",
@@ -11,6 +12,7 @@
         "1aed6d07-a668-488f-a15f-d0e7b778ccb9",
         "339077a4-3644-495b-ac42-32cecbbc0654",
         "3b8037a0-b081-4226-8b33-4f4884f98af4",
+        "675940ec-b574-4d25-b964-5ff6dfb75465",
         "781ce8cc-0c9e-4aa9-87e9-3ebf64a4624f",
         "7d7d26ad-f0c4-4a1f-8257-469f0e39fa50",
         "83b02ded-26cb-4a19-b77b-eb3990d02fe7",
@@ -43,6 +45,11 @@
         ],
         "a3a2be3a-d0e6-45ce-8b75-c9bb680cc9d2": [
             "audio/boss_roar",
+            "cc.AudioClip",
+            1
+        ],
+        "675940ec-b574-4d25-b964-5ff6dfb75465": [
+            "audio/crack",
             "cc.AudioClip",
             1
         ],
@@ -113,6 +120,11 @@
         ],
         "781ce8cc-0c9e-4aa9-87e9-3ebf64a4624f": [
             "audio/slash_2",
+            "cc.AudioClip",
+            1
+        ],
+        "04f89f8a-47b0-4911-9a74-ed2c29013553": [
+            "audio/snap",
             "cc.AudioClip",
             1
         ],
