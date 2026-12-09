@@ -42,7 +42,7 @@ System.register([], (function (exports, module) {
         find: find,
         flattenCodeArray: flattenCodeArray,
         floatToHalf: floatToHalf,
-        formerlySerializedAs: formerlySerializedAs,
+        formerlySerializedAs: formerlySerializedAs$3,
         fragmentText: fragmentText,
         getBaselineOffset: getBaselineOffset,
         getEnglishWordPartAtFirst: getEnglishWordPartAtFirst,
@@ -78,7 +78,7 @@ System.register([], (function (exports, module) {
         randomRange: randomRange,
         randomRangeInt: randomRangeInt,
         rect: rect,
-        repeat: repeat,
+        repeat: repeat$1,
         safeMeasureText: safeMeasureText,
         setDefaultLogTimes: setDefaultLogTimes,
         setDisplayStats: setDisplayStats,
@@ -1626,7 +1626,7 @@ System.register([], (function (exports, module) {
         return _cachedProxy;
       }
 
-      var _class$1g;
+      var _class$1s;
       var NonUuidMark = '.';
       var IDGenerator = function () {
         function IDGenerator(category) {
@@ -1639,8 +1639,8 @@ System.register([], (function (exports, module) {
         };
         return IDGenerator;
       }();
-      _class$1g = IDGenerator;
-      IDGenerator.global = new _class$1g('global');
+      _class$1s = IDGenerator;
+      IDGenerator.global = new _class$1s('global');
 
       var tempCIDGenerator = new IDGenerator('TmpCId.');
       var aliasesTag = typeof Symbol === 'undefined' ? '__aliases__' : Symbol('[[Aliases]]');
@@ -3491,11 +3491,11 @@ System.register([], (function (exports, module) {
       function nextPow2(val) {
         return nextPow2$1(val);
       }
-      function repeat(t, length) {
+      function repeat$1(t, length) {
         return t - mathFloor(t / length) * length;
       }
       function pingPong(t, length) {
-        t = repeat(t, length * 2);
+        t = repeat$1(t, length * 2);
         t = length - mathAbs$4(t - length);
         return t;
       }
@@ -4134,7 +4134,7 @@ System.register([], (function (exports, module) {
       }
       legacyCC.v4 = v4;
 
-      var _class$1f;
+      var _class$1r;
       var abs$5 = Math.abs;
       var _max$2 = Math.max;
       var _min$2 = Math.min;
@@ -4750,7 +4750,7 @@ System.register([], (function (exports, module) {
         };
         return Vec3;
       }(ValueType));
-      _class$1f = Vec3;
+      _class$1r = Vec3;
       Vec3.UNIT_X = freezeVec3(1, 0, 0);
       Vec3.UNIT_Y = freezeVec3(0, 1, 0);
       Vec3.UNIT_Z = freezeVec3(0, 0, 1);
@@ -4761,47 +4761,47 @@ System.register([], (function (exports, module) {
       Vec3.ONE = freezeVec3(1, 1, 1);
       Vec3.NEG_ONE = freezeVec3(-1, -1, -1);
       Vec3.slerp = function () {
-        var cacheV1 = new _class$1f();
-        var cacheV2 = new _class$1f();
-        var cacheV3 = new _class$1f();
+        var cacheV1 = new _class$1r();
+        var cacheV2 = new _class$1r();
+        var cacheV3 = new _class$1r();
         return function (out, from, to, t) {
           var EPSILON = 1e-5;
-          var lenFrom = _class$1f.len(from);
-          var lenTo = _class$1f.len(to);
+          var lenFrom = _class$1r.len(from);
+          var lenTo = _class$1r.len(to);
           if (lenFrom < EPSILON || lenTo < EPSILON) {
-            return _class$1f.lerp(out, from, to, t);
+            return _class$1r.lerp(out, from, to, t);
           }
           var lenLerped = lerp(lenFrom, lenTo, t);
-          var dot = _class$1f.dot(from, to) / (lenFrom * lenTo);
+          var dot = _class$1r.dot(from, to) / (lenFrom * lenTo);
           if (dot > 1.0 - EPSILON) {
-            return _class$1f.lerp(out, from, to, t);
+            return _class$1r.lerp(out, from, to, t);
           } else if (dot < -1 + EPSILON) {
-            var fromNormalized = _class$1f.multiplyScalar(cacheV1, from, 1.0 / lenFrom);
-            var _axis = _class$1f.generateOrthogonal(cacheV2, fromNormalized);
+            var fromNormalized = _class$1r.multiplyScalar(cacheV1, from, 1.0 / lenFrom);
+            var _axis = _class$1r.generateOrthogonal(cacheV2, fromNormalized);
             var _angle = PI$4 * t;
             rotateAxisAngle(cacheV3, fromNormalized, _axis, _angle);
-            _class$1f.multiplyScalar(out, cacheV3, lenLerped);
+            _class$1r.multiplyScalar(out, cacheV3, lenLerped);
             return out;
           } else {
             var dotClamped = dot;
             var theta = acos$4(dotClamped) * t;
-            var _fromNormalized = _class$1f.multiplyScalar(cacheV1, from, 1.0 / lenFrom);
-            var toNormalized = _class$1f.multiplyScalar(cacheV2, to, 1.0 / lenTo);
-            _class$1f.scaleAndAdd(cacheV3, toNormalized, _fromNormalized, -dotClamped);
-            _class$1f.normalize(cacheV3, cacheV3);
-            _class$1f.multiplyScalar(cacheV3, cacheV3, sin$5(theta));
-            _class$1f.scaleAndAdd(cacheV3, cacheV3, _fromNormalized, cos$6(theta));
-            _class$1f.multiplyScalar(out, cacheV3, lenLerped);
+            var _fromNormalized = _class$1r.multiplyScalar(cacheV1, from, 1.0 / lenFrom);
+            var toNormalized = _class$1r.multiplyScalar(cacheV2, to, 1.0 / lenTo);
+            _class$1r.scaleAndAdd(cacheV3, toNormalized, _fromNormalized, -dotClamped);
+            _class$1r.normalize(cacheV3, cacheV3);
+            _class$1r.multiplyScalar(cacheV3, cacheV3, sin$5(theta));
+            _class$1r.scaleAndAdd(cacheV3, cacheV3, _fromNormalized, cos$6(theta));
+            _class$1r.multiplyScalar(out, cacheV3, lenLerped);
             return out;
           }
         };
       }();
       Vec3.signedAngle = function () {
-        var cacheCross = new _class$1f();
+        var cacheCross = new _class$1r();
         return function (a, b, normal) {
-          var angle = _class$1f.angle(a, b);
-          var cross = _class$1f.cross(cacheCross, a, b);
-          var dot = _class$1f.dot(cross, normal);
+          var angle = _class$1r.angle(a, b);
+          var cross = _class$1r.cross(cacheCross, a, b);
+          var dot = _class$1r.dot(cross, normal);
           return dot < 0 ? -angle : angle;
         };
       }();
@@ -5335,7 +5335,7 @@ System.register([], (function (exports, module) {
         return new Vec4(encode_rounded.x / 255.0, encode_rounded.y / 255.0, encode_rounded.z / 255.0, e / 255.0);
       }
 
-      var _class$1e;
+      var _class$1q;
       var abs$4 = Math.abs;
       var max$9 = Math.max;
       var Mat3 = exports("Mat3", function (_ValueType) {
@@ -5586,13 +5586,13 @@ System.register([], (function (exports, module) {
             return out;
           }
           up = up || Vec3.UNIT_Y;
-          Vec3.normalize(v3_1$4, Vec3.cross(v3_1$4, up, view));
-          if (Vec3.lengthSqr(v3_1$4) < EPSILON$3 * EPSILON$3) {
+          Vec3.normalize(v3_1$6, Vec3.cross(v3_1$6, up, view));
+          if (Vec3.lengthSqr(v3_1$6) < EPSILON$3 * EPSILON$3) {
             Mat3.identity(out);
             return out;
           }
-          Vec3.cross(v3_2$1, view, v3_1$4);
-          Mat3.set(out, v3_1$4.x, v3_1$4.y, v3_1$4.z, v3_2$1.x, v3_2$1.y, v3_2$1.z, view.x, view.y, view.z);
+          Vec3.cross(v3_2$2, view, v3_1$6);
+          Mat3.set(out, v3_1$6.x, v3_1$6.y, v3_1$6.z, v3_2$2.x, v3_2$2.y, v3_2$2.z, view.x, view.y, view.z);
           return out;
         };
         Mat3.fromTranslation = function fromTranslation(out, v) {
@@ -6076,10 +6076,10 @@ System.register([], (function (exports, module) {
         };
         return Mat3;
       }(ValueType));
-      _class$1e = Mat3;
-      Mat3.IDENTITY = Object.freeze(new _class$1e());
-      var v3_1$4 = new Vec3();
-      var v3_2$1 = new Vec3();
+      _class$1q = Mat3;
+      Mat3.IDENTITY = Object.freeze(new _class$1q());
+      var v3_1$6 = new Vec3();
+      var v3_2$2 = new Vec3();
       CCClass.fastDefine('cc.Mat3', Mat3, {
         m00: 1,
         m01: 0,
@@ -6093,7 +6093,7 @@ System.register([], (function (exports, module) {
       });
       legacyCC.Mat3 = Mat3;
 
-      var _class$1d;
+      var _class$1p;
       var abs$3 = Math.abs;
       var max$8 = Math.max;
       var min$6 = Math.min;
@@ -6134,12 +6134,12 @@ System.register([], (function (exports, module) {
         Quat.rotationTo = function rotationTo(out, a, b) {
           var dot = Vec3.dot(a, b);
           if (dot < -0.999999) {
-            Vec3.cross(v3_1$3, Vec3.UNIT_X, a);
-            if (v3_1$3.length() < 0.000001) {
-              Vec3.cross(v3_1$3, Vec3.UNIT_Y, a);
+            Vec3.cross(v3_1$5, Vec3.UNIT_X, a);
+            if (v3_1$5.length() < 0.000001) {
+              Vec3.cross(v3_1$5, Vec3.UNIT_Y, a);
             }
-            Vec3.normalize(v3_1$3, v3_1$3);
-            Quat.fromAxisAngle(out, v3_1$3, PI$3);
+            Vec3.normalize(v3_1$5, v3_1$5);
+            Quat.fromAxisAngle(out, v3_1$5, PI$3);
             return out;
           } else if (dot > 0.999999) {
             out.x = 0;
@@ -6148,10 +6148,10 @@ System.register([], (function (exports, module) {
             out.w = 1;
             return out;
           } else {
-            Vec3.cross(v3_1$3, a, b);
-            out.x = v3_1$3.x;
-            out.y = v3_1$3.y;
-            out.z = v3_1$3.z;
+            Vec3.cross(v3_1$5, a, b);
+            out.x = v3_1$5.x;
+            out.y = v3_1$5.y;
+            out.z = v3_1$5.z;
             out.w = 1 + dot;
             return Quat.normalize(out, out);
           }
@@ -6239,8 +6239,8 @@ System.register([], (function (exports, module) {
         };
         Quat.rotateAround = function rotateAround(out, rot, axis, rad) {
           Quat.invert(qt_1$1, rot);
-          Vec3.transformQuat(v3_1$3, axis, qt_1$1);
-          Quat.fromAxisAngle(qt_1$1, v3_1$3, rad);
+          Vec3.transformQuat(v3_1$5, axis, qt_1$1);
+          Quat.fromAxisAngle(qt_1$1, v3_1$5, rad);
           Quat.multiply(out, rot, qt_1$1);
           return out;
         };
@@ -6635,11 +6635,11 @@ System.register([], (function (exports, module) {
         };
         return Quat;
       }(ValueType));
-      _class$1d = Quat;
-      Quat.IDENTITY = Object.freeze(new _class$1d());
+      _class$1p = Quat;
+      Quat.IDENTITY = Object.freeze(new _class$1p());
       var qt_1$1 = new Quat();
       var qt_2 = new Quat();
-      var v3_1$3 = new Vec3();
+      var v3_1$5 = new Vec3();
       var m3_1$2 = new Mat3();
       var halfToRad = 0.5 * PI$3 / 180.0;
       CCClass.fastDefine('cc.Quat', Quat, {
@@ -6666,7 +6666,7 @@ System.register([], (function (exports, module) {
       }
       legacyCC.quat = quat;
 
-      var _class$1c;
+      var _class$1o;
       var objectFreeze = Object.freeze;
       var preTransforms = exports("preTransforms", objectFreeze([objectFreeze([1, 0, 0, 1]), objectFreeze([0, 1, -1, 0]), objectFreeze([-1, 0, 0, -1]), objectFreeze([0, -1, 1, 0])]));
       var abs$2 = Math.abs;
@@ -7340,9 +7340,9 @@ System.register([], (function (exports, module) {
           if (v) {
             Vec3.set(v, m.m12, m.m13, m.m14);
           }
-          var sx = Vec3.set(v3_1$2, m.m00, m.m01, m.m02).length();
-          var sy = Vec3.set(v3_1$2, m.m04, m.m05, m.m06).length();
-          var sz = Vec3.set(v3_1$2, m.m08, m.m09, m.m10).length();
+          var sx = Vec3.set(v3_1$4, m.m00, m.m01, m.m02).length();
+          var sy = Vec3.set(v3_1$4, m.m04, m.m05, m.m06).length();
+          var sz = Vec3.set(v3_1$4, m.m08, m.m09, m.m10).length();
           if (s) {
             s.x = sx;
             s.y = sy;
@@ -8338,9 +8338,9 @@ System.register([], (function (exports, module) {
         };
         _proto.getRotation = function getRotation(out) {
           var self = this;
-          var sx = Vec3.set(v3_1$2, self.m00, self.m01, self.m02).length();
-          var sy = Vec3.set(v3_1$2, self.m04, self.m05, self.m06).length();
-          var sz = Vec3.set(v3_1$2, self.m08, self.m09, self.m10).length();
+          var sx = Vec3.set(v3_1$4, self.m00, self.m01, self.m02).length();
+          var sy = Vec3.set(v3_1$4, self.m04, self.m05, self.m06).length();
+          var sz = Vec3.set(v3_1$4, self.m08, self.m09, self.m10).length();
           m3_1$1.m00 = self.m00 / sx;
           m3_1$1.m01 = self.m01 / sx;
           m3_1$1.m02 = self.m02 / sx;
@@ -8369,9 +8369,9 @@ System.register([], (function (exports, module) {
         };
         return Mat4;
       }(ValueType));
-      _class$1c = Mat4;
-      Mat4.IDENTITY = Object.freeze(new _class$1c());
-      var v3_1$2 = new Vec3();
+      _class$1o = Mat4;
+      Mat4.IDENTITY = Object.freeze(new _class$1o());
+      var v3_1$4 = new Vec3();
       var m3_1$1 = new Mat3();
       CCClass.fastDefine('cc.Mat4', Mat4, {
         m00: 1,
@@ -9166,7 +9166,7 @@ System.register([], (function (exports, module) {
         targetName: 'Mat4'
       }]);
 
-      var _class$1b;
+      var _class$1n;
       var Size$1 = exports("Size", function (_ValueType) {
         _inheritsLoose(Size, _ValueType);
         Size.lerp = function lerp(out, from, to, ratio) {
@@ -9233,9 +9233,9 @@ System.register([], (function (exports, module) {
         }]);
         return Size;
       }(ValueType));
-      _class$1b = Size$1;
-      Size$1.ZERO = Object.freeze(new _class$1b(0, 0));
-      Size$1.ONE = Object.freeze(new _class$1b(1, 1));
+      _class$1n = Size$1;
+      Size$1.ZERO = Object.freeze(new _class$1n(0, 0));
+      Size$1.ONE = Object.freeze(new _class$1n(1, 1));
       CCClass.fastDefine('cc.Size', Size$1, {
         width: 0,
         height: 0
@@ -9584,7 +9584,7 @@ System.register([], (function (exports, module) {
         randomRange: randomRange,
         randomRangeInt: randomRangeInt,
         rect: rect,
-        repeat: repeat,
+        repeat: repeat$1,
         setRandGenerator: setRandGenerator,
         size: size,
         toDegree: toDegree,
@@ -14143,7 +14143,7 @@ System.register([], (function (exports, module) {
         return obj[key] || (obj[key] = {});
       }
 
-      var ccclass$3 = makeSmartClassDecorator(function (constructor, name) {
+      var ccclass$6 = makeSmartClassDecorator(function (constructor, name) {
         var base = getSuper(constructor);
         if (base === Object) {
           base = null;
@@ -14166,10 +14166,10 @@ System.register([], (function (exports, module) {
       });
 
       var requireComponent = makeEditorClassDecoratorFn('requireComponent');
-      var executionOrder = makeEditorClassDecoratorFn('executionOrder');
+      var executionOrder$1 = makeEditorClassDecoratorFn('executionOrder');
       var disallowMultiple$1 = emptySmartClassDecorator;
 
-      function property$1(target, propertyKey, descriptorOrInitializer) {
+      function property$3(target, propertyKey, descriptorOrInitializer) {
         var options = null;
         function normalized(target, propertyKey, descriptorOrInitializer) {
           var classStash = getOrCreateClassStash(target);
@@ -14178,7 +14178,7 @@ System.register([], (function (exports, module) {
           mergePropertyOptions(classStash, propertyStash, classConstructor, propertyKey, options, descriptorOrInitializer);
         }
         if (target === undefined) {
-          return property$1({
+          return property$3({
             type: undefined
           });
         } else if (typeof propertyKey === 'undefined') {
@@ -14284,11 +14284,11 @@ System.register([], (function (exports, module) {
         return (_ref$sMetadataTag = (_ref = constructor)[sMetadataTag]) !== null && _ref$sMetadataTag !== undefined ? _ref$sMetadataTag : _ref[sMetadataTag] = {};
       }
 
-      var serializable$2 = exports("serializable", function serializable(target, propertyKey, descriptorOrInitializer) {
+      var serializable$5 = exports("serializable", function serializable(target, propertyKey, descriptorOrInitializer) {
         var propertyStash = getOrCreatePropertyStash(target, propertyKey, descriptorOrInitializer);
         setImplicitSerializable(propertyStash);
       });
-      function formerlySerializedAs(name) {
+      function formerlySerializedAs$3(name) {
         return function (target, propertyKey, descriptorOrInitializer) {
           var propertyStash = getOrCreatePropertyStash(target, propertyKey, descriptorOrInitializer);
           propertyStash.formerlySerializedAs = name;
@@ -14321,12 +14321,12 @@ System.register([], (function (exports, module) {
       var displayOrder = exports("displayOrder", emptyDecoratorFn );
       var disallowAnimation = exports("disallowAnimation", emptyDecorator );
 
-      var integer = type$2(CCInteger);
-      var _float = type$2(CCFloat);
-      var _boolean = type$2(CCBoolean);
-      var string = type$2(CCString);
-      function type$2(type) {
-        return property$1({
+      var integer = type$5(CCInteger);
+      var _float = type$5(CCFloat);
+      var _boolean = type$5(CCBoolean);
+      var string = type$5(CCString);
+      function type$5(type) {
+        return property$3({
           type: type
         });
       }
@@ -14348,16 +14348,16 @@ System.register([], (function (exports, module) {
       var _decorator = /*#__PURE__*/Object.freeze({
         __proto__: null,
         boolean: _boolean,
-        ccclass: ccclass$3,
+        ccclass: ccclass$6,
         disallowAnimation: disallowAnimation,
         disallowMultiple: disallowMultiple$1,
         displayName: displayName,
         displayOrder: displayOrder,
         editable: editable,
         executeInEditMode: executeInEditMode,
-        executionOrder: executionOrder,
+        executionOrder: executionOrder$1,
         float: _float,
-        formerlySerializedAs: formerlySerializedAs,
+        formerlySerializedAs: formerlySerializedAs$3,
         help: help,
         icon: icon,
         inspector: inspector,
@@ -14365,21 +14365,21 @@ System.register([], (function (exports, module) {
         menu: menu,
         override: override,
         playOnFocus: playOnFocus,
-        property: property$1,
+        property: property$3,
         range: range,
         rangeStep: rangeStep,
         requireComponent: requireComponent,
-        serializable: serializable$2,
+        serializable: serializable$5,
         slide: slide,
         string: string,
         tooltip: tooltip,
-        type: type$2,
+        type: type$5,
         uniquelyReferenced: uniquelyReferenced,
         visible: visible
       });
       exports("_decorator", _decorator);
 
-      var _dec$1a, _class$1a, _class2$Z, _initializer$T, _initializer2$F, _initializer3$z, _initializer4$u, _class3$x, _BuiltinElementTypeTr;
+      var _dec$1m, _class$1m, _class2$19, _initializer$13, _initializer2$R, _initializer3$J, _initializer4$D, _class3$z, _BuiltinElementTypeTr;
       var StorageUnit = {
         Uint8: 0,
         Uint16: 1,
@@ -14408,12 +14408,12 @@ System.register([], (function (exports, module) {
           elementType: combined >> elementTypeBits
         };
       }
-      var CompactValueTypeArray = exports("CompactValueTypeArray", (_dec$1a = ccclass$3('cc.CompactValueTypeArray'), _dec$1a(_class$1a = (_class2$Z = (_class3$x = function () {
+      var CompactValueTypeArray = exports("CompactValueTypeArray", (_dec$1m = ccclass$6('cc.CompactValueTypeArray'), _dec$1m(_class$1m = (_class2$19 = (_class3$z = function () {
         function CompactValueTypeArray() {
-          this._byteOffset = _initializer$T && _initializer$T();
-          this._unitCount = _initializer2$F && _initializer2$F();
-          this._unitElement = _initializer3$z && _initializer3$z();
-          this._length = _initializer4$u && _initializer4$u();
+          this._byteOffset = _initializer$13 && _initializer$13();
+          this._unitCount = _initializer2$R && _initializer2$R();
+          this._unitElement = _initializer3$J && _initializer3$J();
+          this._length = _initializer4$D && _initializer4$D();
         }
         CompactValueTypeArray.lengthFor = function lengthFor(values, elementType, unit) {
           var elementTraits = getElementTraits(elementType);
@@ -14449,15 +14449,15 @@ System.register([], (function (exports, module) {
           return result;
         };
         return CompactValueTypeArray;
-      }(), _class3$x.StorageUnit = StorageUnit, _class3$x.ElementType = ElementType, _class3$x), (_initializer$T = applyDecoratedInitializer(_class2$Z.prototype, "_byteOffset", [serializable$2], function () {
+      }(), _class3$z.StorageUnit = StorageUnit, _class3$z.ElementType = ElementType, _class3$z), (_initializer$13 = applyDecoratedInitializer(_class2$19.prototype, "_byteOffset", [serializable$5], function () {
         return 0;
-      }), _initializer2$F = applyDecoratedInitializer(_class2$Z.prototype, "_unitCount", [serializable$2], function () {
+      }), _initializer2$R = applyDecoratedInitializer(_class2$19.prototype, "_unitCount", [serializable$5], function () {
         return 0;
-      }), _initializer3$z = applyDecoratedInitializer(_class2$Z.prototype, "_unitElement", [serializable$2], function () {
+      }), _initializer3$J = applyDecoratedInitializer(_class2$19.prototype, "_unitElement", [serializable$5], function () {
         return combineStorageUnitElementType(0, 0);
-      }), _initializer4$u = applyDecoratedInitializer(_class2$Z.prototype, "_length", [serializable$2], function () {
+      }), _initializer4$D = applyDecoratedInitializer(_class2$19.prototype, "_length", [serializable$5], function () {
         return 0;
-      })), _class2$Z)) || _class$1a));
+      })), _class2$19)) || _class$1m));
       function getElementTraits(elementType) {
         return BuiltinElementTypeTraits[elementType];
       }
@@ -15270,7 +15270,7 @@ System.register([], (function (exports, module) {
         return currentOffset;
       }
       function wrapRepeat(time, prevTime, nextTime) {
-        return prevTime + repeat(time - prevTime, nextTime - prevTime);
+        return prevTime + repeat$1(time - prevTime, nextTime - prevTime);
       }
       function wrapPingPong(time, prevTime, nextTime) {
         return prevTime + pingPong(time - prevTime, nextTime - prevTime);
@@ -15484,39 +15484,39 @@ System.register([], (function (exports, module) {
       }
       legacyCC.bezierByTime = bezierByTime;
 
-      var _dec$19, _class$19, _class2$Y, _initializer$S, _initializer2$E, _initializer3$y, _dec2$J, _class4$4, _class5$3, _initializer4$t, _initializer5$m;
+      var _dec$1l, _class$1l, _class2$18, _initializer$12, _initializer2$Q, _initializer3$I, _dec2$V, _class4$8, _class5$7, _initializer4$C, _initializer5$u;
       var QuatInterpolationMode = exports("QuatInterpolationMode", {
         SLERP: 0,
         CONSTANT: 1
       });
-      var QuatKeyframeValue = (_dec$19 = ccclass$3('cc.QuatKeyframeValue'), _dec$19(_class$19 = uniquelyReferenced(_class$19 = (_class2$Y = function QuatKeyframeValue(_temp) {
+      var QuatKeyframeValue = (_dec$1l = ccclass$6('cc.QuatKeyframeValue'), _dec$1l(_class$1l = uniquelyReferenced(_class$1l = (_class2$18 = function QuatKeyframeValue(_temp) {
         var _ref = _temp === undefined ? {} : _temp,
           value = _ref.value,
           interpolationMode = _ref.interpolationMode,
           easingMethod = _ref.easingMethod;
-        this.interpolationMode = _initializer$S && _initializer$S();
-        this.value = _initializer2$E && _initializer2$E();
-        this.easingMethod = _initializer3$y && _initializer3$y();
+        this.interpolationMode = _initializer$12 && _initializer$12();
+        this.value = _initializer2$Q && _initializer2$Q();
+        this.easingMethod = _initializer3$I && _initializer3$I();
         this.value = value ? Quat.clone(value) : this.value;
         this.interpolationMode = interpolationMode !== null && interpolationMode !== undefined ? interpolationMode : this.interpolationMode;
         this.easingMethod = easingMethod !== null && easingMethod !== undefined ? easingMethod : this.easingMethod;
-      }, (_initializer$S = applyDecoratedInitializer(_class2$Y.prototype, "interpolationMode", [serializable$2], function () {
+      }, (_initializer$12 = applyDecoratedInitializer(_class2$18.prototype, "interpolationMode", [serializable$5], function () {
         return 0;
-      }), _initializer2$E = applyDecoratedInitializer(_class2$Y.prototype, "value", [serializable$2], function () {
+      }), _initializer2$Q = applyDecoratedInitializer(_class2$18.prototype, "value", [serializable$5], function () {
         return Quat.clone(Quat.IDENTITY);
-      }), _initializer3$y = applyDecoratedInitializer(_class2$Y.prototype, "easingMethod", [serializable$2], function () {
+      }), _initializer3$I = applyDecoratedInitializer(_class2$18.prototype, "easingMethod", [serializable$5], function () {
         return 0;
-      })), _class2$Y)) || _class$19) || _class$19);
+      })), _class2$18)) || _class$1l) || _class$1l);
       function createQuatKeyframeValue(params) {
         return new QuatKeyframeValue(params);
       }
-      var QuatCurve = exports("QuatCurve", (_dec2$J = ccclass$3('cc.QuatCurve'), _dec2$J(_class4$4 = (_class5$3 = function (_KeyframeCurve) {
+      var QuatCurve = exports("QuatCurve", (_dec2$V = ccclass$6('cc.QuatCurve'), _dec2$V(_class4$8 = (_class5$7 = function (_KeyframeCurve) {
         _inheritsLoose(QuatCurve, _KeyframeCurve);
         function QuatCurve() {
           var _this;
           _this = _KeyframeCurve.call(this) || this;
-          _this.preExtrapolation = _initializer4$t && _initializer4$t();
-          _this.postExtrapolation = _initializer5$m && _initializer5$m();
+          _this.preExtrapolation = _initializer4$C && _initializer4$C();
+          _this.postExtrapolation = _initializer5$u && _initializer5$u();
           return _this;
         }
         var _proto = QuatCurve.prototype;
@@ -15537,7 +15537,7 @@ System.register([], (function (exports, module) {
             var _preValue = values[0];
             switch (preExtrapolation) {
               case 2:
-                time = firstTime + repeat(time - firstTime, lastTime - firstTime);
+                time = firstTime + repeat$1(time - firstTime, lastTime - firstTime);
                 break;
               case 3:
                 time = firstTime + pingPong(time - firstTime, lastTime - firstTime);
@@ -15550,7 +15550,7 @@ System.register([], (function (exports, module) {
             var _preValue2 = values[nFrames - 1];
             switch (postExtrapolation) {
               case 2:
-                time = firstTime + repeat(time - firstTime, lastTime - firstTime);
+                time = firstTime + repeat$1(time - firstTime, lastTime - firstTime);
                 break;
               case 3:
                 time = firstTime + pingPong(time - firstTime, lastTime - firstTime);
@@ -15749,11 +15749,11 @@ System.register([], (function (exports, module) {
           this._values = keyframeValues;
         };
         return QuatCurve;
-      }(KeyframeCurve), (_initializer4$t = applyDecoratedInitializer(_class5$3.prototype, "preExtrapolation", [serializable$2], function () {
+      }(KeyframeCurve), (_initializer4$C = applyDecoratedInitializer(_class5$7.prototype, "preExtrapolation", [serializable$5], function () {
         return 1;
-      }), _initializer5$m = applyDecoratedInitializer(_class5$3.prototype, "postExtrapolation", [serializable$2], function () {
+      }), _initializer5$u = applyDecoratedInitializer(_class5$7.prototype, "postExtrapolation", [serializable$5], function () {
         return 1;
-      })), _class5$3)) || _class4$4));
+      })), _class5$7)) || _class4$8));
       var FLAGS_BYTES = 1;
       var FRAME_COUNT_BYTES = 4;
       var TIME_BYTES = 4;
@@ -15763,8 +15763,8 @@ System.register([], (function (exports, module) {
       var EASING_METHOD_BEZIER_TAG = 255;
       var EASING_METHOD_BEZIER_COMPONENT_BYTES = 4;
 
-      var _dec$18, _class$18;
-      var ObjectCurve = exports("ObjectCurve", (_dec$18 = ccclass$3('cc.ObjectCurve'), _dec$18(_class$18 = function (_KeyframeCurve) {
+      var _dec$1k, _class$1k;
+      var ObjectCurve = exports("ObjectCurve", (_dec$1k = ccclass$6('cc.ObjectCurve'), _dec$1k(_class$1k = function (_KeyframeCurve) {
         _inheritsLoose(ObjectCurve, _KeyframeCurve);
         function ObjectCurve() {
           return _KeyframeCurve.apply(this, arguments) || this;
@@ -15779,7 +15779,7 @@ System.register([], (function (exports, module) {
           return this._values[iPrev];
         };
         return ObjectCurve;
-      }(KeyframeCurve)) || _class$18));
+      }(KeyframeCurve)) || _class$1k));
 
       var GradientMode = {
         Blend: 0,
@@ -15851,7 +15851,7 @@ System.register([], (function (exports, module) {
           var colorKeys = this.colorKeys;
           var length = colorKeys.length;
           if (length > 1) {
-            time = repeat(time, 1.0 + EPSILON$3);
+            time = repeat$1(time, 1.0 + EPSILON$3);
             for (var i = 1; i < length; ++i) {
               var preTime = colorKeys[i - 1].time;
               var curTime = colorKeys[i].time;
@@ -15885,7 +15885,7 @@ System.register([], (function (exports, module) {
           var alphaKeys = this.alphaKeys;
           var length = alphaKeys.length;
           if (length > 1) {
-            time = repeat(time, 1.0 + EPSILON$3);
+            time = repeat$1(time, 1.0 + EPSILON$3);
             for (var i = 1; i < length; ++i) {
               var preTime = alphaKeys[i - 1].time;
               var curTime = alphaKeys[i].time;
@@ -16020,7 +16020,7 @@ System.register([], (function (exports, module) {
           var endTime = curve.getKeyframeTime(lastKeyframeIndex);
           switch (extrapolationMode) {
             case 2:
-              wrappedTime = repeat(time - startTime, endTime - startTime) + startTime;
+              wrappedTime = repeat$1(time - startTime, endTime - startTime) + startTime;
               break;
             case 3:
               wrappedTime = pingPong(time - startTime, endTime - startTime) + startTime;
@@ -23213,11 +23213,11 @@ System.register([], (function (exports, module) {
         transform: transform
       });
 
-      var _dec$17, _class$17, _class2$X, _initializer$R;
-      var ccclass$2 = ccclass$3,
-        serializable$1 = serializable$2,
-        property = property$1;
-      var Asset = exports("Asset", (_dec$17 = ccclass$2('cc.Asset'), _dec$17(_class$17 = (_class2$X = function (_Eventify) {
+      var _dec$1j, _class$1j, _class2$17, _initializer$11;
+      var ccclass$5 = ccclass$6,
+        serializable$4 = serializable$5,
+        property$2 = property$3;
+      var Asset = exports("Asset", (_dec$1j = ccclass$5('cc.Asset'), _dec$1j(_class$1j = (_class2$17 = function (_Eventify) {
         _inheritsLoose(Asset, _Eventify);
         Asset.deserialize = function deserialize(data) {
           return cclegacy.deserialize(data);
@@ -23226,7 +23226,7 @@ System.register([], (function (exports, module) {
           var _this;
           _this = _Eventify.call(this, name) || this;
           _this.loaded = true;
-          _this._native = _initializer$R && _initializer$R();
+          _this._native = _initializer$11 && _initializer$11();
           _this._nativeUrl = '';
           _this._file = null;
           _this._ref = 0;
@@ -23342,13 +23342,13 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Asset;
-      }(Eventify(CCObject)), (_initializer$R = applyDecoratedInitializer(_class2$X.prototype, "_native", [serializable$1], function () {
+      }(Eventify(CCObject)), (_initializer$11 = applyDecoratedInitializer(_class2$17.prototype, "_native", [serializable$4], function () {
         return '';
-      }), _applyDecoratedDescriptor(_class2$X.prototype, "_nativeAsset", [property], Object.getOwnPropertyDescriptor(_class2$X.prototype, "_nativeAsset"), _class2$X.prototype)), _class2$X)) || _class$17));
+      }), _applyDecoratedDescriptor(_class2$17.prototype, "_nativeAsset", [property$2], Object.getOwnPropertyDescriptor(_class2$17.prototype, "_nativeAsset"), _class2$17.prototype)), _class2$17)) || _class$1j));
       Asset.prototype.createNode = null;
       cclegacy.Asset = Asset;
 
-      var _dec$16, _class$16, _class2$W, _class3$w;
+      var _dec$1i, _class$1i, _class2$16, _class3$y;
       var COMPRESSED_HEADER_LENGTH = 4;
       var COMPRESSED_MIPMAP_DATA_SIZE_LENGTH = 4;
       var COMPRESSED_MIPMAP_LEVEL_COUNT_LENGTH = 4;
@@ -23427,7 +23427,7 @@ System.register([], (function (exports, module) {
       function isNativeImage(imageSource) {
         return imageSource instanceof HTMLImageElement || imageSource instanceof HTMLCanvasElement || isImageBitmap(imageSource);
       }
-      var ImageAsset = exports("ImageAsset", (_dec$16 = ccclass$3('cc.ImageAsset'), _dec$16(_class$16 = (_class2$W = (_class3$w = function (_Asset) {
+      var ImageAsset = exports("ImageAsset", (_dec$1i = ccclass$6('cc.ImageAsset'), _dec$1i(_class$1i = (_class2$16 = (_class3$y = function (_Asset) {
         _inheritsLoose(ImageAsset, _Asset);
         ImageAsset.mergeCompressedTextureMips = function mergeCompressedTextureMips(files) {
           var out = new Uint8Array(0);
@@ -23800,7 +23800,7 @@ System.register([], (function (exports, module) {
           }
         }]);
         return ImageAsset;
-      }(Asset), _class3$w.extnames = ['.png', '.jpg', '.jpeg', '.bmp', '.webp', '.pvr', '.pkm', '.astc'], _class3$w._sharedPlaceHolderCanvas = null, _class3$w), (_applyDecoratedDescriptor(_class2$W.prototype, "_nativeAsset", [override], Object.getOwnPropertyDescriptor(_class2$W.prototype, "_nativeAsset"), _class2$W.prototype)), _class2$W)) || _class$16));
+      }(Asset), _class3$y.extnames = ['.png', '.jpg', '.jpeg', '.bmp', '.webp', '.pvr', '.pkm', '.astc'], _class3$y._sharedPlaceHolderCanvas = null, _class3$y), (_applyDecoratedDescriptor(_class2$16.prototype, "_nativeAsset", [override], Object.getOwnPropertyDescriptor(_class2$16.prototype, "_nativeAsset"), _class2$16.prototype)), _class2$16)) || _class$1i));
       function _getGlobalDevice() {
         return deviceManager.gfxDevice;
       }
@@ -23855,22 +23855,22 @@ System.register([], (function (exports, module) {
         NEAREST: 1
       };
 
-      var _dec$15, _class$15, _class2$V, _initializer$Q, _initializer2$D, _initializer3$x, _initializer4$s, _initializer5$l, _initializer6$f, _initializer7$d, _initializer8$d, _class3$v;
+      var _dec$1h, _class$1h, _class2$15, _initializer$10, _initializer2$P, _initializer3$H, _initializer4$B, _initializer5$t, _initializer6$l, _initializer7$j, _initializer8$j, _class3$x;
       ccenum(Format);
       var idGenerator$2 = new IDGenerator('Tex');
-      var TextureBase = (_dec$15 = ccclass$3('cc.TextureBase'), _dec$15(_class$15 = (_class2$V = (_class3$v = function (_Asset) {
+      var TextureBase = (_dec$1h = ccclass$6('cc.TextureBase'), _dec$1h(_class$1h = (_class2$15 = (_class3$x = function (_Asset) {
         _inheritsLoose(TextureBase, _Asset);
         function TextureBase(name) {
           var _this;
           _this = _Asset.call(this, name) || this;
-          _this._format = _initializer$Q && _initializer$Q();
-          _this._minFilter = _initializer2$D && _initializer2$D();
-          _this._magFilter = _initializer3$x && _initializer3$x();
-          _this._mipFilter = _initializer4$s && _initializer4$s();
-          _this._wrapS = _initializer5$l && _initializer5$l();
-          _this._wrapT = _initializer6$f && _initializer6$f();
-          _this._wrapR = _initializer7$d && _initializer7$d();
-          _this._anisotropy = _initializer8$d && _initializer8$d();
+          _this._format = _initializer$10 && _initializer$10();
+          _this._minFilter = _initializer2$P && _initializer2$P();
+          _this._magFilter = _initializer3$H && _initializer3$H();
+          _this._mipFilter = _initializer4$B && _initializer4$B();
+          _this._wrapS = _initializer5$t && _initializer5$t();
+          _this._wrapT = _initializer6$l && _initializer6$l();
+          _this._wrapR = _initializer7$j && _initializer7$j();
+          _this._anisotropy = _initializer8$j && _initializer8$j();
           _this._width = 1;
           _this._height = 1;
           _this._samplerInfo = new SamplerInfo();
@@ -24012,59 +24012,59 @@ System.register([], (function (exports, module) {
           }
         }]);
         return TextureBase;
-      }(Asset), _class3$v.PixelFormat = PixelFormat, _class3$v.WrapMode = WrapMode, _class3$v.Filter = TextureFilter, _class3$v), (_initializer$Q = applyDecoratedInitializer(_class2$V.prototype, "_format", [serializable$2], function () {
+      }(Asset), _class3$x.PixelFormat = PixelFormat, _class3$x.WrapMode = WrapMode, _class3$x.Filter = TextureFilter, _class3$x), (_initializer$10 = applyDecoratedInitializer(_class2$15.prototype, "_format", [serializable$5], function () {
         return 35;
-      }), _initializer2$D = applyDecoratedInitializer(_class2$V.prototype, "_minFilter", [serializable$2], function () {
+      }), _initializer2$P = applyDecoratedInitializer(_class2$15.prototype, "_minFilter", [serializable$5], function () {
         return 2;
-      }), _initializer3$x = applyDecoratedInitializer(_class2$V.prototype, "_magFilter", [serializable$2], function () {
+      }), _initializer3$H = applyDecoratedInitializer(_class2$15.prototype, "_magFilter", [serializable$5], function () {
         return 2;
-      }), _initializer4$s = applyDecoratedInitializer(_class2$V.prototype, "_mipFilter", [serializable$2], function () {
+      }), _initializer4$B = applyDecoratedInitializer(_class2$15.prototype, "_mipFilter", [serializable$5], function () {
         return 0;
-      }), _initializer5$l = applyDecoratedInitializer(_class2$V.prototype, "_wrapS", [serializable$2], function () {
+      }), _initializer5$t = applyDecoratedInitializer(_class2$15.prototype, "_wrapS", [serializable$5], function () {
         return 0;
-      }), _initializer6$f = applyDecoratedInitializer(_class2$V.prototype, "_wrapT", [serializable$2], function () {
+      }), _initializer6$l = applyDecoratedInitializer(_class2$15.prototype, "_wrapT", [serializable$5], function () {
         return 0;
-      }), _initializer7$d = applyDecoratedInitializer(_class2$V.prototype, "_wrapR", [serializable$2], function () {
+      }), _initializer7$j = applyDecoratedInitializer(_class2$15.prototype, "_wrapR", [serializable$5], function () {
         return 0;
-      }), _initializer8$d = applyDecoratedInitializer(_class2$V.prototype, "_anisotropy", [serializable$2], function () {
+      }), _initializer8$j = applyDecoratedInitializer(_class2$15.prototype, "_anisotropy", [serializable$5], function () {
         return 0;
-      })), _class2$V)) || _class$15);
+      })), _class2$15)) || _class$1h);
       cclegacy.TextureBase = TextureBase;
 
-      var _dec$14, _class$14, _dec2$I, _class2$U, _dec3$x, _class3$u;
-      var Script = exports("Script", (_dec$14 = ccclass$3('cc.Script'), _dec$14(_class$14 = function (_Asset) {
+      var _dec$1g, _class$1g, _dec2$U, _class2$14, _dec3$J, _class3$w;
+      var Script = exports("Script", (_dec$1g = ccclass$6('cc.Script'), _dec$1g(_class$1g = function (_Asset) {
         _inheritsLoose(Script, _Asset);
         function Script(name) {
           return _Asset.call(this, name) || this;
         }
         return Script;
-      }(Asset)) || _class$14));
+      }(Asset)) || _class$1g));
       cclegacy._Script = Script;
-      var JavaScript = exports("JavaScript", (_dec2$I = ccclass$3('cc.JavaScript'), _dec2$I(_class2$U = function (_Script) {
+      var JavaScript = exports("JavaScript", (_dec2$U = ccclass$6('cc.JavaScript'), _dec2$U(_class2$14 = function (_Script) {
         _inheritsLoose(JavaScript, _Script);
         function JavaScript(name) {
           return _Script.call(this, name) || this;
         }
         return JavaScript;
-      }(Script)) || _class2$U));
+      }(Script)) || _class2$14));
       cclegacy._JavaScript = JavaScript;
-      var TypeScript = exports("TypeScript", (_dec3$x = ccclass$3('cc.TypeScript'), _dec3$x(_class3$u = function (_Script2) {
+      var TypeScript = exports("TypeScript", (_dec3$J = ccclass$6('cc.TypeScript'), _dec3$J(_class3$w = function (_Script2) {
         _inheritsLoose(TypeScript, _Script2);
         function TypeScript(name) {
           return _Script2.call(this, name) || this;
         }
         return TypeScript;
-      }(Script)) || _class3$u));
+      }(Script)) || _class3$w));
       cclegacy._TypeScript = TypeScript;
 
-      var _dec$13, _class$13, _class2$T, _initializer$P, _initializer2$C, _initializer3$w, _initializer4$r, _initializer5$k;
-      var EventHandler = exports("EventHandler", (_dec$13 = ccclass$3('cc.ClickEvent'), _dec$13(_class$13 = (_class2$T = function () {
+      var _dec$1f, _class$1f, _class2$13, _initializer$$, _initializer2$O, _initializer3$G, _initializer4$A, _initializer5$s;
+      var EventHandler = exports("EventHandler", (_dec$1f = ccclass$6('cc.ClickEvent'), _dec$1f(_class$1f = (_class2$13 = function () {
         function EventHandler() {
-          this.target = _initializer$P && _initializer$P();
-          this.component = _initializer2$C && _initializer2$C();
-          this._componentId = _initializer3$w && _initializer3$w();
-          this.handler = _initializer4$r && _initializer4$r();
-          this.customEventData = _initializer5$k && _initializer5$k();
+          this.target = _initializer$$ && _initializer$$();
+          this.component = _initializer2$O && _initializer2$O();
+          this._componentId = _initializer3$G && _initializer3$G();
+          this.handler = _initializer4$A && _initializer4$A();
+          this.customEventData = _initializer5$s && _initializer5$s();
         }
         EventHandler.emitEvents = function emitEvents(events) {
           for (var _len = arguments.length, args = new Array(_len > 1 ? _len - 1 : 0), _key = 1; _key < _len; _key++) {
@@ -24125,30 +24125,30 @@ System.register([], (function (exports, module) {
           }
         }]);
         return EventHandler;
-      }(), (_initializer$P = applyDecoratedInitializer(_class2$T.prototype, "target", [serializable$2], function () {
+      }(), (_initializer$$ = applyDecoratedInitializer(_class2$13.prototype, "target", [serializable$5], function () {
         return null;
-      }), _initializer2$C = applyDecoratedInitializer(_class2$T.prototype, "component", [serializable$2], function () {
+      }), _initializer2$O = applyDecoratedInitializer(_class2$13.prototype, "component", [serializable$5], function () {
         return '';
-      }), _initializer3$w = applyDecoratedInitializer(_class2$T.prototype, "_componentId", [serializable$2], function () {
+      }), _initializer3$G = applyDecoratedInitializer(_class2$13.prototype, "_componentId", [serializable$5], function () {
         return '';
-      }), _initializer4$r = applyDecoratedInitializer(_class2$T.prototype, "handler", [serializable$2], function () {
+      }), _initializer4$A = applyDecoratedInitializer(_class2$13.prototype, "handler", [serializable$5], function () {
         return '';
-      }), _initializer5$k = applyDecoratedInitializer(_class2$T.prototype, "customEventData", [serializable$2], function () {
+      }), _initializer5$s = applyDecoratedInitializer(_class2$13.prototype, "customEventData", [serializable$5], function () {
         return '';
-      })), _class2$T)) || _class$13));
+      })), _class2$13)) || _class$1f));
 
-      var _dec$12, _dec2$H, _class$12, _class2$S, _initializer$O, _initializer2$B, _initializer3$v, _class3$t;
+      var _dec$1e, _dec2$T, _class$1e, _class2$12, _initializer$_, _initializer2$N, _initializer3$F, _class3$v;
       var idGenerator$1 = new IDGenerator('Comp');
       var IsOnLoadCalled$1 = 16384;
       var NullNode = null;
-      var Component = exports("Component", (_dec$12 = ccclass$3('cc.Component'), _dec2$H = type$2(Script), _dec$12(_class$12 = (_class2$S = (_class3$t = function (_CCObject) {
+      var Component = exports("Component", (_dec$1e = ccclass$6('cc.Component'), _dec2$T = type$5(Script), _dec$1e(_class$1e = (_class2$12 = (_class3$v = function (_CCObject) {
         _inheritsLoose(Component, _CCObject);
         function Component() {
           var _this;
           _this = _CCObject.call(this) || this;
-          _this.node = _initializer$O && _initializer$O();
-          _this._enabled = _initializer2$B && _initializer2$B();
-          _this.__prefab = _initializer3$v && _initializer3$v();
+          _this.node = _initializer$_ && _initializer$_();
+          _this._enabled = _initializer2$N && _initializer2$N();
+          _this.__prefab = _initializer3$F && _initializer3$F();
           _this._sceneGetter = null;
           _this._id = idGenerator$1.getNewId();
           return _this;
@@ -24332,13 +24332,13 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Component;
-      }(CCObject), _class3$t.EventHandler = EventHandler, _class3$t._executionOrder = 0, _class3$t._requireComponent = null, _class3$t.system = null, _class3$t), (_applyDecoratedDescriptor(_class2$S.prototype, "__scriptAsset", [_dec2$H], Object.getOwnPropertyDescriptor(_class2$S.prototype, "__scriptAsset"), _class2$S.prototype), _initializer$O = applyDecoratedInitializer(_class2$S.prototype, "node", [serializable$2], function () {
+      }(CCObject), _class3$v.EventHandler = EventHandler, _class3$v._executionOrder = 0, _class3$v._requireComponent = null, _class3$v.system = null, _class3$v), (_applyDecoratedDescriptor(_class2$12.prototype, "__scriptAsset", [_dec2$T], Object.getOwnPropertyDescriptor(_class2$12.prototype, "__scriptAsset"), _class2$12.prototype), _initializer$_ = applyDecoratedInitializer(_class2$12.prototype, "node", [serializable$5], function () {
         return NullNode;
-      }), _initializer2$B = applyDecoratedInitializer(_class2$S.prototype, "_enabled", [serializable$2], function () {
+      }), _initializer2$N = applyDecoratedInitializer(_class2$12.prototype, "_enabled", [serializable$5], function () {
         return true;
-      }), _initializer3$v = applyDecoratedInitializer(_class2$S.prototype, "__prefab", [serializable$2], function () {
+      }), _initializer3$F = applyDecoratedInitializer(_class2$12.prototype, "__prefab", [serializable$5], function () {
         return null;
-      })), _class2$S)) || _class$12));
+      })), _class2$12)) || _class$1e));
       value(Component, '_registerEditorProps', function (cls, props) {
         var reqComp = props.requireComponent;
         if (reqComp) {
@@ -24354,8 +24354,8 @@ System.register([], (function (exports, module) {
       });
       legacyCC.Component = Component;
 
-      var _dec$11, _class$11, _class2$R, _initializer$N;
-      var MissingScript = exports("MissingScript", (_dec$11 = ccclass$3('cc.MissingScript'), _dec$11(_class$11 = (_class2$R = function (_Component) {
+      var _dec$1d, _class$1d, _class2$11, _initializer$Z;
+      var MissingScript = exports("MissingScript", (_dec$1d = ccclass$6('cc.MissingScript'), _dec$1d(_class$1d = (_class2$11 = function (_Component) {
         _inheritsLoose(MissingScript, _Component);
         MissingScript.safeFindClass = function safeFindClass(id) {
           var cls = getClassById(id);
@@ -24368,7 +24368,7 @@ System.register([], (function (exports, module) {
         function MissingScript() {
           var _this;
           _this = _Component.call(this) || this;
-          _this._$erialized = _initializer$N && _initializer$N();
+          _this._$erialized = _initializer$Z && _initializer$Z();
           return _this;
         }
         var _proto = MissingScript.prototype;
@@ -24376,9 +24376,9 @@ System.register([], (function (exports, module) {
           warnID(4600, this.node.name);
         };
         return MissingScript;
-      }(Component), (_initializer$N = applyDecoratedInitializer(_class2$R.prototype, "_$erialized", [serializable$2, editorOnly], function () {
+      }(Component), (_initializer$Z = applyDecoratedInitializer(_class2$11.prototype, "_$erialized", [serializable$5, editorOnly], function () {
         return null;
-      })), _class2$R)) || _class$11));
+      })), _class2$11)) || _class$1d));
       cclegacy._MissingScript = MissingScript;
       try {
         var props = MissingScript.__values__;
@@ -25845,7 +25845,7 @@ System.register([], (function (exports, module) {
       DependUtil._instance = undefined;
       var dependUtil = DependUtil.instance;
 
-      var _dec$10, _class$10;
+      var _dec$1c, _class$1c;
       var _regions = [new BufferTextureCopy()];
       function getMipLevel(width, height) {
         var size = Math.max(width, height);
@@ -25866,7 +25866,7 @@ System.register([], (function (exports, module) {
         }
         return true;
       }
-      var SimpleTexture = (_dec$10 = ccclass$3('cc.SimpleTexture'), _dec$10(_class$10 = function (_TextureBase) {
+      var SimpleTexture = (_dec$1c = ccclass$6('cc.SimpleTexture'), _dec$1c(_class$1c = function (_TextureBase) {
         _inheritsLoose(SimpleTexture, _TextureBase);
         function SimpleTexture(name) {
           var _this;
@@ -26042,16 +26042,16 @@ System.register([], (function (exports, module) {
           }
         }]);
         return SimpleTexture;
-      }(TextureBase)) || _class$10);
+      }(TextureBase)) || _class$1c);
       cclegacy.SimpleTexture = SimpleTexture;
 
-      var _dec$$, _dec2$G, _class$$, _class2$Q, _initializer$M;
-      var Texture2D = exports("Texture2D", (_dec$$ = ccclass$3('cc.Texture2D'), _dec2$G = type$2([ImageAsset]), _dec$$(_class$$ = (_class2$Q = function (_SimpleTexture) {
+      var _dec$1b, _dec2$S, _class$1b, _class2$10, _initializer$Y;
+      var Texture2D = exports("Texture2D", (_dec$1b = ccclass$6('cc.Texture2D'), _dec2$S = type$5([ImageAsset]), _dec$1b(_class$1b = (_class2$10 = function (_SimpleTexture) {
         _inheritsLoose(Texture2D, _SimpleTexture);
         function Texture2D(name) {
           var _this;
           _this = _SimpleTexture.call(this, name) || this;
-          _this._mipmaps = _initializer$M && _initializer$M();
+          _this._mipmaps = _initializer$Y && _initializer$Y();
           _this._generatedMipmaps = [];
           return _this;
         }
@@ -26223,9 +26223,9 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Texture2D;
-      }(SimpleTexture), (_initializer$M = applyDecoratedInitializer(_class2$Q.prototype, "_mipmaps", [_dec2$G], function () {
+      }(SimpleTexture), (_initializer$Y = applyDecoratedInitializer(_class2$10.prototype, "_mipmaps", [_dec2$S], function () {
         return [];
-      })), _class2$Q)) || _class$$));
+      })), _class2$10)) || _class$1b));
       cclegacy.Texture2D = Texture2D;
 
       var space$1 = 2;
@@ -27763,7 +27763,7 @@ System.register([], (function (exports, module) {
       NodeEventProcessor.callbacksInvoker = globalCallbacksInvoker;
       cclegacy.NodeEventProcessor = NodeEventProcessor;
 
-      var _dec$_, _dec2$F, _dec3$w, _class$_, _class2$P, _initializer$L, _initializer2$A, _initializer3$u, _initializer4$q, _initializer5$j, _initializer6$e, _initializer7$c, _initializer8$c, _initializer9$c, _initializer10$c, _initializer11$b, _class3$s;
+      var _dec$1a, _dec2$R, _dec3$I, _class$1a, _class2$$, _initializer$X, _initializer2$M, _initializer3$E, _initializer4$z, _initializer5$r, _initializer6$k, _initializer7$i, _initializer8$i, _initializer9$h, _initializer10$g, _initializer11$e, _class3$u;
       var Destroying = 128;
       var DontDestroy = 64;
       var Deactivating$1 = 256;
@@ -27788,12 +27788,12 @@ System.register([], (function (exports, module) {
       var q_b = quat();
       var qt_1 = quat();
       var m3_1 = new Mat3();
-      var m4_1$2 = mat4();
-      var m4_2 = mat4();
+      var m4_1$5 = mat4();
+      var m4_2$1 = mat4();
       var dirtyNodes = [];
       var reserveContentsForAllSyncablePrefabTag = Symbol('ReserveContentsForAllSyncablePrefab');
       var globalFlagChangeVersion = 0;
-      var Node$1 = (_dec$_ = ccclass$3('cc.Node'), _dec2$F = type$2(Vec3), _dec3$w = type$2(MobilityMode), _dec$_(_class$_ = (_class2$P = (_class3$s = function (_CCObject) {
+      var Node$1 = (_dec$1a = ccclass$6('cc.Node'), _dec2$R = type$5(Vec3), _dec3$I = type$5(MobilityMode), _dec$1a(_class$1a = (_class2$$ = (_class3$u = function (_CCObject) {
         _inheritsLoose(Node, _CCObject);
         var _proto = Node.prototype;
         _proto._setActiveInHierarchy = function _setActiveInHierarchy(v) {
@@ -28355,11 +28355,11 @@ System.register([], (function (exports, module) {
           var _this;
           if (name === undefined) name = 'New Node';
           _this = _CCObject.call(this, name) || this;
-          _this._parent = _initializer$L && _initializer$L();
-          _this._children = _initializer2$A && _initializer2$A();
-          _this._active = _initializer3$u && _initializer3$u();
-          _this._components = _initializer4$q && _initializer4$q();
-          _this._prefab = _initializer5$j && _initializer5$j();
+          _this._parent = _initializer$X && _initializer$X();
+          _this._children = _initializer2$M && _initializer2$M();
+          _this._active = _initializer3$E && _initializer3$E();
+          _this._components = _initializer4$z && _initializer4$z();
+          _this._prefab = _initializer5$r && _initializer5$r();
           _this._scene = null;
           _this._activeInHierarchy = false;
           _this._id = idGenerator.getNewId();
@@ -28369,12 +28369,12 @@ System.register([], (function (exports, module) {
           _this._originalSceneId = '';
           _this._uiProps = new NodeUIProperties(_assertThisInitialized(_this));
           _this._static = false;
-          _this._lpos = _initializer6$e && _initializer6$e();
-          _this._lrot = _initializer7$c && _initializer7$c();
-          _this._lscale = _initializer8$c && _initializer8$c();
-          _this._mobility = _initializer9$c && _initializer9$c();
-          _this._layer = _initializer10$c && _initializer10$c();
-          _this._euler = _initializer11$b && _initializer11$b();
+          _this._lpos = _initializer6$k && _initializer6$k();
+          _this._lrot = _initializer7$i && _initializer7$i();
+          _this._lscale = _initializer8$i && _initializer8$i();
+          _this._mobility = _initializer9$h && _initializer9$h();
+          _this._layer = _initializer10$g && _initializer10$g();
+          _this._euler = _initializer11$e && _initializer11$e();
           _this._transformFlags = 7 | 8;
           _this._eulerDirty = false;
           _this._flagChangeVersion = 0;
@@ -28417,8 +28417,8 @@ System.register([], (function (exports, module) {
                 self.updateWorldTransform();
               } else {
                 var newParentMatWithoutSkew = parent._mat;
-                Mat4.multiply(m4_1$2, Mat4.invert(m4_1$2, newParentMatWithoutSkew), self._mat);
-                Mat4.toSRT(m4_1$2, self._lrot, self._lpos, self._lscale);
+                Mat4.multiply(m4_1$5, Mat4.invert(m4_1$5, newParentMatWithoutSkew), self._mat);
+                Mat4.toSRT(m4_1$5, self._lrot, self._lpos, self._lscale);
               }
             } else {
               Vec3.copy(self._lpos, self._pos);
@@ -28575,8 +28575,8 @@ System.register([], (function (exports, module) {
               }
               if (rotationScaleSkewDirty) {
                 var originalWorldMatrix = childMat;
-                Mat4.fromSRT(m4_1$2, child._lrot, child._lpos, child._lscale);
-                Mat4.multiply(childMat, cur._mat, m4_1$2);
+                Mat4.fromSRT(m4_1$5, child._lrot, child._lpos, child._lscale);
+                Mat4.multiply(childMat, cur._mat, m4_1$5);
                 var rotTmp = dirtyBits & 2 ? child._rot : null;
                 Mat4.toSRT(originalWorldMatrix, rotTmp, childPos, child._scale);
               }
@@ -28701,7 +28701,7 @@ System.register([], (function (exports, module) {
           var local = this._lpos;
           if (parent) {
             parent.updateWorldTransform();
-            Vec3.transformMat4(local, worldPosition, Mat4.invert(m4_1$2, parent._mat));
+            Vec3.transformMat4(local, worldPosition, Mat4.invert(m4_1$5, parent._mat));
           } else {
             Vec3.copy(local, worldPosition);
           }
@@ -28764,8 +28764,8 @@ System.register([], (function (exports, module) {
             var worldMatrix = self._mat;
             var uiSkewComp = self._uiProps._uiSkewComp;
             if (uiSkewComp) {
-              Mat4.fromSRT(m4_1$2, self._lrot, self._lpos, self._lscale);
-              Mat4.multiply(worldMatrix, parent._mat, m4_1$2);
+              Mat4.fromSRT(m4_1$5, self._lrot, self._lpos, self._lscale);
+              Mat4.multiply(worldMatrix, parent._mat, m4_1$5);
             }
             var xScale = Vec3.set(v3_b, worldMatrix.m00, worldMatrix.m01, worldMatrix.m02).length();
             var yScale = Vec3.set(v3_b, worldMatrix.m04, worldMatrix.m05, worldMatrix.m06).length();
@@ -28791,10 +28791,10 @@ System.register([], (function (exports, module) {
             } else {
               v3_a.z = worldScale.z / zScale;
             }
-            Mat4.scale(m4_1$2, worldMatrix, v3_a);
-            Mat4.multiply(m4_2, Mat4.invert(m4_2, parent._mat), m4_1$2);
+            Mat4.scale(m4_1$5, worldMatrix, v3_a);
+            Mat4.multiply(m4_2$1, Mat4.invert(m4_2$1, parent._mat), m4_1$5);
             Mat3.fromQuat(m3_1, Quat.conjugate(qt_1, self._lrot));
-            Mat3.multiplyMat4(m3_1, m3_1, m4_2);
+            Mat3.multiplyMat4(m3_1, m3_1, m4_2$1);
             var localScale = self._lscale;
             localScale.x = Vec3.set(v3_a, m3_1.m00, m3_1.m01, m3_1.m02).length();
             localScale.y = Vec3.set(v3_a, m3_1.m03, m3_1.m04, m3_1.m05).length();
@@ -29213,32 +29213,32 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Node;
-      }(CCObject), _class3$s.idGenerator = idGenerator, _class3$s._stacks = [[]], _class3$s._stackId = 0, _class3$s.EventType = NodeEventType, _class3$s.NodeSpace = NodeSpace, _class3$s.TransformDirtyBit = TransformBit, _class3$s.TransformBit = TransformBit, _class3$s.reserveContentsForAllSyncablePrefabTag = reserveContentsForAllSyncablePrefabTag, _class3$s.ClearFrame = 0, _class3$s.ClearRound = 1000, _class3$s), (_applyDecoratedDescriptor(_class2$P.prototype, "_persistNode", [property$1], Object.getOwnPropertyDescriptor(_class2$P.prototype, "_persistNode"), _class2$P.prototype), _initializer$L = applyDecoratedInitializer(_class2$P.prototype, "_parent", [serializable$2], function () {
+      }(CCObject), _class3$u.idGenerator = idGenerator, _class3$u._stacks = [[]], _class3$u._stackId = 0, _class3$u.EventType = NodeEventType, _class3$u.NodeSpace = NodeSpace, _class3$u.TransformDirtyBit = TransformBit, _class3$u.TransformBit = TransformBit, _class3$u.reserveContentsForAllSyncablePrefabTag = reserveContentsForAllSyncablePrefabTag, _class3$u.ClearFrame = 0, _class3$u.ClearRound = 1000, _class3$u), (_applyDecoratedDescriptor(_class2$$.prototype, "_persistNode", [property$3], Object.getOwnPropertyDescriptor(_class2$$.prototype, "_persistNode"), _class2$$.prototype), _initializer$X = applyDecoratedInitializer(_class2$$.prototype, "_parent", [serializable$5], function () {
         return null;
-      }), _initializer2$A = applyDecoratedInitializer(_class2$P.prototype, "_children", [serializable$2], function () {
+      }), _initializer2$M = applyDecoratedInitializer(_class2$$.prototype, "_children", [serializable$5], function () {
         return [];
-      }), _initializer3$u = applyDecoratedInitializer(_class2$P.prototype, "_active", [serializable$2], function () {
+      }), _initializer3$E = applyDecoratedInitializer(_class2$$.prototype, "_active", [serializable$5], function () {
         return true;
-      }), _initializer4$q = applyDecoratedInitializer(_class2$P.prototype, "_components", [serializable$2], function () {
+      }), _initializer4$z = applyDecoratedInitializer(_class2$$.prototype, "_components", [serializable$5], function () {
         return [];
-      }), _initializer5$j = applyDecoratedInitializer(_class2$P.prototype, "_prefab", [serializable$2], function () {
+      }), _initializer5$r = applyDecoratedInitializer(_class2$$.prototype, "_prefab", [serializable$5], function () {
         return null;
-      }), _initializer6$e = applyDecoratedInitializer(_class2$P.prototype, "_lpos", [serializable$2], function () {
+      }), _initializer6$k = applyDecoratedInitializer(_class2$$.prototype, "_lpos", [serializable$5], function () {
         return new Vec3();
-      }), _initializer7$c = applyDecoratedInitializer(_class2$P.prototype, "_lrot", [serializable$2], function () {
+      }), _initializer7$i = applyDecoratedInitializer(_class2$$.prototype, "_lrot", [serializable$5], function () {
         return new Quat();
-      }), _initializer8$c = applyDecoratedInitializer(_class2$P.prototype, "_lscale", [serializable$2], function () {
+      }), _initializer8$i = applyDecoratedInitializer(_class2$$.prototype, "_lscale", [serializable$5], function () {
         return new Vec3(1, 1, 1);
-      }), _initializer9$c = applyDecoratedInitializer(_class2$P.prototype, "_mobility", [serializable$2], function () {
+      }), _initializer9$h = applyDecoratedInitializer(_class2$$.prototype, "_mobility", [serializable$5], function () {
         return MobilityMode.Static;
-      }), _initializer10$c = applyDecoratedInitializer(_class2$P.prototype, "_layer", [serializable$2], function () {
+      }), _initializer10$g = applyDecoratedInitializer(_class2$$.prototype, "_layer", [serializable$5], function () {
         return Layers.Enum.DEFAULT;
-      }), _initializer11$b = applyDecoratedInitializer(_class2$P.prototype, "_euler", [serializable$2], function () {
+      }), _initializer11$e = applyDecoratedInitializer(_class2$$.prototype, "_euler", [serializable$5], function () {
         return new Vec3();
-      }), _applyDecoratedDescriptor(_class2$P.prototype, "eulerAngles", [_dec2$F], Object.getOwnPropertyDescriptor(_class2$P.prototype, "eulerAngles"), _class2$P.prototype), _applyDecoratedDescriptor(_class2$P.prototype, "mobility", [_dec3$w], Object.getOwnPropertyDescriptor(_class2$P.prototype, "mobility"), _class2$P.prototype)), _class2$P)) || _class$_); exports({ Node: Node$1, BaseNode: Node$1 });
+      }), _applyDecoratedDescriptor(_class2$$.prototype, "eulerAngles", [_dec2$R], Object.getOwnPropertyDescriptor(_class2$$.prototype, "eulerAngles"), _class2$$.prototype), _applyDecoratedDescriptor(_class2$$.prototype, "mobility", [_dec3$I], Object.getOwnPropertyDescriptor(_class2$$.prototype, "mobility"), _class2$$.prototype)), _class2$$)) || _class$1a); exports({ Node: Node$1, BaseNode: Node$1 });
       cclegacy.Node = Node$1;
 
-      var _dec$Z, _class$Z, _class2$O, _initializer$K, _initializer2$z, _initializer3$t, _initializer4$p, _class3$r;
+      var _dec$19, _class$19, _class2$_, _initializer$W, _initializer2$L, _initializer3$D, _initializer4$y, _class3$t;
       var FaceIndex = {
         right: 0,
         left: 1,
@@ -29247,15 +29247,15 @@ System.register([], (function (exports, module) {
         front: 4,
         back: 5
       };
-      var TextureCube = exports("TextureCube", (_dec$Z = ccclass$3('cc.TextureCube'), _dec$Z(_class$Z = (_class2$O = (_class3$r = function (_SimpleTexture) {
+      var TextureCube = exports("TextureCube", (_dec$19 = ccclass$6('cc.TextureCube'), _dec$19(_class$19 = (_class2$_ = (_class3$t = function (_SimpleTexture) {
         _inheritsLoose(TextureCube, _SimpleTexture);
         function TextureCube(name) {
           var _this;
           _this = _SimpleTexture.call(this, name) || this;
-          _this.isRGBE = _initializer$K && _initializer$K();
-          _this._mipmapAtlas = _initializer2$z && _initializer2$z();
-          _this._mipmapMode = _initializer3$t && _initializer3$t();
-          _this._mipmaps = _initializer4$p && _initializer4$p();
+          _this.isRGBE = _initializer$W && _initializer$W();
+          _this._mipmapAtlas = _initializer2$L && _initializer2$L();
+          _this._mipmapMode = _initializer3$D && _initializer3$D();
+          _this._mipmaps = _initializer4$y && _initializer4$y();
           _this._generatedMipmaps = [];
           return _this;
         }
@@ -29605,15 +29605,15 @@ System.register([], (function (exports, module) {
           }
         }]);
         return TextureCube;
-      }(SimpleTexture), _class3$r.FaceIndex = FaceIndex, _class3$r), (_initializer$K = applyDecoratedInitializer(_class2$O.prototype, "isRGBE", [serializable$2], function () {
+      }(SimpleTexture), _class3$t.FaceIndex = FaceIndex, _class3$t), (_initializer$W = applyDecoratedInitializer(_class2$_.prototype, "isRGBE", [serializable$5], function () {
         return false;
-      }), _initializer2$z = applyDecoratedInitializer(_class2$O.prototype, "_mipmapAtlas", [serializable$2], function () {
+      }), _initializer2$L = applyDecoratedInitializer(_class2$_.prototype, "_mipmapAtlas", [serializable$5], function () {
         return null;
-      }), _initializer3$t = applyDecoratedInitializer(_class2$O.prototype, "_mipmapMode", [serializable$2], function () {
+      }), _initializer3$D = applyDecoratedInitializer(_class2$_.prototype, "_mipmapMode", [serializable$5], function () {
         return 0;
-      }), _initializer4$p = applyDecoratedInitializer(_class2$O.prototype, "_mipmaps", [serializable$2], function () {
+      }), _initializer4$y = applyDecoratedInitializer(_class2$_.prototype, "_mipmaps", [serializable$5], function () {
         return [];
-      })), _class2$O)) || _class$Z));
+      })), _class2$_)) || _class$19));
       legacyCC.TextureCube = TextureCube;
       function _forEachFace(mipmap, callback) {
         callback(mipmap.front, 4);
@@ -29717,7 +29717,7 @@ System.register([], (function (exports, module) {
       Ambient.SKY_ILLUM = 20000.0;
       cclegacy.Ambient = Ambient;
 
-      var _class$Y, _class2$N, _class3$q, _class4$3, _class5$2, _class6, _class7$2, _class8$2, _class10$2, _class11$2, _class12, _class13$2, _class14$2, _class15;
+      var _class$18, _class2$Z, _class3$s, _class4$7, _class5$6, _class6$2, _class7$2, _class8$2, _class10$2, _class11$2, _class12, _class13$2, _class14$2, _class15;
       var PIPELINE_FLOW_MAIN = 'MainFlow';
       var PIPELINE_FLOW_FORWARD = 'ForwardFlow';
       var PIPELINE_FLOW_SHADOW = 'ShadowFlow';
@@ -29793,7 +29793,7 @@ System.register([], (function (exports, module) {
         SIZE: 80
       };
       var UBOGlobal = function UBOGlobal() {};
-      _class$Y = UBOGlobal;
+      _class$18 = UBOGlobal;
       UBOGlobal.TIME_OFFSET = 0;
       UBOGlobal.SCREEN_SIZE_OFFSET = 4;
       UBOGlobal.NATIVE_SIZE_OFFSET = 8;
@@ -29803,8 +29803,8 @@ System.register([], (function (exports, module) {
       UBOGlobal.SIZE = 80;
       UBOGlobal.NAME = 'CCGlobal';
       UBOGlobal.BINDING = 0;
-      UBOGlobal.DESCRIPTOR = new DescriptorSetLayoutBinding(_class$Y.BINDING, 1, 1, 63);
-      UBOGlobal.LAYOUT = new UniformBlock(0, _class$Y.BINDING, _class$Y.NAME, [new Uniform('cc_time', 16, 1), new Uniform('cc_screenSize', 16, 1), new Uniform('cc_nativeSize', 16, 1), new Uniform('cc_probeInfo', 16, 1), new Uniform('cc_debug_view_mode', 16, 1)], 1);
+      UBOGlobal.DESCRIPTOR = new DescriptorSetLayoutBinding(_class$18.BINDING, 1, 1, 63);
+      UBOGlobal.LAYOUT = new UniformBlock(0, _class$18.BINDING, _class$18.NAME, [new Uniform('cc_time', 16, 1), new Uniform('cc_screenSize', 16, 1), new Uniform('cc_nativeSize', 16, 1), new Uniform('cc_probeInfo', 16, 1), new Uniform('cc_debug_view_mode', 16, 1)], 1);
       globalDescriptorSetLayout.layouts[UBOGlobal.NAME] = UBOGlobal.LAYOUT;
       globalDescriptorSetLayout.bindings[UBOGlobal.BINDING] = UBOGlobal.DESCRIPTOR;
       var UBOCameraEnum = {
@@ -29831,7 +29831,7 @@ System.register([], (function (exports, module) {
         SIZE: 592
       };
       var UBOCamera = function UBOCamera() {};
-      _class2$N = UBOCamera;
+      _class2$Z = UBOCamera;
       UBOCamera.MAT_VIEW_OFFSET = 0;
       UBOCamera.MAT_VIEW_INV_OFFSET = 16;
       UBOCamera.MAT_PROJ_OFFSET = 32;
@@ -29855,8 +29855,8 @@ System.register([], (function (exports, module) {
       UBOCamera.SIZE = 592;
       UBOCamera.NAME = 'CCCamera';
       UBOCamera.BINDING = 1;
-      UBOCamera.DESCRIPTOR = new DescriptorSetLayoutBinding(_class2$N.BINDING, 1, 1, 63);
-      UBOCamera.LAYOUT = new UniformBlock(0, _class2$N.BINDING, _class2$N.NAME, [new Uniform('cc_matView', 25, 1), new Uniform('cc_matViewInv', 25, 1), new Uniform('cc_matProj', 25, 1), new Uniform('cc_matProjInv', 25, 1), new Uniform('cc_matViewProj', 25, 1), new Uniform('cc_matViewProjInv', 25, 1), new Uniform('cc_cameraPos', 16, 1), new Uniform('cc_surfaceTransform', 16, 1), new Uniform('cc_screenScale', 16, 1), new Uniform('cc_exposure', 16, 1), new Uniform('cc_mainLitDir', 16, 1), new Uniform('cc_mainLitColor', 16, 1), new Uniform('cc_ambientSky', 16, 1), new Uniform('cc_ambientGround', 16, 1), new Uniform('cc_fogColor', 16, 1), new Uniform('cc_fogBase', 16, 1), new Uniform('cc_fogAdd', 16, 1), new Uniform('cc_nearFar', 16, 1), new Uniform('cc_viewPort', 16, 1)], 1);
+      UBOCamera.DESCRIPTOR = new DescriptorSetLayoutBinding(_class2$Z.BINDING, 1, 1, 63);
+      UBOCamera.LAYOUT = new UniformBlock(0, _class2$Z.BINDING, _class2$Z.NAME, [new Uniform('cc_matView', 25, 1), new Uniform('cc_matViewInv', 25, 1), new Uniform('cc_matProj', 25, 1), new Uniform('cc_matProjInv', 25, 1), new Uniform('cc_matViewProj', 25, 1), new Uniform('cc_matViewProjInv', 25, 1), new Uniform('cc_cameraPos', 16, 1), new Uniform('cc_surfaceTransform', 16, 1), new Uniform('cc_screenScale', 16, 1), new Uniform('cc_exposure', 16, 1), new Uniform('cc_mainLitDir', 16, 1), new Uniform('cc_mainLitColor', 16, 1), new Uniform('cc_ambientSky', 16, 1), new Uniform('cc_ambientGround', 16, 1), new Uniform('cc_fogColor', 16, 1), new Uniform('cc_fogBase', 16, 1), new Uniform('cc_fogAdd', 16, 1), new Uniform('cc_nearFar', 16, 1), new Uniform('cc_viewPort', 16, 1)], 1);
       globalDescriptorSetLayout.layouts[UBOCamera.NAME] = UBOCamera.LAYOUT;
       globalDescriptorSetLayout.bindings[UBOCamera.BINDING] = UBOCamera.DESCRIPTOR;
       var UBOShadowEnum = {
@@ -29874,7 +29874,7 @@ System.register([], (function (exports, module) {
         SIZE: 256
       };
       var UBOShadow = function UBOShadow() {};
-      _class3$q = UBOShadow;
+      _class3$s = UBOShadow;
       UBOShadow.MAT_LIGHT_VIEW_OFFSET = 0;
       UBOShadow.MAT_LIGHT_VIEW_PROJ_OFFSET = 16;
       UBOShadow.SHADOW_INV_PROJ_DEPTH_INFO_OFFSET = 32;
@@ -29889,8 +29889,8 @@ System.register([], (function (exports, module) {
       UBOShadow.SIZE = 256;
       UBOShadow.NAME = 'CCShadow';
       UBOShadow.BINDING = 2;
-      UBOShadow.DESCRIPTOR = new DescriptorSetLayoutBinding(_class3$q.BINDING, 1, 1, 63);
-      UBOShadow.LAYOUT = new UniformBlock(0, _class3$q.BINDING, _class3$q.NAME, [new Uniform('cc_matLightView', 25, 1), new Uniform('cc_matLightViewProj', 25, 1), new Uniform('cc_shadowInvProjDepthInfo', 16, 1), new Uniform('cc_shadowProjDepthInfo', 16, 1), new Uniform('cc_shadowProjInfo', 16, 1), new Uniform('cc_shadowNFLSInfo', 16, 1), new Uniform('cc_shadowWHPBInfo', 16, 1), new Uniform('cc_shadowLPNNInfo', 16, 1), new Uniform('cc_shadowColor', 16, 1), new Uniform('cc_planarNDInfo', 16, 1)], 1);
+      UBOShadow.DESCRIPTOR = new DescriptorSetLayoutBinding(_class3$s.BINDING, 1, 1, 63);
+      UBOShadow.LAYOUT = new UniformBlock(0, _class3$s.BINDING, _class3$s.NAME, [new Uniform('cc_matLightView', 25, 1), new Uniform('cc_matLightViewProj', 25, 1), new Uniform('cc_shadowInvProjDepthInfo', 16, 1), new Uniform('cc_shadowProjDepthInfo', 16, 1), new Uniform('cc_shadowProjInfo', 16, 1), new Uniform('cc_shadowNFLSInfo', 16, 1), new Uniform('cc_shadowWHPBInfo', 16, 1), new Uniform('cc_shadowLPNNInfo', 16, 1), new Uniform('cc_shadowColor', 16, 1), new Uniform('cc_planarNDInfo', 16, 1)], 1);
       globalDescriptorSetLayout.layouts[UBOShadow.NAME] = UBOShadow.LAYOUT;
       globalDescriptorSetLayout.bindings[UBOShadow.BINDING] = UBOShadow.DESCRIPTOR;
       var UBOCSMEnum = {
@@ -29907,7 +29907,7 @@ System.register([], (function (exports, module) {
         SIZE: 656
       };
       var UBOCSM = function UBOCSM() {};
-      _class4$3 = UBOCSM;
+      _class4$7 = UBOCSM;
       UBOCSM.CSM_LEVEL_COUNT = 4;
       UBOCSM.CSM_VIEW_DIR_0_OFFSET = 0;
       UBOCSM.CSM_VIEW_DIR_1_OFFSET = 16;
@@ -29921,8 +29921,8 @@ System.register([], (function (exports, module) {
       UBOCSM.SIZE = 656;
       UBOCSM.NAME = 'CCCSM';
       UBOCSM.BINDING = 3;
-      UBOCSM.DESCRIPTOR = new DescriptorSetLayoutBinding(_class4$3.BINDING, 1, 1, 16);
-      UBOCSM.LAYOUT = new UniformBlock(0, _class4$3.BINDING, _class4$3.NAME, [new Uniform('cc_csmViewDir0', 16, _class4$3.CSM_LEVEL_COUNT), new Uniform('cc_csmViewDir1', 16, _class4$3.CSM_LEVEL_COUNT), new Uniform('cc_csmViewDir2', 16, _class4$3.CSM_LEVEL_COUNT), new Uniform('cc_csmAtlas', 16, _class4$3.CSM_LEVEL_COUNT), new Uniform('cc_matCSMViewProj', 25, _class4$3.CSM_LEVEL_COUNT), new Uniform('cc_csmProjDepthInfo', 16, _class4$3.CSM_LEVEL_COUNT), new Uniform('cc_csmProjInfo', 16, _class4$3.CSM_LEVEL_COUNT), new Uniform('cc_csmSplitsInfo', 16, 1)], 1);
+      UBOCSM.DESCRIPTOR = new DescriptorSetLayoutBinding(_class4$7.BINDING, 1, 1, 16);
+      UBOCSM.LAYOUT = new UniformBlock(0, _class4$7.BINDING, _class4$7.NAME, [new Uniform('cc_csmViewDir0', 16, _class4$7.CSM_LEVEL_COUNT), new Uniform('cc_csmViewDir1', 16, _class4$7.CSM_LEVEL_COUNT), new Uniform('cc_csmViewDir2', 16, _class4$7.CSM_LEVEL_COUNT), new Uniform('cc_csmAtlas', 16, _class4$7.CSM_LEVEL_COUNT), new Uniform('cc_matCSMViewProj', 25, _class4$7.CSM_LEVEL_COUNT), new Uniform('cc_csmProjDepthInfo', 16, _class4$7.CSM_LEVEL_COUNT), new Uniform('cc_csmProjInfo', 16, _class4$7.CSM_LEVEL_COUNT), new Uniform('cc_csmSplitsInfo', 16, 1)], 1);
       globalDescriptorSetLayout.layouts[UBOCSM.NAME] = UBOCSM.LAYOUT;
       globalDescriptorSetLayout.bindings[UBOCSM.BINDING] = UBOCSM.DESCRIPTOR;
       var UNIFORM_SHADOWMAP_NAME = 'cc_shadowMap';
@@ -29963,7 +29963,7 @@ System.register([], (function (exports, module) {
         BINDING: 0
       };
       var UBOLocal = function UBOLocal() {};
-      _class5$2 = UBOLocal;
+      _class5$6 = UBOLocal;
       UBOLocal.MAT_WORLD_OFFSET = 0;
       UBOLocal.MAT_WORLD_IT_OFFSET = 16;
       UBOLocal.LIGHTINGMAP_UVPARAM = 32;
@@ -29977,19 +29977,19 @@ System.register([], (function (exports, module) {
       UBOLocal.NAME = 'CCLocal';
       UBOLocal.BINDING = 0;
       UBOLocal.DESCRIPTOR = new DescriptorSetLayoutBinding(0, 1, 1, 1 | 16 | 32, 1, 1);
-      UBOLocal.LAYOUT = new UniformBlock(2, 0, _class5$2.NAME, [new Uniform('cc_matWorld', 25, 1), new Uniform('cc_matWorldIT', 25, 1), new Uniform('cc_lightingMapUVParam', 16, 1), new Uniform('cc_localShadowBias', 16, 1), new Uniform('cc_reflectionProbeData1', 16, 1), new Uniform('cc_reflectionProbeData2', 16, 1), new Uniform('cc_reflectionProbeBlendData1', 16, 1), new Uniform('cc_reflectionProbeBlendData2', 16, 1)], 1);
+      UBOLocal.LAYOUT = new UniformBlock(2, 0, _class5$6.NAME, [new Uniform('cc_matWorld', 25, 1), new Uniform('cc_matWorldIT', 25, 1), new Uniform('cc_lightingMapUVParam', 16, 1), new Uniform('cc_localShadowBias', 16, 1), new Uniform('cc_reflectionProbeData1', 16, 1), new Uniform('cc_reflectionProbeData2', 16, 1), new Uniform('cc_reflectionProbeBlendData1', 16, 1), new Uniform('cc_reflectionProbeBlendData2', 16, 1)], 1);
       localDescriptorSetLayout.layouts[UBOLocal.NAME] = UBOLocal.LAYOUT;
       localDescriptorSetLayout.bindings[0] = UBOLocal.DESCRIPTOR;
       var UBOWorldBound = function UBOWorldBound() {};
-      _class6 = UBOWorldBound;
+      _class6$2 = UBOWorldBound;
       UBOWorldBound.WORLD_BOUND_CENTER = 0;
-      UBOWorldBound.WORLD_BOUND_HALF_EXTENTS = _class6.WORLD_BOUND_CENTER + 4;
-      UBOWorldBound.COUNT = _class6.WORLD_BOUND_HALF_EXTENTS + 4;
-      UBOWorldBound.SIZE = _class6.COUNT * 4;
+      UBOWorldBound.WORLD_BOUND_HALF_EXTENTS = _class6$2.WORLD_BOUND_CENTER + 4;
+      UBOWorldBound.COUNT = _class6$2.WORLD_BOUND_HALF_EXTENTS + 4;
+      UBOWorldBound.SIZE = _class6$2.COUNT * 4;
       UBOWorldBound.NAME = 'CCWorldBound';
       UBOWorldBound.BINDING = 0;
-      UBOWorldBound.DESCRIPTOR = new DescriptorSetLayoutBinding(_class6.BINDING, 1, 1, 1 | 32, 1, 1);
-      UBOWorldBound.LAYOUT = new UniformBlock(2, _class6.BINDING, _class6.NAME, [new Uniform('cc_worldBoundCenter', 16, 1), new Uniform('cc_worldBoundHalfExtents', 16, 1)], 1);
+      UBOWorldBound.DESCRIPTOR = new DescriptorSetLayoutBinding(_class6$2.BINDING, 1, 1, 1 | 32, 1, 1);
+      UBOWorldBound.LAYOUT = new UniformBlock(2, _class6$2.BINDING, _class6$2.NAME, [new Uniform('cc_worldBoundCenter', 16, 1), new Uniform('cc_worldBoundHalfExtents', 16, 1)], 1);
       localDescriptorSetLayout.layouts[UBOWorldBound.NAME] = UBOWorldBound.LAYOUT;
       localDescriptorSetLayout.bindings[UBOWorldBound.BINDING] = UBOWorldBound.DESCRIPTOR;
       var INST_MAT_WORLD = 'a_matWorld0';
@@ -30972,9 +30972,9 @@ System.register([], (function (exports, module) {
       var programLib$1 = new ProgramLib();
       cclegacy.programLib = programLib$1;
 
-      var _dec$Y, _class$X, _class2$M, _initializer$J, _initializer2$y, _initializer3$s, _initializer4$o, _class3$p;
+      var _dec$18, _class$17, _class2$Y, _initializer$V, _initializer2$K, _initializer3$C, _initializer4$x, _class3$r;
       var legacyBuiltinEffectNames = ['planar-shadow', 'skybox', 'deferred-lighting', 'bloom', 'hbao', 'copy-pass', 'post-process', 'profiler', 'splash-screen', 'unlit', 'sprite', 'particle', 'particle-gpu', 'particle-trail', 'billboard', 'terrain', 'graphics', 'clear-stencil', 'spine', 'occlusion-query', 'geometry-renderer', 'debug-renderer', 'ssss-blur', 'float-output-process'];
-      var EffectAsset = exports("EffectAsset", (_dec$Y = ccclass$3('cc.EffectAsset'), _dec$Y(_class$X = (_class2$M = (_class3$p = function (_Asset) {
+      var EffectAsset = exports("EffectAsset", (_dec$18 = ccclass$6('cc.EffectAsset'), _dec$18(_class$17 = (_class2$Y = (_class3$r = function (_Asset) {
         _inheritsLoose(EffectAsset, _Asset);
         EffectAsset.register = function register(asset) {
           EffectAsset._effects[asset.name] = asset;
@@ -31024,10 +31024,10 @@ System.register([], (function (exports, module) {
         function EffectAsset(name) {
           var _this;
           _this = _Asset.call(this, name) || this;
-          _this.techniques = _initializer$J && _initializer$J();
-          _this.shaders = _initializer2$y && _initializer2$y();
-          _this.combinations = _initializer3$s && _initializer3$s();
-          _this.hideInEditor = _initializer4$o && _initializer4$o();
+          _this.techniques = _initializer$V && _initializer$V();
+          _this.shaders = _initializer2$K && _initializer2$K();
+          _this.combinations = _initializer3$C && _initializer3$C();
+          _this.hideInEditor = _initializer4$x && _initializer4$x();
           return _this;
         }
         var _proto = EffectAsset.prototype;
@@ -31083,15 +31083,15 @@ System.register([], (function (exports, module) {
           return this.techniques.length > 0 && this.shaders.length > 0;
         };
         return EffectAsset;
-      }(Asset), _class3$p._effects = {}, _class3$p._layoutValid = true, _class3$p), (_initializer$J = applyDecoratedInitializer(_class2$M.prototype, "techniques", [serializable$2], function () {
+      }(Asset), _class3$r._effects = {}, _class3$r._layoutValid = true, _class3$r), (_initializer$V = applyDecoratedInitializer(_class2$Y.prototype, "techniques", [serializable$5], function () {
         return [];
-      }), _initializer2$y = applyDecoratedInitializer(_class2$M.prototype, "shaders", [serializable$2], function () {
+      }), _initializer2$K = applyDecoratedInitializer(_class2$Y.prototype, "shaders", [serializable$5], function () {
         return [];
-      }), _initializer3$s = applyDecoratedInitializer(_class2$M.prototype, "combinations", [serializable$2], function () {
+      }), _initializer3$C = applyDecoratedInitializer(_class2$Y.prototype, "combinations", [serializable$5], function () {
         return [];
-      }), _initializer4$o = applyDecoratedInitializer(_class2$M.prototype, "hideInEditor", [serializable$2, editorOnly], function () {
+      }), _initializer4$x = applyDecoratedInitializer(_class2$Y.prototype, "hideInEditor", [serializable$5, editorOnly], function () {
         return false;
-      })), _class2$M)) || _class$X));
+      })), _class2$Y)) || _class$17));
       cclegacy.EffectAsset = EffectAsset;
 
       var isMatchByWord = function isMatchByWord(path, test) {
@@ -32449,23 +32449,23 @@ System.register([], (function (exports, module) {
       var downloader = Downloader.instance;
       var downloader$1 = Downloader.instance;
 
-      var _dec$X, _class$W, _class2$L, _initializer$I;
-      var JsonAsset = exports("JsonAsset", (_dec$X = ccclass$3('cc.JsonAsset'), _dec$X(_class$W = (_class2$L = function (_Asset) {
+      var _dec$17, _class$16, _class2$X, _initializer$U;
+      var JsonAsset = exports("JsonAsset", (_dec$17 = ccclass$6('cc.JsonAsset'), _dec$17(_class$16 = (_class2$X = function (_Asset) {
         _inheritsLoose(JsonAsset, _Asset);
         function JsonAsset(name) {
           var _this;
           _this = _Asset.call(this, name) || this;
-          _this.json = _initializer$I && _initializer$I();
+          _this.json = _initializer$U && _initializer$U();
           return _this;
         }
         return JsonAsset;
-      }(Asset), (_initializer$I = applyDecoratedInitializer(_class2$L.prototype, "json", [serializable$2], function () {
+      }(Asset), (_initializer$U = applyDecoratedInitializer(_class2$X.prototype, "json", [serializable$5], function () {
         return null;
-      })), _class2$L)) || _class$W));
+      })), _class2$X)) || _class$16));
       cclegacy.JsonAsset = JsonAsset;
 
-      var _dec$W, _class$V, _class2$K, _initializer$H;
-      var TextAsset = exports("TextAsset", (_dec$W = ccclass$3('cc.TextAsset'), _dec$W(_class$V = (_class2$K = function (_Asset) {
+      var _dec$16, _class$15, _class2$W, _initializer$T;
+      var TextAsset = exports("TextAsset", (_dec$16 = ccclass$6('cc.TextAsset'), _dec$16(_class$15 = (_class2$W = function (_Asset) {
         _inheritsLoose(TextAsset, _Asset);
         var _proto = TextAsset.prototype;
         _proto.toString = function toString() {
@@ -32474,17 +32474,17 @@ System.register([], (function (exports, module) {
         function TextAsset(name) {
           var _this;
           _this = _Asset.call(this, name) || this;
-          _this.text = _initializer$H && _initializer$H();
+          _this.text = _initializer$T && _initializer$T();
           return _this;
         }
         return TextAsset;
-      }(Asset), (_initializer$H = applyDecoratedInitializer(_class2$K.prototype, "text", [serializable$2], function () {
+      }(Asset), (_initializer$T = applyDecoratedInitializer(_class2$W.prototype, "text", [serializable$5], function () {
         return '';
-      })), _class2$K)) || _class$V));
+      })), _class2$W)) || _class$15));
       cclegacy.TextAsset = TextAsset;
 
-      var _dec$V, _class$U, _class2$J;
-      var BufferAsset = exports("BufferAsset", (_dec$V = ccclass$3('cc.BufferAsset'), _dec$V(_class$U = (_class2$J = function (_Asset) {
+      var _dec$15, _class$14, _class2$V;
+      var BufferAsset = exports("BufferAsset", (_dec$15 = ccclass$6('cc.BufferAsset'), _dec$15(_class$14 = (_class2$V = function (_Asset) {
         _inheritsLoose(BufferAsset, _Asset);
         function BufferAsset(name) {
           var _this;
@@ -32514,7 +32514,7 @@ System.register([], (function (exports, module) {
           }
         }]);
         return BufferAsset;
-      }(Asset), (_applyDecoratedDescriptor(_class2$J.prototype, "_nativeAsset", [override], Object.getOwnPropertyDescriptor(_class2$J.prototype, "_nativeAsset"), _class2$J.prototype)), _class2$J)) || _class$U));
+      }(Asset), (_applyDecoratedDescriptor(_class2$V.prototype, "_nativeAsset", [override], Object.getOwnPropertyDescriptor(_class2$V.prototype, "_nativeAsset"), _class2$V.prototype)), _class2$V)) || _class$14));
       cclegacy.BufferAsset = BufferAsset;
 
       function createImageAsset(id, data, options, onComplete) {
@@ -35133,9 +35133,9 @@ System.register([], (function (exports, module) {
         }
       }
 
-      var _dec$U, _dec2$E, _class$T, _class2$I, _initializer$G, _initializer2$x, _initializer3$r, _initializer4$n, _initializer5$i;
+      var _dec$14, _dec2$Q, _class$13, _class2$U, _initializer$S, _initializer2$J, _initializer3$B, _initializer4$w, _initializer5$q;
       var v4_1 = new Vec4();
-      var Material = exports("Material", (_dec$U = ccclass$3('cc.Material'), _dec2$E = type$2(EffectAsset), _dec$U(_class$T = (_class2$I = function (_Asset) {
+      var Material = exports("Material", (_dec$14 = ccclass$6('cc.Material'), _dec2$Q = type$5(EffectAsset), _dec$14(_class$13 = (_class2$U = function (_Asset) {
         _inheritsLoose(Material, _Asset);
         Material.getHash = function getHash(material) {
           var hash = 0;
@@ -35148,11 +35148,11 @@ System.register([], (function (exports, module) {
         function Material(name) {
           var _this;
           _this = _Asset.call(this, name) || this;
-          _this._effectAsset = _initializer$G && _initializer$G();
-          _this._techIdx = _initializer2$x && _initializer2$x();
-          _this._defines = _initializer3$r && _initializer3$r();
-          _this._states = _initializer4$n && _initializer4$n();
-          _this._props = _initializer5$i && _initializer5$i();
+          _this._effectAsset = _initializer$S && _initializer$S();
+          _this._techIdx = _initializer2$J && _initializer2$J();
+          _this._defines = _initializer3$B && _initializer3$B();
+          _this._states = _initializer4$w && _initializer4$w();
+          _this._props = _initializer5$q && _initializer5$q();
           _this._passes = [];
           _this._hash = 0;
           return _this;
@@ -35463,17 +35463,17 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Material;
-      }(Asset), (_initializer$G = applyDecoratedInitializer(_class2$I.prototype, "_effectAsset", [_dec2$E], function () {
+      }(Asset), (_initializer$S = applyDecoratedInitializer(_class2$U.prototype, "_effectAsset", [_dec2$Q], function () {
         return null;
-      }), _initializer2$x = applyDecoratedInitializer(_class2$I.prototype, "_techIdx", [serializable$2], function () {
+      }), _initializer2$J = applyDecoratedInitializer(_class2$U.prototype, "_techIdx", [serializable$5], function () {
         return 0;
-      }), _initializer3$r = applyDecoratedInitializer(_class2$I.prototype, "_defines", [serializable$2], function () {
+      }), _initializer3$B = applyDecoratedInitializer(_class2$U.prototype, "_defines", [serializable$5], function () {
         return [];
-      }), _initializer4$n = applyDecoratedInitializer(_class2$I.prototype, "_states", [serializable$2], function () {
+      }), _initializer4$w = applyDecoratedInitializer(_class2$U.prototype, "_states", [serializable$5], function () {
         return [];
-      }), _initializer5$i = applyDecoratedInitializer(_class2$I.prototype, "_props", [serializable$2], function () {
+      }), _initializer5$q = applyDecoratedInitializer(_class2$U.prototype, "_props", [serializable$5], function () {
         return [];
-      })), _class2$I)) || _class$T));
+      })), _class2$U)) || _class$13));
       cclegacy.Material = Material;
 
       var ShadowSize = Enum({
@@ -36332,7 +36332,7 @@ System.register([], (function (exports, module) {
         return PostSettings;
       }();
 
-      var _dec$T, _dec2$D, _dec3$v, _dec4$k, _dec5$h, _class$S, _class2$H, _initializer$F, _initializer2$w, _initializer3$q, _initializer4$m, _initializer5$h, _initializer6$d, _dec6$b, _dec7$a, _dec8$7, _dec9$7, _dec10$4, _dec11$2, _dec12$2, _dec13$2, _dec14$1, _dec15$1, _dec16$1, _dec17$1, _dec18$1, _dec19$1, _dec20$1, _class4$2, _class5$1, _initializer7$b, _initializer8$b, _initializer9$b, _initializer10$b, _initializer11$a, _initializer12$9, _initializer13$8, _initializer14$7, _initializer15$5, _initializer16$5, _initializer17$4, _dec21$1, _dec22$1, _dec23$1, _dec24$1, _dec25$1, _dec26$1, _dec27$1, _dec28$1, _class7$1, _class8$1, _initializer18$4, _initializer19$3, _initializer20$3, _initializer21$3, _initializer22$3, _initializer23$2, _initializer24$2, _initializer25$1, _initializer26$1, _initializer27, _class9, _dec29, _dec30, _dec31, _dec32, _dec33, _dec34, _class10$1, _class11$1, _initializer28, _initializer29, _initializer30, _initializer31, _initializer32, _initializer33, _initializer34, _initializer35, _dec35, _dec36, _class13$1, _class14$1, _initializer36, _initializer37, _initializer38, _initializer39, _dec37, _dec38, _dec39, _class16$1, _class17$1, _initializer40, _initializer41, _initializer42, _dec40, _dec41, _class19$1, _class20$1, _initializer43, _dec42, _dec43, _dec44, _dec45, _dec46, _dec47, _class22$1, _class23$1, _initializer44, _initializer45, _initializer46, _initializer47, _initializer48, _initializer49, _initializer50, _initializer51, _initializer52, _dec48, _dec49, _class25, _class26, _initializer53, _initializer54, _initializer55, _initializer56, _initializer57, _initializer58, _initializer59, _initializer60, _initializer61, _initializer62;
+      var _dec$13, _dec2$P, _dec3$H, _dec4$u, _dec5$q, _class$12, _class2$T, _initializer$R, _initializer2$I, _initializer3$A, _initializer4$v, _initializer5$p, _initializer6$j, _dec6$k, _dec7$h, _dec8$d, _dec9$c, _dec10$8, _dec11$5, _dec12$5, _dec13$4, _dec14$3, _dec15$3, _dec16$2, _dec17$2, _dec18$2, _dec19$2, _dec20$2, _class4$6, _class5$5, _initializer7$h, _initializer8$h, _initializer9$g, _initializer10$f, _initializer11$d, _initializer12$b, _initializer13$a, _initializer14$9, _initializer15$7, _initializer16$7, _initializer17$6, _dec21$2, _dec22$2, _dec23$2, _dec24$2, _dec25$2, _dec26$2, _dec27$2, _dec28$2, _class7$1, _class8$1, _initializer18$6, _initializer19$5, _initializer20$4, _initializer21$4, _initializer22$3, _initializer23$2, _initializer24$2, _initializer25$1, _initializer26$1, _initializer27, _class9, _dec29$1, _dec30$1, _dec31$1, _dec32$1, _dec33$1, _dec34$1, _class10$1, _class11$1, _initializer28, _initializer29, _initializer30, _initializer31, _initializer32, _initializer33, _initializer34, _initializer35, _dec35$1, _dec36$1, _class13$1, _class14$1, _initializer36, _initializer37, _initializer38, _initializer39, _dec37$1, _dec38$1, _dec39$1, _class16$1, _class17$1, _initializer40, _initializer41, _initializer42, _dec40, _dec41, _class19$1, _class20$1, _initializer43, _dec42, _dec43, _dec44, _dec45, _dec46, _dec47, _class22$1, _class23$1, _initializer44, _initializer45, _initializer46, _initializer47, _initializer48, _initializer49, _initializer50, _initializer51, _initializer52, _dec48, _dec49, _class25, _class26, _initializer53, _initializer54, _initializer55, _initializer56, _initializer57, _initializer58, _initializer59, _initializer60, _initializer61, _initializer62;
       var _up = new Vec3(0, 1, 0);
       var _v3$1 = new Vec3();
       var _v4 = new Vec4();
@@ -36346,14 +36346,14 @@ System.register([], (function (exports, module) {
           color.z *= intensity;
         }
       };
-      var AmbientInfo = exports("AmbientInfo", (_dec$T = ccclass$3('cc.AmbientInfo'), _dec2$D = type$2(CCFloat), _dec3$v = formerlySerializedAs('_skyColor'), _dec4$k = formerlySerializedAs('_skyIllum'), _dec5$h = formerlySerializedAs('_groundAlbedo'), _dec$T(_class$S = (_class2$H = function () {
+      var AmbientInfo = exports("AmbientInfo", (_dec$13 = ccclass$6('cc.AmbientInfo'), _dec2$P = type$5(CCFloat), _dec3$H = formerlySerializedAs$3('_skyColor'), _dec4$u = formerlySerializedAs$3('_skyIllum'), _dec5$q = formerlySerializedAs$3('_groundAlbedo'), _dec$13(_class$12 = (_class2$T = function () {
         function AmbientInfo() {
-          this._skyColorHDR = _initializer$F && _initializer$F();
-          this._skyIllumHDR = _initializer2$w && _initializer2$w();
-          this._groundAlbedoHDR = _initializer3$q && _initializer3$q();
-          this._skyColorLDR = _initializer4$m && _initializer4$m();
-          this._skyIllumLDR = _initializer5$h && _initializer5$h();
-          this._groundAlbedoLDR = _initializer6$d && _initializer6$d();
+          this._skyColorHDR = _initializer$R && _initializer$R();
+          this._skyIllumHDR = _initializer2$I && _initializer2$I();
+          this._groundAlbedoHDR = _initializer3$A && _initializer3$A();
+          this._skyColorLDR = _initializer4$v && _initializer4$v();
+          this._skyIllumLDR = _initializer5$p && _initializer5$p();
+          this._groundAlbedoLDR = _initializer6$j && _initializer6$j();
           this._resource = null;
         }
         var _proto = AmbientInfo.prototype;
@@ -36474,33 +36474,33 @@ System.register([], (function (exports, module) {
           }
         }]);
         return AmbientInfo;
-      }(), (_applyDecoratedDescriptor(_class2$H.prototype, "skyIllum", [_dec2$D], Object.getOwnPropertyDescriptor(_class2$H.prototype, "skyIllum"), _class2$H.prototype), _initializer$F = applyDecoratedInitializer(_class2$H.prototype, "_skyColorHDR", [serializable$2, _dec3$v], function () {
+      }(), (_applyDecoratedDescriptor(_class2$T.prototype, "skyIllum", [_dec2$P], Object.getOwnPropertyDescriptor(_class2$T.prototype, "skyIllum"), _class2$T.prototype), _initializer$R = applyDecoratedInitializer(_class2$T.prototype, "_skyColorHDR", [serializable$5, _dec3$H], function () {
         return new Vec4(0.2, 0.5, 0.8, 1.0);
-      }), _initializer2$w = applyDecoratedInitializer(_class2$H.prototype, "_skyIllumHDR", [serializable$2, _dec4$k], function () {
+      }), _initializer2$I = applyDecoratedInitializer(_class2$T.prototype, "_skyIllumHDR", [serializable$5, _dec4$u], function () {
         return Ambient.SKY_ILLUM;
-      }), _initializer3$q = applyDecoratedInitializer(_class2$H.prototype, "_groundAlbedoHDR", [serializable$2, _dec5$h], function () {
+      }), _initializer3$A = applyDecoratedInitializer(_class2$T.prototype, "_groundAlbedoHDR", [serializable$5, _dec5$q], function () {
         return new Vec4(0.2, 0.2, 0.2, 1.0);
-      }), _initializer4$m = applyDecoratedInitializer(_class2$H.prototype, "_skyColorLDR", [serializable$2], function () {
+      }), _initializer4$v = applyDecoratedInitializer(_class2$T.prototype, "_skyColorLDR", [serializable$5], function () {
         return new Vec4(0.2, 0.5, 0.8, 1.0);
-      }), _initializer5$h = applyDecoratedInitializer(_class2$H.prototype, "_skyIllumLDR", [serializable$2], function () {
+      }), _initializer5$p = applyDecoratedInitializer(_class2$T.prototype, "_skyIllumLDR", [serializable$5], function () {
         return Ambient.SKY_ILLUM;
-      }), _initializer6$d = applyDecoratedInitializer(_class2$H.prototype, "_groundAlbedoLDR", [serializable$2], function () {
+      }), _initializer6$j = applyDecoratedInitializer(_class2$T.prototype, "_groundAlbedoLDR", [serializable$5], function () {
         return new Vec4(0.2, 0.2, 0.2, 1.0);
-      })), _class2$H)) || _class$S));
+      })), _class2$T)) || _class$12));
       legacyCC.AmbientInfo = AmbientInfo;
-      var SkyboxInfo = exports("SkyboxInfo", (_dec6$b = ccclass$3('cc.SkyboxInfo'), _dec7$a = type$2(EnvironmentLightingType), _dec8$7 = type$2(TextureCube), _dec9$7 = type$2(CCFloat), _dec10$4 = type$2(TextureCube), _dec11$2 = type$2(TextureCube), _dec12$2 = type$2(Material), _dec13$2 = type$2(TextureCube), _dec14$1 = formerlySerializedAs('_envmap'), _dec15$1 = type$2(TextureCube), _dec16$1 = type$2(TextureCube), _dec17$1 = type$2(TextureCube), _dec18$1 = type$2(Material), _dec19$1 = type$2(TextureCube), _dec20$1 = type$2(TextureCube), _dec6$b(_class4$2 = (_class5$1 = function () {
+      var SkyboxInfo = exports("SkyboxInfo", (_dec6$k = ccclass$6('cc.SkyboxInfo'), _dec7$h = type$5(EnvironmentLightingType), _dec8$d = type$5(TextureCube), _dec9$c = type$5(CCFloat), _dec10$8 = type$5(TextureCube), _dec11$5 = type$5(TextureCube), _dec12$5 = type$5(Material), _dec13$4 = type$5(TextureCube), _dec14$3 = formerlySerializedAs$3('_envmap'), _dec15$3 = type$5(TextureCube), _dec16$2 = type$5(TextureCube), _dec17$2 = type$5(TextureCube), _dec18$2 = type$5(Material), _dec19$2 = type$5(TextureCube), _dec20$2 = type$5(TextureCube), _dec6$k(_class4$6 = (_class5$5 = function () {
         function SkyboxInfo() {
-          this._envLightingType = _initializer7$b && _initializer7$b();
-          this._envmapHDR = _initializer8$b && _initializer8$b();
-          this._envmapLDR = _initializer9$b && _initializer9$b();
-          this._diffuseMapHDR = _initializer10$b && _initializer10$b();
-          this._diffuseMapLDR = _initializer11$a && _initializer11$a();
-          this._enabled = _initializer12$9 && _initializer12$9();
-          this._useHDR = _initializer13$8 && _initializer13$8();
-          this._editableMaterial = _initializer14$7 && _initializer14$7();
-          this._reflectionHDR = _initializer15$5 && _initializer15$5();
-          this._reflectionLDR = _initializer16$5 && _initializer16$5();
-          this._rotationAngle = _initializer17$4 && _initializer17$4();
+          this._envLightingType = _initializer7$h && _initializer7$h();
+          this._envmapHDR = _initializer8$h && _initializer8$h();
+          this._envmapLDR = _initializer9$g && _initializer9$g();
+          this._diffuseMapHDR = _initializer10$f && _initializer10$f();
+          this._diffuseMapLDR = _initializer11$d && _initializer11$d();
+          this._enabled = _initializer12$b && _initializer12$b();
+          this._useHDR = _initializer13$a && _initializer13$a();
+          this._editableMaterial = _initializer14$9 && _initializer14$9();
+          this._reflectionHDR = _initializer15$7 && _initializer15$7();
+          this._reflectionLDR = _initializer16$7 && _initializer16$7();
+          this._rotationAngle = _initializer17$6 && _initializer17$6();
           this._resource = null;
         }
         var _proto2 = SkyboxInfo.prototype;
@@ -36735,36 +36735,36 @@ System.register([], (function (exports, module) {
           }
         }]);
         return SkyboxInfo;
-      }(), (_applyDecoratedDescriptor(_class5$1.prototype, "envLightingType", [_dec7$a], Object.getOwnPropertyDescriptor(_class5$1.prototype, "envLightingType"), _class5$1.prototype), _applyDecoratedDescriptor(_class5$1.prototype, "envmap", [_dec8$7], Object.getOwnPropertyDescriptor(_class5$1.prototype, "envmap"), _class5$1.prototype), _applyDecoratedDescriptor(_class5$1.prototype, "rotationAngle", [_dec9$7], Object.getOwnPropertyDescriptor(_class5$1.prototype, "rotationAngle"), _class5$1.prototype), _applyDecoratedDescriptor(_class5$1.prototype, "diffuseMap", [_dec10$4], Object.getOwnPropertyDescriptor(_class5$1.prototype, "diffuseMap"), _class5$1.prototype), _applyDecoratedDescriptor(_class5$1.prototype, "reflectionMap", [_dec11$2], Object.getOwnPropertyDescriptor(_class5$1.prototype, "reflectionMap"), _class5$1.prototype), _applyDecoratedDescriptor(_class5$1.prototype, "skyboxMaterial", [_dec12$2], Object.getOwnPropertyDescriptor(_class5$1.prototype, "skyboxMaterial"), _class5$1.prototype), _initializer7$b = applyDecoratedInitializer(_class5$1.prototype, "_envLightingType", [serializable$2], function () {
+      }(), (_applyDecoratedDescriptor(_class5$5.prototype, "envLightingType", [_dec7$h], Object.getOwnPropertyDescriptor(_class5$5.prototype, "envLightingType"), _class5$5.prototype), _applyDecoratedDescriptor(_class5$5.prototype, "envmap", [_dec8$d], Object.getOwnPropertyDescriptor(_class5$5.prototype, "envmap"), _class5$5.prototype), _applyDecoratedDescriptor(_class5$5.prototype, "rotationAngle", [_dec9$c], Object.getOwnPropertyDescriptor(_class5$5.prototype, "rotationAngle"), _class5$5.prototype), _applyDecoratedDescriptor(_class5$5.prototype, "diffuseMap", [_dec10$8], Object.getOwnPropertyDescriptor(_class5$5.prototype, "diffuseMap"), _class5$5.prototype), _applyDecoratedDescriptor(_class5$5.prototype, "reflectionMap", [_dec11$5], Object.getOwnPropertyDescriptor(_class5$5.prototype, "reflectionMap"), _class5$5.prototype), _applyDecoratedDescriptor(_class5$5.prototype, "skyboxMaterial", [_dec12$5], Object.getOwnPropertyDescriptor(_class5$5.prototype, "skyboxMaterial"), _class5$5.prototype), _initializer7$h = applyDecoratedInitializer(_class5$5.prototype, "_envLightingType", [serializable$5], function () {
         return 0;
-      }), _initializer8$b = applyDecoratedInitializer(_class5$1.prototype, "_envmapHDR", [serializable$2, _dec13$2, _dec14$1], function () {
+      }), _initializer8$h = applyDecoratedInitializer(_class5$5.prototype, "_envmapHDR", [serializable$5, _dec13$4, _dec14$3], function () {
         return null;
-      }), _initializer9$b = applyDecoratedInitializer(_class5$1.prototype, "_envmapLDR", [serializable$2, _dec15$1], function () {
+      }), _initializer9$g = applyDecoratedInitializer(_class5$5.prototype, "_envmapLDR", [serializable$5, _dec15$3], function () {
         return null;
-      }), _initializer10$b = applyDecoratedInitializer(_class5$1.prototype, "_diffuseMapHDR", [serializable$2, _dec16$1], function () {
+      }), _initializer10$f = applyDecoratedInitializer(_class5$5.prototype, "_diffuseMapHDR", [serializable$5, _dec16$2], function () {
         return null;
-      }), _initializer11$a = applyDecoratedInitializer(_class5$1.prototype, "_diffuseMapLDR", [serializable$2, _dec17$1], function () {
+      }), _initializer11$d = applyDecoratedInitializer(_class5$5.prototype, "_diffuseMapLDR", [serializable$5, _dec17$2], function () {
         return null;
-      }), _initializer12$9 = applyDecoratedInitializer(_class5$1.prototype, "_enabled", [serializable$2], function () {
+      }), _initializer12$b = applyDecoratedInitializer(_class5$5.prototype, "_enabled", [serializable$5], function () {
         return false;
-      }), _initializer13$8 = applyDecoratedInitializer(_class5$1.prototype, "_useHDR", [serializable$2], function () {
+      }), _initializer13$a = applyDecoratedInitializer(_class5$5.prototype, "_useHDR", [serializable$5], function () {
         return true;
-      }), _initializer14$7 = applyDecoratedInitializer(_class5$1.prototype, "_editableMaterial", [serializable$2, _dec18$1], function () {
+      }), _initializer14$9 = applyDecoratedInitializer(_class5$5.prototype, "_editableMaterial", [serializable$5, _dec18$2], function () {
         return null;
-      }), _initializer15$5 = applyDecoratedInitializer(_class5$1.prototype, "_reflectionHDR", [serializable$2, _dec19$1], function () {
+      }), _initializer15$7 = applyDecoratedInitializer(_class5$5.prototype, "_reflectionHDR", [serializable$5, _dec19$2], function () {
         return null;
-      }), _initializer16$5 = applyDecoratedInitializer(_class5$1.prototype, "_reflectionLDR", [serializable$2, _dec20$1], function () {
+      }), _initializer16$7 = applyDecoratedInitializer(_class5$5.prototype, "_reflectionLDR", [serializable$5, _dec20$2], function () {
         return null;
-      }), _initializer17$4 = applyDecoratedInitializer(_class5$1.prototype, "_rotationAngle", [serializable$2], function () {
+      }), _initializer17$6 = applyDecoratedInitializer(_class5$5.prototype, "_rotationAngle", [serializable$5], function () {
         return 0;
-      })), _class5$1)) || _class4$2));
+      })), _class5$5)) || _class4$6));
       legacyCC.SkyboxInfo = SkyboxInfo;
-      var FogInfo = exports("FogInfo", (_dec21$1 = ccclass$3('cc.FogInfo'), _dec22$1 = type$2(FogType), _dec23$1 = type$2(CCFloat), _dec24$1 = type$2(CCFloat), _dec25$1 = type$2(CCFloat), _dec26$1 = type$2(CCFloat), _dec27$1 = type$2(CCFloat), _dec28$1 = type$2(CCFloat), _dec21$1(_class7$1 = (_class8$1 = (_class9 = function () {
+      var FogInfo = exports("FogInfo", (_dec21$2 = ccclass$6('cc.FogInfo'), _dec22$2 = type$5(FogType), _dec23$2 = type$5(CCFloat), _dec24$2 = type$5(CCFloat), _dec25$2 = type$5(CCFloat), _dec26$2 = type$5(CCFloat), _dec27$2 = type$5(CCFloat), _dec28$2 = type$5(CCFloat), _dec21$2(_class7$1 = (_class8$1 = (_class9 = function () {
         function FogInfo() {
-          this._type = _initializer18$4 && _initializer18$4();
-          this._fogColor = _initializer19$3 && _initializer19$3();
-          this._enabled = _initializer20$3 && _initializer20$3();
-          this._fogDensity = _initializer21$3 && _initializer21$3();
+          this._type = _initializer18$6 && _initializer18$6();
+          this._fogColor = _initializer19$5 && _initializer19$5();
+          this._enabled = _initializer20$4 && _initializer20$4();
+          this._fogDensity = _initializer21$4 && _initializer21$4();
           this._fogStart = _initializer22$3 && _initializer22$3();
           this._fogEnd = _initializer23$2 && _initializer23$2();
           this._fogAtten = _initializer24$2 && _initializer24$2();
@@ -36901,28 +36901,28 @@ System.register([], (function (exports, module) {
           }
         }]);
         return FogInfo;
-      }(), _class9.FogType = FogType, _class9), (_applyDecoratedDescriptor(_class8$1.prototype, "type", [_dec22$1], Object.getOwnPropertyDescriptor(_class8$1.prototype, "type"), _class8$1.prototype), _applyDecoratedDescriptor(_class8$1.prototype, "fogDensity", [_dec23$1], Object.getOwnPropertyDescriptor(_class8$1.prototype, "fogDensity"), _class8$1.prototype), _applyDecoratedDescriptor(_class8$1.prototype, "fogStart", [_dec24$1], Object.getOwnPropertyDescriptor(_class8$1.prototype, "fogStart"), _class8$1.prototype), _applyDecoratedDescriptor(_class8$1.prototype, "fogEnd", [_dec25$1], Object.getOwnPropertyDescriptor(_class8$1.prototype, "fogEnd"), _class8$1.prototype), _applyDecoratedDescriptor(_class8$1.prototype, "fogAtten", [_dec26$1], Object.getOwnPropertyDescriptor(_class8$1.prototype, "fogAtten"), _class8$1.prototype), _applyDecoratedDescriptor(_class8$1.prototype, "fogTop", [_dec27$1], Object.getOwnPropertyDescriptor(_class8$1.prototype, "fogTop"), _class8$1.prototype), _applyDecoratedDescriptor(_class8$1.prototype, "fogRange", [_dec28$1], Object.getOwnPropertyDescriptor(_class8$1.prototype, "fogRange"), _class8$1.prototype), _initializer18$4 = applyDecoratedInitializer(_class8$1.prototype, "_type", [serializable$2], function () {
+      }(), _class9.FogType = FogType, _class9), (_applyDecoratedDescriptor(_class8$1.prototype, "type", [_dec22$2], Object.getOwnPropertyDescriptor(_class8$1.prototype, "type"), _class8$1.prototype), _applyDecoratedDescriptor(_class8$1.prototype, "fogDensity", [_dec23$2], Object.getOwnPropertyDescriptor(_class8$1.prototype, "fogDensity"), _class8$1.prototype), _applyDecoratedDescriptor(_class8$1.prototype, "fogStart", [_dec24$2], Object.getOwnPropertyDescriptor(_class8$1.prototype, "fogStart"), _class8$1.prototype), _applyDecoratedDescriptor(_class8$1.prototype, "fogEnd", [_dec25$2], Object.getOwnPropertyDescriptor(_class8$1.prototype, "fogEnd"), _class8$1.prototype), _applyDecoratedDescriptor(_class8$1.prototype, "fogAtten", [_dec26$2], Object.getOwnPropertyDescriptor(_class8$1.prototype, "fogAtten"), _class8$1.prototype), _applyDecoratedDescriptor(_class8$1.prototype, "fogTop", [_dec27$2], Object.getOwnPropertyDescriptor(_class8$1.prototype, "fogTop"), _class8$1.prototype), _applyDecoratedDescriptor(_class8$1.prototype, "fogRange", [_dec28$2], Object.getOwnPropertyDescriptor(_class8$1.prototype, "fogRange"), _class8$1.prototype), _initializer18$6 = applyDecoratedInitializer(_class8$1.prototype, "_type", [serializable$5], function () {
         return FogType.LINEAR;
-      }), _initializer19$3 = applyDecoratedInitializer(_class8$1.prototype, "_fogColor", [serializable$2], function () {
+      }), _initializer19$5 = applyDecoratedInitializer(_class8$1.prototype, "_fogColor", [serializable$5], function () {
         return new Color$1('#C8C8C8');
-      }), _initializer20$3 = applyDecoratedInitializer(_class8$1.prototype, "_enabled", [serializable$2], function () {
+      }), _initializer20$4 = applyDecoratedInitializer(_class8$1.prototype, "_enabled", [serializable$5], function () {
         return false;
-      }), _initializer21$3 = applyDecoratedInitializer(_class8$1.prototype, "_fogDensity", [serializable$2], function () {
+      }), _initializer21$4 = applyDecoratedInitializer(_class8$1.prototype, "_fogDensity", [serializable$5], function () {
         return 0.3;
-      }), _initializer22$3 = applyDecoratedInitializer(_class8$1.prototype, "_fogStart", [serializable$2], function () {
+      }), _initializer22$3 = applyDecoratedInitializer(_class8$1.prototype, "_fogStart", [serializable$5], function () {
         return 0.5;
-      }), _initializer23$2 = applyDecoratedInitializer(_class8$1.prototype, "_fogEnd", [serializable$2], function () {
+      }), _initializer23$2 = applyDecoratedInitializer(_class8$1.prototype, "_fogEnd", [serializable$5], function () {
         return 300;
-      }), _initializer24$2 = applyDecoratedInitializer(_class8$1.prototype, "_fogAtten", [serializable$2], function () {
+      }), _initializer24$2 = applyDecoratedInitializer(_class8$1.prototype, "_fogAtten", [serializable$5], function () {
         return 5;
-      }), _initializer25$1 = applyDecoratedInitializer(_class8$1.prototype, "_fogTop", [serializable$2], function () {
+      }), _initializer25$1 = applyDecoratedInitializer(_class8$1.prototype, "_fogTop", [serializable$5], function () {
         return 1.5;
-      }), _initializer26$1 = applyDecoratedInitializer(_class8$1.prototype, "_fogRange", [serializable$2], function () {
+      }), _initializer26$1 = applyDecoratedInitializer(_class8$1.prototype, "_fogRange", [serializable$5], function () {
         return 1.2;
-      }), _initializer27 = applyDecoratedInitializer(_class8$1.prototype, "_accurate", [serializable$2], function () {
+      }), _initializer27 = applyDecoratedInitializer(_class8$1.prototype, "_accurate", [serializable$5], function () {
         return false;
       })), _class8$1)) || _class7$1));
-      var ShadowsInfo = exports("ShadowsInfo", (_dec29 = ccclass$3('cc.ShadowsInfo'), _dec30 = type$2(ShadowType), _dec31 = type$2(CCFloat), _dec32 = type$2(CCFloat), _dec33 = type$2(CCInteger), _dec34 = type$2(ShadowSize), _dec29(_class10$1 = (_class11$1 = function () {
+      var ShadowsInfo = exports("ShadowsInfo", (_dec29$1 = ccclass$6('cc.ShadowsInfo'), _dec30$1 = type$5(ShadowType), _dec31$1 = type$5(CCFloat), _dec32$1 = type$5(CCFloat), _dec33$1 = type$5(CCInteger), _dec34$1 = type$5(ShadowSize), _dec29$1(_class10$1 = (_class11$1 = function () {
         function ShadowsInfo() {
           this._enabled = _initializer28 && _initializer28();
           this._type = _initializer29 && _initializer29();
@@ -37043,28 +37043,28 @@ System.register([], (function (exports, module) {
           }
         }]);
         return ShadowsInfo;
-      }(), (_applyDecoratedDescriptor(_class11$1.prototype, "type", [_dec30], Object.getOwnPropertyDescriptor(_class11$1.prototype, "type"), _class11$1.prototype), _applyDecoratedDescriptor(_class11$1.prototype, "planeHeight", [_dec31], Object.getOwnPropertyDescriptor(_class11$1.prototype, "planeHeight"), _class11$1.prototype), _applyDecoratedDescriptor(_class11$1.prototype, "planeBias", [_dec32], Object.getOwnPropertyDescriptor(_class11$1.prototype, "planeBias"), _class11$1.prototype), _applyDecoratedDescriptor(_class11$1.prototype, "maxReceived", [_dec33], Object.getOwnPropertyDescriptor(_class11$1.prototype, "maxReceived"), _class11$1.prototype), _applyDecoratedDescriptor(_class11$1.prototype, "shadowMapSize", [_dec34], Object.getOwnPropertyDescriptor(_class11$1.prototype, "shadowMapSize"), _class11$1.prototype), _initializer28 = applyDecoratedInitializer(_class11$1.prototype, "_enabled", [serializable$2], function () {
+      }(), (_applyDecoratedDescriptor(_class11$1.prototype, "type", [_dec30$1], Object.getOwnPropertyDescriptor(_class11$1.prototype, "type"), _class11$1.prototype), _applyDecoratedDescriptor(_class11$1.prototype, "planeHeight", [_dec31$1], Object.getOwnPropertyDescriptor(_class11$1.prototype, "planeHeight"), _class11$1.prototype), _applyDecoratedDescriptor(_class11$1.prototype, "planeBias", [_dec32$1], Object.getOwnPropertyDescriptor(_class11$1.prototype, "planeBias"), _class11$1.prototype), _applyDecoratedDescriptor(_class11$1.prototype, "maxReceived", [_dec33$1], Object.getOwnPropertyDescriptor(_class11$1.prototype, "maxReceived"), _class11$1.prototype), _applyDecoratedDescriptor(_class11$1.prototype, "shadowMapSize", [_dec34$1], Object.getOwnPropertyDescriptor(_class11$1.prototype, "shadowMapSize"), _class11$1.prototype), _initializer28 = applyDecoratedInitializer(_class11$1.prototype, "_enabled", [serializable$5], function () {
         return false;
-      }), _initializer29 = applyDecoratedInitializer(_class11$1.prototype, "_type", [serializable$2], function () {
+      }), _initializer29 = applyDecoratedInitializer(_class11$1.prototype, "_type", [serializable$5], function () {
         return ShadowType.Planar;
-      }), _initializer30 = applyDecoratedInitializer(_class11$1.prototype, "_normal", [serializable$2], function () {
+      }), _initializer30 = applyDecoratedInitializer(_class11$1.prototype, "_normal", [serializable$5], function () {
         return new Vec3(0, 1, 0);
-      }), _initializer31 = applyDecoratedInitializer(_class11$1.prototype, "_distance", [serializable$2], function () {
+      }), _initializer31 = applyDecoratedInitializer(_class11$1.prototype, "_distance", [serializable$5], function () {
         return 0;
-      }), _initializer32 = applyDecoratedInitializer(_class11$1.prototype, "_planeBias", [serializable$2], function () {
+      }), _initializer32 = applyDecoratedInitializer(_class11$1.prototype, "_planeBias", [serializable$5], function () {
         return 1.0;
-      }), _initializer33 = applyDecoratedInitializer(_class11$1.prototype, "_shadowColor", [serializable$2], function () {
+      }), _initializer33 = applyDecoratedInitializer(_class11$1.prototype, "_shadowColor", [serializable$5], function () {
         return new Color$1(0, 0, 0, 76);
-      }), _initializer34 = applyDecoratedInitializer(_class11$1.prototype, "_maxReceived", [serializable$2], function () {
+      }), _initializer34 = applyDecoratedInitializer(_class11$1.prototype, "_maxReceived", [serializable$5], function () {
         return 4;
-      }), _initializer35 = applyDecoratedInitializer(_class11$1.prototype, "_size", [serializable$2], function () {
+      }), _initializer35 = applyDecoratedInitializer(_class11$1.prototype, "_size", [serializable$5], function () {
         return new Vec2(1024, 1024);
       })), _class11$1)) || _class10$1));
       legacyCC.ShadowsInfo = ShadowsInfo;
       var DEFAULT_WORLD_MIN_POS = exports("DEFAULT_WORLD_MIN_POS", new Vec3(-1024, -1024, -1024));
       var DEFAULT_WORLD_MAX_POS = exports("DEFAULT_WORLD_MAX_POS", new Vec3(1024.0, 1024.0, 1024.0));
       var DEFAULT_OCTREE_DEPTH = exports("DEFAULT_OCTREE_DEPTH", 8);
-      var OctreeInfo = exports("OctreeInfo", (_dec35 = ccclass$3('cc.OctreeInfo'), _dec36 = type$2(CCInteger), _dec35(_class13$1 = (_class14$1 = function () {
+      var OctreeInfo = exports("OctreeInfo", (_dec35$1 = ccclass$6('cc.OctreeInfo'), _dec36$1 = type$5(CCInteger), _dec35$1(_class13$1 = (_class14$1 = function () {
         function OctreeInfo() {
           this._enabled = _initializer36 && _initializer36();
           this._minPos = _initializer37 && _initializer37();
@@ -37124,17 +37124,17 @@ System.register([], (function (exports, module) {
           }
         }]);
         return OctreeInfo;
-      }(), (_applyDecoratedDescriptor(_class14$1.prototype, "depth", [_dec36], Object.getOwnPropertyDescriptor(_class14$1.prototype, "depth"), _class14$1.prototype), _initializer36 = applyDecoratedInitializer(_class14$1.prototype, "_enabled", [serializable$2], function () {
+      }(), (_applyDecoratedDescriptor(_class14$1.prototype, "depth", [_dec36$1], Object.getOwnPropertyDescriptor(_class14$1.prototype, "depth"), _class14$1.prototype), _initializer36 = applyDecoratedInitializer(_class14$1.prototype, "_enabled", [serializable$5], function () {
         return false;
-      }), _initializer37 = applyDecoratedInitializer(_class14$1.prototype, "_minPos", [serializable$2], function () {
+      }), _initializer37 = applyDecoratedInitializer(_class14$1.prototype, "_minPos", [serializable$5], function () {
         return new Vec3(DEFAULT_WORLD_MIN_POS);
-      }), _initializer38 = applyDecoratedInitializer(_class14$1.prototype, "_maxPos", [serializable$2], function () {
+      }), _initializer38 = applyDecoratedInitializer(_class14$1.prototype, "_maxPos", [serializable$5], function () {
         return new Vec3(DEFAULT_WORLD_MAX_POS);
-      }), _initializer39 = applyDecoratedInitializer(_class14$1.prototype, "_depth", [serializable$2], function () {
+      }), _initializer39 = applyDecoratedInitializer(_class14$1.prototype, "_depth", [serializable$5], function () {
         return DEFAULT_OCTREE_DEPTH;
       })), _class14$1)) || _class13$1));
       legacyCC.OctreeInfo = OctreeInfo;
-      var SkinInfo = exports("SkinInfo", (_dec37 = ccclass$3('cc.SkinInfo'), _dec38 = type$2(CCFloat), _dec39 = type$2(CCFloat), _dec37(_class16$1 = (_class17$1 = function () {
+      var SkinInfo = exports("SkinInfo", (_dec37$1 = ccclass$6('cc.SkinInfo'), _dec38$1 = type$5(CCFloat), _dec39$1 = type$5(CCFloat), _dec37$1(_class16$1 = (_class17$1 = function () {
         function SkinInfo() {
           this._enabled = _initializer40 && _initializer40();
           this._blurRadius = _initializer41 && _initializer41();
@@ -37182,15 +37182,15 @@ System.register([], (function (exports, module) {
           }
         }]);
         return SkinInfo;
-      }(), (_applyDecoratedDescriptor(_class17$1.prototype, "blurRadius", [_dec38], Object.getOwnPropertyDescriptor(_class17$1.prototype, "blurRadius"), _class17$1.prototype), _applyDecoratedDescriptor(_class17$1.prototype, "sssIntensity", [_dec39], Object.getOwnPropertyDescriptor(_class17$1.prototype, "sssIntensity"), _class17$1.prototype), _initializer40 = applyDecoratedInitializer(_class17$1.prototype, "_enabled", [serializable$2], function () {
+      }(), (_applyDecoratedDescriptor(_class17$1.prototype, "blurRadius", [_dec38$1], Object.getOwnPropertyDescriptor(_class17$1.prototype, "blurRadius"), _class17$1.prototype), _applyDecoratedDescriptor(_class17$1.prototype, "sssIntensity", [_dec39$1], Object.getOwnPropertyDescriptor(_class17$1.prototype, "sssIntensity"), _class17$1.prototype), _initializer40 = applyDecoratedInitializer(_class17$1.prototype, "_enabled", [serializable$5], function () {
         return true;
-      }), _initializer41 = applyDecoratedInitializer(_class17$1.prototype, "_blurRadius", [serializable$2], function () {
+      }), _initializer41 = applyDecoratedInitializer(_class17$1.prototype, "_blurRadius", [serializable$5], function () {
         return 0.01;
-      }), _initializer42 = applyDecoratedInitializer(_class17$1.prototype, "_sssIntensity", [serializable$2], function () {
+      }), _initializer42 = applyDecoratedInitializer(_class17$1.prototype, "_sssIntensity", [serializable$5], function () {
         return 3.0;
       })), _class17$1)) || _class16$1));
       legacyCC.SkinInfo = SkinInfo;
-      var PostSettingsInfo = exports("PostSettingsInfo", (_dec40 = ccclass$3('cc.PostSettingsInfo'), _dec41 = type$2(ToneMappingType), _dec40(_class19$1 = (_class20$1 = function () {
+      var PostSettingsInfo = exports("PostSettingsInfo", (_dec40 = ccclass$6('cc.PostSettingsInfo'), _dec41 = type$5(ToneMappingType), _dec40(_class19$1 = (_class20$1 = function () {
         function PostSettingsInfo() {
           this._toneMappingType = _initializer43 && _initializer43();
           this._resource = null;
@@ -37214,11 +37214,11 @@ System.register([], (function (exports, module) {
           }
         }]);
         return PostSettingsInfo;
-      }(), (_applyDecoratedDescriptor(_class20$1.prototype, "toneMappingType", [_dec41], Object.getOwnPropertyDescriptor(_class20$1.prototype, "toneMappingType"), _class20$1.prototype), _initializer43 = applyDecoratedInitializer(_class20$1.prototype, "_toneMappingType", [serializable$2], function () {
+      }(), (_applyDecoratedDescriptor(_class20$1.prototype, "toneMappingType", [_dec41], Object.getOwnPropertyDescriptor(_class20$1.prototype, "toneMappingType"), _class20$1.prototype), _initializer43 = applyDecoratedInitializer(_class20$1.prototype, "_toneMappingType", [serializable$5], function () {
         return ToneMappingType.DEFAULT;
       })), _class20$1)) || _class19$1));
       legacyCC.PostSettingsInfo = PostSettingsInfo;
-      var LightProbeInfo = exports("LightProbeInfo", (_dec42 = ccclass$3('cc.LightProbeInfo'), _dec43 = type$2(CCFloat), _dec44 = type$2(CCInteger), _dec45 = type$2(CCInteger), _dec46 = type$2(CCFloat), _dec47 = type$2(CCFloat), _dec42(_class22$1 = (_class23$1 = function () {
+      var LightProbeInfo = exports("LightProbeInfo", (_dec42 = ccclass$6('cc.LightProbeInfo'), _dec43 = type$5(CCFloat), _dec44 = type$5(CCInteger), _dec45 = type$5(CCInteger), _dec46 = type$5(CCFloat), _dec47 = type$5(CCFloat), _dec42(_class22$1 = (_class23$1 = function () {
         function LightProbeInfo() {
           this._giScale = _initializer44 && _initializer44();
           this._giSamples = _initializer45 && _initializer45();
@@ -37480,26 +37480,26 @@ System.register([], (function (exports, module) {
           }
         }]);
         return LightProbeInfo;
-      }(), (_applyDecoratedDescriptor(_class23$1.prototype, "giScale", [_dec43], Object.getOwnPropertyDescriptor(_class23$1.prototype, "giScale"), _class23$1.prototype), _applyDecoratedDescriptor(_class23$1.prototype, "giSamples", [_dec44], Object.getOwnPropertyDescriptor(_class23$1.prototype, "giSamples"), _class23$1.prototype), _applyDecoratedDescriptor(_class23$1.prototype, "bounces", [_dec45], Object.getOwnPropertyDescriptor(_class23$1.prototype, "bounces"), _class23$1.prototype), _applyDecoratedDescriptor(_class23$1.prototype, "reduceRinging", [_dec46], Object.getOwnPropertyDescriptor(_class23$1.prototype, "reduceRinging"), _class23$1.prototype), _applyDecoratedDescriptor(_class23$1.prototype, "lightProbeSphereVolume", [_dec47], Object.getOwnPropertyDescriptor(_class23$1.prototype, "lightProbeSphereVolume"), _class23$1.prototype), _initializer44 = applyDecoratedInitializer(_class23$1.prototype, "_giScale", [serializable$2], function () {
+      }(), (_applyDecoratedDescriptor(_class23$1.prototype, "giScale", [_dec43], Object.getOwnPropertyDescriptor(_class23$1.prototype, "giScale"), _class23$1.prototype), _applyDecoratedDescriptor(_class23$1.prototype, "giSamples", [_dec44], Object.getOwnPropertyDescriptor(_class23$1.prototype, "giSamples"), _class23$1.prototype), _applyDecoratedDescriptor(_class23$1.prototype, "bounces", [_dec45], Object.getOwnPropertyDescriptor(_class23$1.prototype, "bounces"), _class23$1.prototype), _applyDecoratedDescriptor(_class23$1.prototype, "reduceRinging", [_dec46], Object.getOwnPropertyDescriptor(_class23$1.prototype, "reduceRinging"), _class23$1.prototype), _applyDecoratedDescriptor(_class23$1.prototype, "lightProbeSphereVolume", [_dec47], Object.getOwnPropertyDescriptor(_class23$1.prototype, "lightProbeSphereVolume"), _class23$1.prototype), _initializer44 = applyDecoratedInitializer(_class23$1.prototype, "_giScale", [serializable$5], function () {
         return 1.0;
-      }), _initializer45 = applyDecoratedInitializer(_class23$1.prototype, "_giSamples", [serializable$2], function () {
+      }), _initializer45 = applyDecoratedInitializer(_class23$1.prototype, "_giSamples", [serializable$5], function () {
         return 1024;
-      }), _initializer46 = applyDecoratedInitializer(_class23$1.prototype, "_bounces", [serializable$2], function () {
+      }), _initializer46 = applyDecoratedInitializer(_class23$1.prototype, "_bounces", [serializable$5], function () {
         return 2;
-      }), _initializer47 = applyDecoratedInitializer(_class23$1.prototype, "_reduceRinging", [serializable$2], function () {
+      }), _initializer47 = applyDecoratedInitializer(_class23$1.prototype, "_reduceRinging", [serializable$5], function () {
         return 0.0;
-      }), _initializer48 = applyDecoratedInitializer(_class23$1.prototype, "_showProbe", [serializable$2], function () {
+      }), _initializer48 = applyDecoratedInitializer(_class23$1.prototype, "_showProbe", [serializable$5], function () {
         return true;
-      }), _initializer49 = applyDecoratedInitializer(_class23$1.prototype, "_showWireframe", [serializable$2], function () {
+      }), _initializer49 = applyDecoratedInitializer(_class23$1.prototype, "_showWireframe", [serializable$5], function () {
         return true;
-      }), _initializer50 = applyDecoratedInitializer(_class23$1.prototype, "_showConvex", [serializable$2], function () {
+      }), _initializer50 = applyDecoratedInitializer(_class23$1.prototype, "_showConvex", [serializable$5], function () {
         return false;
-      }), _initializer51 = applyDecoratedInitializer(_class23$1.prototype, "_data", [serializable$2], function () {
+      }), _initializer51 = applyDecoratedInitializer(_class23$1.prototype, "_data", [serializable$5], function () {
         return null;
-      }), _initializer52 = applyDecoratedInitializer(_class23$1.prototype, "_lightProbeSphereVolume", [serializable$2], function () {
+      }), _initializer52 = applyDecoratedInitializer(_class23$1.prototype, "_lightProbeSphereVolume", [serializable$5], function () {
         return 1.0;
       })), _class23$1)) || _class22$1));
-      var SceneGlobals = exports("SceneGlobals", (_dec48 = ccclass$3('cc.SceneGlobals'), _dec49 = type$2(SkyboxInfo), _dec48(_class25 = (_class26 = function () {
+      var SceneGlobals = exports("SceneGlobals", (_dec48 = ccclass$6('cc.SceneGlobals'), _dec49 = type$5(SkyboxInfo), _dec48(_class25 = (_class26 = function () {
         function SceneGlobals() {
           this.ambient = _initializer53 && _initializer53();
           this.shadows = _initializer54 && _initializer54();
@@ -37539,108 +37539,108 @@ System.register([], (function (exports, module) {
           }
         }]);
         return SceneGlobals;
-      }(), (_initializer53 = applyDecoratedInitializer(_class26.prototype, "ambient", [serializable$2], function () {
+      }(), (_initializer53 = applyDecoratedInitializer(_class26.prototype, "ambient", [serializable$5], function () {
         return new AmbientInfo();
-      }), _initializer54 = applyDecoratedInitializer(_class26.prototype, "shadows", [serializable$2], function () {
+      }), _initializer54 = applyDecoratedInitializer(_class26.prototype, "shadows", [serializable$5], function () {
         return new ShadowsInfo();
-      }), _initializer55 = applyDecoratedInitializer(_class26.prototype, "_skybox", [serializable$2], function () {
+      }), _initializer55 = applyDecoratedInitializer(_class26.prototype, "_skybox", [serializable$5], function () {
         return new SkyboxInfo();
-      }), _initializer56 = applyDecoratedInitializer(_class26.prototype, "fog", [serializable$2], function () {
+      }), _initializer56 = applyDecoratedInitializer(_class26.prototype, "fog", [serializable$5], function () {
         return new FogInfo();
-      }), _applyDecoratedDescriptor(_class26.prototype, "skybox", [_dec49], Object.getOwnPropertyDescriptor(_class26.prototype, "skybox"), _class26.prototype), _initializer57 = applyDecoratedInitializer(_class26.prototype, "octree", [serializable$2], function () {
+      }), _applyDecoratedDescriptor(_class26.prototype, "skybox", [_dec49], Object.getOwnPropertyDescriptor(_class26.prototype, "skybox"), _class26.prototype), _initializer57 = applyDecoratedInitializer(_class26.prototype, "octree", [serializable$5], function () {
         return new OctreeInfo();
-      }), _initializer58 = applyDecoratedInitializer(_class26.prototype, "skin", [serializable$2], function () {
+      }), _initializer58 = applyDecoratedInitializer(_class26.prototype, "skin", [serializable$5], function () {
         return new SkinInfo();
-      }), _initializer59 = applyDecoratedInitializer(_class26.prototype, "lightProbeInfo", [serializable$2], function () {
+      }), _initializer59 = applyDecoratedInitializer(_class26.prototype, "lightProbeInfo", [serializable$5], function () {
         return new LightProbeInfo();
-      }), _initializer60 = applyDecoratedInitializer(_class26.prototype, "postSettings", [serializable$2], function () {
+      }), _initializer60 = applyDecoratedInitializer(_class26.prototype, "postSettings", [serializable$5], function () {
         return new PostSettingsInfo();
-      }), _initializer61 = applyDecoratedInitializer(_class26.prototype, "bakedWithStationaryMainLight", [serializable$2], function () {
+      }), _initializer61 = applyDecoratedInitializer(_class26.prototype, "bakedWithStationaryMainLight", [serializable$5], function () {
         return false;
-      }), _initializer62 = applyDecoratedInitializer(_class26.prototype, "bakedWithHighpLightmap", [serializable$2], function () {
+      }), _initializer62 = applyDecoratedInitializer(_class26.prototype, "bakedWithHighpLightmap", [serializable$5], function () {
         return false;
       })), _class26)) || _class25));
       legacyCC.SceneGlobals = SceneGlobals;
 
-      var _dec$S, _dec2$C, _class$R, _class2$G, _initializer$E, _dec3$u, _dec4$j, _dec5$g, _dec6$a, _dec7$9, _dec8$6, _class4$1, _class5, _initializer2$v, _initializer3$p, _initializer4$l, _initializer5$g, _initializer6$c, _dec9$6, _class7, _class8, _initializer7$a, _dec10$3, _dec11$1, _dec12$1, _class10, _class11, _initializer8$a, _initializer9$a, _initializer10$a, _dec13$1, _dec14, _dec15, _class13, _class14, _initializer11$9, _initializer12$8, _dec16, _dec17, _dec18, _class16, _class17, _initializer13$7, _initializer14$6, _dec19, _dec20, _dec21, _dec22, _dec23, _dec24, _class19, _class20, _initializer15$4, _initializer16$4, _initializer17$3, _initializer18$3, _initializer19$2, _initializer20$2, _dec25, _dec26, _dec27, _dec28, _class22, _class23, _initializer21$2, _initializer22$2, _initializer23$1, _initializer24$1, _initializer25, _initializer26;
-      var TargetInfo = (_dec$S = ccclass$3('cc.TargetInfo'), _dec2$C = type$2([CCString]), _dec$S(_class$R = (_class2$G = function TargetInfo() {
-        this.localID = _initializer$E && _initializer$E();
-      }, (_initializer$E = applyDecoratedInitializer(_class2$G.prototype, "localID", [serializable$2, _dec2$C], function () {
+      var _dec$12, _dec2$O, _class$11, _class2$S, _initializer$Q, _dec3$G, _dec4$t, _dec5$p, _dec6$j, _dec7$g, _dec8$c, _class4$5, _class5$4, _initializer2$H, _initializer3$z, _initializer4$u, _initializer5$o, _initializer6$i, _dec9$b, _class7, _class8, _initializer7$g, _dec10$7, _dec11$4, _dec12$4, _class10, _class11, _initializer8$g, _initializer9$f, _initializer10$e, _dec13$3, _dec14$2, _dec15$2, _class13, _class14, _initializer11$c, _initializer12$a, _dec16$1, _dec17$1, _dec18$1, _class16, _class17, _initializer13$9, _initializer14$8, _dec19$1, _dec20$1, _dec21$1, _dec22$1, _dec23$1, _dec24$1, _class19, _class20, _initializer15$6, _initializer16$6, _initializer17$5, _initializer18$5, _initializer19$4, _initializer20$3, _dec25$1, _dec26$1, _dec27$1, _dec28$1, _class22, _class23, _initializer21$3, _initializer22$2, _initializer23$1, _initializer24$1, _initializer25, _initializer26;
+      var TargetInfo = (_dec$12 = ccclass$6('cc.TargetInfo'), _dec2$O = type$5([CCString]), _dec$12(_class$11 = (_class2$S = function TargetInfo() {
+        this.localID = _initializer$Q && _initializer$Q();
+      }, (_initializer$Q = applyDecoratedInitializer(_class2$S.prototype, "localID", [serializable$5, _dec2$O], function () {
         return [];
-      })), _class2$G)) || _class$R);
-      var TargetOverrideInfo = (_dec3$u = ccclass$3('cc.TargetOverrideInfo'), _dec4$j = type$2(CCObject), _dec5$g = type$2(TargetInfo), _dec6$a = type$2([CCString]), _dec7$9 = type$2(Node$1), _dec8$6 = type$2(TargetInfo), _dec3$u(_class4$1 = (_class5 = function TargetOverrideInfo() {
-        this.source = _initializer2$v && _initializer2$v();
-        this.sourceInfo = _initializer3$p && _initializer3$p();
-        this.propertyPath = _initializer4$l && _initializer4$l();
-        this.target = _initializer5$g && _initializer5$g();
-        this.targetInfo = _initializer6$c && _initializer6$c();
-      }, (_initializer2$v = applyDecoratedInitializer(_class5.prototype, "source", [serializable$2, _dec4$j], function () {
+      })), _class2$S)) || _class$11);
+      var TargetOverrideInfo = (_dec3$G = ccclass$6('cc.TargetOverrideInfo'), _dec4$t = type$5(CCObject), _dec5$p = type$5(TargetInfo), _dec6$j = type$5([CCString]), _dec7$g = type$5(Node$1), _dec8$c = type$5(TargetInfo), _dec3$G(_class4$5 = (_class5$4 = function TargetOverrideInfo() {
+        this.source = _initializer2$H && _initializer2$H();
+        this.sourceInfo = _initializer3$z && _initializer3$z();
+        this.propertyPath = _initializer4$u && _initializer4$u();
+        this.target = _initializer5$o && _initializer5$o();
+        this.targetInfo = _initializer6$i && _initializer6$i();
+      }, (_initializer2$H = applyDecoratedInitializer(_class5$4.prototype, "source", [serializable$5, _dec4$t], function () {
         return null;
-      }), _initializer3$p = applyDecoratedInitializer(_class5.prototype, "sourceInfo", [serializable$2, _dec5$g], function () {
+      }), _initializer3$z = applyDecoratedInitializer(_class5$4.prototype, "sourceInfo", [serializable$5, _dec5$p], function () {
         return null;
-      }), _initializer4$l = applyDecoratedInitializer(_class5.prototype, "propertyPath", [serializable$2, _dec6$a], function () {
+      }), _initializer4$u = applyDecoratedInitializer(_class5$4.prototype, "propertyPath", [serializable$5, _dec6$j], function () {
         return [];
-      }), _initializer5$g = applyDecoratedInitializer(_class5.prototype, "target", [serializable$2, _dec7$9], function () {
+      }), _initializer5$o = applyDecoratedInitializer(_class5$4.prototype, "target", [serializable$5, _dec7$g], function () {
         return null;
-      }), _initializer6$c = applyDecoratedInitializer(_class5.prototype, "targetInfo", [serializable$2, _dec8$6], function () {
+      }), _initializer6$i = applyDecoratedInitializer(_class5$4.prototype, "targetInfo", [serializable$5, _dec8$c], function () {
         return null;
-      })), _class5)) || _class4$1);
-      var CompPrefabInfo = (_dec9$6 = ccclass$3('cc.CompPrefabInfo'), _dec9$6(_class7 = (_class8 = function CompPrefabInfo() {
-        this.fileId = _initializer7$a && _initializer7$a();
-      }, (_initializer7$a = applyDecoratedInitializer(_class8.prototype, "fileId", [serializable$2], function () {
+      })), _class5$4)) || _class4$5);
+      var CompPrefabInfo = (_dec9$b = ccclass$6('cc.CompPrefabInfo'), _dec9$b(_class7 = (_class8 = function CompPrefabInfo() {
+        this.fileId = _initializer7$g && _initializer7$g();
+      }, (_initializer7$g = applyDecoratedInitializer(_class8.prototype, "fileId", [serializable$5], function () {
         return '';
       })), _class8)) || _class7);
-      var PropertyOverrideInfo = (_dec10$3 = ccclass$3('CCPropertyOverrideInfo'), _dec11$1 = type$2(TargetInfo), _dec12$1 = type$2([CCString]), _dec10$3(_class10 = (_class11 = function () {
+      var PropertyOverrideInfo = (_dec10$7 = ccclass$6('CCPropertyOverrideInfo'), _dec11$4 = type$5(TargetInfo), _dec12$4 = type$5([CCString]), _dec10$7(_class10 = (_class11 = function () {
         function PropertyOverrideInfo() {
-          this.targetInfo = _initializer8$a && _initializer8$a();
-          this.propertyPath = _initializer9$a && _initializer9$a();
-          this.value = _initializer10$a && _initializer10$a();
+          this.targetInfo = _initializer8$g && _initializer8$g();
+          this.propertyPath = _initializer9$f && _initializer9$f();
+          this.value = _initializer10$e && _initializer10$e();
         }
         var _proto = PropertyOverrideInfo.prototype;
         _proto.isTarget = function isTarget(localID, propPath) {
         };
         return PropertyOverrideInfo;
-      }(), (_initializer8$a = applyDecoratedInitializer(_class11.prototype, "targetInfo", [serializable$2, _dec11$1], function () {
+      }(), (_initializer8$g = applyDecoratedInitializer(_class11.prototype, "targetInfo", [serializable$5, _dec11$4], function () {
         return null;
-      }), _initializer9$a = applyDecoratedInitializer(_class11.prototype, "propertyPath", [serializable$2, _dec12$1], function () {
+      }), _initializer9$f = applyDecoratedInitializer(_class11.prototype, "propertyPath", [serializable$5, _dec12$4], function () {
         return [];
-      }), _initializer10$a = applyDecoratedInitializer(_class11.prototype, "value", [serializable$2], null)), _class11)) || _class10);
-      var MountedChildrenInfo = (_dec13$1 = ccclass$3('cc.MountedChildrenInfo'), _dec14 = type$2(TargetInfo), _dec15 = type$2([Node$1]), _dec13$1(_class13 = (_class14 = function () {
+      }), _initializer10$e = applyDecoratedInitializer(_class11.prototype, "value", [serializable$5], null)), _class11)) || _class10);
+      var MountedChildrenInfo = (_dec13$3 = ccclass$6('cc.MountedChildrenInfo'), _dec14$2 = type$5(TargetInfo), _dec15$2 = type$5([Node$1]), _dec13$3(_class13 = (_class14 = function () {
         function MountedChildrenInfo() {
-          this.targetInfo = _initializer11$9 && _initializer11$9();
-          this.nodes = _initializer12$8 && _initializer12$8();
+          this.targetInfo = _initializer11$c && _initializer11$c();
+          this.nodes = _initializer12$a && _initializer12$a();
         }
         var _proto2 = MountedChildrenInfo.prototype;
         _proto2.isTarget = function isTarget(localID) {
         };
         return MountedChildrenInfo;
-      }(), (_initializer11$9 = applyDecoratedInitializer(_class14.prototype, "targetInfo", [serializable$2, _dec14], function () {
+      }(), (_initializer11$c = applyDecoratedInitializer(_class14.prototype, "targetInfo", [serializable$5, _dec14$2], function () {
         return null;
-      }), _initializer12$8 = applyDecoratedInitializer(_class14.prototype, "nodes", [serializable$2, _dec15], function () {
+      }), _initializer12$a = applyDecoratedInitializer(_class14.prototype, "nodes", [serializable$5, _dec15$2], function () {
         return [];
       })), _class14)) || _class13);
-      var MountedComponentsInfo = (_dec16 = ccclass$3('cc.MountedComponentsInfo'), _dec17 = type$2(TargetInfo), _dec18 = type$2([Component]), _dec16(_class16 = (_class17 = function () {
+      var MountedComponentsInfo = (_dec16$1 = ccclass$6('cc.MountedComponentsInfo'), _dec17$1 = type$5(TargetInfo), _dec18$1 = type$5([Component]), _dec16$1(_class16 = (_class17 = function () {
         function MountedComponentsInfo() {
-          this.targetInfo = _initializer13$7 && _initializer13$7();
-          this.components = _initializer14$6 && _initializer14$6();
+          this.targetInfo = _initializer13$9 && _initializer13$9();
+          this.components = _initializer14$8 && _initializer14$8();
         }
         var _proto3 = MountedComponentsInfo.prototype;
         _proto3.isTarget = function isTarget(localID) {
         };
         return MountedComponentsInfo;
-      }(), (_initializer13$7 = applyDecoratedInitializer(_class17.prototype, "targetInfo", [serializable$2, _dec17], function () {
+      }(), (_initializer13$9 = applyDecoratedInitializer(_class17.prototype, "targetInfo", [serializable$5, _dec17$1], function () {
         return null;
-      }), _initializer14$6 = applyDecoratedInitializer(_class17.prototype, "components", [serializable$2, _dec18], function () {
+      }), _initializer14$8 = applyDecoratedInitializer(_class17.prototype, "components", [serializable$5, _dec18$1], function () {
         return [];
       })), _class17)) || _class16);
-      var PrefabInstance = (_dec19 = ccclass$3('cc.PrefabInstance'), _dec20 = type$2(Node$1), _dec21 = type$2([MountedChildrenInfo]), _dec22 = type$2([MountedComponentsInfo]), _dec23 = type$2([PropertyOverrideInfo]), _dec24 = type$2([TargetInfo]), _dec19(_class19 = (_class20 = function () {
+      var PrefabInstance = (_dec19$1 = ccclass$6('cc.PrefabInstance'), _dec20$1 = type$5(Node$1), _dec21$1 = type$5([MountedChildrenInfo]), _dec22$1 = type$5([MountedComponentsInfo]), _dec23$1 = type$5([PropertyOverrideInfo]), _dec24$1 = type$5([TargetInfo]), _dec19$1(_class19 = (_class20 = function () {
         function PrefabInstance() {
-          this.fileId = _initializer15$4 && _initializer15$4();
-          this.prefabRootNode = _initializer16$4 && _initializer16$4();
-          this.mountedChildren = _initializer17$3 && _initializer17$3();
-          this.mountedComponents = _initializer18$3 && _initializer18$3();
-          this.propertyOverrides = _initializer19$2 && _initializer19$2();
-          this.removedComponents = _initializer20$2 && _initializer20$2();
+          this.fileId = _initializer15$6 && _initializer15$6();
+          this.prefabRootNode = _initializer16$6 && _initializer16$6();
+          this.mountedChildren = _initializer17$5 && _initializer17$5();
+          this.mountedComponents = _initializer18$5 && _initializer18$5();
+          this.propertyOverrides = _initializer19$4 && _initializer19$4();
+          this.removedComponents = _initializer20$3 && _initializer20$3();
           this.targetMap = {};
           this.expanded = false;
         }
@@ -37650,27 +37650,27 @@ System.register([], (function (exports, module) {
         _proto4.removePropertyOverride = function removePropertyOverride(localID, propPath) {
         };
         return PrefabInstance;
-      }(), (_initializer15$4 = applyDecoratedInitializer(_class20.prototype, "fileId", [serializable$2], function () {
+      }(), (_initializer15$6 = applyDecoratedInitializer(_class20.prototype, "fileId", [serializable$5], function () {
         return '';
-      }), _initializer16$4 = applyDecoratedInitializer(_class20.prototype, "prefabRootNode", [serializable$2, _dec20], null), _initializer17$3 = applyDecoratedInitializer(_class20.prototype, "mountedChildren", [serializable$2, _dec21], function () {
+      }), _initializer16$6 = applyDecoratedInitializer(_class20.prototype, "prefabRootNode", [serializable$5, _dec20$1], null), _initializer17$5 = applyDecoratedInitializer(_class20.prototype, "mountedChildren", [serializable$5, _dec21$1], function () {
         return [];
-      }), _initializer18$3 = applyDecoratedInitializer(_class20.prototype, "mountedComponents", [serializable$2, _dec22], function () {
+      }), _initializer18$5 = applyDecoratedInitializer(_class20.prototype, "mountedComponents", [serializable$5, _dec22$1], function () {
         return [];
-      }), _initializer19$2 = applyDecoratedInitializer(_class20.prototype, "propertyOverrides", [serializable$2, _dec23], function () {
+      }), _initializer19$4 = applyDecoratedInitializer(_class20.prototype, "propertyOverrides", [serializable$5, _dec23$1], function () {
         return [];
-      }), _initializer20$2 = applyDecoratedInitializer(_class20.prototype, "removedComponents", [serializable$2, _dec24], function () {
+      }), _initializer20$3 = applyDecoratedInitializer(_class20.prototype, "removedComponents", [serializable$5, _dec24$1], function () {
         return [];
       })), _class20)) || _class19);
-      var PrefabInfo = (_dec25 = ccclass$3('cc.PrefabInfo'), _dec26 = type$2(Node$1), _dec27 = type$2(PrefabInstance), _dec28 = type$2([TargetOverrideInfo]), _dec25(_class22 = (_class23 = function PrefabInfo() {
-        this.root = _initializer21$2 && _initializer21$2();
+      var PrefabInfo = (_dec25$1 = ccclass$6('cc.PrefabInfo'), _dec26$1 = type$5(Node$1), _dec27$1 = type$5(PrefabInstance), _dec28$1 = type$5([TargetOverrideInfo]), _dec25$1(_class22 = (_class23 = function PrefabInfo() {
+        this.root = _initializer21$3 && _initializer21$3();
         this.asset = _initializer22$2 && _initializer22$2();
         this.fileId = _initializer23$1 && _initializer23$1();
         this.instance = _initializer24$1 && _initializer24$1();
         this.targetOverrides = _initializer25 && _initializer25();
         this.nestedPrefabInstanceRoots = _initializer26 && _initializer26();
-      }, (_initializer21$2 = applyDecoratedInitializer(_class23.prototype, "root", [serializable$2, _dec26], null), _initializer22$2 = applyDecoratedInitializer(_class23.prototype, "asset", [serializable$2], null), _initializer23$1 = applyDecoratedInitializer(_class23.prototype, "fileId", [serializable$2], function () {
+      }, (_initializer21$3 = applyDecoratedInitializer(_class23.prototype, "root", [serializable$5, _dec26$1], null), _initializer22$2 = applyDecoratedInitializer(_class23.prototype, "asset", [serializable$5], null), _initializer23$1 = applyDecoratedInitializer(_class23.prototype, "fileId", [serializable$5], function () {
         return '';
-      }), _initializer24$1 = applyDecoratedInitializer(_class23.prototype, "instance", [serializable$2, _dec27], null), _initializer25 = applyDecoratedInitializer(_class23.prototype, "targetOverrides", [serializable$2, _dec28], null), _initializer26 = applyDecoratedInitializer(_class23.prototype, "nestedPrefabInstanceRoots", [serializable$2], null)), _class23)) || _class22);
+      }), _initializer24$1 = applyDecoratedInitializer(_class23.prototype, "instance", [serializable$5, _dec27$1], null), _initializer25 = applyDecoratedInitializer(_class23.prototype, "targetOverrides", [serializable$5, _dec28$1], null), _initializer26 = applyDecoratedInitializer(_class23.prototype, "nestedPrefabInstanceRoots", [serializable$5], null)), _class23)) || _class22);
       cclegacy._PrefabInfo = PrefabInfo;
 
       function createNodeWithPrefab(node) {
@@ -37988,7 +37988,7 @@ System.register([], (function (exports, module) {
         }
       }
 
-      var utils = /*#__PURE__*/Object.freeze({
+      var utils$1 = /*#__PURE__*/Object.freeze({
         __proto__: null,
         CompPrefabInfo: CompPrefabInfo,
         MountedChildrenInfo: MountedChildrenInfo,
@@ -38011,8 +38011,8 @@ System.register([], (function (exports, module) {
         getTarget: getTarget
       });
 
-      var _dec$R, _class$Q, _class2$F, _initializer$D, _initializer2$u;
-      var Scene = exports("Scene", (_dec$R = ccclass$3('cc.Scene'), _dec$R(_class$Q = (_class2$F = function (_Node) {
+      var _dec$11, _class$10, _class2$R, _initializer$P, _initializer2$G;
+      var Scene = exports("Scene", (_dec$11 = ccclass$6('cc.Scene'), _dec$11(_class$10 = (_class2$R = function (_Node) {
         _inheritsLoose(Scene, _Node);
         var _proto = Scene.prototype;
         _proto._updateScene = function _updateScene() {
@@ -38021,8 +38021,8 @@ System.register([], (function (exports, module) {
         function Scene(name) {
           var _this;
           _this = _Node.call(this, name) || this;
-          _this.autoReleaseAssets = _initializer$D && _initializer$D();
-          _this._globals = _initializer2$u && _initializer2$u();
+          _this.autoReleaseAssets = _initializer$P && _initializer$P();
+          _this._globals = _initializer2$G && _initializer2$G();
           _this.dependAssets = null;
           _this._renderScene = null;
           _this._prefabSyncedInLiveReload = false;
@@ -38092,20 +38092,20 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Scene;
-      }(Node$1), (_initializer$D = applyDecoratedInitializer(_class2$F.prototype, "autoReleaseAssets", [serializable$2], function () {
+      }(Node$1), (_initializer$P = applyDecoratedInitializer(_class2$R.prototype, "autoReleaseAssets", [serializable$5], function () {
         return false;
-      }), _initializer2$u = applyDecoratedInitializer(_class2$F.prototype, "_globals", [serializable$2], function () {
+      }), _initializer2$G = applyDecoratedInitializer(_class2$R.prototype, "_globals", [serializable$5], function () {
         return new SceneGlobals();
-      })), _class2$F)) || _class$Q));
+      })), _class2$R)) || _class$10));
       legacyCC.Scene = Scene;
 
-      var _dec$Q, _class$P, _class2$E, _initializer$C;
-      var SceneAsset = exports("SceneAsset", (_dec$Q = ccclass$3('cc.SceneAsset'), _dec$Q(_class$P = (_class2$E = function (_Asset) {
+      var _dec$10, _class$$, _class2$Q, _initializer$O;
+      var SceneAsset = exports("SceneAsset", (_dec$10 = ccclass$6('cc.SceneAsset'), _dec$10(_class$$ = (_class2$Q = function (_Asset) {
         _inheritsLoose(SceneAsset, _Asset);
         function SceneAsset(name) {
           var _this;
           _this = _Asset.call(this, name) || this;
-          _this.scene = _initializer$C && _initializer$C();
+          _this.scene = _initializer$O && _initializer$O();
           return _this;
         }
         var _proto = SceneAsset.prototype;
@@ -38117,9 +38117,9 @@ System.register([], (function (exports, module) {
           return !!this.scene;
         };
         return SceneAsset;
-      }(Asset), (_initializer$C = applyDecoratedInitializer(_class2$E.prototype, "scene", [serializable$2], function () {
+      }(Asset), (_initializer$O = applyDecoratedInitializer(_class2$Q.prototype, "scene", [serializable$5], function () {
         return null;
-      })), _class2$E)) || _class$P));
+      })), _class2$Q)) || _class$$));
       cclegacy.SceneAsset = SceneAsset;
 
       deprecateModuleExportedName({
@@ -41970,7 +41970,7 @@ System.register([], (function (exports, module) {
         return SubModel;
       }();
 
-      var m4_1$1 = new Mat4();
+      var m4_1$4 = new Mat4();
       var shadowMapPatches = [{
         name: 'CC_RECEIVE_SHADOW',
         value: true
@@ -42136,9 +42136,9 @@ System.register([], (function (exports, module) {
           }
           if ((hasNonInstancingPass || forceUpdateUBO) && this._localBuffer) {
             Mat4.toArray(this._localData, worldMatrix, 0);
-            Mat4.invert(m4_1$1, worldMatrix);
-            Mat4.transpose(m4_1$1, m4_1$1);
-            Mat4.toArray(this._localData, m4_1$1, 16);
+            Mat4.invert(m4_1$4, worldMatrix);
+            Mat4.transpose(m4_1$4, m4_1$4);
+            Mat4.toArray(this._localData, m4_1$4, 16);
             this._localBuffer.update(this._localData);
           }
         };
@@ -42810,7 +42810,7 @@ System.register([], (function (exports, module) {
       var nt2lm = function nt2lm(size) {
         return 4 * Math.PI * Math.PI * size * size;
       };
-      var Light = function () {
+      var Light$1 = function () {
         function Light() {
           this._baked = false;
           this._color = v3(1, 1, 1);
@@ -42935,7 +42935,7 @@ System.register([], (function (exports, module) {
 
       var _forward$2 = new Vec3(0, 0, -1);
       var _v3 = new Vec3();
-      var DirectionalLight = function (_Light) {
+      var DirectionalLight$1 = function (_Light) {
         _inheritsLoose(DirectionalLight, _Light);
         function DirectionalLight() {
           var _this;
@@ -43177,9 +43177,9 @@ System.register([], (function (exports, module) {
           }
         }]);
         return DirectionalLight;
-      }(Light);
+      }(Light$1);
 
-      var SphereLight = function (_Light) {
+      var SphereLight$1 = function (_Light) {
         _inheritsLoose(SphereLight, _Light);
         function SphereLight() {
           var _this;
@@ -43271,7 +43271,7 @@ System.register([], (function (exports, module) {
           }
         }]);
         return SphereLight;
-      }(Light);
+      }(Light$1);
 
       var _forward$1 = new Vec3(0, 0, -1);
       var _qt = new Quat();
@@ -43279,7 +43279,7 @@ System.register([], (function (exports, module) {
       var _matProj = new Mat4();
       var _matViewProj = new Mat4();
       var _matViewProjInv = new Mat4();
-      var SpotLight = function (_Light) {
+      var SpotLight$1 = function (_Light) {
         _inheritsLoose(SpotLight, _Light);
         function SpotLight() {
           var _this;
@@ -43456,9 +43456,9 @@ System.register([], (function (exports, module) {
           }
         }]);
         return SpotLight;
-      }(Light);
+      }(Light$1);
 
-      var PointLight = function (_Light) {
+      var PointLight$1 = function (_Light) {
         _inheritsLoose(PointLight, _Light);
         function PointLight() {
           var _this;
@@ -43539,10 +43539,10 @@ System.register([], (function (exports, module) {
           }
         }]);
         return PointLight;
-      }(Light);
+      }(Light$1);
 
       var _forward = new Vec3(0, 0, -1);
-      var RangedDirectionalLight = function (_Light) {
+      var RangedDirectionalLight$1 = function (_Light) {
         _inheritsLoose(RangedDirectionalLight, _Light);
         function RangedDirectionalLight() {
           var _this;
@@ -43625,9 +43625,9 @@ System.register([], (function (exports, module) {
           }
         }]);
         return RangedDirectionalLight;
-      }(Light);
+      }(Light$1);
 
-      var _dec$P, _class$O;
+      var _dec$$, _class$_;
       var _colorAttachment = new ColorAttachment();
       _colorAttachment.format = 35;
       var _depthStencilAttachment = new DepthStencilAttachment();
@@ -43638,7 +43638,7 @@ System.register([], (function (exports, module) {
         height: 1,
         renderPassInfo: passInfo
       };
-      var RenderTexture = exports("RenderTexture", (_dec$P = ccclass$3('cc.RenderTexture'), _dec$P(_class$O = function (_TextureBase) {
+      var RenderTexture = exports("RenderTexture", (_dec$$ = ccclass$6('cc.RenderTexture'), _dec$$(_class$_ = function (_TextureBase) {
         _inheritsLoose(RenderTexture, _TextureBase);
         function RenderTexture(name) {
           var _this;
@@ -43753,7 +43753,7 @@ System.register([], (function (exports, module) {
           }
         }]);
         return RenderTexture;
-      }(TextureBase)) || _class$O));
+      }(TextureBase)) || _class$_));
       cclegacy.RenderTexture = RenderTexture;
 
       var ProbeClearFlag = {
@@ -43766,7 +43766,7 @@ System.register([], (function (exports, module) {
       };
       var cameraDir = [v3(0, -90, 0), v3(0, 90, 0), v3(90, 0, 0), v3(-90, 0, 0), v3(0, 0, 0), v3(0, 180, 0)];
       var tempVec3 = v3();
-      var ReflectionProbe = function () {
+      var ReflectionProbe$1 = function () {
         function ReflectionProbe(id) {
           this.bakedCubeTextures = [];
           this.realtimePlanarTexture = null;
@@ -44142,7 +44142,7 @@ System.register([], (function (exports, module) {
         }]);
         return LODData;
       }();
-      var LODGroup = function () {
+      var LODGroup$1 = function () {
         function LODGroup() {
           this.scene = undefined;
           this.node = null;
@@ -44274,25 +44274,25 @@ System.register([], (function (exports, module) {
         CameraType: CameraType,
         CameraUsage: CameraUsage,
         ColorTemperatureToRGB: ColorTemperatureToRGB,
-        DirectionalLight: DirectionalLight,
+        DirectionalLight: DirectionalLight$1,
         EnvironmentLightingType: EnvironmentLightingType,
         FOG_TYPE_NONE: FOG_TYPE_NONE,
         Fog: Fog,
         FogType: FogType,
         LODData: LODData,
-        LODGroup: LODGroup,
-        Light: Light,
+        LODGroup: LODGroup$1,
+        Light: Light$1,
         LightType: LightType,
         Model: Model,
         ModelType: ModelType,
         Octree: Octree,
         PCFType: PCFType,
-        PointLight: PointLight,
+        PointLight: PointLight$1,
         PostSettings: PostSettings,
         ProbeClearFlag: ProbeClearFlag,
         ProbeType: ProbeType,
-        RangedDirectionalLight: RangedDirectionalLight,
-        ReflectionProbe: ReflectionProbe,
+        RangedDirectionalLight: RangedDirectionalLight$1,
+        ReflectionProbe: ReflectionProbe$1,
         SKYBOX_FLAG: SKYBOX_FLAG,
         ShadowSize: ShadowSize,
         ShadowType: ShadowType,
@@ -44300,8 +44300,8 @@ System.register([], (function (exports, module) {
         Skin: Skin,
         SkyBoxFlagValue: SkyBoxFlagValue,
         Skybox: Skybox,
-        SphereLight: SphereLight,
-        SpotLight: SpotLight,
+        SphereLight: SphereLight$1,
+        SpotLight: SpotLight$1,
         SubModel: SubModel,
         ToneMappingType: ToneMappingType,
         TrackingType: TrackingType,
@@ -45567,7 +45567,7 @@ System.register([], (function (exports, module) {
       CCClass.Attr.setClassAttr(EventHandler, 'target', 'type', 'Object');
       CCClass.Attr.setClassAttr(EventHandler, 'target', 'ctor', Node$1);
 
-      var _dec$O, _class$N;
+      var _dec$_, _class$Z;
       replaceProperty(Node$1.prototype, 'Node', [{
         name: 'childrenCount',
         newName: 'children.length',
@@ -45764,7 +45764,7 @@ System.register([], (function (exports, module) {
       }]);
       var HideInHierarchy = 1024;
       var DontSave = 8;
-      var PrivateNode = exports("PrivateNode", (_dec$O = ccclass$3('cc.PrivateNode'), _dec$O(_class$N = function (_Node) {
+      var PrivateNode = exports("PrivateNode", (_dec$_ = ccclass$6('cc.PrivateNode'), _dec$_(_class$Z = function (_Node) {
         _inheritsLoose(PrivateNode, _Node);
         function PrivateNode(name) {
           var _this;
@@ -45774,7 +45774,7 @@ System.register([], (function (exports, module) {
           return _this;
         }
         return PrivateNode;
-      }(Node$1)) || _class$N));
+      }(Node$1)) || _class$Z));
       replaceProperty(SystemEventType, 'SystemEventType', ['MOUSE_ENTER', 'MOUSE_LEAVE', 'TRANSFORM_CHANGED', 'SCENE_CHANGED_FOR_PERSISTS', 'SIZE_CHANGED', 'ANCHOR_CHANGED', 'COLOR_CHANGED', 'CHILD_ADDED', 'CHILD_REMOVED', 'PARENT_CHANGED', 'NODE_DESTROYED', 'LAYER_CHANGED', 'SIBLING_ORDER_CHANGED'].map(function (name) {
         return {
           name: name,
@@ -46666,20 +46666,20 @@ System.register([], (function (exports, module) {
         return parser.result;
       }
 
-      var _dec$N, _class$M, _class2$D, _initializer$B, _initializer2$t, _initializer3$o, _class3$o;
+      var _dec$Z, _class$Y, _class2$P, _initializer$N, _initializer2$F, _initializer3$y, _class3$q;
       var OptimizationPolicy = Enum({
         AUTO: 0,
         SINGLE_INSTANCE: 1,
         MULTI_INSTANCE: 2
       });
-      var Prefab = exports("Prefab", (_dec$N = ccclass$3('cc.Prefab'), _dec$N(_class$M = (_class2$D = (_class3$o = function (_Asset) {
+      var Prefab = exports("Prefab", (_dec$Z = ccclass$6('cc.Prefab'), _dec$Z(_class$Y = (_class2$P = (_class3$q = function (_Asset) {
         _inheritsLoose(Prefab, _Asset);
         function Prefab() {
           var _this;
           _this = _Asset.call(this) || this;
-          _this.data = _initializer$B && _initializer$B();
-          _this.optimizationPolicy = _initializer2$t && _initializer2$t();
-          _this.persistent = _initializer3$o && _initializer3$o();
+          _this.data = _initializer$N && _initializer$N();
+          _this.optimizationPolicy = _initializer2$F && _initializer2$F();
+          _this.persistent = _initializer3$y && _initializer3$y();
           _this._createFunction = null;
           _this._instantiatedTimes = 0;
           return _this;
@@ -46743,14 +46743,14 @@ System.register([], (function (exports, module) {
           applyTargetOverrides(rootNode);
         };
         return Prefab;
-      }(Asset), _class3$o.OptimizationPolicy = OptimizationPolicy, _class3$o.OptimizationPolicyThreshold = 3, _class3$o), (_initializer$B = applyDecoratedInitializer(_class2$D.prototype, "data", [serializable$2], function () {
+      }(Asset), _class3$q.OptimizationPolicy = OptimizationPolicy, _class3$q.OptimizationPolicyThreshold = 3, _class3$q), (_initializer$N = applyDecoratedInitializer(_class2$P.prototype, "data", [serializable$5], function () {
         return null;
-      }), _initializer2$t = applyDecoratedInitializer(_class2$D.prototype, "optimizationPolicy", [serializable$2], function () {
+      }), _initializer2$F = applyDecoratedInitializer(_class2$P.prototype, "optimizationPolicy", [serializable$5], function () {
         return OptimizationPolicy.AUTO;
-      }), _initializer3$o = applyDecoratedInitializer(_class2$D.prototype, "persistent", [serializable$2], function () {
+      }), _initializer3$y = applyDecoratedInitializer(_class2$P.prototype, "persistent", [serializable$5], function () {
         return false;
-      })), _class2$D)) || _class$M));
-      value(Prefab, '_utils', utils);
+      })), _class2$P)) || _class$Y));
+      value(Prefab, '_utils', utils$1);
       legacyCC.Prefab = Prefab;
       {
         obsolete(legacyCC, 'cc._Prefab', 'Prefab');
@@ -47832,6 +47832,39 @@ System.register([], (function (exports, module) {
             target[writer](y, data[info.count * iSeg + iComponent], isLittleEndian);
           }
         }
+      }
+      function readBuffer(target, format, offset, length, stride, out) {
+        if (format === undefined) {
+          format = 11;
+        }
+        if (offset === undefined) {
+          offset = 0;
+        }
+        if (length === undefined) {
+          length = target.byteLength - offset;
+        }
+        if (stride === undefined) {
+          stride = 0;
+        }
+        if (out === undefined) {
+          out = [];
+        }
+        var info = FormatInfos[format];
+        if (!stride) {
+          stride = info.size;
+        }
+        var reader = "get" + _getDataViewType(info);
+        var componentBytesLength = info.size / info.count;
+        var nSeg = Math.floor(length / stride);
+        var isLittleEndian = sys.isLittleEndian;
+        for (var iSeg = 0; iSeg < nSeg; ++iSeg) {
+          var x = offset + stride * iSeg;
+          for (var iComponent = 0; iComponent < info.count; ++iComponent) {
+            var y = x + componentBytesLength * iComponent;
+            out[info.count * iSeg + iComponent] = target[reader](y, isLittleEndian);
+          }
+        }
+        return out;
       }
       function mapBuffer(target, callback, format, offset, length, stride, out) {
         if (format === undefined) {
@@ -50539,6 +50572,47 @@ System.register([], (function (exports, module) {
       director.registerSystem('dynamicAtlasManager', dynamicAtlasManager, 0);
       cclegacy.internal.dynamicAtlasManager = dynamicAtlasManager;
 
+      function toPPM(buffer, w, h) {
+        return "P3 " + w + " " + h + " 255\n" + buffer.filter(function (e, i) {
+          return i % 4 < 3;
+        }).toString() + "\n";
+      }
+
+      var _keyMap = {
+        positions: "a_position",
+        normals: "a_normal",
+        uvs: "a_texCoord",
+        colors: "a_color"
+      };
+      function readMesh(mesh, iPrimitive) {
+        if (iPrimitive === undefined) {
+          iPrimitive = 0;
+        }
+        var out = {
+          positions: []
+        };
+        var dataView = new DataView(mesh.data.buffer, mesh.data.byteOffset, mesh.data.byteLength);
+        var struct = mesh.struct;
+        var primitive = struct.primitives[iPrimitive];
+        primitive.vertexBundelIndices.forEach(function (idx) {
+          var bundle = struct.vertexBundles[idx];
+          var offset = bundle.view.offset;
+          var _bundle$view = bundle.view,
+            length = _bundle$view.length,
+            stride = _bundle$view.stride;
+          bundle.attributes.forEach(function (attr) {
+            var name = _keyMap[attr.name];
+            if (name) {
+              out[name] = (out[name] || []).concat(readBuffer(dataView, attr.format, offset, length, stride));
+            }
+            offset += FormatInfos[attr.format].size;
+          });
+        });
+        var view = primitive.indexView;
+        out.indices = readBuffer(dataView, Format["R" + view.stride * 8 + "UI"], view.offset, view.length);
+        return out;
+      }
+
       var BufferBlob = function () {
         function BufferBlob() {
           this._arrayBufferOrPaddings = [];
@@ -51387,7 +51461,7 @@ System.register([], (function (exports, module) {
       _p.Inflate.BufferType = _p.Inflate["BufferType"];
       _p.Inflate.prototype.decompress = _p.Inflate.prototype["decompress"];
 
-      var _dec$M, _class$L, _class2$C, _initializer$A, _initializer2$s, _initializer3$n;
+      var _dec$Y, _class$X, _class2$O, _initializer$M, _initializer2$E, _initializer3$x;
       var vec3Add = Vec3.add;
       var vec3MultiplyScalar = Vec3.multiplyScalar;
       var vec3Subtract = Vec3.subtract;
@@ -51409,20 +51483,20 @@ System.register([], (function (exports, module) {
             return Uint8Array;
         }
       }
-      var v3_1$1 = new Vec3();
-      var v3_2 = new Vec3();
+      var v3_1$3 = new Vec3();
+      var v3_2$1 = new Vec3();
       var globalEmptyMeshBuffer = new Uint8Array();
-      var Mesh = (_dec$M = ccclass$3('cc.Mesh'), _dec$M(_class$L = (_class2$C = function (_Asset) {
+      var Mesh = exports("Mesh", (_dec$Y = ccclass$6('cc.Mesh'), _dec$Y(_class$X = (_class2$O = function (_Asset) {
         _inheritsLoose(Mesh, _Asset);
         function Mesh(name) {
           var _this;
           _this = _Asset.call(this, name) || this;
           _this.morphRendering = null;
-          _this._struct = _initializer$A && _initializer$A();
-          _this._hash = _initializer2$s && _initializer2$s();
+          _this._struct = _initializer$M && _initializer$M();
+          _this._hash = _initializer2$E && _initializer2$E();
           _this._data = globalEmptyMeshBuffer;
           _this._initialized = false;
-          _this._allowDataAccess = _initializer3$n && _initializer3$n();
+          _this._allowDataAccess = _initializer3$x && _initializer3$x();
           _this._isMeshDataUploaded = false;
           _this._renderingSubMeshes = null;
           _this._boneSpaceBounds = new Map();
@@ -51692,18 +51766,18 @@ System.register([], (function (exports, module) {
             }
             var vertCount = Math.min(joints.length / 4, weights.length / 4, positions.length / 3);
             for (var _i3 = 0; _i3 < vertCount; _i3++) {
-              Vec3.set(v3_1$1, positions[3 * _i3 + 0], positions[3 * _i3 + 1], positions[3 * _i3 + 2]);
+              Vec3.set(v3_1$3, positions[3 * _i3 + 0], positions[3 * _i3 + 1], positions[3 * _i3 + 2]);
               for (var j = 0; j < 4; ++j) {
                 var idx = 4 * _i3 + j;
                 var joint = joints[idx];
                 if (weights[idx] === 0 || joint >= bindposes.length) {
                   continue;
                 }
-                vec3TransformMat4$1(v3_2, v3_1$1, bindposes[joint]);
+                vec3TransformMat4$1(v3_2$1, v3_1$3, bindposes[joint]);
                 valid[joint] = true;
                 var b = bounds[joint];
-                vec3Min(b.center, b.center, v3_2);
-                vec3Max(b.halfExtents, b.halfExtents, v3_2);
+                vec3Min(b.center, b.center, v3_2$1);
+                vec3Max(b.halfExtents, b.halfExtents, v3_2$1);
               }
             }
           }
@@ -52222,16 +52296,16 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Mesh;
-      }(Asset), (_initializer$A = applyDecoratedInitializer(_class2$C.prototype, "_struct", [serializable$2], function () {
+      }(Asset), (_initializer$M = applyDecoratedInitializer(_class2$O.prototype, "_struct", [serializable$5], function () {
         return {
           vertexBundles: [],
           primitives: []
         };
-      }), _initializer2$s = applyDecoratedInitializer(_class2$C.prototype, "_hash", [serializable$2], function () {
+      }), _initializer2$E = applyDecoratedInitializer(_class2$O.prototype, "_hash", [serializable$5], function () {
         return 0;
-      }), _initializer3$n = applyDecoratedInitializer(_class2$C.prototype, "_allowDataAccess", [serializable$2], function () {
+      }), _initializer3$x = applyDecoratedInitializer(_class2$O.prototype, "_allowDataAccess", [serializable$5], function () {
         return true;
-      })), _class2$C)) || _class$L);
+      })), _class2$O)) || _class$X));
       cclegacy.Mesh = Mesh;
       function getOffset(attributes, attributeIndex) {
         var result = 0;
@@ -52606,7 +52680,7 @@ System.register([], (function (exports, module) {
       }
 
       var _defAttrs = [new Attribute("a_position", 32), new Attribute("a_normal", 32), new Attribute("a_texCoord", 21), new Attribute("a_tangent", 44), new Attribute("a_color", 44)];
-      var v3_1 = new Vec3();
+      var v3_1$2 = new Vec3();
       function _createMesh(geometry, out, options) {
         options = options || {};
         var attributes = [];
@@ -52774,16 +52848,16 @@ System.register([], (function (exports, module) {
         if (!minPosition && options.calculateBounds) {
           minPosition = Vec3.set(new Vec3(), Infinity, Infinity, Infinity);
           for (var iVertex = 0; iVertex < vertCount; ++iVertex) {
-            Vec3.set(v3_1, positions[iVertex * 3 + 0], positions[iVertex * 3 + 1], positions[iVertex * 3 + 2]);
-            Vec3.min(minPosition, minPosition, v3_1);
+            Vec3.set(v3_1$2, positions[iVertex * 3 + 0], positions[iVertex * 3 + 1], positions[iVertex * 3 + 2]);
+            Vec3.min(minPosition, minPosition, v3_1$2);
           }
         }
         var maxPosition = geometry.maxPos;
         if (!maxPosition && options.calculateBounds) {
           maxPosition = Vec3.set(new Vec3(), -Infinity, -Infinity, -Infinity);
           for (var _iVertex = 0; _iVertex < vertCount; ++_iVertex) {
-            Vec3.set(v3_1, positions[_iVertex * 3 + 0], positions[_iVertex * 3 + 1], positions[_iVertex * 3 + 2]);
-            Vec3.max(maxPosition, maxPosition, v3_1);
+            Vec3.set(v3_1$2, positions[_iVertex * 3 + 0], positions[_iVertex * 3 + 1], positions[_iVertex * 3 + 2]);
+            Vec3.max(maxPosition, maxPosition, v3_1$2);
           }
         }
         var meshStruct = {
@@ -52805,8 +52879,153 @@ System.register([], (function (exports, module) {
         });
         return out;
       }
+      function getPadding(length, align) {
+        if (align > 0) {
+          var remainder = length % align;
+          if (remainder !== 0) {
+            var padding = align - remainder;
+            return padding;
+          }
+        }
+        return 0;
+      }
+      function _createDynamicMesh(primitiveIndex, geometry, out, options) {
+        options = options || {
+          maxSubMeshes: 1,
+          maxSubMeshVertices: 1024,
+          maxSubMeshIndices: 1024
+        };
+        var attributes = [];
+        var stream = 0;
+        if (geometry.positions.length > 0) {
+          attributes.push(new Attribute("a_position", 32, false, stream++, false, 0));
+        }
+        if (geometry.normals && geometry.normals.length > 0) {
+          attributes.push(new Attribute("a_normal", 32, false, stream++, false, 0));
+        }
+        if (geometry.uvs && geometry.uvs.length > 0) {
+          attributes.push(new Attribute("a_texCoord", 21, false, stream++, false, 0));
+        }
+        if (geometry.tangents && geometry.tangents.length > 0) {
+          attributes.push(new Attribute("a_tangent", 44, false, stream++, false, 0));
+        }
+        if (geometry.colors && geometry.colors.length > 0) {
+          attributes.push(new Attribute("a_color", 44, false, stream++, false, 0));
+        }
+        if (geometry.customAttributes) {
+          for (var k = 0; k < geometry.customAttributes.length; k++) {
+            var ca = geometry.customAttributes[k];
+            var attr = new Attribute();
+            attr.copy(ca.attr);
+            attr.stream = stream++;
+            attributes.push(attr);
+          }
+        }
+        var vertexBundles = [];
+        var primitives = [];
+        var dataSize = 0;
+        for (var i = 0; i < options.maxSubMeshes; i++) {
+          var primitive = {
+            vertexBundelIndices: [],
+            primitiveMode: geometry.primitiveMode || 7
+          };
+          for (var _iterator = _createForOfIteratorHelperLoose(attributes), _step; !(_step = _iterator()).done;) {
+            var _attr = _step.value;
+            var formatInfo = FormatInfos[_attr.format];
+            var vertexBufferSize = options.maxSubMeshVertices * formatInfo.size;
+            var vertexView = {
+              offset: dataSize,
+              length: vertexBufferSize,
+              count: 0,
+              stride: formatInfo.size
+            };
+            var vertexBundle = {
+              view: vertexView,
+              attributes: [_attr]
+            };
+            var vertexBundleIndex = vertexBundles.length;
+            primitive.vertexBundelIndices.push(vertexBundleIndex);
+            vertexBundles.push(vertexBundle);
+            dataSize += vertexBufferSize;
+          }
+          var stride = 0;
+          if (geometry.indices16 && geometry.indices16.length > 0) {
+            stride = 2;
+          } else if (geometry.indices32 && geometry.indices32.length > 0) {
+            stride = 4;
+          }
+          if (stride > 0) {
+            dataSize += getPadding(dataSize, stride);
+            var indexBufferSize = options.maxSubMeshIndices * stride;
+            var indexView = {
+              offset: dataSize,
+              length: indexBufferSize,
+              count: 0,
+              stride: stride
+            };
+            primitive.indexView = indexView;
+            dataSize += indexBufferSize;
+          }
+          primitives.push(primitive);
+        }
+        var dynamicInfo = {
+          maxSubMeshes: options.maxSubMeshes,
+          maxSubMeshVertices: options.maxSubMeshVertices,
+          maxSubMeshIndices: options.maxSubMeshIndices
+        };
+        var dynamicStruct = {
+          info: dynamicInfo,
+          bounds: []
+        };
+        dynamicStruct.bounds.length = options.maxSubMeshes;
+        var meshStruct = {
+          vertexBundles: vertexBundles,
+          primitives: primitives,
+          dynamic: dynamicStruct
+        };
+        var createInfo = {
+          struct: meshStruct,
+          data: new Uint8Array(dataSize)
+        };
+        if (!out) {
+          out = new Mesh();
+        }
+        out.reset(createInfo);
+        out.initialize();
+        out.updateSubMesh(primitiveIndex, geometry);
+        return out;
+      }
+      var MeshUtils = function () {
+        function MeshUtils() {}
+        MeshUtils.createMesh = function createMesh(geometry, out, options) {
+          return _createMesh(geometry, out, options);
+        };
+        MeshUtils.createDynamicMesh = function createDynamicMesh(primitiveIndex, geometry, out, options) {
+          return _createDynamicMesh(primitiveIndex, geometry, out, options);
+        };
+        MeshUtils.decodeMesh = function decodeMesh$1(mesh) {
+          return decodeMesh(mesh);
+        };
+        MeshUtils.inflateMesh = function inflateMesh$1(mesh) {
+          return inflateMesh(mesh);
+        };
+        return MeshUtils;
+      }();
 
-      var _dec$L, _class$K, _class2$B;
+      var utils = /*#__PURE__*/Object.freeze({
+        __proto__: null,
+        MeshUtils: MeshUtils,
+        createMesh: _createMesh,
+        find: find,
+        mapBuffer: mapBuffer,
+        readBuffer: readBuffer,
+        readMesh: readMesh,
+        toPPM: toPPM,
+        writeBuffer: writeBuffer
+      });
+      exports("utils", utils);
+
+      var _dec$X, _class$W, _class2$N;
       var INSET_LEFT = 0;
       var INSET_TOP = 1;
       var INSET_RIGHT = 2;
@@ -52835,7 +53054,7 @@ System.register([], (function (exports, module) {
       var SpriteFrameEvent = exports("SpriteFrameEvent", {
         UV_UPDATED: "uv_updated"
       });
-      var SpriteFrame = exports("SpriteFrame", (_dec$L = ccclass$3('cc.SpriteFrame'), _dec$L(_class$K = (_class2$B = function (_Asset) {
+      var SpriteFrame = exports("SpriteFrame", (_dec$X = ccclass$6('cc.SpriteFrame'), _dec$X(_class$W = (_class2$N = function (_Asset) {
         _inheritsLoose(SpriteFrame, _Asset);
         SpriteFrame.createWithImage = function createWithImage(imageSourceOrImageAsset) {
           var img = imageSourceOrImageAsset instanceof ImageAsset ? imageSourceOrImageAsset : new ImageAsset(imageSourceOrImageAsset);
@@ -53638,16 +53857,16 @@ System.register([], (function (exports, module) {
           }
         }]);
         return SpriteFrame;
-      }(Asset), _class2$B.EVENT_UV_UPDATED = "uv_updated", _class2$B.MeshType = MeshType, _class2$B)) || _class$K));
+      }(Asset), _class2$N.EVENT_UV_UPDATED = "uv_updated", _class2$N.MeshType = MeshType, _class2$N)) || _class$W));
       cclegacy.SpriteFrame = SpriteFrame;
 
-      var _dec$K, _class$J, _class2$A, _initializer$z;
-      var SpriteAtlas = exports("SpriteAtlas", (_dec$K = ccclass$3('cc.SpriteAtlas'), _dec$K(_class$J = (_class2$A = function (_Asset) {
+      var _dec$W, _class$V, _class2$M, _initializer$L;
+      var SpriteAtlas = exports("SpriteAtlas", (_dec$W = ccclass$6('cc.SpriteAtlas'), _dec$W(_class$V = (_class2$M = function (_Asset) {
         _inheritsLoose(SpriteAtlas, _Asset);
         function SpriteAtlas(name) {
           var _this;
           _this = _Asset.call(this, name) || this;
-          _this.spriteFrames = _initializer$z && _initializer$z();
+          _this.spriteFrames = _initializer$L && _initializer$L();
           return _this;
         }
         var _proto = SpriteAtlas.prototype;
@@ -53691,28 +53910,28 @@ System.register([], (function (exports, module) {
           }
         };
         return SpriteAtlas;
-      }(Asset), (_initializer$z = applyDecoratedInitializer(_class2$A.prototype, "spriteFrames", [serializable$2], function () {
+      }(Asset), (_initializer$L = applyDecoratedInitializer(_class2$M.prototype, "spriteFrames", [serializable$5], function () {
         return createMap();
-      })), _class2$A)) || _class$J));
+      })), _class2$M)) || _class$V));
       cclegacy.SpriteAtlas = SpriteAtlas;
 
-      var _dec$J, _class$I;
-      var Font = exports("Font", (_dec$J = ccclass$3('cc.Font'), _dec$J(_class$I = function (_Asset) {
+      var _dec$V, _class$U;
+      var Font = exports("Font", (_dec$V = ccclass$6('cc.Font'), _dec$V(_class$U = function (_Asset) {
         _inheritsLoose(Font, _Asset);
         function Font(name) {
           return _Asset.call(this, name) || this;
         }
         return Font;
-      }(Asset)) || _class$I));
+      }(Asset)) || _class$U));
       cclegacy.Font = Font;
 
-      var _dec$I, _class$H, _class2$z, _initializer$y;
-      var TTFFont = exports("TTFFont", (_dec$I = ccclass$3('cc.TTFFont'), _dec$I(_class$H = (_class2$z = function (_Font) {
+      var _dec$U, _class$T, _class2$L, _initializer$K;
+      var TTFFont = exports("TTFFont", (_dec$U = ccclass$6('cc.TTFFont'), _dec$U(_class$T = (_class2$L = function (_Font) {
         _inheritsLoose(TTFFont, _Font);
         function TTFFont() {
           var _this;
           _this = _Font.call(this) || this;
-          _this._fontFamily = _initializer$y && _initializer$y();
+          _this._fontFamily = _initializer$K && _initializer$K();
           return _this;
         }
         var _proto = TTFFont.prototype;
@@ -53740,9 +53959,9 @@ System.register([], (function (exports, module) {
           }
         }]);
         return TTFFont;
-      }(Font), (_initializer$y = applyDecoratedInitializer(_class2$z.prototype, "_fontFamily", [serializable$2], function () {
+      }(Font), (_initializer$K = applyDecoratedInitializer(_class2$L.prototype, "_fontFamily", [serializable$5], function () {
         return null;
-      }), _applyDecoratedDescriptor(_class2$z.prototype, "_nativeAsset", [override, string], Object.getOwnPropertyDescriptor(_class2$z.prototype, "_nativeAsset"), _class2$z.prototype), _applyDecoratedDescriptor(_class2$z.prototype, "_nativeDep", [override], Object.getOwnPropertyDescriptor(_class2$z.prototype, "_nativeDep"), _class2$z.prototype)), _class2$z)) || _class$H));
+      }), _applyDecoratedDescriptor(_class2$L.prototype, "_nativeAsset", [override, string], Object.getOwnPropertyDescriptor(_class2$L.prototype, "_nativeAsset"), _class2$L.prototype), _applyDecoratedDescriptor(_class2$L.prototype, "_nativeDep", [override], Object.getOwnPropertyDescriptor(_class2$L.prototype, "_nativeDep"), _class2$L.prototype)), _class2$L)) || _class$T));
       cclegacy.TTFFont = TTFFont;
 
       var minigame = {};
@@ -53754,8 +53973,8 @@ System.register([], (function (exports, module) {
         return _BASELINE_OFFSET$1;
       }
       var MAX_CACHE_SIZE = 100;
-      var pool = new Pool$1(2);
-      pool.get = function () {
+      var pool$1 = new Pool$1(2);
+      pool$1.get = function () {
         return this._get() || {
           key: '',
           value: 0,
@@ -53783,7 +54002,7 @@ System.register([], (function (exports, module) {
           this.datas[node.key] = node;
         };
         _proto.put = function put(key, value) {
-          var node = pool.get();
+          var node = pool$1.get();
           node.key = key;
           node.value = value;
           if (this.count >= this.limit) {
@@ -53794,7 +54013,7 @@ System.register([], (function (exports, module) {
             this.tail.next = null;
             discard.prev = null;
             discard.next = null;
-            pool.put(discard);
+            pool$1.put(discard);
           }
           this.moveToHead(node);
         };
@@ -54623,7 +54842,7 @@ System.register([], (function (exports, module) {
         return HtmlTextParser;
       }());
 
-      var _dec$H, _dec2$B, _class3$n, _class4, _initializer$x, _initializer2$r, _initializer3$m, _initializer4$k;
+      var _dec$T, _dec2$N, _class3$p, _class4$4, _initializer$J, _initializer2$D, _initializer3$w, _initializer4$t;
       var FontLetterDefinition = function FontLetterDefinition() {
         this.u = 0;
         this.v = 0;
@@ -54693,15 +54912,15 @@ System.register([], (function (exports, module) {
         }]);
         return FontAtlas;
       }();
-      var BitmapFont = exports("BitmapFont", (_dec$H = ccclass$3('cc.BitmapFont'), _dec2$B = type$2(SpriteFrame), _dec$H(_class3$n = (_class4 = function (_Font) {
+      var BitmapFont = exports("BitmapFont", (_dec$T = ccclass$6('cc.BitmapFont'), _dec2$N = type$5(SpriteFrame), _dec$T(_class3$p = (_class4$4 = function (_Font) {
         _inheritsLoose(BitmapFont, _Font);
         function BitmapFont() {
           var _this;
           _this = _Font.call(this) || this;
-          _this.fntDataStr = _initializer$x && _initializer$x();
-          _this.spriteFrame = _initializer2$r && _initializer2$r();
-          _this.fontSize = _initializer3$m && _initializer3$m();
-          _this.fntConfig = _initializer4$k && _initializer4$k();
+          _this.fntDataStr = _initializer$J && _initializer$J();
+          _this.spriteFrame = _initializer2$D && _initializer2$D();
+          _this.fontSize = _initializer3$w && _initializer3$w();
+          _this.fntConfig = _initializer4$t && _initializer4$t();
           return _this;
         }
         var _proto2 = BitmapFont.prototype;
@@ -54732,25 +54951,25 @@ System.register([], (function (exports, module) {
           }
         };
         return BitmapFont;
-      }(Font), (_initializer$x = applyDecoratedInitializer(_class4.prototype, "fntDataStr", [serializable$2], function () {
+      }(Font), (_initializer$J = applyDecoratedInitializer(_class4$4.prototype, "fntDataStr", [serializable$5], function () {
         return '';
-      }), _initializer2$r = applyDecoratedInitializer(_class4.prototype, "spriteFrame", [_dec2$B], function () {
+      }), _initializer2$D = applyDecoratedInitializer(_class4$4.prototype, "spriteFrame", [_dec2$N], function () {
         return null;
-      }), _initializer3$m = applyDecoratedInitializer(_class4.prototype, "fontSize", [serializable$2], function () {
+      }), _initializer3$w = applyDecoratedInitializer(_class4$4.prototype, "fontSize", [serializable$5], function () {
         return -1;
-      }), _initializer4$k = applyDecoratedInitializer(_class4.prototype, "fntConfig", [serializable$2], function () {
+      }), _initializer4$t = applyDecoratedInitializer(_class4$4.prototype, "fntConfig", [serializable$5], function () {
         return null;
-      })), _class4)) || _class3$n));
+      })), _class4$4)) || _class3$p));
       cclegacy.BitmapFont = BitmapFont;
 
-      var _dec$G, _class$G;
-      var LabelAtlas = exports("LabelAtlas", (_dec$G = ccclass$3('cc.LabelAtlas'), _dec$G(_class$G = function (_BitmapFont) {
+      var _dec$S, _class$S;
+      var LabelAtlas = exports("LabelAtlas", (_dec$S = ccclass$6('cc.LabelAtlas'), _dec$S(_class$S = function (_BitmapFont) {
         _inheritsLoose(LabelAtlas, _BitmapFont);
         function LabelAtlas() {
           return _BitmapFont.apply(this, arguments) || this;
         }
         return LabelAtlas;
-      }(BitmapFont)) || _class$G));
+      }(BitmapFont)) || _class$S));
       cclegacy.LabelAtlas = LabelAtlas;
 
       var _canvasPool;
@@ -56227,7 +56446,7 @@ System.register([], (function (exports, module) {
         return MeshRenderData;
       }(BaseRenderData));
 
-      var _dec$F, _dec2$A, _class$F, _class2$y, _initializer$w, _initializer2$q, _class3$m;
+      var _dec$R, _dec2$M, _class$R, _class2$K, _initializer$I, _initializer2$C, _class3$o;
       var _vec2a = new Vec2();
       var _vec2b = new Vec2();
       var _vec3a = new Vec3();
@@ -56236,14 +56455,14 @@ System.register([], (function (exports, module) {
       var _worldMatrix$1 = new Mat4();
       var _zeroMatrix = new Mat4(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
       var _rect = new Rect$1();
-      var UITransform = (_dec$F = ccclass$3('cc.UITransform'), _dec2$A = executionOrder(110), _dec$F(_class$F = _dec2$A(_class$F = disallowMultiple$1(_class$F = (_class2$y = (_class3$m = function (_Component) {
+      var UITransform = (_dec$R = ccclass$6('cc.UITransform'), _dec2$M = executionOrder$1(110), _dec$R(_class$R = _dec2$M(_class$R = disallowMultiple$1(_class$R = (_class2$K = (_class3$o = function (_Component) {
         _inheritsLoose(UITransform, _Component);
         function UITransform() {
           var _this;
           _this = _Component.call(this) || this;
           _this._priority = 0;
-          _this._contentSize = _initializer$w && _initializer$w();
-          _this._anchorPoint = _initializer2$q && _initializer2$q();
+          _this._contentSize = _initializer$I && _initializer$I();
+          _this._anchorPoint = _initializer2$C && _initializer2$C();
           return _this;
         }
         var _proto = UITransform.prototype;
@@ -56679,29 +56898,29 @@ System.register([], (function (exports, module) {
           }
         }]);
         return UITransform;
-      }(Component), _class3$m.EventType = NodeEventType, _class3$m.priorityChangeNodeMap = new Map(), _class3$m), (_initializer$w = applyDecoratedInitializer(_class2$y.prototype, "_contentSize", [serializable$2], function () {
+      }(Component), _class3$o.EventType = NodeEventType, _class3$o.priorityChangeNodeMap = new Map(), _class3$o), (_initializer$I = applyDecoratedInitializer(_class2$K.prototype, "_contentSize", [serializable$5], function () {
         return new Size$1(100, 100);
-      }), _initializer2$q = applyDecoratedInitializer(_class2$y.prototype, "_anchorPoint", [serializable$2], function () {
+      }), _initializer2$C = applyDecoratedInitializer(_class2$K.prototype, "_anchorPoint", [serializable$5], function () {
         return new Vec2(0.5, 0.5);
-      })), _class2$y)) || _class$F) || _class$F) || _class$F); exports({ UITransform: UITransform, UITransformComponent: UITransform });
+      })), _class2$K)) || _class$R) || _class$R) || _class$R); exports({ UITransform: UITransform, UITransformComponent: UITransform });
       director.on("director_after_update", UITransform._sortSiblings);
       director.on("director_before_scene_launch", UITransform._cleanChangeMap);
 
-      var _dec$E, _dec2$z, _dec3$t, _class$E, _class2$x, _initializer$v;
+      var _dec$Q, _dec2$L, _dec3$F, _class$Q, _class2$J, _initializer$H;
       var _matInsInfo = {
         parent: null,
         owner: null,
         subModelIdx: 0
       };
-      var ccclass$1 = ccclass$3,
+      var ccclass$4 = ccclass$6,
         disallowMultiple = disallowMultiple$1,
-        type$1 = type$2;
-      var Renderer = exports("Renderer", (_dec$E = ccclass$1('cc.Renderer'), _dec2$z = type$1(Material), _dec3$t = type$1([Material]), _dec$E(_class$E = disallowMultiple(_class$E = (_class2$x = function (_Component) {
+        type$4 = type$5;
+      var Renderer = exports("Renderer", (_dec$Q = ccclass$4('cc.Renderer'), _dec2$L = type$4(Material), _dec3$F = type$4([Material]), _dec$Q(_class$Q = disallowMultiple(_class$Q = (_class2$J = function (_Component) {
         _inheritsLoose(Renderer, _Component);
         function Renderer() {
           var _this;
           _this = _Component.call(this) || this;
-          _this._materials = _initializer$v && _initializer$v();
+          _this._materials = _initializer$H && _initializer$H();
           _this._materialInstances = [];
           return _this;
         }
@@ -56834,9 +57053,9 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Renderer;
-      }(Component), (_applyDecoratedDescriptor(_class2$x.prototype, "sharedMaterials", [_dec2$z], Object.getOwnPropertyDescriptor(_class2$x.prototype, "sharedMaterials"), _class2$x.prototype), _initializer$v = applyDecoratedInitializer(_class2$x.prototype, "_materials", [_dec3$t], function () {
+      }(Component), (_applyDecoratedDescriptor(_class2$J.prototype, "sharedMaterials", [_dec2$L], Object.getOwnPropertyDescriptor(_class2$J.prototype, "sharedMaterials"), _class2$J.prototype), _initializer$H = applyDecoratedInitializer(_class2$J.prototype, "_materials", [_dec3$F], function () {
         return [];
-      })), _class2$x)) || _class$E) || _class$E));
+      })), _class2$J)) || _class$Q) || _class$Q));
 
       var RenderEntity = function () {
         var _proto = RenderEntity.prototype;
@@ -57040,7 +57259,7 @@ System.register([], (function (exports, module) {
       SortingLayers.indexMap = new Map();
       SortingLayers.Enum = Enum(SortingLayer);
 
-      var _dec$D, _dec2$y, _dec3$s, _dec4$i, _class$D, _class2$w, _initializer$u, _initializer2$p, _initializer3$l, _initializer4$j, _initializer5$f, _class3$l;
+      var _dec$P, _dec2$K, _dec3$E, _dec4$s, _class$P, _class2$I, _initializer$G, _initializer2$B, _initializer3$v, _initializer4$s, _initializer5$n, _class3$n;
       ccenum(BlendFactor);
       ccenum(BlendOp);
       ccenum(ColorMask);
@@ -57051,17 +57270,17 @@ System.register([], (function (exports, module) {
         USE_ALPHA_SEPARATED: 3,
         USE_ALPHA_SEPARATED_AND_GRAY: 4
       });
-      var UIRenderer = (_dec$D = ccclass$3('cc.UIRenderer'), _dec2$y = requireComponent(UITransform), _dec3$s = type$2(Material), _dec4$i = type$2(Material), _dec$D(_class$D = _dec2$y(_class$D = (_class2$w = (_class3$l = function (_Renderer) {
+      var UIRenderer = (_dec$P = ccclass$6('cc.UIRenderer'), _dec2$K = requireComponent(UITransform), _dec3$E = type$5(Material), _dec4$s = type$5(Material), _dec$P(_class$P = _dec2$K(_class$P = (_class2$I = (_class3$n = function (_Renderer) {
         _inheritsLoose(UIRenderer, _Renderer);
         function UIRenderer() {
           var _this;
           _this = _Renderer.call(this) || this;
           _this._renderData = null;
-          _this._materials = _initializer$u && _initializer$u();
-          _this._customMaterial = _initializer2$p && _initializer2$p();
-          _this._srcBlendFactor = _initializer3$l && _initializer3$l();
-          _this._dstBlendFactor = _initializer4$j && _initializer4$j();
-          _this._color = _initializer5$f && _initializer5$f();
+          _this._materials = _initializer$G && _initializer$G();
+          _this._customMaterial = _initializer2$B && _initializer2$B();
+          _this._srcBlendFactor = _initializer3$v && _initializer3$v();
+          _this._dstBlendFactor = _initializer4$s && _initializer4$s();
+          _this._color = _initializer5$n && _initializer5$n();
           _this._stencilStage = 0;
           _this._assembler = null;
           _this._postAssembler = null;
@@ -57413,17 +57632,17 @@ System.register([], (function (exports, module) {
           }
         }]);
         return UIRenderer;
-      }(Renderer), _class3$l.BlendState = BlendFactor, _class3$l.Assembler = null, _class3$l.PostAssembler = null, _class3$l), (_applyDecoratedDescriptor(_class2$w.prototype, "sharedMaterials", [override], Object.getOwnPropertyDescriptor(_class2$w.prototype, "sharedMaterials"), _class2$w.prototype), _applyDecoratedDescriptor(_class2$w.prototype, "customMaterial", [_dec3$s], Object.getOwnPropertyDescriptor(_class2$w.prototype, "customMaterial"), _class2$w.prototype), _initializer$u = applyDecoratedInitializer(_class2$w.prototype, "_materials", [override], function () {
+      }(Renderer), _class3$n.BlendState = BlendFactor, _class3$n.Assembler = null, _class3$n.PostAssembler = null, _class3$n), (_applyDecoratedDescriptor(_class2$I.prototype, "sharedMaterials", [override], Object.getOwnPropertyDescriptor(_class2$I.prototype, "sharedMaterials"), _class2$I.prototype), _applyDecoratedDescriptor(_class2$I.prototype, "customMaterial", [_dec3$E], Object.getOwnPropertyDescriptor(_class2$I.prototype, "customMaterial"), _class2$I.prototype), _initializer$G = applyDecoratedInitializer(_class2$I.prototype, "_materials", [override], function () {
         return [];
-      }), _initializer2$p = applyDecoratedInitializer(_class2$w.prototype, "_customMaterial", [_dec4$i], function () {
+      }), _initializer2$B = applyDecoratedInitializer(_class2$I.prototype, "_customMaterial", [_dec4$s], function () {
         return null;
-      }), _initializer3$l = applyDecoratedInitializer(_class2$w.prototype, "_srcBlendFactor", [serializable$2], function () {
+      }), _initializer3$v = applyDecoratedInitializer(_class2$I.prototype, "_srcBlendFactor", [serializable$5], function () {
         return 2;
-      }), _initializer4$j = applyDecoratedInitializer(_class2$w.prototype, "_dstBlendFactor", [serializable$2], function () {
+      }), _initializer4$s = applyDecoratedInitializer(_class2$I.prototype, "_dstBlendFactor", [serializable$5], function () {
         return 4;
-      }), _initializer5$f = applyDecoratedInitializer(_class2$w.prototype, "_color", [serializable$2], function () {
+      }), _initializer5$n = applyDecoratedInitializer(_class2$I.prototype, "_color", [serializable$5], function () {
         return Color$1.WHITE.clone();
-      })), _class2$w)) || _class$D) || _class$D); exports({ UIRenderer: UIRenderer, RenderComponent: UIRenderer, UIRenderable: UIRenderer, Renderable2D: UIRenderer });
+      })), _class2$I)) || _class$P) || _class$P); exports({ UIRenderer: UIRenderer, RenderComponent: UIRenderer, UIRenderable: UIRenderer, Renderable2D: UIRenderer });
       cclegacy.internal.UIRenderer = UIRenderer;
 
       var TextStyle = function () {
@@ -57554,7 +57773,7 @@ System.register([], (function (exports, module) {
         return TextOutputRenderData;
       }();
 
-      var _dec$C, _dec2$x, _dec3$r, _dec4$h, _dec5$f, _dec6$9, _dec7$8, _class$C, _class2$v, _initializer$t, _initializer2$o, _initializer3$k, _initializer4$i, _initializer5$e, _initializer6$b, _initializer7$9, _initializer8$9, _initializer9$9, _initializer10$9, _initializer11$8, _initializer12$7, _initializer13$6, _initializer14$5, _initializer15$3, _initializer16$3, _initializer17$2, _initializer18$2, _initializer19$1, _initializer20$1, _initializer21$1, _initializer22$1, _initializer23, _initializer24, _class3$k;
+      var _dec$O, _dec2$J, _dec3$D, _dec4$r, _dec5$o, _dec6$i, _dec7$f, _class$O, _class2$H, _initializer$F, _initializer2$A, _initializer3$u, _initializer4$r, _initializer5$m, _initializer6$h, _initializer7$f, _initializer8$f, _initializer9$e, _initializer10$d, _initializer11$b, _initializer12$9, _initializer13$8, _initializer14$7, _initializer15$5, _initializer16$5, _initializer17$4, _initializer18$4, _initializer19$3, _initializer20$2, _initializer21$2, _initializer22$1, _initializer23, _initializer24, _class3$m;
       Color$1.WHITE.clone();
       var HorizontalTextAlignment = exports("HorizontalTextAlignment", {
         LEFT: 0,
@@ -57581,32 +57800,32 @@ System.register([], (function (exports, module) {
         CHAR: 2
       });
       ccenum(CacheMode);
-      var Label = (_dec$C = ccclass$3('cc.Label'), _dec2$x = executionOrder(110), _dec3$r = type$2(HorizontalTextAlignment), _dec4$h = type$2(VerticalTextAlignment), _dec5$f = type$2(Overflow), _dec6$9 = type$2(Font), _dec7$8 = type$2(CacheMode), _dec$C(_class$C = _dec2$x(_class$C = (_class2$v = (_class3$k = function (_UIRenderer) {
+      var Label = (_dec$O = ccclass$6('cc.Label'), _dec2$J = executionOrder$1(110), _dec3$D = type$5(HorizontalTextAlignment), _dec4$r = type$5(VerticalTextAlignment), _dec5$o = type$5(Overflow), _dec6$i = type$5(Font), _dec7$f = type$5(CacheMode), _dec$O(_class$O = _dec2$J(_class$O = (_class2$H = (_class3$m = function (_UIRenderer) {
         _inheritsLoose(Label, _UIRenderer);
         function Label() {
           var _this;
           _this = _UIRenderer.call(this) || this;
-          _this._string = _initializer$t && _initializer$t();
-          _this._horizontalAlign = _initializer2$o && _initializer2$o();
-          _this._verticalAlign = _initializer3$k && _initializer3$k();
-          _this._actualFontSize = _initializer4$i && _initializer4$i();
-          _this._fontSize = _initializer5$e && _initializer5$e();
-          _this._fontFamily = _initializer6$b && _initializer6$b();
-          _this._lineHeight = _initializer7$9 && _initializer7$9();
-          _this._overflow = _initializer8$9 && _initializer8$9();
-          _this._enableWrapText = _initializer9$9 && _initializer9$9();
-          _this._font = _initializer10$9 && _initializer10$9();
-          _this._isSystemFontUsed = _initializer11$8 && _initializer11$8();
-          _this._spacingX = _initializer12$7 && _initializer12$7();
-          _this._isItalic = _initializer13$6 && _initializer13$6();
-          _this._isBold = _initializer14$5 && _initializer14$5();
-          _this._isUnderline = _initializer15$3 && _initializer15$3();
-          _this._underlineHeight = _initializer16$3 && _initializer16$3();
-          _this._cacheMode = _initializer17$2 && _initializer17$2();
-          _this._enableOutline = _initializer18$2 && _initializer18$2();
-          _this._outlineColor = _initializer19$1 && _initializer19$1();
-          _this._outlineWidth = _initializer20$1 && _initializer20$1();
-          _this._enableShadow = _initializer21$1 && _initializer21$1();
+          _this._string = _initializer$F && _initializer$F();
+          _this._horizontalAlign = _initializer2$A && _initializer2$A();
+          _this._verticalAlign = _initializer3$u && _initializer3$u();
+          _this._actualFontSize = _initializer4$r && _initializer4$r();
+          _this._fontSize = _initializer5$m && _initializer5$m();
+          _this._fontFamily = _initializer6$h && _initializer6$h();
+          _this._lineHeight = _initializer7$f && _initializer7$f();
+          _this._overflow = _initializer8$f && _initializer8$f();
+          _this._enableWrapText = _initializer9$e && _initializer9$e();
+          _this._font = _initializer10$d && _initializer10$d();
+          _this._isSystemFontUsed = _initializer11$b && _initializer11$b();
+          _this._spacingX = _initializer12$9 && _initializer12$9();
+          _this._isItalic = _initializer13$8 && _initializer13$8();
+          _this._isBold = _initializer14$7 && _initializer14$7();
+          _this._isUnderline = _initializer15$5 && _initializer15$5();
+          _this._underlineHeight = _initializer16$5 && _initializer16$5();
+          _this._cacheMode = _initializer17$4 && _initializer17$4();
+          _this._enableOutline = _initializer18$4 && _initializer18$4();
+          _this._outlineColor = _initializer19$3 && _initializer19$3();
+          _this._outlineWidth = _initializer20$2 && _initializer20$2();
+          _this._enableShadow = _initializer21$2 && _initializer21$2();
           _this._shadowColor = _initializer22$1 && _initializer22$1();
           _this._shadowOffset = _initializer23 && _initializer23();
           _this._shadowBlur = _initializer24 && _initializer24();
@@ -58148,58 +58367,58 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Label;
-      }(UIRenderer), _class3$k.HorizontalAlign = HorizontalTextAlignment, _class3$k.VerticalAlign = VerticalTextAlignment, _class3$k.Overflow = Overflow, _class3$k.CacheMode = CacheMode, _class3$k._canvasPool = CanvasPool.getInstance(), _class3$k), (_applyDecoratedDescriptor(_class2$v.prototype, "horizontalAlign", [_dec3$r], Object.getOwnPropertyDescriptor(_class2$v.prototype, "horizontalAlign"), _class2$v.prototype), _applyDecoratedDescriptor(_class2$v.prototype, "verticalAlign", [_dec4$h], Object.getOwnPropertyDescriptor(_class2$v.prototype, "verticalAlign"), _class2$v.prototype), _applyDecoratedDescriptor(_class2$v.prototype, "overflow", [_dec5$f], Object.getOwnPropertyDescriptor(_class2$v.prototype, "overflow"), _class2$v.prototype), _applyDecoratedDescriptor(_class2$v.prototype, "font", [_dec6$9], Object.getOwnPropertyDescriptor(_class2$v.prototype, "font"), _class2$v.prototype), _applyDecoratedDescriptor(_class2$v.prototype, "cacheMode", [_dec7$8], Object.getOwnPropertyDescriptor(_class2$v.prototype, "cacheMode"), _class2$v.prototype), _initializer$t = applyDecoratedInitializer(_class2$v.prototype, "_string", [serializable$2], function () {
+      }(UIRenderer), _class3$m.HorizontalAlign = HorizontalTextAlignment, _class3$m.VerticalAlign = VerticalTextAlignment, _class3$m.Overflow = Overflow, _class3$m.CacheMode = CacheMode, _class3$m._canvasPool = CanvasPool.getInstance(), _class3$m), (_applyDecoratedDescriptor(_class2$H.prototype, "horizontalAlign", [_dec3$D], Object.getOwnPropertyDescriptor(_class2$H.prototype, "horizontalAlign"), _class2$H.prototype), _applyDecoratedDescriptor(_class2$H.prototype, "verticalAlign", [_dec4$r], Object.getOwnPropertyDescriptor(_class2$H.prototype, "verticalAlign"), _class2$H.prototype), _applyDecoratedDescriptor(_class2$H.prototype, "overflow", [_dec5$o], Object.getOwnPropertyDescriptor(_class2$H.prototype, "overflow"), _class2$H.prototype), _applyDecoratedDescriptor(_class2$H.prototype, "font", [_dec6$i], Object.getOwnPropertyDescriptor(_class2$H.prototype, "font"), _class2$H.prototype), _applyDecoratedDescriptor(_class2$H.prototype, "cacheMode", [_dec7$f], Object.getOwnPropertyDescriptor(_class2$H.prototype, "cacheMode"), _class2$H.prototype), _initializer$F = applyDecoratedInitializer(_class2$H.prototype, "_string", [serializable$5], function () {
         return 'label';
-      }), _initializer2$o = applyDecoratedInitializer(_class2$v.prototype, "_horizontalAlign", [serializable$2], function () {
+      }), _initializer2$A = applyDecoratedInitializer(_class2$H.prototype, "_horizontalAlign", [serializable$5], function () {
         return 1;
-      }), _initializer3$k = applyDecoratedInitializer(_class2$v.prototype, "_verticalAlign", [serializable$2], function () {
+      }), _initializer3$u = applyDecoratedInitializer(_class2$H.prototype, "_verticalAlign", [serializable$5], function () {
         return 1;
-      }), _initializer4$i = applyDecoratedInitializer(_class2$v.prototype, "_actualFontSize", [serializable$2], function () {
+      }), _initializer4$r = applyDecoratedInitializer(_class2$H.prototype, "_actualFontSize", [serializable$5], function () {
         return 0;
-      }), _initializer5$e = applyDecoratedInitializer(_class2$v.prototype, "_fontSize", [serializable$2], function () {
+      }), _initializer5$m = applyDecoratedInitializer(_class2$H.prototype, "_fontSize", [serializable$5], function () {
         return 40;
-      }), _initializer6$b = applyDecoratedInitializer(_class2$v.prototype, "_fontFamily", [serializable$2], function () {
+      }), _initializer6$h = applyDecoratedInitializer(_class2$H.prototype, "_fontFamily", [serializable$5], function () {
         return 'Arial';
-      }), _initializer7$9 = applyDecoratedInitializer(_class2$v.prototype, "_lineHeight", [serializable$2], function () {
+      }), _initializer7$f = applyDecoratedInitializer(_class2$H.prototype, "_lineHeight", [serializable$5], function () {
         return 40;
-      }), _initializer8$9 = applyDecoratedInitializer(_class2$v.prototype, "_overflow", [serializable$2], function () {
+      }), _initializer8$f = applyDecoratedInitializer(_class2$H.prototype, "_overflow", [serializable$5], function () {
         return 0;
-      }), _initializer9$9 = applyDecoratedInitializer(_class2$v.prototype, "_enableWrapText", [serializable$2], function () {
+      }), _initializer9$e = applyDecoratedInitializer(_class2$H.prototype, "_enableWrapText", [serializable$5], function () {
         return true;
-      }), _initializer10$9 = applyDecoratedInitializer(_class2$v.prototype, "_font", [serializable$2], function () {
+      }), _initializer10$d = applyDecoratedInitializer(_class2$H.prototype, "_font", [serializable$5], function () {
         return null;
-      }), _initializer11$8 = applyDecoratedInitializer(_class2$v.prototype, "_isSystemFontUsed", [serializable$2], function () {
+      }), _initializer11$b = applyDecoratedInitializer(_class2$H.prototype, "_isSystemFontUsed", [serializable$5], function () {
         return true;
-      }), _initializer12$7 = applyDecoratedInitializer(_class2$v.prototype, "_spacingX", [serializable$2], function () {
+      }), _initializer12$9 = applyDecoratedInitializer(_class2$H.prototype, "_spacingX", [serializable$5], function () {
         return 0;
-      }), _initializer13$6 = applyDecoratedInitializer(_class2$v.prototype, "_isItalic", [serializable$2], function () {
+      }), _initializer13$8 = applyDecoratedInitializer(_class2$H.prototype, "_isItalic", [serializable$5], function () {
         return false;
-      }), _initializer14$5 = applyDecoratedInitializer(_class2$v.prototype, "_isBold", [serializable$2], function () {
+      }), _initializer14$7 = applyDecoratedInitializer(_class2$H.prototype, "_isBold", [serializable$5], function () {
         return false;
-      }), _initializer15$3 = applyDecoratedInitializer(_class2$v.prototype, "_isUnderline", [serializable$2], function () {
+      }), _initializer15$5 = applyDecoratedInitializer(_class2$H.prototype, "_isUnderline", [serializable$5], function () {
         return false;
-      }), _initializer16$3 = applyDecoratedInitializer(_class2$v.prototype, "_underlineHeight", [serializable$2], function () {
+      }), _initializer16$5 = applyDecoratedInitializer(_class2$H.prototype, "_underlineHeight", [serializable$5], function () {
         return 2;
-      }), _initializer17$2 = applyDecoratedInitializer(_class2$v.prototype, "_cacheMode", [serializable$2], function () {
+      }), _initializer17$4 = applyDecoratedInitializer(_class2$H.prototype, "_cacheMode", [serializable$5], function () {
         return 0;
-      }), _initializer18$2 = applyDecoratedInitializer(_class2$v.prototype, "_enableOutline", [serializable$2], function () {
+      }), _initializer18$4 = applyDecoratedInitializer(_class2$H.prototype, "_enableOutline", [serializable$5], function () {
         return false;
-      }), _initializer19$1 = applyDecoratedInitializer(_class2$v.prototype, "_outlineColor", [serializable$2], function () {
+      }), _initializer19$3 = applyDecoratedInitializer(_class2$H.prototype, "_outlineColor", [serializable$5], function () {
         return new Color$1(0, 0, 0, 255);
-      }), _initializer20$1 = applyDecoratedInitializer(_class2$v.prototype, "_outlineWidth", [serializable$2], function () {
+      }), _initializer20$2 = applyDecoratedInitializer(_class2$H.prototype, "_outlineWidth", [serializable$5], function () {
         return 2;
-      }), _initializer21$1 = applyDecoratedInitializer(_class2$v.prototype, "_enableShadow", [serializable$2], function () {
+      }), _initializer21$2 = applyDecoratedInitializer(_class2$H.prototype, "_enableShadow", [serializable$5], function () {
         return false;
-      }), _initializer22$1 = applyDecoratedInitializer(_class2$v.prototype, "_shadowColor", [serializable$2], function () {
+      }), _initializer22$1 = applyDecoratedInitializer(_class2$H.prototype, "_shadowColor", [serializable$5], function () {
         return new Color$1(0, 0, 0, 255);
-      }), _initializer23 = applyDecoratedInitializer(_class2$v.prototype, "_shadowOffset", [serializable$2], function () {
+      }), _initializer23 = applyDecoratedInitializer(_class2$H.prototype, "_shadowOffset", [serializable$5], function () {
         return new Vec2(2, 2);
-      }), _initializer24 = applyDecoratedInitializer(_class2$v.prototype, "_shadowBlur", [serializable$2], function () {
+      }), _initializer24 = applyDecoratedInitializer(_class2$H.prototype, "_shadowBlur", [serializable$5], function () {
         return 2;
-      })), _class2$v)) || _class$C) || _class$C); exports({ Label: Label, LabelComponent: Label });
+      })), _class2$H)) || _class$O) || _class$O); exports({ Label: Label, LabelComponent: Label });
       cclegacy.Label = Label;
 
-      var _dec$B, _dec2$w, _dec3$q, _dec4$g, _dec5$e, _dec6$8, _dec7$7, _class$B, _class2$u, _initializer$s, _initializer2$n, _initializer3$j, _initializer4$h, _initializer5$d, _initializer6$a, _initializer7$8, _initializer8$8, _initializer9$8, _initializer10$8, _class3$j;
+      var _dec$N, _dec2$I, _dec3$C, _dec4$q, _dec5$n, _dec6$h, _dec7$e, _class$N, _class2$G, _initializer$E, _initializer2$z, _initializer3$t, _initializer4$q, _initializer5$l, _initializer6$g, _initializer7$e, _initializer8$e, _initializer9$d, _initializer10$c, _class3$l;
       var SpriteType = {
         SIMPLE: 0,
         SLICED: 1,
@@ -58222,21 +58441,21 @@ System.register([], (function (exports, module) {
       var SpriteEventType = {
         SPRITE_FRAME_CHANGED: "spriteframe-changed"
       };
-      var Sprite = (_dec$B = ccclass$3('cc.Sprite'), _dec2$w = executionOrder(110), _dec3$q = type$2(SpriteAtlas), _dec4$g = type$2(SpriteFrame), _dec5$e = type$2(SpriteType), _dec6$8 = type$2(FillType), _dec7$7 = type$2(SizeMode$1), _dec$B(_class$B = _dec2$w(_class$B = (_class2$u = (_class3$j = function (_UIRenderer) {
+      var Sprite = (_dec$N = ccclass$6('cc.Sprite'), _dec2$I = executionOrder$1(110), _dec3$C = type$5(SpriteAtlas), _dec4$q = type$5(SpriteFrame), _dec5$n = type$5(SpriteType), _dec6$h = type$5(FillType), _dec7$e = type$5(SizeMode$1), _dec$N(_class$N = _dec2$I(_class$N = (_class2$G = (_class3$l = function (_UIRenderer) {
         _inheritsLoose(Sprite, _UIRenderer);
         function Sprite() {
           var _this;
           _this = _UIRenderer.call(this) || this;
-          _this._spriteFrame = _initializer$s && _initializer$s();
-          _this._type = _initializer2$n && _initializer2$n();
-          _this._fillType = _initializer3$j && _initializer3$j();
-          _this._sizeMode = _initializer4$h && _initializer4$h();
-          _this._fillCenter = _initializer5$d && _initializer5$d();
-          _this._fillStart = _initializer6$a && _initializer6$a();
-          _this._fillRange = _initializer7$8 && _initializer7$8();
-          _this._isTrimmedMode = _initializer8$8 && _initializer8$8();
-          _this._useGrayscale = _initializer9$8 && _initializer9$8();
-          _this._atlas = _initializer10$8 && _initializer10$8();
+          _this._spriteFrame = _initializer$E && _initializer$E();
+          _this._type = _initializer2$z && _initializer2$z();
+          _this._fillType = _initializer3$t && _initializer3$t();
+          _this._sizeMode = _initializer4$q && _initializer4$q();
+          _this._fillCenter = _initializer5$l && _initializer5$l();
+          _this._fillStart = _initializer6$g && _initializer6$g();
+          _this._fillRange = _initializer7$e && _initializer7$e();
+          _this._isTrimmedMode = _initializer8$e && _initializer8$e();
+          _this._useGrayscale = _initializer9$d && _initializer9$d();
+          _this._atlas = _initializer10$c && _initializer10$c();
           return _this;
         }
         var _proto = Sprite.prototype;
@@ -58549,31 +58768,31 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Sprite;
-      }(UIRenderer), _class3$j.FillType = FillType, _class3$j.Type = SpriteType, _class3$j.SizeMode = SizeMode$1, _class3$j.EventType = SpriteEventType, _class3$j), (_applyDecoratedDescriptor(_class2$u.prototype, "spriteAtlas", [_dec3$q], Object.getOwnPropertyDescriptor(_class2$u.prototype, "spriteAtlas"), _class2$u.prototype), _applyDecoratedDescriptor(_class2$u.prototype, "spriteFrame", [_dec4$g], Object.getOwnPropertyDescriptor(_class2$u.prototype, "spriteFrame"), _class2$u.prototype), _applyDecoratedDescriptor(_class2$u.prototype, "type", [_dec5$e], Object.getOwnPropertyDescriptor(_class2$u.prototype, "type"), _class2$u.prototype), _applyDecoratedDescriptor(_class2$u.prototype, "fillType", [_dec6$8], Object.getOwnPropertyDescriptor(_class2$u.prototype, "fillType"), _class2$u.prototype), _applyDecoratedDescriptor(_class2$u.prototype, "sizeMode", [_dec7$7], Object.getOwnPropertyDescriptor(_class2$u.prototype, "sizeMode"), _class2$u.prototype), _initializer$s = applyDecoratedInitializer(_class2$u.prototype, "_spriteFrame", [serializable$2], function () {
+      }(UIRenderer), _class3$l.FillType = FillType, _class3$l.Type = SpriteType, _class3$l.SizeMode = SizeMode$1, _class3$l.EventType = SpriteEventType, _class3$l), (_applyDecoratedDescriptor(_class2$G.prototype, "spriteAtlas", [_dec3$C], Object.getOwnPropertyDescriptor(_class2$G.prototype, "spriteAtlas"), _class2$G.prototype), _applyDecoratedDescriptor(_class2$G.prototype, "spriteFrame", [_dec4$q], Object.getOwnPropertyDescriptor(_class2$G.prototype, "spriteFrame"), _class2$G.prototype), _applyDecoratedDescriptor(_class2$G.prototype, "type", [_dec5$n], Object.getOwnPropertyDescriptor(_class2$G.prototype, "type"), _class2$G.prototype), _applyDecoratedDescriptor(_class2$G.prototype, "fillType", [_dec6$h], Object.getOwnPropertyDescriptor(_class2$G.prototype, "fillType"), _class2$G.prototype), _applyDecoratedDescriptor(_class2$G.prototype, "sizeMode", [_dec7$e], Object.getOwnPropertyDescriptor(_class2$G.prototype, "sizeMode"), _class2$G.prototype), _initializer$E = applyDecoratedInitializer(_class2$G.prototype, "_spriteFrame", [serializable$5], function () {
         return null;
-      }), _initializer2$n = applyDecoratedInitializer(_class2$u.prototype, "_type", [serializable$2], function () {
+      }), _initializer2$z = applyDecoratedInitializer(_class2$G.prototype, "_type", [serializable$5], function () {
         return 0;
-      }), _initializer3$j = applyDecoratedInitializer(_class2$u.prototype, "_fillType", [serializable$2], function () {
+      }), _initializer3$t = applyDecoratedInitializer(_class2$G.prototype, "_fillType", [serializable$5], function () {
         return 0;
-      }), _initializer4$h = applyDecoratedInitializer(_class2$u.prototype, "_sizeMode", [serializable$2], function () {
+      }), _initializer4$q = applyDecoratedInitializer(_class2$G.prototype, "_sizeMode", [serializable$5], function () {
         return 1;
-      }), _initializer5$d = applyDecoratedInitializer(_class2$u.prototype, "_fillCenter", [serializable$2], function () {
+      }), _initializer5$l = applyDecoratedInitializer(_class2$G.prototype, "_fillCenter", [serializable$5], function () {
         return new Vec2(0, 0);
-      }), _initializer6$a = applyDecoratedInitializer(_class2$u.prototype, "_fillStart", [serializable$2], function () {
+      }), _initializer6$g = applyDecoratedInitializer(_class2$G.prototype, "_fillStart", [serializable$5], function () {
         return 0;
-      }), _initializer7$8 = applyDecoratedInitializer(_class2$u.prototype, "_fillRange", [serializable$2], function () {
+      }), _initializer7$e = applyDecoratedInitializer(_class2$G.prototype, "_fillRange", [serializable$5], function () {
         return 0;
-      }), _initializer8$8 = applyDecoratedInitializer(_class2$u.prototype, "_isTrimmedMode", [serializable$2], function () {
+      }), _initializer8$e = applyDecoratedInitializer(_class2$G.prototype, "_isTrimmedMode", [serializable$5], function () {
         return true;
-      }), _initializer9$8 = applyDecoratedInitializer(_class2$u.prototype, "_useGrayscale", [serializable$2], function () {
+      }), _initializer9$d = applyDecoratedInitializer(_class2$G.prototype, "_useGrayscale", [serializable$5], function () {
         return false;
-      }), _initializer10$8 = applyDecoratedInitializer(_class2$u.prototype, "_atlas", [serializable$2], function () {
+      }), _initializer10$c = applyDecoratedInitializer(_class2$G.prototype, "_atlas", [serializable$5], function () {
         return null;
-      })), _class2$u)) || _class$B) || _class$B); exports({ Sprite: Sprite, SpriteComponent: Sprite });
+      })), _class2$G)) || _class$N) || _class$N); exports({ Sprite: Sprite, SpriteComponent: Sprite });
       cclegacy.Sprite = Sprite;
 
-      var _dec$A, _dec2$v, _class$A;
-      var UIMeshRenderer = (_dec$A = ccclass$3('cc.UIMeshRenderer'), _dec2$v = executionOrder(110), _dec$A(_class$A = _dec2$v(_class$A = function (_Component) {
+      var _dec$M, _dec2$H, _class$M;
+      var UIMeshRenderer = (_dec$M = ccclass$6('cc.UIMeshRenderer'), _dec2$H = executionOrder$1(110), _dec$M(_class$M = _dec2$H(_class$M = function (_Component) {
         _inheritsLoose(UIMeshRenderer, _Component);
         function UIMeshRenderer() {
           var _this;
@@ -58701,11 +58920,11 @@ System.register([], (function (exports, module) {
           }
         }]);
         return UIMeshRenderer;
-      }(Component)) || _class$A) || _class$A); exports({ UIMeshRenderer: UIMeshRenderer, UIModelComponent: UIMeshRenderer });
+      }(Component)) || _class$M) || _class$M); exports({ UIMeshRenderer: UIMeshRenderer, UIModelComponent: UIMeshRenderer });
       cclegacy.UIMeshRenderer = UIMeshRenderer;
 
-      var _dec$z, _dec2$u, _dec3$p, _class$z;
-      var LabelOutline = (_dec$z = ccclass$3('cc.LabelOutline'), _dec2$u = executionOrder(110), _dec3$p = requireComponent(Label), _dec$z(_class$z = _dec2$u(_class$z = _dec3$p(_class$z = function (_Component) {
+      var _dec$L, _dec2$G, _dec3$B, _class$L;
+      var LabelOutline = (_dec$L = ccclass$6('cc.LabelOutline'), _dec2$G = executionOrder$1(110), _dec3$B = requireComponent(Label), _dec$L(_class$L = _dec2$G(_class$L = _dec3$B(_class$L = function (_Component) {
         _inheritsLoose(LabelOutline, _Component);
         function LabelOutline() {
           return _Component.apply(this, arguments) || this;
@@ -58747,7 +58966,7 @@ System.register([], (function (exports, module) {
           }
         }]);
         return LabelOutline;
-      }(Component)) || _class$z) || _class$z) || _class$z); exports({ LabelOutline: LabelOutline, LabelOutlineComponent: LabelOutline });
+      }(Component)) || _class$L) || _class$L) || _class$L); exports({ LabelOutline: LabelOutline, LabelOutlineComponent: LabelOutline });
       cclegacy.LabelOutline = LabelOutline;
 
       var UI_VIS_FLAG = Layers.Enum.NONE | Layers.Enum.UI_3D;
@@ -58819,8 +59038,8 @@ System.register([], (function (exports, module) {
         return DrawBatch2D;
       }();
 
-      var _dec$y, _dec2$t, _class$y, _class2$t;
-      var UIStaticBatch = (_dec$y = ccclass$3('cc.UIStaticBatch'), _dec2$t = executionOrder(110), _dec$y(_class$y = _dec2$t(_class$y = (_class2$t = function (_UIRenderer) {
+      var _dec$K, _dec2$F, _class$K, _class2$F;
+      var UIStaticBatch = (_dec$K = ccclass$6('cc.UIStaticBatch'), _dec2$F = executionOrder$1(110), _dec$K(_class$K = _dec2$F(_class$K = (_class2$F = function (_UIRenderer) {
         _inheritsLoose(UIStaticBatch, _UIRenderer);
         function UIStaticBatch() {
           var _this;
@@ -58877,10 +59096,10 @@ System.register([], (function (exports, module) {
           }
         }]);
         return UIStaticBatch;
-      }(UIRenderer), (_applyDecoratedDescriptor(_class2$t.prototype, "color", [override], Object.getOwnPropertyDescriptor(_class2$t.prototype, "color"), _class2$t.prototype)), _class2$t)) || _class$y) || _class$y); exports({ UIStaticBatch: UIStaticBatch, UIStaticBatchComponent: UIStaticBatch });
+      }(UIRenderer), (_applyDecoratedDescriptor(_class2$F.prototype, "color", [override], Object.getOwnPropertyDescriptor(_class2$F.prototype, "color"), _class2$F.prototype)), _class2$F)) || _class$K) || _class$K); exports({ UIStaticBatch: UIStaticBatch, UIStaticBatchComponent: UIStaticBatch });
 
-      var _dec$x, _dec2$s, _dec3$o, _class$x;
-      var LabelShadow = exports("LabelShadow", (_dec$x = ccclass$3('cc.LabelShadow'), _dec2$s = executionOrder(110), _dec3$o = requireComponent(Label), _dec$x(_class$x = _dec2$s(_class$x = _dec3$o(_class$x = function (_Component) {
+      var _dec$J, _dec2$E, _dec3$A, _class$J;
+      var LabelShadow = exports("LabelShadow", (_dec$J = ccclass$6('cc.LabelShadow'), _dec2$E = executionOrder$1(110), _dec3$A = requireComponent(Label), _dec$J(_class$J = _dec2$E(_class$J = _dec3$A(_class$J = function (_Component) {
         _inheritsLoose(LabelShadow, _Component);
         function LabelShadow() {
           return _Component.apply(this, arguments) || this;
@@ -58934,15 +59153,15 @@ System.register([], (function (exports, module) {
           }
         }]);
         return LabelShadow;
-      }(Component)) || _class$x) || _class$x) || _class$x));
+      }(Component)) || _class$J) || _class$J) || _class$J));
 
-      var _dec$w, _dec2$r, _class$w, _class2$s, _initializer$r;
-      var UIOpacity = (_dec$w = ccclass$3('cc.UIOpacity'), _dec2$r = executionOrder(110), _dec$w(_class$w = _dec2$r(_class$w = disallowMultiple$1(_class$w = (_class2$s = function (_Component) {
+      var _dec$I, _dec2$D, _class$I, _class2$E, _initializer$D;
+      var UIOpacity = (_dec$I = ccclass$6('cc.UIOpacity'), _dec2$D = executionOrder$1(110), _dec$I(_class$I = _dec2$D(_class$I = disallowMultiple$1(_class$I = (_class2$E = function (_Component) {
         _inheritsLoose(UIOpacity, _Component);
         function UIOpacity() {
           var _this;
           _this = _Component.call(this) || this;
-          _this._opacity = _initializer$r && _initializer$r();
+          _this._opacity = _initializer$D && _initializer$D();
           return _this;
         }
         var _proto = UIOpacity.prototype;
@@ -58970,9 +59189,9 @@ System.register([], (function (exports, module) {
           }
         }]);
         return UIOpacity;
-      }(Component), (_initializer$r = applyDecoratedInitializer(_class2$s.prototype, "_opacity", [serializable$2], function () {
+      }(Component), (_initializer$D = applyDecoratedInitializer(_class2$E.prototype, "_opacity", [serializable$5], function () {
         return 255;
-      })), _class2$s)) || _class$w) || _class$w) || _class$w); exports({ UIOpacity: UIOpacity, UIOpacityComponent: UIOpacity });
+      })), _class2$E)) || _class$I) || _class$I) || _class$I); exports({ UIOpacity: UIOpacity, UIOpacityComponent: UIOpacity });
 
       function createIA(device, data) {
         if (!data.positions) {
@@ -59416,7 +59635,7 @@ System.register([], (function (exports, module) {
       }, {
         name: 'saturation'
       }]);
-      removeProperty(SpotLight.prototype, 'SpotLight.prototype', [{
+      removeProperty(SpotLight$1.prototype, 'SpotLight.prototype', [{
         name: 'aspect'
       }]);
       replaceProperty(SubModel.prototype, 'SubModel.prototype', [{
@@ -59808,23 +60027,23 @@ System.register([], (function (exports, module) {
         return Impl;
       }();
 
-      var _dec$v, _dec2$q, _dec3$n, _dec4$f, _class$v, _class2$r, _initializer$q, _initializer2$m, _initializer3$i, _initializer4$g, _initializer5$c, _initializer6$9, _class3$i;
+      var _dec$H, _dec2$C, _dec3$z, _dec4$p, _class$H, _class2$D, _initializer$C, _initializer2$y, _initializer3$s, _initializer4$p, _initializer5$k, _initializer6$f, _class3$k;
       var attributes = vfmtPosColor.concat([new Attribute('a_dist', 11)]);
       var componentPerVertex = getComponentPerVertex(attributes);
       var stride = getAttributeStride(attributes);
-      var Graphics = (_dec$v = ccclass$3('cc.Graphics'), _dec2$q = executionOrder(110), _dec3$n = type$2(LineJoin), _dec4$f = type$2(LineCap), _dec$v(_class$v = _dec2$q(_class$v = (_class2$r = (_class3$i = function (_UIRenderer) {
+      var Graphics = (_dec$H = ccclass$6('cc.Graphics'), _dec2$C = executionOrder$1(110), _dec3$z = type$5(LineJoin), _dec4$p = type$5(LineCap), _dec$H(_class$H = _dec2$C(_class$H = (_class2$D = (_class3$k = function (_UIRenderer) {
         _inheritsLoose(Graphics, _UIRenderer);
         function Graphics() {
           var _this;
           _this = _UIRenderer.call(this) || this;
           _this.impl = null;
           _this.model = null;
-          _this._lineWidth = _initializer$q && _initializer$q();
-          _this._strokeColor = _initializer2$m && _initializer2$m();
-          _this._lineJoin = _initializer3$i && _initializer3$i();
-          _this._lineCap = _initializer4$g && _initializer4$g();
-          _this._fillColor = _initializer5$c && _initializer5$c();
-          _this._miterLimit = _initializer6$9 && _initializer6$9();
+          _this._lineWidth = _initializer$C && _initializer$C();
+          _this._strokeColor = _initializer2$y && _initializer2$y();
+          _this._lineJoin = _initializer3$s && _initializer3$s();
+          _this._lineCap = _initializer4$p && _initializer4$p();
+          _this._fillColor = _initializer5$k && _initializer5$k();
+          _this._miterLimit = _initializer6$f && _initializer6$f();
           _this._isDrawing = false;
           _this._isNeedUploadData = true;
           _this._graphicsUseSubMeshes = [];
@@ -60144,22 +60363,22 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Graphics;
-      }(UIRenderer), _class3$i.LineJoin = LineJoin, _class3$i.LineCap = LineCap, _class3$i), (_applyDecoratedDescriptor(_class2$r.prototype, "lineJoin", [_dec3$n], Object.getOwnPropertyDescriptor(_class2$r.prototype, "lineJoin"), _class2$r.prototype), _applyDecoratedDescriptor(_class2$r.prototype, "lineCap", [_dec4$f], Object.getOwnPropertyDescriptor(_class2$r.prototype, "lineCap"), _class2$r.prototype), _applyDecoratedDescriptor(_class2$r.prototype, "color", [override], Object.getOwnPropertyDescriptor(_class2$r.prototype, "color"), _class2$r.prototype), _initializer$q = applyDecoratedInitializer(_class2$r.prototype, "_lineWidth", [serializable$2], function () {
+      }(UIRenderer), _class3$k.LineJoin = LineJoin, _class3$k.LineCap = LineCap, _class3$k), (_applyDecoratedDescriptor(_class2$D.prototype, "lineJoin", [_dec3$z], Object.getOwnPropertyDescriptor(_class2$D.prototype, "lineJoin"), _class2$D.prototype), _applyDecoratedDescriptor(_class2$D.prototype, "lineCap", [_dec4$p], Object.getOwnPropertyDescriptor(_class2$D.prototype, "lineCap"), _class2$D.prototype), _applyDecoratedDescriptor(_class2$D.prototype, "color", [override], Object.getOwnPropertyDescriptor(_class2$D.prototype, "color"), _class2$D.prototype), _initializer$C = applyDecoratedInitializer(_class2$D.prototype, "_lineWidth", [serializable$5], function () {
         return 1;
-      }), _initializer2$m = applyDecoratedInitializer(_class2$r.prototype, "_strokeColor", [serializable$2], function () {
+      }), _initializer2$y = applyDecoratedInitializer(_class2$D.prototype, "_strokeColor", [serializable$5], function () {
         return Color$1.BLACK.clone();
-      }), _initializer3$i = applyDecoratedInitializer(_class2$r.prototype, "_lineJoin", [serializable$2], function () {
+      }), _initializer3$s = applyDecoratedInitializer(_class2$D.prototype, "_lineJoin", [serializable$5], function () {
         return 2;
-      }), _initializer4$g = applyDecoratedInitializer(_class2$r.prototype, "_lineCap", [serializable$2], function () {
+      }), _initializer4$p = applyDecoratedInitializer(_class2$D.prototype, "_lineCap", [serializable$5], function () {
         return 0;
-      }), _initializer5$c = applyDecoratedInitializer(_class2$r.prototype, "_fillColor", [serializable$2], function () {
+      }), _initializer5$k = applyDecoratedInitializer(_class2$D.prototype, "_fillColor", [serializable$5], function () {
         return Color$1.WHITE.clone();
-      }), _initializer6$9 = applyDecoratedInitializer(_class2$r.prototype, "_miterLimit", [serializable$2], function () {
+      }), _initializer6$f = applyDecoratedInitializer(_class2$D.prototype, "_miterLimit", [serializable$5], function () {
         return 10;
-      })), _class2$r)) || _class$v) || _class$v); exports({ GraphicsComponent: Graphics, Graphics: Graphics });
+      })), _class2$D)) || _class$H) || _class$H); exports({ GraphicsComponent: Graphics, Graphics: Graphics });
       cclegacy.Graphics = Graphics;
 
-      var _dec$u, _dec2$p, _dec3$m, _class$u, _class2$q, _initializer$p, _initializer2$l, _initializer3$h, _initializer4$f, _class3$h;
+      var _dec$G, _dec2$B, _dec3$y, _class$G, _class2$C, _initializer$B, _initializer2$x, _initializer3$r, _initializer4$o, _class3$j;
       var _worldMatrix = new Mat4();
       var _vec2_temp = new Vec2();
       var _mat4_temp = new Mat4();
@@ -60181,15 +60400,15 @@ System.register([], (function (exports, module) {
       ccenum(MaskType);
       var SEGMENTS_MIN = 3;
       var SEGMENTS_MAX = 10000;
-      var Mask = exports("MaskComponent", (_dec$u = ccclass$3('cc.Mask'), _dec2$p = executionOrder(110), _dec3$m = type$2(MaskType), _dec$u(_class$u = _dec2$p(_class$u = (_class2$q = (_class3$h = function (_Component) {
+      var Mask = exports("MaskComponent", (_dec$G = ccclass$6('cc.Mask'), _dec2$B = executionOrder$1(110), _dec3$y = type$5(MaskType), _dec$G(_class$G = _dec2$B(_class$G = (_class2$C = (_class3$j = function (_Component) {
         _inheritsLoose(Mask, _Component);
         function Mask() {
           var _this;
           _this = _Component.call(this) || this;
-          _this._type = _initializer$p && _initializer$p();
-          _this._inverted = _initializer2$l && _initializer2$l();
-          _this._segments = _initializer3$h && _initializer3$h();
-          _this._alphaThreshold = _initializer4$f && _initializer4$f();
+          _this._type = _initializer$B && _initializer$B();
+          _this._inverted = _initializer2$x && _initializer2$x();
+          _this._segments = _initializer3$r && _initializer3$r();
+          _this._alphaThreshold = _initializer4$o && _initializer4$o();
           _this._sprite = null;
           _this._graphics = null;
           _this._stencilStage = 0;
@@ -60576,15 +60795,15 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Mask;
-      }(Component), _class3$h.Type = MaskType, _class3$h), (_applyDecoratedDescriptor(_class2$q.prototype, "type", [_dec3$m], Object.getOwnPropertyDescriptor(_class2$q.prototype, "type"), _class2$q.prototype), _initializer$p = applyDecoratedInitializer(_class2$q.prototype, "_type", [serializable$2], function () {
+      }(Component), _class3$j.Type = MaskType, _class3$j), (_applyDecoratedDescriptor(_class2$C.prototype, "type", [_dec3$y], Object.getOwnPropertyDescriptor(_class2$C.prototype, "type"), _class2$C.prototype), _initializer$B = applyDecoratedInitializer(_class2$C.prototype, "_type", [serializable$5], function () {
         return 0;
-      }), _initializer2$l = applyDecoratedInitializer(_class2$q.prototype, "_inverted", [serializable$2], function () {
+      }), _initializer2$x = applyDecoratedInitializer(_class2$C.prototype, "_inverted", [serializable$5], function () {
         return false;
-      }), _initializer3$h = applyDecoratedInitializer(_class2$q.prototype, "_segments", [serializable$2], function () {
+      }), _initializer3$r = applyDecoratedInitializer(_class2$C.prototype, "_segments", [serializable$5], function () {
         return 64;
-      }), _initializer4$f = applyDecoratedInitializer(_class2$q.prototype, "_alphaThreshold", [serializable$2], function () {
+      }), _initializer4$o = applyDecoratedInitializer(_class2$C.prototype, "_alphaThreshold", [serializable$5], function () {
         return 0.1;
-      })), _class2$q)) || _class$u) || _class$u));
+      })), _class2$C)) || _class$G) || _class$G));
       NodeEventProcessor._maskComp = Mask;
       cclegacy.Mask = Mask;
 
@@ -60622,15 +60841,15 @@ System.register([], (function (exports, module) {
         }
       });
 
-      var _dec$t, _class$t, _class2$p, _initializer$o, _initializer2$k, _initializer3$g, _class3$g;
-      var PostProcess = (_dec$t = ccclass$3('cc.PostProcess'), _dec$t(_class$t = disallowMultiple$1(_class$t = (_class2$p = (_class3$g = function (_Component) {
+      var _dec$F, _class$F, _class2$B, _initializer$A, _initializer2$w, _initializer3$q, _class3$i;
+      var PostProcess = (_dec$F = ccclass$6('cc.PostProcess'), _dec$F(_class$F = disallowMultiple$1(_class$F = (_class2$B = (_class3$i = function (_Component) {
         _inheritsLoose(PostProcess, _Component);
         function PostProcess() {
           var _this;
           _this = _Component.call(this) || this;
-          _this.global = _initializer$o && _initializer$o();
-          _this._shadingScale = _initializer2$k && _initializer2$k();
-          _this.enableShadingScaleInEditor = _initializer3$g && _initializer3$g();
+          _this.global = _initializer$A && _initializer$A();
+          _this._shadingScale = _initializer2$w && _initializer2$w();
+          _this.enableShadingScaleInEditor = _initializer3$q && _initializer3$q();
           _this.settings = new Map();
           return _this;
         }
@@ -60663,15 +60882,15 @@ System.register([], (function (exports, module) {
           }
         }]);
         return PostProcess;
-      }(Component), _class3$g.all = [], _class3$g), (_initializer$o = applyDecoratedInitializer(_class2$p.prototype, "global", [property$1, serializable$2], function () {
+      }(Component), _class3$i.all = [], _class3$i), (_initializer$A = applyDecoratedInitializer(_class2$B.prototype, "global", [property$3, serializable$5], function () {
         return true;
-      }), _initializer2$k = applyDecoratedInitializer(_class2$p.prototype, "_shadingScale", [serializable$2], function () {
+      }), _initializer2$w = applyDecoratedInitializer(_class2$B.prototype, "_shadingScale", [serializable$5], function () {
         return 1;
-      }), _applyDecoratedDescriptor(_class2$p.prototype, "shadingScale", [property$1], Object.getOwnPropertyDescriptor(_class2$p.prototype, "shadingScale"), _class2$p.prototype), _initializer3$g = applyDecoratedInitializer(_class2$p.prototype, "enableShadingScaleInEditor", [property$1, serializable$2], function () {
+      }), _applyDecoratedDescriptor(_class2$B.prototype, "shadingScale", [property$3], Object.getOwnPropertyDescriptor(_class2$B.prototype, "shadingScale"), _class2$B.prototype), _initializer3$q = applyDecoratedInitializer(_class2$B.prototype, "enableShadingScaleInEditor", [property$3, serializable$5], function () {
         return false;
-      })), _class2$p)) || _class$t) || _class$t);
+      })), _class2$B)) || _class$F) || _class$F);
 
-      var _dec$s, _dec2$o, _dec3$l, _dec4$e, _dec5$d, _dec6$7, _dec7$6, _dec8$5, _dec9$5, _dec10$2, _class$s, _class2$o, _initializer$n, _initializer2$j, _initializer3$f, _initializer4$e, _initializer5$b, _initializer6$8, _initializer7$7, _initializer8$7, _initializer9$7, _initializer10$7, _initializer11$7, _initializer12$6, _initializer13$5, _initializer14$4, _initializer15$2, _initializer16$2, _initializer17$1, _initializer18$1, _initializer19, _initializer20, _initializer21, _initializer22, _class3$f;
+      var _dec$E, _dec2$A, _dec3$x, _dec4$o, _dec5$m, _dec6$g, _dec7$d, _dec8$b, _dec9$a, _dec10$6, _class$E, _class2$A, _initializer$z, _initializer2$v, _initializer3$p, _initializer4$n, _initializer5$j, _initializer6$e, _initializer7$d, _initializer8$d, _initializer9$c, _initializer10$b, _initializer11$a, _initializer12$8, _initializer13$7, _initializer14$6, _initializer15$4, _initializer16$4, _initializer17$3, _initializer18$3, _initializer19$2, _initializer20$1, _initializer21$1, _initializer22, _class3$h;
       var _temp_vec3_1 = new Vec3();
       var ProjectionType = Enum(CameraProjection);
       var FOVAxis = Enum(CameraFOVAxis);
@@ -60684,35 +60903,35 @@ System.register([], (function (exports, module) {
         DEPTH_ONLY: 6,
         DONT_CLEAR: 0
       });
-      var Camera = (_dec$s = ccclass$3('cc.Camera'), _dec2$o = type$2(Layers.BitMask), _dec3$l = type$2(ClearFlag), _dec4$e = type$2(ProjectionType), _dec5$d = type$2(FOVAxis), _dec6$7 = type$2(Aperture), _dec7$6 = type$2(Shutter), _dec8$5 = type$2(ISO), _dec9$5 = type$2(RenderTexture), _dec10$2 = type$2(PostProcess), _dec$s(_class$s = (_class2$o = (_class3$f = function (_Component) {
+      var Camera = (_dec$E = ccclass$6('cc.Camera'), _dec2$A = type$5(Layers.BitMask), _dec3$x = type$5(ClearFlag), _dec4$o = type$5(ProjectionType), _dec5$m = type$5(FOVAxis), _dec6$g = type$5(Aperture), _dec7$d = type$5(Shutter), _dec8$b = type$5(ISO), _dec9$a = type$5(RenderTexture), _dec10$6 = type$5(PostProcess), _dec$E(_class$E = (_class2$A = (_class3$h = function (_Component) {
         _inheritsLoose(Camera, _Component);
         function Camera() {
           var _this;
           _this = _Component.call(this) || this;
-          _this._projection = _initializer$n && _initializer$n();
-          _this._priority = _initializer2$j && _initializer2$j();
-          _this._fov = _initializer3$f && _initializer3$f();
-          _this._fovAxis = _initializer4$e && _initializer4$e();
-          _this._orthoHeight = _initializer5$b && _initializer5$b();
-          _this._near = _initializer6$8 && _initializer6$8();
-          _this._far = _initializer7$7 && _initializer7$7();
-          _this._color = _initializer8$7 && _initializer8$7();
-          _this._depth = _initializer9$7 && _initializer9$7();
-          _this._stencil = _initializer10$7 && _initializer10$7();
-          _this._clearFlags = _initializer11$7 && _initializer11$7();
-          _this._rect = _initializer12$6 && _initializer12$6();
-          _this._aperture = _initializer13$5 && _initializer13$5();
-          _this._shutter = _initializer14$4 && _initializer14$4();
-          _this._iso = _initializer15$2 && _initializer15$2();
-          _this._screenScale = _initializer16$2 && _initializer16$2();
-          _this._visibility = _initializer17$1 && _initializer17$1();
-          _this._targetTexture = _initializer18$1 && _initializer18$1();
-          _this._postProcess = _initializer19 && _initializer19();
-          _this._usePostProcess = _initializer20 && _initializer20();
+          _this._projection = _initializer$z && _initializer$z();
+          _this._priority = _initializer2$v && _initializer2$v();
+          _this._fov = _initializer3$p && _initializer3$p();
+          _this._fovAxis = _initializer4$n && _initializer4$n();
+          _this._orthoHeight = _initializer5$j && _initializer5$j();
+          _this._near = _initializer6$e && _initializer6$e();
+          _this._far = _initializer7$d && _initializer7$d();
+          _this._color = _initializer8$d && _initializer8$d();
+          _this._depth = _initializer9$c && _initializer9$c();
+          _this._stencil = _initializer10$b && _initializer10$b();
+          _this._clearFlags = _initializer11$a && _initializer11$a();
+          _this._rect = _initializer12$8 && _initializer12$8();
+          _this._aperture = _initializer13$7 && _initializer13$7();
+          _this._shutter = _initializer14$6 && _initializer14$6();
+          _this._iso = _initializer15$4 && _initializer15$4();
+          _this._screenScale = _initializer16$4 && _initializer16$4();
+          _this._visibility = _initializer17$3 && _initializer17$3();
+          _this._targetTexture = _initializer18$3 && _initializer18$3();
+          _this._postProcess = _initializer19$2 && _initializer19$2();
+          _this._usePostProcess = _initializer20$1 && _initializer20$1();
           _this._camera = null;
           _this._inEditorMode = false;
           _this._flows = undefined;
-          _this._cameraType = _initializer21 && _initializer21();
+          _this._cameraType = _initializer21$1 && _initializer21$1();
           _this._trackingType = _initializer22 && _initializer22();
           return _this;
         }
@@ -61140,55 +61359,55 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Camera;
-      }(Component), _class3$f.ProjectionType = ProjectionType, _class3$f.FOVAxis = FOVAxis, _class3$f.ClearFlag = ClearFlag, _class3$f.Aperture = Aperture, _class3$f.Shutter = Shutter, _class3$f.ISO = ISO, _class3$f.TARGET_TEXTURE_CHANGE = "tex-change", _class3$f), (_initializer$n = applyDecoratedInitializer(_class2$o.prototype, "_projection", [serializable$2], function () {
+      }(Component), _class3$h.ProjectionType = ProjectionType, _class3$h.FOVAxis = FOVAxis, _class3$h.ClearFlag = ClearFlag, _class3$h.Aperture = Aperture, _class3$h.Shutter = Shutter, _class3$h.ISO = ISO, _class3$h.TARGET_TEXTURE_CHANGE = "tex-change", _class3$h), (_initializer$z = applyDecoratedInitializer(_class2$A.prototype, "_projection", [serializable$5], function () {
         return ProjectionType.PERSPECTIVE;
-      }), _initializer2$j = applyDecoratedInitializer(_class2$o.prototype, "_priority", [serializable$2], function () {
+      }), _initializer2$v = applyDecoratedInitializer(_class2$A.prototype, "_priority", [serializable$5], function () {
         return 0;
-      }), _initializer3$f = applyDecoratedInitializer(_class2$o.prototype, "_fov", [serializable$2], function () {
+      }), _initializer3$p = applyDecoratedInitializer(_class2$A.prototype, "_fov", [serializable$5], function () {
         return 45;
-      }), _initializer4$e = applyDecoratedInitializer(_class2$o.prototype, "_fovAxis", [serializable$2], function () {
+      }), _initializer4$n = applyDecoratedInitializer(_class2$A.prototype, "_fovAxis", [serializable$5], function () {
         return FOVAxis.VERTICAL;
-      }), _initializer5$b = applyDecoratedInitializer(_class2$o.prototype, "_orthoHeight", [serializable$2], function () {
+      }), _initializer5$j = applyDecoratedInitializer(_class2$A.prototype, "_orthoHeight", [serializable$5], function () {
         return 10;
-      }), _initializer6$8 = applyDecoratedInitializer(_class2$o.prototype, "_near", [serializable$2], function () {
+      }), _initializer6$e = applyDecoratedInitializer(_class2$A.prototype, "_near", [serializable$5], function () {
         return 1;
-      }), _initializer7$7 = applyDecoratedInitializer(_class2$o.prototype, "_far", [serializable$2], function () {
+      }), _initializer7$d = applyDecoratedInitializer(_class2$A.prototype, "_far", [serializable$5], function () {
         return 1000;
-      }), _initializer8$7 = applyDecoratedInitializer(_class2$o.prototype, "_color", [serializable$2], function () {
+      }), _initializer8$d = applyDecoratedInitializer(_class2$A.prototype, "_color", [serializable$5], function () {
         return new Color$1('#333333');
-      }), _initializer9$7 = applyDecoratedInitializer(_class2$o.prototype, "_depth", [serializable$2], function () {
+      }), _initializer9$c = applyDecoratedInitializer(_class2$A.prototype, "_depth", [serializable$5], function () {
         return 1;
-      }), _initializer10$7 = applyDecoratedInitializer(_class2$o.prototype, "_stencil", [serializable$2], function () {
+      }), _initializer10$b = applyDecoratedInitializer(_class2$A.prototype, "_stencil", [serializable$5], function () {
         return 0;
-      }), _initializer11$7 = applyDecoratedInitializer(_class2$o.prototype, "_clearFlags", [serializable$2], function () {
+      }), _initializer11$a = applyDecoratedInitializer(_class2$A.prototype, "_clearFlags", [serializable$5], function () {
         return ClearFlag.SOLID_COLOR;
-      }), _initializer12$6 = applyDecoratedInitializer(_class2$o.prototype, "_rect", [serializable$2], function () {
+      }), _initializer12$8 = applyDecoratedInitializer(_class2$A.prototype, "_rect", [serializable$5], function () {
         return new Rect$1(0, 0, 1, 1);
-      }), _initializer13$5 = applyDecoratedInitializer(_class2$o.prototype, "_aperture", [serializable$2], function () {
+      }), _initializer13$7 = applyDecoratedInitializer(_class2$A.prototype, "_aperture", [serializable$5], function () {
         return Aperture.F16_0;
-      }), _initializer14$4 = applyDecoratedInitializer(_class2$o.prototype, "_shutter", [serializable$2], function () {
+      }), _initializer14$6 = applyDecoratedInitializer(_class2$A.prototype, "_shutter", [serializable$5], function () {
         return Shutter.D125;
-      }), _initializer15$2 = applyDecoratedInitializer(_class2$o.prototype, "_iso", [serializable$2], function () {
+      }), _initializer15$4 = applyDecoratedInitializer(_class2$A.prototype, "_iso", [serializable$5], function () {
         return ISO.ISO100;
-      }), _initializer16$2 = applyDecoratedInitializer(_class2$o.prototype, "_screenScale", [serializable$2], function () {
+      }), _initializer16$4 = applyDecoratedInitializer(_class2$A.prototype, "_screenScale", [serializable$5], function () {
         return 1;
-      }), _initializer17$1 = applyDecoratedInitializer(_class2$o.prototype, "_visibility", [serializable$2], function () {
+      }), _initializer17$3 = applyDecoratedInitializer(_class2$A.prototype, "_visibility", [serializable$5], function () {
         return CAMERA_DEFAULT_MASK;
-      }), _initializer18$1 = applyDecoratedInitializer(_class2$o.prototype, "_targetTexture", [serializable$2], function () {
+      }), _initializer18$3 = applyDecoratedInitializer(_class2$A.prototype, "_targetTexture", [serializable$5], function () {
         return null;
-      }), _initializer19 = applyDecoratedInitializer(_class2$o.prototype, "_postProcess", [serializable$2], function () {
+      }), _initializer19$2 = applyDecoratedInitializer(_class2$A.prototype, "_postProcess", [serializable$5], function () {
         return null;
-      }), _initializer20 = applyDecoratedInitializer(_class2$o.prototype, "_usePostProcess", [serializable$2], function () {
+      }), _initializer20$1 = applyDecoratedInitializer(_class2$A.prototype, "_usePostProcess", [serializable$5], function () {
         return false;
-      }), _initializer21 = applyDecoratedInitializer(_class2$o.prototype, "_cameraType", [serializable$2], function () {
+      }), _initializer21$1 = applyDecoratedInitializer(_class2$A.prototype, "_cameraType", [serializable$5], function () {
         return -1;
-      }), _initializer22 = applyDecoratedInitializer(_class2$o.prototype, "_trackingType", [serializable$2], function () {
+      }), _initializer22 = applyDecoratedInitializer(_class2$A.prototype, "_trackingType", [serializable$5], function () {
         return 0;
-      }), _applyDecoratedDescriptor(_class2$o.prototype, "visibility", [_dec2$o], Object.getOwnPropertyDescriptor(_class2$o.prototype, "visibility"), _class2$o.prototype), _applyDecoratedDescriptor(_class2$o.prototype, "clearFlags", [_dec3$l], Object.getOwnPropertyDescriptor(_class2$o.prototype, "clearFlags"), _class2$o.prototype), _applyDecoratedDescriptor(_class2$o.prototype, "projection", [_dec4$e], Object.getOwnPropertyDescriptor(_class2$o.prototype, "projection"), _class2$o.prototype), _applyDecoratedDescriptor(_class2$o.prototype, "fovAxis", [_dec5$d], Object.getOwnPropertyDescriptor(_class2$o.prototype, "fovAxis"), _class2$o.prototype), _applyDecoratedDescriptor(_class2$o.prototype, "aperture", [_dec6$7], Object.getOwnPropertyDescriptor(_class2$o.prototype, "aperture"), _class2$o.prototype), _applyDecoratedDescriptor(_class2$o.prototype, "shutter", [_dec7$6], Object.getOwnPropertyDescriptor(_class2$o.prototype, "shutter"), _class2$o.prototype), _applyDecoratedDescriptor(_class2$o.prototype, "iso", [_dec8$5], Object.getOwnPropertyDescriptor(_class2$o.prototype, "iso"), _class2$o.prototype), _applyDecoratedDescriptor(_class2$o.prototype, "targetTexture", [_dec9$5], Object.getOwnPropertyDescriptor(_class2$o.prototype, "targetTexture"), _class2$o.prototype), _applyDecoratedDescriptor(_class2$o.prototype, "usePostProcess", [property$1], Object.getOwnPropertyDescriptor(_class2$o.prototype, "usePostProcess"), _class2$o.prototype), _applyDecoratedDescriptor(_class2$o.prototype, "postProcess", [_dec10$2], Object.getOwnPropertyDescriptor(_class2$o.prototype, "postProcess"), _class2$o.prototype)), _class2$o)) || _class$s); exports({ Camera: Camera, CameraComponent: Camera });
+      }), _applyDecoratedDescriptor(_class2$A.prototype, "visibility", [_dec2$A], Object.getOwnPropertyDescriptor(_class2$A.prototype, "visibility"), _class2$A.prototype), _applyDecoratedDescriptor(_class2$A.prototype, "clearFlags", [_dec3$x], Object.getOwnPropertyDescriptor(_class2$A.prototype, "clearFlags"), _class2$A.prototype), _applyDecoratedDescriptor(_class2$A.prototype, "projection", [_dec4$o], Object.getOwnPropertyDescriptor(_class2$A.prototype, "projection"), _class2$A.prototype), _applyDecoratedDescriptor(_class2$A.prototype, "fovAxis", [_dec5$m], Object.getOwnPropertyDescriptor(_class2$A.prototype, "fovAxis"), _class2$A.prototype), _applyDecoratedDescriptor(_class2$A.prototype, "aperture", [_dec6$g], Object.getOwnPropertyDescriptor(_class2$A.prototype, "aperture"), _class2$A.prototype), _applyDecoratedDescriptor(_class2$A.prototype, "shutter", [_dec7$d], Object.getOwnPropertyDescriptor(_class2$A.prototype, "shutter"), _class2$A.prototype), _applyDecoratedDescriptor(_class2$A.prototype, "iso", [_dec8$b], Object.getOwnPropertyDescriptor(_class2$A.prototype, "iso"), _class2$A.prototype), _applyDecoratedDescriptor(_class2$A.prototype, "targetTexture", [_dec9$a], Object.getOwnPropertyDescriptor(_class2$A.prototype, "targetTexture"), _class2$A.prototype), _applyDecoratedDescriptor(_class2$A.prototype, "usePostProcess", [property$3], Object.getOwnPropertyDescriptor(_class2$A.prototype, "usePostProcess"), _class2$A.prototype), _applyDecoratedDescriptor(_class2$A.prototype, "postProcess", [_dec10$6], Object.getOwnPropertyDescriptor(_class2$A.prototype, "postProcess"), _class2$A.prototype)), _class2$A)) || _class$E); exports({ Camera: Camera, CameraComponent: Camera });
       cclegacy.Camera = Camera;
 
-      var _dec$r, _dec2$n, _dec3$k, _class$r;
-      var RenderRoot2D = exports("RenderRoot2D", (_dec$r = ccclass$3('cc.RenderRoot2D'), _dec2$n = executionOrder(100), _dec3$k = requireComponent(UITransform), _dec$r(_class$r = _dec2$n(_class$r = _dec3$k(_class$r = disallowMultiple$1(_class$r = function (_Component) {
+      var _dec$D, _dec2$z, _dec3$w, _class$D;
+      var RenderRoot2D = exports("RenderRoot2D", (_dec$D = ccclass$6('cc.RenderRoot2D'), _dec2$z = executionOrder$1(100), _dec3$w = requireComponent(UITransform), _dec$D(_class$D = _dec2$z(_class$D = _dec3$w(_class$D = disallowMultiple$1(_class$D = function (_Component) {
         _inheritsLoose(RenderRoot2D, _Component);
         function RenderRoot2D() {
           return _Component.apply(this, arguments) || this;
@@ -61204,17 +61423,17 @@ System.register([], (function (exports, module) {
           cclegacy.director.root.batcher2D.removeScreen(this);
         };
         return RenderRoot2D;
-      }(Component)) || _class$r) || _class$r) || _class$r) || _class$r));
+      }(Component)) || _class$D) || _class$D) || _class$D) || _class$D));
 
-      var _dec$q, _dec2$m, _dec3$j, _dec4$d, _class$q, _class2$n, _initializer$m, _initializer2$i;
+      var _dec$C, _dec2$y, _dec3$v, _dec4$n, _class$C, _class2$z, _initializer$y, _initializer2$u;
       var _worldPos = new Vec3();
-      var Canvas = (_dec$q = ccclass$3('cc.Canvas'), _dec2$m = executionOrder(100), _dec3$j = type$2(Camera), _dec4$d = type$2(Camera), _dec$q(_class$q = _dec2$m(_class$q = disallowMultiple$1(_class$q = (_class2$n = function (_RenderRoot2D) {
+      var Canvas = (_dec$C = ccclass$6('cc.Canvas'), _dec2$y = executionOrder$1(100), _dec3$v = type$5(Camera), _dec4$n = type$5(Camera), _dec$C(_class$C = _dec2$y(_class$C = disallowMultiple$1(_class$C = (_class2$z = function (_RenderRoot2D) {
         _inheritsLoose(Canvas, _RenderRoot2D);
         function Canvas() {
           var _this;
           _this = _RenderRoot2D.call(this) || this;
-          _this._cameraComponent = _initializer$m && _initializer$m();
-          _this._alignCanvasWithScreen = _initializer2$i && _initializer2$i();
+          _this._cameraComponent = _initializer$y && _initializer$y();
+          _this._alignCanvasWithScreen = _initializer2$u && _initializer2$u();
           _this._pos = new Vec3();
           _this._renderMode = 0;
           _this._thisOnCameraResized = _this._onResizeCamera.bind(_assertThisInitialized(_this));
@@ -61310,15 +61529,15 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Canvas;
-      }(RenderRoot2D), (_applyDecoratedDescriptor(_class2$n.prototype, "cameraComponent", [_dec3$j], Object.getOwnPropertyDescriptor(_class2$n.prototype, "cameraComponent"), _class2$n.prototype), _initializer$m = applyDecoratedInitializer(_class2$n.prototype, "_cameraComponent", [_dec4$d], function () {
+      }(RenderRoot2D), (_applyDecoratedDescriptor(_class2$z.prototype, "cameraComponent", [_dec3$v], Object.getOwnPropertyDescriptor(_class2$z.prototype, "cameraComponent"), _class2$z.prototype), _initializer$y = applyDecoratedInitializer(_class2$z.prototype, "_cameraComponent", [_dec4$n], function () {
         return null;
-      }), _initializer2$i = applyDecoratedInitializer(_class2$n.prototype, "_alignCanvasWithScreen", [serializable$2], function () {
+      }), _initializer2$u = applyDecoratedInitializer(_class2$z.prototype, "_alignCanvasWithScreen", [serializable$5], function () {
         return true;
-      })), _class2$n)) || _class$q) || _class$q) || _class$q); exports({ Canvas: Canvas, CanvasComponent: Canvas });
+      })), _class2$z)) || _class$C) || _class$C) || _class$C); exports({ Canvas: Canvas, CanvasComponent: Canvas });
       cclegacy.Canvas = Canvas;
 
-      var _dec$p, _dec2$l, _dec3$i, _class$p;
-      var UIComponent = exports("UIComponent", (_dec$p = ccclass$3('cc.UIComponent'), _dec2$l = requireComponent(UITransform), _dec3$i = executionOrder(110), _dec$p(_class$p = _dec2$l(_class$p = _dec3$i(_class$p = disallowMultiple$1(_class$p = function (_Component) {
+      var _dec$B, _dec2$x, _dec3$u, _class$B;
+      var UIComponent = exports("UIComponent", (_dec$B = ccclass$6('cc.UIComponent'), _dec2$x = requireComponent(UITransform), _dec3$u = executionOrder$1(110), _dec$B(_class$B = _dec2$x(_class$B = _dec3$u(_class$B = disallowMultiple$1(_class$B = function (_Component) {
         _inheritsLoose(UIComponent, _Component);
         function UIComponent() {
           var _this;
@@ -61345,7 +61564,7 @@ System.register([], (function (exports, module) {
         _proto.setNodeDirty = function setNodeDirty() {};
         _proto.setTextureDirty = function setTextureDirty() {};
         return UIComponent;
-      }(Component)) || _class$p) || _class$p) || _class$p) || _class$p));
+      }(Component)) || _class$B) || _class$B) || _class$B) || _class$B));
 
       removeProperty(UIComponent.prototype, 'UIComponent', [{
         name: '_visibility'
@@ -61630,14 +61849,14 @@ System.register([], (function (exports, module) {
       intersect.raySubMesh = raySubMesh;
       intersect.rayMesh = rayMesh;
 
-      var _dec$o, _class$o, _class2$m, _initializer$l;
+      var _dec$A, _class$A, _class2$y, _initializer$x;
       getPhaseID$1('specular-pass');
-      var ModelRenderer = (_dec$o = ccclass$3('cc.ModelRenderer'), _dec$o(_class$o = (_class2$m = function (_Renderer) {
+      var ModelRenderer = (_dec$A = ccclass$6('cc.ModelRenderer'), _dec$A(_class$A = (_class2$y = function (_Renderer) {
         _inheritsLoose(ModelRenderer, _Renderer);
         function ModelRenderer() {
           var _this;
           _this = _Renderer.call(this) || this;
-          _this._visFlags = _initializer$l && _initializer$l();
+          _this._visFlags = _initializer$x && _initializer$x();
           _this._models = [];
           _this._priority = 0;
           return _this;
@@ -61680,26 +61899,26 @@ System.register([], (function (exports, module) {
           }
         }]);
         return ModelRenderer;
-      }(Renderer), (_initializer$l = applyDecoratedInitializer(_class2$m.prototype, "_visFlags", [serializable$2], function () {
+      }(Renderer), (_initializer$x = applyDecoratedInitializer(_class2$y.prototype, "_visFlags", [serializable$5], function () {
         return Layers.Enum.NONE;
-      })), _class2$m)) || _class$o); exports({ ModelRenderer: ModelRenderer, RenderableComponent: ModelRenderer });
+      })), _class2$y)) || _class$A); exports({ ModelRenderer: ModelRenderer, RenderableComponent: ModelRenderer });
 
-      var _dec$n, _dec2$k, _class$n, _class2$l, _initializer$k;
-      var ccclass = ccclass$3,
-        serializable = serializable$2,
-        type = type$2;
-      var PrefabLink = exports("PrefabLink", (_dec$n = ccclass('cc.PrefabLink'), _dec2$k = type(Prefab), _dec$n(_class$n = (_class2$l = function (_Component) {
+      var _dec$z, _dec2$w, _class$z, _class2$x, _initializer$w;
+      var ccclass$3 = ccclass$6,
+        serializable$3 = serializable$5,
+        type$3 = type$5;
+      var PrefabLink = exports("PrefabLink", (_dec$z = ccclass$3('cc.PrefabLink'), _dec2$w = type$3(Prefab), _dec$z(_class$z = (_class2$x = function (_Component) {
         _inheritsLoose(PrefabLink, _Component);
         function PrefabLink() {
           var _this;
           _this = _Component.call(this) || this;
-          _this.prefab = _initializer$k && _initializer$k();
+          _this.prefab = _initializer$w && _initializer$w();
           return _this;
         }
         return PrefabLink;
-      }(Component), (_initializer$k = applyDecoratedInitializer(_class2$l.prototype, "prefab", [_dec2$k, serializable], function () {
+      }(Component), (_initializer$w = applyDecoratedInitializer(_class2$x.prototype, "prefab", [_dec2$w, serializable$3], function () {
         return null;
-      })), _class2$l)) || _class$n));
+      })), _class2$x)) || _class$z));
 
       replaceProperty(Camera, 'Camera', [{
         name: 'CameraClearFlag',
@@ -61724,18 +61943,18 @@ System.register([], (function (exports, module) {
       cclegacy.RenderableComponent = ModelRenderer;
       setClassAlias(ModelRenderer, 'cc.RenderableComponent');
 
-      var _dec$m, _dec2$j, _dec3$h, _class$m, _class2$k, _initializer$j, _initializer2$h, _initializer3$e, _initializer4$d, _initializer5$a, _initializer6$7;
-      var SpriteRenderer = exports("SpriteRenderer", (_dec$m = ccclass$3('cc.SpriteRenderer'), _dec2$j = executionOrder(100), _dec3$h = type$2(SpriteFrame), _dec$m(_class$m = _dec2$j(_class$m = (_class2$k = function (_ModelRenderer) {
+      var _dec$y, _dec2$v, _dec3$t, _class$y, _class2$w, _initializer$v, _initializer2$t, _initializer3$o, _initializer4$m, _initializer5$i, _initializer6$d;
+      var SpriteRenderer = exports("SpriteRenderer", (_dec$y = ccclass$6('cc.SpriteRenderer'), _dec2$v = executionOrder$1(100), _dec3$t = type$5(SpriteFrame), _dec$y(_class$y = _dec2$v(_class$y = (_class2$w = function (_ModelRenderer) {
         _inheritsLoose(SpriteRenderer, _ModelRenderer);
         function SpriteRenderer() {
           var _this;
           _this = _ModelRenderer.call(this) || this;
-          _this._spriteFrame = _initializer$j && _initializer$j();
-          _this._mode = _initializer2$h && _initializer2$h();
-          _this._color = _initializer3$e && _initializer3$e();
-          _this._flipX = _initializer4$d && _initializer4$d();
-          _this._flipY = _initializer5$a && _initializer5$a();
-          _this._size = _initializer6$7 && _initializer6$7();
+          _this._spriteFrame = _initializer$v && _initializer$v();
+          _this._mode = _initializer2$t && _initializer2$t();
+          _this._color = _initializer3$o && _initializer3$o();
+          _this._flipX = _initializer4$m && _initializer4$m();
+          _this._flipY = _initializer5$i && _initializer5$i();
+          _this._size = _initializer6$d && _initializer6$d();
           _this._model = null;
           return _this;
         }
@@ -61899,21 +62118,21 @@ System.register([], (function (exports, module) {
           }
         }]);
         return SpriteRenderer;
-      }(ModelRenderer), (_applyDecoratedDescriptor(_class2$k.prototype, "spriteFrame", [_dec3$h], Object.getOwnPropertyDescriptor(_class2$k.prototype, "spriteFrame"), _class2$k.prototype), _initializer$j = applyDecoratedInitializer(_class2$k.prototype, "_spriteFrame", [serializable$2], function () {
+      }(ModelRenderer), (_applyDecoratedDescriptor(_class2$w.prototype, "spriteFrame", [_dec3$t], Object.getOwnPropertyDescriptor(_class2$w.prototype, "spriteFrame"), _class2$w.prototype), _initializer$v = applyDecoratedInitializer(_class2$w.prototype, "_spriteFrame", [serializable$5], function () {
         return null;
-      }), _initializer2$h = applyDecoratedInitializer(_class2$k.prototype, "_mode", [serializable$2], function () {
+      }), _initializer2$t = applyDecoratedInitializer(_class2$w.prototype, "_mode", [serializable$5], function () {
         return 0;
-      }), _initializer3$e = applyDecoratedInitializer(_class2$k.prototype, "_color", [serializable$2], function () {
+      }), _initializer3$o = applyDecoratedInitializer(_class2$w.prototype, "_color", [serializable$5], function () {
         return Color$1.WHITE.clone();
-      }), _initializer4$d = applyDecoratedInitializer(_class2$k.prototype, "_flipX", [serializable$2], function () {
+      }), _initializer4$m = applyDecoratedInitializer(_class2$w.prototype, "_flipX", [serializable$5], function () {
         return false;
-      }), _initializer5$a = applyDecoratedInitializer(_class2$k.prototype, "_flipY", [serializable$2], function () {
+      }), _initializer5$i = applyDecoratedInitializer(_class2$w.prototype, "_flipY", [serializable$5], function () {
         return false;
-      }), _initializer6$7 = applyDecoratedInitializer(_class2$k.prototype, "_size", [serializable$2], function () {
+      }), _initializer6$d = applyDecoratedInitializer(_class2$w.prototype, "_size", [serializable$5], function () {
         return new Vec2();
-      })), _class2$k)) || _class$m) || _class$m));
+      })), _class2$w)) || _class$y) || _class$y));
 
-      var _dec$l, _dec2$i, _dec3$g, _dec4$c, _dec5$c, _dec6$6, _dec7$5, _dec8$4, _dec9$4, _class$l, _class2$j, _initializer$i, _initializer2$g, _initializer3$d, _initializer4$c, _initializer5$9, _initializer6$6, _initializer7$6, _initializer8$6, _initializer9$6, _initializer10$6, _initializer11$6, _initializer12$5, _initializer13$4, _initializer14$3, _class3$e;
+      var _dec$x, _dec2$u, _dec3$s, _dec4$m, _dec5$l, _dec6$f, _dec7$c, _dec8$a, _dec9$9, _class$x, _class2$v, _initializer$u, _initializer2$s, _initializer3$n, _initializer4$l, _initializer5$h, _initializer6$c, _initializer7$c, _initializer8$c, _initializer9$b, _initializer10$a, _initializer11$9, _initializer12$7, _initializer13$6, _initializer14$5, _class3$g;
       var _htmlTextParser = new HtmlTextParser();
       var RichTextChildName = 'RICHTEXT_CHILD';
       var RichTextChildImageName = 'RICHTEXT_Image_CHILD';
@@ -61982,25 +62201,25 @@ System.register([], (function (exports, module) {
         seg.clickHandler = '';
         return seg;
       }
-      var RichText = exports("RichTextComponent", (_dec$l = ccclass$3('cc.RichText'), _dec2$i = requireComponent(UITransform), _dec3$g = executionOrder(110), _dec4$c = type$2(HorizontalTextAlignment), _dec5$c = type$2(VerticalTextAlignment), _dec6$6 = type$2(Color$1), _dec7$5 = type$2(Font), _dec8$4 = type$2(CacheMode), _dec9$4 = type$2(SpriteAtlas), _dec$l(_class$l = _dec2$i(_class$l = _dec3$g(_class$l = (_class2$j = (_class3$e = function (_Component) {
+      var RichText = exports("RichTextComponent", (_dec$x = ccclass$6('cc.RichText'), _dec2$u = requireComponent(UITransform), _dec3$s = executionOrder$1(110), _dec4$m = type$5(HorizontalTextAlignment), _dec5$l = type$5(VerticalTextAlignment), _dec6$f = type$5(Color$1), _dec7$c = type$5(Font), _dec8$a = type$5(CacheMode), _dec9$9 = type$5(SpriteAtlas), _dec$x(_class$x = _dec2$u(_class$x = _dec3$s(_class$x = (_class2$v = (_class3$g = function (_Component) {
         _inheritsLoose(RichText, _Component);
         function RichText() {
           var _this;
           _this = _Component.call(this) || this;
-          _this._lineHeight = _initializer$i && _initializer$i();
-          _this._string = _initializer2$g && _initializer2$g();
-          _this._horizontalAlign = _initializer3$d && _initializer3$d();
-          _this._verticalAlign = _initializer4$c && _initializer4$c();
-          _this._fontSize = _initializer5$9 && _initializer5$9();
-          _this._fontColor = _initializer6$6 && _initializer6$6();
-          _this._maxWidth = _initializer7$6 && _initializer7$6();
-          _this._fontFamily = _initializer8$6 && _initializer8$6();
-          _this._font = _initializer9$6 && _initializer9$6();
-          _this._isSystemFontUsed = _initializer10$6 && _initializer10$6();
-          _this._userDefinedFont = _initializer11$6 && _initializer11$6();
-          _this._cacheMode = _initializer12$5 && _initializer12$5();
-          _this._imageAtlas = _initializer13$4 && _initializer13$4();
-          _this._handleTouchEvent = _initializer14$3 && _initializer14$3();
+          _this._lineHeight = _initializer$u && _initializer$u();
+          _this._string = _initializer2$s && _initializer2$s();
+          _this._horizontalAlign = _initializer3$n && _initializer3$n();
+          _this._verticalAlign = _initializer4$l && _initializer4$l();
+          _this._fontSize = _initializer5$h && _initializer5$h();
+          _this._fontColor = _initializer6$c && _initializer6$c();
+          _this._maxWidth = _initializer7$c && _initializer7$c();
+          _this._fontFamily = _initializer8$c && _initializer8$c();
+          _this._font = _initializer9$b && _initializer9$b();
+          _this._isSystemFontUsed = _initializer10$a && _initializer10$a();
+          _this._userDefinedFont = _initializer11$9 && _initializer11$9();
+          _this._cacheMode = _initializer12$7 && _initializer12$7();
+          _this._imageAtlas = _initializer13$6 && _initializer13$6();
+          _this._handleTouchEvent = _initializer14$5 && _initializer14$5();
           _this._textArray = [];
           _this._segments = [];
           _this._labelSegmentsCache = [];
@@ -62860,35 +63079,35 @@ System.register([], (function (exports, module) {
           }
         }]);
         return RichText;
-      }(Component), _class3$e.HorizontalAlign = HorizontalTextAlignment, _class3$e.VerticalAlign = VerticalTextAlignment, _class3$e), (_applyDecoratedDescriptor(_class2$j.prototype, "horizontalAlign", [_dec4$c], Object.getOwnPropertyDescriptor(_class2$j.prototype, "horizontalAlign"), _class2$j.prototype), _applyDecoratedDescriptor(_class2$j.prototype, "verticalAlign", [_dec5$c], Object.getOwnPropertyDescriptor(_class2$j.prototype, "verticalAlign"), _class2$j.prototype), _applyDecoratedDescriptor(_class2$j.prototype, "fontColor", [_dec6$6], Object.getOwnPropertyDescriptor(_class2$j.prototype, "fontColor"), _class2$j.prototype), _applyDecoratedDescriptor(_class2$j.prototype, "font", [_dec7$5], Object.getOwnPropertyDescriptor(_class2$j.prototype, "font"), _class2$j.prototype), _applyDecoratedDescriptor(_class2$j.prototype, "cacheMode", [_dec8$4], Object.getOwnPropertyDescriptor(_class2$j.prototype, "cacheMode"), _class2$j.prototype), _applyDecoratedDescriptor(_class2$j.prototype, "imageAtlas", [_dec9$4], Object.getOwnPropertyDescriptor(_class2$j.prototype, "imageAtlas"), _class2$j.prototype), _initializer$i = applyDecoratedInitializer(_class2$j.prototype, "_lineHeight", [serializable$2], function () {
+      }(Component), _class3$g.HorizontalAlign = HorizontalTextAlignment, _class3$g.VerticalAlign = VerticalTextAlignment, _class3$g), (_applyDecoratedDescriptor(_class2$v.prototype, "horizontalAlign", [_dec4$m], Object.getOwnPropertyDescriptor(_class2$v.prototype, "horizontalAlign"), _class2$v.prototype), _applyDecoratedDescriptor(_class2$v.prototype, "verticalAlign", [_dec5$l], Object.getOwnPropertyDescriptor(_class2$v.prototype, "verticalAlign"), _class2$v.prototype), _applyDecoratedDescriptor(_class2$v.prototype, "fontColor", [_dec6$f], Object.getOwnPropertyDescriptor(_class2$v.prototype, "fontColor"), _class2$v.prototype), _applyDecoratedDescriptor(_class2$v.prototype, "font", [_dec7$c], Object.getOwnPropertyDescriptor(_class2$v.prototype, "font"), _class2$v.prototype), _applyDecoratedDescriptor(_class2$v.prototype, "cacheMode", [_dec8$a], Object.getOwnPropertyDescriptor(_class2$v.prototype, "cacheMode"), _class2$v.prototype), _applyDecoratedDescriptor(_class2$v.prototype, "imageAtlas", [_dec9$9], Object.getOwnPropertyDescriptor(_class2$v.prototype, "imageAtlas"), _class2$v.prototype), _initializer$u = applyDecoratedInitializer(_class2$v.prototype, "_lineHeight", [serializable$5], function () {
         return 40;
-      }), _initializer2$g = applyDecoratedInitializer(_class2$j.prototype, "_string", [serializable$2], function () {
+      }), _initializer2$s = applyDecoratedInitializer(_class2$v.prototype, "_string", [serializable$5], function () {
         return '<color=#00ff00>Rich</color><color=#0fffff>Text</color>';
-      }), _initializer3$d = applyDecoratedInitializer(_class2$j.prototype, "_horizontalAlign", [serializable$2], function () {
+      }), _initializer3$n = applyDecoratedInitializer(_class2$v.prototype, "_horizontalAlign", [serializable$5], function () {
         return 0;
-      }), _initializer4$c = applyDecoratedInitializer(_class2$j.prototype, "_verticalAlign", [serializable$2], function () {
+      }), _initializer4$l = applyDecoratedInitializer(_class2$v.prototype, "_verticalAlign", [serializable$5], function () {
         return 0;
-      }), _initializer5$9 = applyDecoratedInitializer(_class2$j.prototype, "_fontSize", [serializable$2], function () {
+      }), _initializer5$h = applyDecoratedInitializer(_class2$v.prototype, "_fontSize", [serializable$5], function () {
         return 40;
-      }), _initializer6$6 = applyDecoratedInitializer(_class2$j.prototype, "_fontColor", [serializable$2], function () {
+      }), _initializer6$c = applyDecoratedInitializer(_class2$v.prototype, "_fontColor", [serializable$5], function () {
         return Color$1.WHITE.clone();
-      }), _initializer7$6 = applyDecoratedInitializer(_class2$j.prototype, "_maxWidth", [serializable$2], function () {
+      }), _initializer7$c = applyDecoratedInitializer(_class2$v.prototype, "_maxWidth", [serializable$5], function () {
         return 0;
-      }), _initializer8$6 = applyDecoratedInitializer(_class2$j.prototype, "_fontFamily", [serializable$2], function () {
+      }), _initializer8$c = applyDecoratedInitializer(_class2$v.prototype, "_fontFamily", [serializable$5], function () {
         return 'Arial';
-      }), _initializer9$6 = applyDecoratedInitializer(_class2$j.prototype, "_font", [serializable$2], function () {
+      }), _initializer9$b = applyDecoratedInitializer(_class2$v.prototype, "_font", [serializable$5], function () {
         return null;
-      }), _initializer10$6 = applyDecoratedInitializer(_class2$j.prototype, "_isSystemFontUsed", [serializable$2], function () {
+      }), _initializer10$a = applyDecoratedInitializer(_class2$v.prototype, "_isSystemFontUsed", [serializable$5], function () {
         return true;
-      }), _initializer11$6 = applyDecoratedInitializer(_class2$j.prototype, "_userDefinedFont", [serializable$2], function () {
+      }), _initializer11$9 = applyDecoratedInitializer(_class2$v.prototype, "_userDefinedFont", [serializable$5], function () {
         return null;
-      }), _initializer12$5 = applyDecoratedInitializer(_class2$j.prototype, "_cacheMode", [serializable$2], function () {
+      }), _initializer12$7 = applyDecoratedInitializer(_class2$v.prototype, "_cacheMode", [serializable$5], function () {
         return 0;
-      }), _initializer13$4 = applyDecoratedInitializer(_class2$j.prototype, "_imageAtlas", [serializable$2], function () {
+      }), _initializer13$6 = applyDecoratedInitializer(_class2$v.prototype, "_imageAtlas", [serializable$5], function () {
         return null;
-      }), _initializer14$3 = applyDecoratedInitializer(_class2$j.prototype, "_handleTouchEvent", [serializable$2], function () {
+      }), _initializer14$5 = applyDecoratedInitializer(_class2$v.prototype, "_handleTouchEvent", [serializable$5], function () {
         return true;
-      })), _class2$j)) || _class$l) || _class$l) || _class$l));
+      })), _class2$v)) || _class$x) || _class$x) || _class$x));
       cclegacy.RichText = RichText;
 
       cclegacy.MaskComponent = Mask;
@@ -66164,7 +66383,7 @@ System.register([], (function (exports, module) {
       new PointerEventDispatcher();
 
       var _dsInfo = new DescriptorSetInfo(null);
-      var m4_1 = new Mat4();
+      var m4_1$3 = new Mat4();
       new RecyclePool(function () {
         return {
           uiRenderer: null,
@@ -66885,14 +67104,14 @@ System.register([], (function (exports, module) {
           if (this._transformUpdate) {
             var worldMatrix = node.worldMatrix;
             Mat4.toArray(this._localData, worldMatrix, 0);
-            Mat4.invert(m4_1, worldMatrix);
-            Mat4.transpose(m4_1, m4_1);
+            Mat4.invert(m4_1$3, worldMatrix);
+            Mat4.transpose(m4_1$3, m4_1$3);
             {
-              var det = Mat4.determinant(m4_1);
+              var det = Mat4.determinant(m4_1$3);
               var factor = 1.0 / Math.sqrt(det);
-              Mat4.multiplyScalar(m4_1, m4_1, factor);
+              Mat4.multiplyScalar(m4_1$3, m4_1$3, factor);
             }
-            Mat4.toArray(this._localData, m4_1, 16);
+            Mat4.toArray(this._localData, m4_1$3, 16);
             this._localBuffer.update(this._localData);
             this._transformUpdate = false;
           }
@@ -67055,16 +67274,16 @@ System.register([], (function (exports, module) {
         MeshRenderData: MeshRenderData
       };
 
-      var _dec$k, _dec2$h, _class$k, _class2$i, _initializer$h, _initializer2$f;
+      var _dec$w, _dec2$t, _class$w, _class2$u, _initializer$t, _initializer2$r;
       var MAX_INT16 = (1 << 15) - 1;
       var MIN_INT16 = -1 << 15;
-      var Sorting = exports("Sorting", (_dec$k = ccclass$3('cc.Sorting'), _dec2$h = type$2(SortingLayers.Enum), _dec$k(_class$k = disallowMultiple$1(_class$k = (_class2$i = function (_Component) {
+      var Sorting = exports("Sorting", (_dec$w = ccclass$6('cc.Sorting'), _dec2$t = type$5(SortingLayers.Enum), _dec$w(_class$w = disallowMultiple$1(_class$w = (_class2$u = function (_Component) {
         _inheritsLoose(Sorting, _Component);
         function Sorting() {
           var _this;
           _this = _Component.call(this) || this;
-          _this._sortingLayer = _initializer$h && _initializer$h();
-          _this._sortingOrder = _initializer2$f && _initializer2$f();
+          _this._sortingLayer = _initializer$t && _initializer$t();
+          _this._sortingOrder = _initializer2$r && _initializer2$r();
           _this._modelRenderer = null;
           return _this;
         }
@@ -67105,11 +67324,5251 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Sorting;
-      }(Component), (_applyDecoratedDescriptor(_class2$i.prototype, "sortingLayer", [_dec2$h], Object.getOwnPropertyDescriptor(_class2$i.prototype, "sortingLayer"), _class2$i.prototype), _initializer$h = applyDecoratedInitializer(_class2$i.prototype, "_sortingLayer", [serializable$2], function () {
+      }(Component), (_applyDecoratedDescriptor(_class2$u.prototype, "sortingLayer", [_dec2$t], Object.getOwnPropertyDescriptor(_class2$u.prototype, "sortingLayer"), _class2$u.prototype), _initializer$t = applyDecoratedInitializer(_class2$u.prototype, "_sortingLayer", [serializable$5], function () {
         return SortingLayers.Enum["default"];
-      }), _initializer2$f = applyDecoratedInitializer(_class2$i.prototype, "_sortingOrder", [serializable$2], function () {
+      }), _initializer2$r = applyDecoratedInitializer(_class2$u.prototype, "_sortingOrder", [serializable$5], function () {
         return 0;
-      })), _class2$i)) || _class$k) || _class$k));
+      })), _class2$u)) || _class$w) || _class$w));
+
+      var MorphModel = function (_Model) {
+        _inheritsLoose(MorphModel, _Model);
+        function MorphModel() {
+          var _this;
+          _this = _Model.call(this) || this;
+          _this._morphRenderingInstance = null;
+          _this._usedMaterials = new Set();
+          return _this;
+        }
+        var _proto = MorphModel.prototype;
+        _proto.getMacroPatches = function getMacroPatches(subModelIndex) {
+          var superMacroPatches = _Model.prototype.getMacroPatches.call(this, subModelIndex);
+          if (this._morphRenderingInstance) {
+            var morphInstanceMacroPatches = this._morphRenderingInstance.requiredPatches(subModelIndex);
+            if (morphInstanceMacroPatches) {
+              return morphInstanceMacroPatches.concat(superMacroPatches !== null && superMacroPatches !== undefined ? superMacroPatches : []);
+            }
+          }
+          return superMacroPatches;
+        };
+        _proto.initSubModel = function initSubModel(subModelIndex, subMeshData, material) {
+          return _Model.prototype.initSubModel.call(this, subModelIndex, subMeshData, this._launderMaterial(material));
+        };
+        _proto.destroy = function destroy() {
+          _Model.prototype.destroy.call(this);
+          this._morphRenderingInstance = null;
+        };
+        _proto.setSubModelMaterial = function setSubModelMaterial(subModelIndex, material) {
+          return _Model.prototype.setSubModelMaterial.call(this, subModelIndex, this._launderMaterial(material));
+        };
+        _proto.setMorphRendering = function setMorphRendering(morphRendering) {
+          this._morphRenderingInstance = morphRendering;
+        };
+        _proto._updateLocalDescriptors = function _updateLocalDescriptors(submodelIdx, descriptorSet) {
+          _Model.prototype._updateLocalDescriptors.call(this, submodelIdx, descriptorSet);
+          if (this._morphRenderingInstance) {
+            this._morphRenderingInstance.adaptPipelineState(submodelIdx, descriptorSet);
+          }
+        };
+        _proto._launderMaterial = function _launderMaterial(material) {
+          return material;
+        };
+        return MorphModel;
+      }(Model);
+
+      var ReflectionProbeType = exports("ReflectionProbeType", {
+        NONE: 0,
+        BAKED_CUBEMAP: 1,
+        PLANAR_REFLECTION: 2,
+        BLEND_PROBES: 3,
+        BLEND_PROBES_AND_SKYBOX: 4
+      });
+
+      var _dec$v, _dec2$s, _dec3$r, _dec4$l, _dec5$k, _dec6$e, _dec7$b, _class$v, _class2$t, _initializer$s, _initializer2$q, _initializer3$m, _initializer4$k, _initializer5$g, _initializer6$b, _initializer7$b, _initializer8$b, _initializer9$a, _initializer10$9, _class3$f, _dec8$9, _dec9$8, _dec10$5, _dec11$3, _dec12$3, _dec13$2, _dec14$1, _dec15$1, _class4$3, _class5$3, _initializer11$8, _initializer12$6, _initializer13$5, _initializer14$4, _initializer15$3, _initializer16$3, _initializer17$2, _initializer18$2, _initializer19$1, _initializer20, _initializer21, _class6$1;
+      var ccclass$2 = ccclass$6,
+        executionOrder = executionOrder$1,
+        type$2 = type$5,
+        formerlySerializedAs$2 = formerlySerializedAs$3,
+        serializable$2 = serializable$5;
+      var _phaseID = getPhaseID$1('specular-pass');
+      function getSkinPassIndex(subModel) {
+        var passes = subModel.passes;
+        var r = cclegacy.rendering;
+        if (isEnableEffect()) _phaseID = r.getPhaseID(r.getPassID('specular-pass'), 'default');
+        for (var k = 0; k < passes.length; k++) {
+          if ((!r || !r.enableEffectImport) && passes[k].phase === _phaseID || isEnableEffect() && passes[k].phaseID === _phaseID) {
+            return k;
+          }
+        }
+        return -1;
+      }
+      var ModelShadowCastingMode = Enum({
+        OFF: 0,
+        ON: 1
+      });
+      var ModelShadowReceivingMode = Enum({
+        OFF: 0,
+        ON: 1
+      });
+      var ModelBakeSettings = (_dec$v = ccclass$2('cc.ModelBakeSettings'), _dec2$s = formerlySerializedAs$2('_recieveShadow'), _dec3$r = type$2(CCInteger), _dec4$l = type$2(CCBoolean), _dec5$k = type$2(CCBoolean), _dec6$e = type$2(Enum(ReflectionProbeType)), _dec7$b = type$2(CCBoolean), _dec$v(_class$v = (_class2$t = (_class3$f = function (_EventTarget) {
+        _inheritsLoose(ModelBakeSettings, _EventTarget);
+        function ModelBakeSettings() {
+          var _this;
+          _this = _EventTarget.call(this) || this;
+          _this.texture = _initializer$s && _initializer$s();
+          _this.uvParam = _initializer2$q && _initializer2$q();
+          _this._bakeable = _initializer3$m && _initializer3$m();
+          _this._castShadow = _initializer4$k && _initializer4$k();
+          _this._receiveShadow = _initializer5$g && _initializer5$g();
+          _this._lightmapSize = _initializer6$b && _initializer6$b();
+          _this._useLightProbe = _initializer7$b && _initializer7$b();
+          _this._bakeToLightProbe = _initializer8$b && _initializer8$b();
+          _this._reflectionProbeType = _initializer9$a && _initializer9$a();
+          _this._bakeToReflectionProbe = _initializer10$9 && _initializer10$9();
+          _this.probeCubemap = null;
+          _this.probeBlendCubemap = null;
+          _this.probePlanarmap = null;
+          return _this;
+        }
+        _createClass(ModelBakeSettings, [{
+          key: "bakeable",
+          get: function get() {
+            return this._bakeable;
+          },
+          set: function set(val) {
+            this._bakeable = val;
+          }
+        }, {
+          key: "castShadow",
+          get: function get() {
+            return this._castShadow;
+          },
+          set: function set(val) {
+            this._castShadow = val;
+          }
+        }, {
+          key: "receiveShadow",
+          get: function get() {
+            return this._receiveShadow;
+          },
+          set: function set(val) {
+            this._receiveShadow = val;
+          }
+        }, {
+          key: "lightmapSize",
+          get: function get() {
+            return this._lightmapSize;
+          },
+          set: function set(val) {
+            this._lightmapSize = val;
+          }
+        }, {
+          key: "useLightProbe",
+          get: function get() {
+            return this._useLightProbe;
+          },
+          set: function set(val) {
+            this._useLightProbe = val;
+            this.emit("use_light_probe_changed");
+          }
+        }, {
+          key: "bakeToLightProbe",
+          get: function get() {
+            return this._bakeToLightProbe;
+          },
+          set: function set(val) {
+            this._bakeToLightProbe = val;
+          }
+        }, {
+          key: "reflectionProbe",
+          get: function get() {
+            return this._reflectionProbeType;
+          },
+          set: function set(val) {
+            this._reflectionProbeType = val;
+            this.emit("reflection_probe_changed");
+          }
+        }, {
+          key: "bakeToReflectionProbe",
+          get: function get() {
+            return this._bakeToReflectionProbe;
+          },
+          set: function set(val) {
+            this._bakeToReflectionProbe = val;
+            this.emit("bake_to_reflection_probe_changed");
+          }
+        }]);
+        return ModelBakeSettings;
+      }(EventTarget), _class3$f.USE_LIGHT_PROBE_CHANGED = "use_light_probe_changed", _class3$f.REFLECTION_PROBE_CHANGED = "reflection_probe_changed", _class3$f.BAKE_TO_REFLECTION_PROBE_CHANGED = "bake_to_reflection_probe_changed", _class3$f), (_initializer$s = applyDecoratedInitializer(_class2$t.prototype, "texture", [serializable$2], function () {
+        return null;
+      }), _initializer2$q = applyDecoratedInitializer(_class2$t.prototype, "uvParam", [serializable$2], function () {
+        return new Vec4();
+      }), _initializer3$m = applyDecoratedInitializer(_class2$t.prototype, "_bakeable", [serializable$2], function () {
+        return false;
+      }), _initializer4$k = applyDecoratedInitializer(_class2$t.prototype, "_castShadow", [serializable$2], function () {
+        return false;
+      }), _initializer5$g = applyDecoratedInitializer(_class2$t.prototype, "_receiveShadow", [_dec2$s], function () {
+        return false;
+      }), _initializer6$b = applyDecoratedInitializer(_class2$t.prototype, "_lightmapSize", [serializable$2], function () {
+        return 64;
+      }), _initializer7$b = applyDecoratedInitializer(_class2$t.prototype, "_useLightProbe", [serializable$2], function () {
+        return false;
+      }), _initializer8$b = applyDecoratedInitializer(_class2$t.prototype, "_bakeToLightProbe", [serializable$2], function () {
+        return true;
+      }), _initializer9$a = applyDecoratedInitializer(_class2$t.prototype, "_reflectionProbeType", [serializable$2], function () {
+        return 0;
+      }), _initializer10$9 = applyDecoratedInitializer(_class2$t.prototype, "_bakeToReflectionProbe", [serializable$2], function () {
+        return true;
+      }), _applyDecoratedDescriptor(_class2$t.prototype, "lightmapSize", [_dec3$r], Object.getOwnPropertyDescriptor(_class2$t.prototype, "lightmapSize"), _class2$t.prototype), _applyDecoratedDescriptor(_class2$t.prototype, "useLightProbe", [_dec4$l], Object.getOwnPropertyDescriptor(_class2$t.prototype, "useLightProbe"), _class2$t.prototype), _applyDecoratedDescriptor(_class2$t.prototype, "bakeToLightProbe", [_dec5$k], Object.getOwnPropertyDescriptor(_class2$t.prototype, "bakeToLightProbe"), _class2$t.prototype), _applyDecoratedDescriptor(_class2$t.prototype, "reflectionProbe", [_dec6$e], Object.getOwnPropertyDescriptor(_class2$t.prototype, "reflectionProbe"), _class2$t.prototype), _applyDecoratedDescriptor(_class2$t.prototype, "bakeToReflectionProbe", [_dec7$b], Object.getOwnPropertyDescriptor(_class2$t.prototype, "bakeToReflectionProbe"), _class2$t.prototype)), _class2$t)) || _class$v);
+      var MeshRenderer = (_dec8$9 = ccclass$2('cc.MeshRenderer'), _dec9$8 = executionOrder(100), _dec10$5 = type$2(CCFloat), _dec11$3 = type$2(CCFloat), _dec12$3 = type$2(ModelShadowCastingMode), _dec13$2 = type$2(ModelShadowReceivingMode), _dec14$1 = type$2(Mesh), _dec15$1 = type$2(CCBoolean), _dec8$9(_class4$3 = _dec9$8(_class4$3 = (_class5$3 = (_class6$1 = function (_ModelRenderer) {
+        _inheritsLoose(MeshRenderer, _ModelRenderer);
+        var _proto = MeshRenderer.prototype;
+        _proto.onUpdateReceiveDirLight = function onUpdateReceiveDirLight(visibility, forceClose) {
+          if (forceClose === undefined) {
+            forceClose = false;
+          }
+          if (!this._model) {
+            return;
+          }
+          if (forceClose) {
+            this._model.receiveDirLight = false;
+            return;
+          }
+          if (this.node && (visibility & this.node.layer) === this.node.layer || visibility & this._model.visFlags) {
+            this._model.receiveDirLight = true;
+          } else {
+            this._model.receiveDirLight = false;
+          }
+        };
+        _proto.clearGlobalStandardSkinObjectFlag = function clearGlobalStandardSkinObjectFlag() {
+          this._enabledGlobalStandardSkinObject = false;
+        };
+        function MeshRenderer() {
+          var _this2;
+          _this2 = _ModelRenderer.call(this) || this;
+          _this2.bakeSettings = _initializer11$8 && _initializer11$8();
+          _this2._mesh = _initializer12$6 && _initializer12$6();
+          _this2._shadowCastingMode = _initializer13$5 && _initializer13$5();
+          _this2._shadowReceivingMode = _initializer14$4 && _initializer14$4();
+          _this2._shadowBias = _initializer15$3 && _initializer15$3();
+          _this2._shadowNormalBias = _initializer16$3 && _initializer16$3();
+          _this2._reflectionProbeId = _initializer17$2 && _initializer17$2();
+          _this2._reflectionProbeBlendId = _initializer18$2 && _initializer18$2();
+          _this2._reflectionProbeBlendWeight = _initializer19$1 && _initializer19$1();
+          _this2._enabledGlobalStandardSkinObject = _initializer20 && _initializer20();
+          _this2._reflectionProbeDataMap = null;
+          _this2._subMeshShapesWeights = [];
+          _this2._modelType = Model;
+          _this2._model = null;
+          _this2._morphInstance = null;
+          _this2._enableMorph = _initializer21 && _initializer21();
+          var highQualityMode = settings.querySettings("rendering", 'highQualityMode');
+          if (highQualityMode) {
+            _this2._shadowCastingMode = ModelShadowCastingMode.ON;
+            _this2.bakeSettings.castShadow = true;
+            _this2.bakeSettings.receiveShadow = true;
+          }
+          return _this2;
+        }
+        _proto.onLoad = function onLoad() {
+          if (this._mesh) {
+            this._mesh.initialize();
+          }
+          if (!this._validateShapeWeights()) {
+            this._initSubMeshShapesWeights();
+          }
+          this._watchMorphInMesh();
+          this._updateModels();
+          this._updateCastShadow();
+          this._updateReceiveShadow();
+          this._updateShadowBias();
+          this._updateShadowNormalBias();
+          this._updateUseLightProbe();
+          this._updateBakeToReflectionProbe();
+          this._updateUseReflectionProbe();
+          this._updateReceiveDirLight();
+          this._updateStandardSkin();
+        };
+        _proto.onRestore = function onRestore() {
+          this._updateModels();
+          if (this.enabledInHierarchy) {
+            this._attachToScene();
+          }
+          this._updateCastShadow();
+          this._updateReceiveShadow();
+          this._updateShadowBias();
+          this._updateShadowNormalBias();
+          this._updateUseLightProbe();
+          this._updateBakeToReflectionProbe();
+          this._updateUseReflectionProbe();
+          this._updateReceiveDirLight();
+          this._updateStandardSkin();
+        };
+        _proto.onEnable = function onEnable() {
+          _ModelRenderer.prototype.onEnable.call(this);
+          this.node.on("mobility-changed", this.onMobilityChanged, this);
+          this.node.on("light-probe-baking-changed", this.onLightProbeBakingChanged, this);
+          this.bakeSettings.on("use_light_probe_changed", this.onUseLightProbeChanged, this);
+          this.bakeSettings.on("reflection_probe_changed", this.onReflectionProbeChanged, this);
+          this.bakeSettings.on("bake_to_reflection_probe_changed", this.onBakeToReflectionProbeChanged, this);
+          if (!this._model) {
+            this._updateModels();
+          }
+          this._model.onGlobalPipelineStateChanged();
+          this._updateCastShadow();
+          this._updateReceiveShadow();
+          this._updateShadowBias();
+          this._updateShadowNormalBias();
+          this._updateBakeToReflectionProbe();
+          this._updateUseReflectionProbe();
+          this._onUpdateLocalShadowBiasAndProbeId();
+          this._updateUseLightProbe();
+          this._updateReceiveDirLight();
+          this._onUpdateReflectionProbeDataMap();
+          this._onUpdateLocalReflectionProbeData();
+          this._updateStandardSkin();
+          this._attachToScene();
+        };
+        _proto.onDisable = function onDisable() {
+          if (this._model) {
+            this._detachFromScene();
+          }
+          this.node.off("mobility-changed", this.onMobilityChanged, this);
+          this.node.off("light-probe-baking-changed", this.onLightProbeBakingChanged, this);
+          this.bakeSettings.off("use_light_probe_changed", this.onUseLightProbeChanged, this);
+          this.bakeSettings.off("reflection_probe_changed", this.onReflectionProbeChanged, this);
+          this.bakeSettings.off("bake_to_reflection_probe_changed", this.onBakeToReflectionProbeChanged, this);
+        };
+        _proto.onDestroy = function onDestroy() {
+          if (this._model) {
+            cclegacy.director.root.destroyModel(this._model);
+            this._model = null;
+            this._models.length = 0;
+          }
+          if (this._morphInstance) {
+            this._morphInstance.destroy();
+          }
+        };
+        _proto.onGeometryChanged = function onGeometryChanged() {
+          if (this._model && this._mesh) {
+            var meshStruct = this._mesh.struct;
+            this._model.createBoundingShape(meshStruct.minPosition, meshStruct.maxPosition);
+            this._model.updateWorldBound();
+            this._model.onGeometryChanged();
+          }
+        };
+        _proto.getWeight = function getWeight(subMeshIndex, shapeIndex) {
+          var subMeshShapesWeights = this._subMeshShapesWeights;
+          assertIsTrue(subMeshIndex < subMeshShapesWeights.length);
+          var shapeWeights = this._subMeshShapesWeights[subMeshIndex];
+          assertIsTrue(shapeIndex < shapeWeights.length);
+          return shapeWeights[shapeIndex];
+        };
+        _proto.setWeights = function setWeights(weights, subMeshIndex) {
+          var subMeshShapesWeights = this._subMeshShapesWeights;
+          if (subMeshIndex >= subMeshShapesWeights.length) {
+            return;
+          }
+          var shapeWeights = subMeshShapesWeights[subMeshIndex];
+          if (shapeWeights.length !== weights.length) {
+            return;
+          }
+          subMeshShapesWeights[subMeshIndex] = weights.slice(0);
+          this._uploadSubMeshShapesWeights(subMeshIndex);
+        };
+        _proto.setWeight = function setWeight(weight, subMeshIndex, shapeIndex) {
+          var subMeshShapesWeights = this._subMeshShapesWeights;
+          if (subMeshIndex >= subMeshShapesWeights.length) {
+            return;
+          }
+          var shapeWeights = subMeshShapesWeights[subMeshIndex];
+          if (shapeIndex >= shapeWeights.length) {
+            return;
+          }
+          shapeWeights[shapeIndex] = weight;
+          this._uploadSubMeshShapesWeights(subMeshIndex);
+        };
+        _proto.setInstancedAttribute = function setInstancedAttribute(name, value) {
+          if (!this.model) {
+            return;
+          }
+          {
+            var subModels = this.model.subModels;
+            for (var i = 0; i < subModels.length; i++) {
+              var subModel = subModels[i];
+              var _subModel$instancedAt = subModel.instancedAttributeBlock,
+                attributes = _subModel$instancedAt.attributes,
+                views = _subModel$instancedAt.views;
+              for (var _i = 0; _i < attributes.length; _i++) {
+                if (attributes[_i].name === name) {
+                  views[_i].set(value);
+                  break;
+                }
+              }
+            }
+          }
+        };
+        _proto._updateLightmap = function _updateLightmap(lightmap, uOff, vOff, scale, lum) {
+          this.bakeSettings.texture = lightmap;
+          this.bakeSettings.uvParam.x = uOff;
+          this.bakeSettings.uvParam.y = vOff;
+          this.bakeSettings.uvParam.z = scale;
+          this.bakeSettings.uvParam.w = lum;
+          this._onUpdateLightingmap();
+          this._updateReceiveDirLight();
+        };
+        _proto.updateProbeCubemap = function updateProbeCubemap(cubeMap) {
+          if (this.bakeSettings.probeCubemap && this.bakeSettings.probeCubemap === cubeMap) {
+            return;
+          }
+          this.bakeSettings.probeCubemap = cubeMap;
+          if (this.model !== null) {
+            this.model.updateReflectionProbeCubemap(this.bakeSettings.probeCubemap);
+          }
+        };
+        _proto.updateProbeBlendCubemap = function updateProbeBlendCubemap(cubeMap) {
+          if (this.bakeSettings.probeBlendCubemap && this.bakeSettings.probeBlendCubemap === cubeMap) {
+            return;
+          }
+          this.bakeSettings.probeBlendCubemap = cubeMap;
+          if (this.model !== null) {
+            this.model.updateReflectionProbeBlendCubemap(this.bakeSettings.probeBlendCubemap);
+          }
+        };
+        _proto.updateProbePlanarMap = function updateProbePlanarMap(planarMap) {
+          if (this.bakeSettings.probePlanarmap === planarMap) {
+            return;
+          }
+          this.bakeSettings.probePlanarmap = planarMap;
+          if (this.model !== null) {
+            this.model.updateReflectionProbePlanarMap(this.bakeSettings.probePlanarmap);
+          }
+        };
+        _proto.updateReflectionProbeDataMap = function updateReflectionProbeDataMap(dataMap) {
+          this._reflectionProbeDataMap = dataMap;
+          if (this.model !== null) {
+            this.model.updateReflectionProbeDataMap(dataMap);
+          }
+        };
+        _proto.updateReflectionProbeId = function updateReflectionProbeId(probeId) {
+          this._reflectionProbeId = probeId;
+          if (this.model) {
+            this.model.reflectionProbeId = probeId;
+          }
+          this._onUpdateLocalShadowBiasAndProbeId();
+        };
+        _proto.updateReflectionProbeBlendId = function updateReflectionProbeBlendId(blendProbeId) {
+          this._reflectionProbeBlendId = blendProbeId;
+          if (this.model) {
+            this.model.reflectionProbeBlendId = blendProbeId;
+          }
+          this._onUpdateLocalShadowBiasAndProbeId();
+        };
+        _proto.updateReflectionProbeBlendWeight = function updateReflectionProbeBlendWeight(weight) {
+          this._reflectionProbeBlendWeight = weight;
+          if (this.model) {
+            this.model.reflectionProbeBlendWeight = weight;
+          }
+          this._onUpdateLocalReflectionProbeData();
+        };
+        _proto._updateReflectionProbeTexture = function _updateReflectionProbeTexture() {
+          if (!this.model) return;
+          var bakeSettings = this.bakeSettings;
+          var reflectionProbe = bakeSettings.reflectionProbe;
+          var probeBlendCubemap = bakeSettings.probeBlendCubemap;
+          var probePlanarMap = bakeSettings.probePlanarmap;
+          var probeCubeMap = bakeSettings.probeCubemap;
+          if (reflectionProbe === 1) {
+            this.model.updateReflectionProbeCubemap(probeCubeMap);
+            this.model.updateReflectionProbePlanarMap(null);
+            this.model.updateReflectionProbeBlendCubemap(null);
+          } else if (reflectionProbe === 3 || reflectionProbe === 4) {
+            this.model.updateReflectionProbeCubemap(probeCubeMap);
+            this.model.updateReflectionProbeBlendCubemap(probeBlendCubemap);
+            this.model.updateReflectionProbePlanarMap(null);
+          } else if (reflectionProbe === 2) {
+            this.model.updateReflectionProbePlanarMap(probePlanarMap);
+            this.model.updateReflectionProbeCubemap(null);
+            this.model.updateReflectionProbeBlendCubemap(null);
+          } else {
+            this.model.updateReflectionProbeCubemap(null);
+            this.model.updateReflectionProbePlanarMap(null);
+            this.model.updateReflectionProbeBlendCubemap(null);
+          }
+        };
+        _proto._updateModels = function _updateModels() {
+          if (!this.enabledInHierarchy) {
+            return;
+          }
+          var model = this._model;
+          if (model) {
+            model.destroy();
+            model.initialize();
+            model.node = model.transform = this.node;
+          } else {
+            this._createModel();
+          }
+          if (this._model) {
+            if (this._mesh) {
+              var meshStruct = this._mesh.struct;
+              this._model.createBoundingShape(meshStruct.minPosition, meshStruct.maxPosition);
+              this._model.updateWorldBound();
+            }
+            this._model.initLightingmap(this.bakeSettings.texture, this.bakeSettings.uvParam);
+            this._updateUseLightProbe();
+            this._updateUseReflectionProbeType();
+            this._updateModelParams();
+            this._onUpdateLightingmap();
+            this._onUpdateLocalShadowBiasAndProbeId();
+            this._updateUseReflectionProbe();
+            this._updateReceiveDirLight();
+            this._onUpdateReflectionProbeDataMap();
+            this._onUpdateLocalReflectionProbeData();
+          }
+        };
+        _proto._updateReceiveDirLight = function _updateReceiveDirLight() {
+          if (!this._model) {
+            return;
+          }
+          var scene = this.node.scene;
+          if (!scene || !scene.renderScene) {
+            return;
+          }
+          var mainLight = scene.renderScene.mainLight;
+          if (!mainLight) {
+            return;
+          }
+          var visibility = mainLight.visibility;
+          if (!mainLight.node) {
+            return;
+          }
+          if (mainLight.node.mobility === MobilityMode.Static) {
+            var sceneGlobals = this.node.scene.globals;
+            var lightProbeInfoData = sceneGlobals.lightProbeInfo.data;
+            var forceClose = false;
+            if (this.bakeSettings.texture && !sceneGlobals.disableLightmap) {
+              forceClose = true;
+            }
+            if (lightProbeInfoData && lightProbeInfoData.hasCoefficients() && this._model.useLightProbe) {
+              forceClose = true;
+            }
+            this.onUpdateReceiveDirLight(visibility, forceClose);
+          } else {
+            this.onUpdateReceiveDirLight(visibility);
+          }
+        };
+        _proto._createModel = function _createModel() {
+          var preferMorphOverPlain = !!this._morphInstance;
+          var modelType = preferMorphOverPlain && this._modelType === Model ? MorphModel : this._modelType;
+          var model = this._model = cclegacy.director.root.createModel(modelType);
+          model.visFlags = this.visibility;
+          model.node = model.transform = this.node;
+          this._models.length = 0;
+          this._models.push(model);
+          if (this._morphInstance && model instanceof MorphModel) {
+            model.setMorphRendering(this._morphInstance);
+          }
+        };
+        _proto._attachToScene = function _attachToScene() {
+          if (!this.node.scene || !this._model) {
+            return;
+          }
+          var renderScene = this._getRenderScene();
+          if (this._model.scene !== null) {
+            this._detachFromScene();
+          }
+          renderScene.addModel(this._model);
+        };
+        _proto._detachFromScene = function _detachFromScene() {
+          if (this._model && this._model.scene) {
+            this._model.scene.removeModel(this._model);
+          }
+        };
+        _proto._updateModelParams = function _updateModelParams() {
+          if (!this._mesh || !this._model) {
+            return;
+          }
+          this.node.hasChangedFlags |= 1;
+          this._model.transform.hasChangedFlags |= 1;
+          this._model.isDynamicBatching = this._isBatchingEnabled();
+          var meshCount = this._mesh ? this._mesh.renderingSubMeshes.length : 0;
+          var renderingMesh = this._mesh.renderingSubMeshes;
+          if (renderingMesh) {
+            for (var i = 0; i < meshCount; ++i) {
+              var material = this.getRenderMaterial(i);
+              if (material && !material.isValid) {
+                material = null;
+              }
+              var subMeshData = renderingMesh[i];
+              if (subMeshData) {
+                this._model.initSubModel(i, subMeshData, material || this._getBuiltinMaterial());
+              }
+            }
+          }
+          this._model.enabled = true;
+        };
+        _proto._onUpdateLightingmap = function _onUpdateLightingmap() {
+          if (this.model !== null) {
+            this.model.updateLightingmap(this.bakeSettings.texture, this.bakeSettings.uvParam);
+          }
+          this.setInstancedAttribute('a_lightingMapUVParam', [this.bakeSettings.uvParam.x, this.bakeSettings.uvParam.y, this.bakeSettings.uvParam.z, this.bakeSettings.uvParam.w]);
+        };
+        _proto._onUpdateLocalShadowBiasAndProbeId = function _onUpdateLocalShadowBiasAndProbeId() {
+          if (this.model !== null) {
+            this.model.updateLocalShadowBias();
+            this.model.updateReflectionProbeId();
+          }
+          this.setInstancedAttribute('a_localShadowBiasAndProbeId', [this._shadowBias, this._shadowNormalBias, this._reflectionProbeId, this._reflectionProbeBlendId]);
+        };
+        _proto._onUpdateLocalReflectionProbeData = function _onUpdateLocalReflectionProbeData() {
+          if (this.bakeSettings.reflectionProbe === 1 || this.bakeSettings.reflectionProbe === 3 || this.bakeSettings.reflectionProbe === 4) {
+            if (this.model !== null) {
+              this.model.updateReflectionProbeId();
+            }
+            this.setInstancedAttribute('a_reflectionProbeData', [this._reflectionProbeBlendWeight, 0.0, 0.0, 0.0]);
+          }
+        };
+        _proto._onUpdateReflectionProbeDataMap = function _onUpdateReflectionProbeDataMap() {
+          if (this.model !== null) {
+            this.model.updateReflectionProbeDataMap(this._reflectionProbeDataMap);
+          }
+        };
+        _proto._onMaterialModified = function _onMaterialModified(idx, material) {
+          if (!this._model || !this._model.inited) {
+            return;
+          }
+          this._onRebuildPSO(idx, material || this._getBuiltinMaterial());
+          this._updateStandardSkin();
+        };
+        _proto._onRebuildPSO = function _onRebuildPSO(idx, material) {
+          if (!this._model || !this._model.inited) {
+            return;
+          }
+          this._model.isDynamicBatching = this._isBatchingEnabled();
+          this._model.setSubModelMaterial(idx, material);
+          this._onUpdateLightingmap();
+          this._onUpdateLocalShadowBiasAndProbeId();
+          this._updateReflectionProbeTexture();
+          this._onUpdateReflectionProbeDataMap();
+          this._onUpdateLocalReflectionProbeData();
+        };
+        _proto._onMeshChanged = function _onMeshChanged(old) {};
+        _proto._clearMaterials = function _clearMaterials() {
+          if (!this._model) {
+            return;
+          }
+          var subModels = this._model.subModels;
+          for (var i = 0; i < subModels.length; ++i) {
+            this._onMaterialModified(i, null);
+          }
+        };
+        _proto._getBuiltinMaterial = function _getBuiltinMaterial() {
+          return builtinResMgr.get('missing-material');
+        };
+        _proto._onVisibilityChange = function _onVisibilityChange(val) {
+          if (!this._model) {
+            return;
+          }
+          this._model.visFlags = val;
+        };
+        _proto._updateShadowBias = function _updateShadowBias() {
+          if (!this._model) {
+            return;
+          }
+          this._model.shadowBias = this._shadowBias;
+        };
+        _proto._updateShadowNormalBias = function _updateShadowNormalBias() {
+          if (!this._model) {
+            return;
+          }
+          this._model.shadowNormalBias = this._shadowNormalBias;
+        };
+        _proto._updateCastShadow = function _updateCastShadow() {
+          if (!this._model) {
+            return;
+          }
+          if (this._shadowCastingMode === ModelShadowCastingMode.OFF) {
+            this._model.castShadow = false;
+          } else {
+            assertIsTrue(this._shadowCastingMode === ModelShadowCastingMode.ON, "ShadowCastingMode " + this._shadowCastingMode + " is not supported.");
+            this._model.castShadow = true;
+          }
+        };
+        _proto._updateReceiveShadow = function _updateReceiveShadow() {
+          if (!this._model) {
+            return;
+          }
+          if (this._shadowReceivingMode === ModelShadowReceivingMode.OFF) {
+            this._model.receiveShadow = false;
+          } else {
+            this._model.receiveShadow = true;
+          }
+        };
+        _proto.onMobilityChanged = function onMobilityChanged() {
+          this._updateUseLightProbe();
+          this._updateReceiveDirLight();
+        };
+        _proto.onLightProbeBakingChanged = function onLightProbeBakingChanged() {
+          this._updateReceiveDirLight();
+        };
+        _proto.onUseLightProbeChanged = function onUseLightProbeChanged() {
+          this._updateUseLightProbe();
+        };
+        _proto.onReflectionProbeChanged = function onReflectionProbeChanged() {
+          this._updateUseReflectionProbe();
+          this._onUpdateLocalShadowBiasAndProbeId();
+          var reflectionProbeManager = cclegacy.internal.reflectionProbeManager;
+          var model = this._model;
+          if (this.bakeSettings.reflectionProbe === 1 || this.bakeSettings.reflectionProbe === 3 || this.bakeSettings.reflectionProbe === 4) {
+            reflectionProbeManager.selectReflectionProbe(model);
+            if (!reflectionProbeManager.getUsedReflectionProbe(model, false)) {
+              warnID(16302);
+            }
+          } else if (this.bakeSettings.reflectionProbe === 2) {
+            reflectionProbeManager.selectPlanarReflectionProbe(model);
+            if (!reflectionProbeManager.getUsedReflectionProbe(model, true)) {
+              warnID(16302);
+            }
+          }
+        };
+        _proto.onBakeToReflectionProbeChanged = function onBakeToReflectionProbeChanged() {
+          this._updateBakeToReflectionProbe();
+        };
+        _proto._updateUseLightProbe = function _updateUseLightProbe() {
+          if (!this._model) {
+            return;
+          }
+          var node = this.node;
+          if (this._mesh && node && node.mobility === MobilityMode.Movable && this.bakeSettings.useLightProbe) {
+            this._model.useLightProbe = true;
+          } else {
+            this._model.useLightProbe = false;
+          }
+        };
+        _proto._isBatchingEnabled = function _isBatchingEnabled() {
+          for (var i = 0; i < this._materials.length; ++i) {
+            var mat = this._materials[i];
+            if (!mat) {
+              continue;
+            }
+            for (var p = 0; p < mat.passes.length; ++p) {
+              var pass = mat.passes[p];
+              if (pass.batchingScheme) {
+                return true;
+              }
+            }
+          }
+          return false;
+        };
+        _proto._updateUseReflectionProbe = function _updateUseReflectionProbe() {
+          if (!this._model) return;
+          this._model.reflectionProbeType = this.bakeSettings.reflectionProbe;
+          this._updateReflectionProbeTexture();
+        };
+        _proto._updateUseReflectionProbeType = function _updateUseReflectionProbeType() {
+          if (!this._model) return;
+          this._model.reflectionProbeType = this.bakeSettings.reflectionProbe;
+        };
+        _proto._updateBakeToReflectionProbe = function _updateBakeToReflectionProbe() {
+          if (!this._model) {
+            return;
+          }
+          this._model.bakeToReflectionProbe = this.bakeSettings.bakeToReflectionProbe;
+        };
+        _proto._watchMorphInMesh = function _watchMorphInMesh() {
+          if (this._morphInstance) {
+            this._morphInstance.destroy();
+            this._morphInstance = null;
+          }
+          if (!this._enableMorph) {
+            return;
+          }
+          if (!this._mesh || !this._mesh.struct.morph || !this._mesh.morphRendering) {
+            return;
+          }
+          this._morphInstance = this._mesh.morphRendering.createInstance();
+          var nSubMeshes = this._mesh.struct.primitives.length;
+          for (var iSubMesh = 0; iSubMesh < nSubMeshes; ++iSubMesh) {
+            this._uploadSubMeshShapesWeights(iSubMesh);
+          }
+          if (this._model && this._model instanceof MorphModel) {
+            this._model.setMorphRendering(this._morphInstance);
+          }
+        };
+        _proto._initSubMeshShapesWeights = function _initSubMeshShapesWeights() {
+          var mesh = this._mesh;
+          this._subMeshShapesWeights.length = 0;
+          if (!mesh) {
+            return;
+          }
+          var morph = mesh.struct.morph;
+          if (!morph) {
+            return;
+          }
+          var commonWeights = morph.weights;
+          this._subMeshShapesWeights = morph.subMeshMorphs.map(function (subMeshMorph) {
+            if (!subMeshMorph) {
+              return [];
+            } else if (subMeshMorph.weights) {
+              return subMeshMorph.weights.slice(0);
+            } else if (commonWeights) {
+              assertIsTrue(commonWeights.length === subMeshMorph.targets.length);
+              return commonWeights.slice(0);
+            } else {
+              return new Array(subMeshMorph.targets.length).fill(0.0);
+            }
+          });
+        };
+        _proto._validateShapeWeights = function _validateShapeWeights() {
+          var mesh = this._mesh,
+            subMeshShapesWeights = this._subMeshShapesWeights;
+          if (!mesh || !mesh.struct.morph) {
+            return subMeshShapesWeights.length === 0;
+          }
+          var morph = mesh.struct.morph;
+          if (morph.subMeshMorphs.length !== subMeshShapesWeights.length) {
+            return false;
+          }
+          return subMeshShapesWeights.every(function (_ref, subMeshIndex) {
+            var _morph$subMeshMorphs$, _morph$subMeshMorphs$2;
+            var shapeCount = _ref.length;
+            return ((_morph$subMeshMorphs$ = (_morph$subMeshMorphs$2 = morph.subMeshMorphs[subMeshIndex]) == null ? undefined : _morph$subMeshMorphs$2.targets.length) !== null && _morph$subMeshMorphs$ !== undefined ? _morph$subMeshMorphs$ : 0) === shapeCount;
+          });
+        };
+        _proto._uploadSubMeshShapesWeights = function _uploadSubMeshShapesWeights(subMeshIndex) {
+          var _this$_morphInstance;
+          (_this$_morphInstance = this._morphInstance) == null ? undefined : _this$_morphInstance.setWeights(subMeshIndex, this._subMeshShapesWeights[subMeshIndex]);
+        };
+        _proto._updateStandardSkin = function _updateStandardSkin() {
+          var pipelineSceneData = getPipelineSceneData();
+          if (this._enabledGlobalStandardSkinObject) {
+            pipelineSceneData.standardSkinMeshRenderer = this;
+            pipelineSceneData.standardSkinModel = this.model;
+          }
+          if (!pipelineSceneData.skinMaterialModel && this._model) {
+            var subModels = this._model.subModels;
+            for (var j = 0; j < subModels.length; j++) {
+              var subModel = subModels[j];
+              var skinPassIdx = getSkinPassIndex(subModel);
+              if (skinPassIdx < 0) {
+                continue;
+              }
+              pipelineSceneData.skinMaterialModel = this._model;
+              return;
+            }
+          }
+        };
+        _createClass(MeshRenderer, [{
+          key: "shadowBias",
+          get: function get() {
+            return this._shadowBias;
+          },
+          set: function set(val) {
+            this._shadowBias = val;
+            this._updateShadowBias();
+            this._onUpdateLocalShadowBiasAndProbeId();
+          }
+        }, {
+          key: "shadowNormalBias",
+          get: function get() {
+            return this._shadowNormalBias;
+          },
+          set: function set(val) {
+            this._shadowNormalBias = val;
+            this._updateShadowNormalBias();
+            this._onUpdateLocalShadowBiasAndProbeId();
+          }
+        }, {
+          key: "shadowCastingMode",
+          get: function get() {
+            return this._shadowCastingMode;
+          },
+          set: function set(val) {
+            this._shadowCastingMode = val;
+            this._updateCastShadow();
+          }
+        }, {
+          key: "shadowCastingModeForInspector",
+          get: function get() {
+            return this.shadowCastingMode === ModelShadowCastingMode.ON;
+          },
+          set: function set(val) {
+            this.shadowCastingMode = val === true ? ModelShadowCastingMode.ON : ModelShadowCastingMode.OFF;
+          }
+        }, {
+          key: "receiveShadow",
+          get: function get() {
+            return this._shadowReceivingMode;
+          },
+          set: function set(val) {
+            this._shadowReceivingMode = val;
+            this._updateReceiveShadow();
+          }
+        }, {
+          key: "receiveShadowForInspector",
+          get: function get() {
+            return this._shadowReceivingMode === ModelShadowReceivingMode.ON;
+          },
+          set: function set(val) {
+            this._shadowReceivingMode = val === true ? ModelShadowReceivingMode.ON : ModelShadowReceivingMode.OFF;
+            this._updateReceiveShadow();
+          }
+        }, {
+          key: "mesh",
+          get: function get() {
+            return this._mesh;
+          },
+          set: function set(val) {
+            var old = this._mesh;
+            var mesh = this._mesh = val;
+            mesh == null ? undefined : mesh.initialize();
+            this._initSubMeshShapesWeights();
+            this._watchMorphInMesh();
+            this._onMeshChanged(old);
+            this._updateModels();
+            if (this.enabledInHierarchy) {
+              this._attachToScene();
+            }
+            this._updateCastShadow();
+            this._updateReceiveShadow();
+            this._updateUseLightProbe();
+            this._updateUseReflectionProbe();
+            this._updateReceiveDirLight();
+          }
+        }, {
+          key: "model",
+          get: function get() {
+            return this._model;
+          }
+        }, {
+          key: "enableMorph",
+          get: function get() {
+            return this._enableMorph;
+          },
+          set: function set(value) {
+            this._enableMorph = value;
+          }
+        }, {
+          key: "isGlobalStandardSkinObject",
+          get: function get() {
+            return this._enabledGlobalStandardSkinObject;
+          },
+          set: function set(val) {
+            getPipelineSceneData().standardSkinMeshRenderer = val ? this : null;
+            this._enabledGlobalStandardSkinObject = val;
+          }
+        }]);
+        return MeshRenderer;
+      }(ModelRenderer), _class6$1.ShadowCastingMode = ModelShadowCastingMode, _class6$1.ShadowReceivingMode = ModelShadowReceivingMode, _class6$1), (_initializer11$8 = applyDecoratedInitializer(_class5$3.prototype, "bakeSettings", [serializable$2], function () {
+        return new ModelBakeSettings();
+      }), _initializer12$6 = applyDecoratedInitializer(_class5$3.prototype, "_mesh", [serializable$2], function () {
+        return null;
+      }), _initializer13$5 = applyDecoratedInitializer(_class5$3.prototype, "_shadowCastingMode", [serializable$2], function () {
+        return ModelShadowCastingMode.OFF;
+      }), _initializer14$4 = applyDecoratedInitializer(_class5$3.prototype, "_shadowReceivingMode", [serializable$2], function () {
+        return ModelShadowReceivingMode.ON;
+      }), _initializer15$3 = applyDecoratedInitializer(_class5$3.prototype, "_shadowBias", [serializable$2], function () {
+        return 0;
+      }), _initializer16$3 = applyDecoratedInitializer(_class5$3.prototype, "_shadowNormalBias", [serializable$2], function () {
+        return 0;
+      }), _initializer17$2 = applyDecoratedInitializer(_class5$3.prototype, "_reflectionProbeId", [serializable$2], function () {
+        return -1;
+      }), _initializer18$2 = applyDecoratedInitializer(_class5$3.prototype, "_reflectionProbeBlendId", [serializable$2], function () {
+        return -1;
+      }), _initializer19$1 = applyDecoratedInitializer(_class5$3.prototype, "_reflectionProbeBlendWeight", [serializable$2], function () {
+        return 0;
+      }), _initializer20 = applyDecoratedInitializer(_class5$3.prototype, "_enabledGlobalStandardSkinObject", [serializable$2], function () {
+        return false;
+      }), _applyDecoratedDescriptor(_class5$3.prototype, "shadowBias", [_dec10$5], Object.getOwnPropertyDescriptor(_class5$3.prototype, "shadowBias"), _class5$3.prototype), _applyDecoratedDescriptor(_class5$3.prototype, "shadowNormalBias", [_dec11$3], Object.getOwnPropertyDescriptor(_class5$3.prototype, "shadowNormalBias"), _class5$3.prototype), _applyDecoratedDescriptor(_class5$3.prototype, "shadowCastingMode", [_dec12$3], Object.getOwnPropertyDescriptor(_class5$3.prototype, "shadowCastingMode"), _class5$3.prototype), _applyDecoratedDescriptor(_class5$3.prototype, "receiveShadow", [_dec13$2], Object.getOwnPropertyDescriptor(_class5$3.prototype, "receiveShadow"), _class5$3.prototype), _applyDecoratedDescriptor(_class5$3.prototype, "mesh", [_dec14$1], Object.getOwnPropertyDescriptor(_class5$3.prototype, "mesh"), _class5$3.prototype), _applyDecoratedDescriptor(_class5$3.prototype, "isGlobalStandardSkinObject", [_dec15$1], Object.getOwnPropertyDescriptor(_class5$3.prototype, "isGlobalStandardSkinObject"), _class5$3.prototype), _initializer21 = applyDecoratedInitializer(_class5$3.prototype, "_enableMorph", [serializable$2], function () {
+        return true;
+      })), _class5$3)) || _class4$3) || _class4$3); exports({ MeshRenderer: MeshRenderer, ModelComponent: MeshRenderer });
+
+      function checkMaterialisSame(comp1, comp2) {
+        var matNum = comp1.sharedMaterials.length;
+        if (matNum !== comp2.sharedMaterials.length) {
+          return false;
+        }
+        for (var i = 0; i < matNum; i++) {
+          if (comp1.getRenderMaterial(i) !== comp2.getRenderMaterial(i)) {
+            return false;
+          }
+        }
+        return true;
+      }
+      var BatchingUtility = exports("BatchingUtility", function () {
+        function BatchingUtility() {}
+        BatchingUtility.batchStaticModel = function batchStaticModel(staticModelRoot, batchedRoot) {
+          var models = staticModelRoot.getComponentsInChildren(MeshRenderer);
+          if (models.length < 2) {
+            console.error('the number of static models to batch is less than 2,it needn\'t batch.');
+            return false;
+          }
+          for (var i = 1; i < models.length; i++) {
+            if (!models[0].mesh.validateMergingMesh(models[i].mesh)) {
+              console.error("the meshes of " + models[0].node.name + " and " + models[i].node.name + " can't be merged");
+              return false;
+            }
+            if (!checkMaterialisSame(models[0], models[i])) {
+              console.error("the materials of " + models[0].node.name + " and " + models[i].node.name + " can't be merged");
+              return false;
+            }
+          }
+          var batchedMesh = new Mesh();
+          var worldMat = new Mat4();
+          var rootWorldMatInv = new Mat4();
+          staticModelRoot.getWorldMatrix(rootWorldMatInv);
+          Mat4.invert(rootWorldMatInv, rootWorldMatInv);
+          for (var _i = 0; _i < models.length; _i++) {
+            var comp = models[_i];
+            comp.node.getWorldMatrix(worldMat);
+            Mat4.multiply(worldMat, rootWorldMatInv, worldMat);
+            batchedMesh.merge(models[_i].mesh, worldMat);
+            comp.enabled = false;
+          }
+          var batchedModel = batchedRoot.addComponent(MeshRenderer);
+          batchedModel.mesh = batchedMesh;
+          batchedModel.sharedMaterials = models[0].sharedMaterials;
+          return true;
+        };
+        BatchingUtility.unbatchStaticModel = function unbatchStaticModel(staticModelRoot, batchedRoot) {
+          var models = staticModelRoot.getComponentsInChildren(MeshRenderer);
+          for (var i = 0; i < models.length; i++) {
+            var comp = models[i];
+            comp.enabled = true;
+          }
+          var batchedModel = batchedRoot.getComponent(MeshRenderer);
+          if (batchedModel) {
+            if (batchedModel.mesh) {
+              batchedModel.mesh.destroyRenderingMesh();
+            }
+            batchedModel.destroy();
+          }
+          return true;
+        };
+        return BatchingUtility;
+      }());
+
+      replaceProperty(Mesh.prototype, 'Mesh.prototype', [{
+        name: 'renderingMesh',
+        newName: 'renderingSubMeshes'
+      }]);
+      removeProperty(Mesh.prototype, 'Mesh.prototype', [{
+        name: 'hasFlatBuffers'
+      }, {
+        name: 'destroyFlatBuffers'
+      }]);
+
+      var _dec$u, _dec2$r, _dec3$q, _class$u, _class2$s, _initializer$r, _initializer2$p, _initializer3$l;
+      var Skeleton = exports("Skeleton", (_dec$u = ccclass$6('cc.Skeleton'), _dec2$r = type$5([CCString]), _dec3$q = type$5([Mat4]), _dec$u(_class$u = (_class2$s = function (_Asset) {
+        _inheritsLoose(Skeleton, _Asset);
+        function Skeleton(name) {
+          var _this;
+          _this = _Asset.call(this, name) || this;
+          _this._joints = _initializer$r && _initializer$r();
+          _this._bindposes = _initializer2$p && _initializer2$p();
+          _this._hash = _initializer3$l && _initializer3$l();
+          _this._invBindposes = null;
+          return _this;
+        }
+        var _proto = Skeleton.prototype;
+        _proto.destroy = function destroy() {
+          var _cclegacy$director$ro, _cclegacy$director$ro2;
+          (_cclegacy$director$ro = cclegacy.director.root) == null ? undefined : (_cclegacy$director$ro2 = _cclegacy$director$ro.dataPoolManager) == null ? undefined : _cclegacy$director$ro2.releaseSkeleton(this);
+          return _Asset.prototype.destroy.call(this);
+        };
+        _proto.validate = function validate() {
+          return this.joints.length > 0 && this.bindposes.length > 0;
+        };
+        _createClass(Skeleton, [{
+          key: "joints",
+          get: function get() {
+            return this._joints;
+          },
+          set: function set(value) {
+            this._joints = value;
+          }
+        }, {
+          key: "bindposes",
+          get: function get() {
+            return this._bindposes;
+          },
+          set: function set(value) {
+            this._bindposes = value;
+          }
+        }, {
+          key: "inverseBindposes",
+          get: function get() {
+            if (!this._invBindposes) {
+              this._invBindposes = [];
+              for (var i = 0; i < this._bindposes.length; i++) {
+                var inv = new Mat4();
+                Mat4.invert(inv, this._bindposes[i]);
+                this._invBindposes.push(inv);
+              }
+            }
+            return this._invBindposes;
+          }
+        }, {
+          key: "hash",
+          get: function get() {
+            if (!this._hash) {
+              var str = '';
+              for (var i = 0; i < this._bindposes.length; i++) {
+                var ibm = this._bindposes[i];
+                str += ibm.m00.toPrecision(2) + " " + ibm.m01.toPrecision(2) + " " + ibm.m02.toPrecision(2) + " " + ibm.m03.toPrecision(2) + " " + ibm.m04.toPrecision(2) + " " + ibm.m05.toPrecision(2) + " " + ibm.m06.toPrecision(2) + " " + ibm.m07.toPrecision(2) + " " + ibm.m08.toPrecision(2) + " " + ibm.m09.toPrecision(2) + " " + ibm.m10.toPrecision(2) + " " + ibm.m11.toPrecision(2) + " " + ibm.m12.toPrecision(2) + " " + ibm.m13.toPrecision(2) + " " + ibm.m14.toPrecision(2) + " " + ibm.m15.toPrecision(2) + "\n";
+              }
+              this._hash = murmurhash2_32_gc(str, 666);
+            }
+            return this._hash;
+          }
+        }]);
+        return Skeleton;
+      }(Asset), (_initializer$r = applyDecoratedInitializer(_class2$s.prototype, "_joints", [_dec2$r], function () {
+        return [];
+      }), _initializer2$p = applyDecoratedInitializer(_class2$s.prototype, "_bindposes", [_dec3$q], function () {
+        return [];
+      }), _initializer3$l = applyDecoratedInitializer(_class2$s.prototype, "_hash", [serializable$5], function () {
+        return 0;
+      })), _class2$s)) || _class$u));
+      cclegacy.Skeleton = Skeleton;
+
+      removeProperty(MeshRenderer.prototype, 'MeshRenderer.prototype', [{
+        name: 'enableDynamicBatching'
+      }, {
+        name: 'recieveShadows'
+      }]);
+      cclegacy.ModelComponent = MeshRenderer;
+      setClassAlias(MeshRenderer, 'cc.ModelComponent');
+
+      var _dec$t, _class$t, _class2$r, _initializer$q, _initializer2$o, _initializer3$k, _dec2$q, _dec3$p, _dec4$k, _class4$2, _class5$2, _initializer4$j, _initializer5$f, _initializer6$a, _initializer7$a, _initializer8$a, _class6;
+      var _color_tmp = new Vec3();
+      var PhotometricTerm = Enum({
+        LUMINOUS_FLUX: 0,
+        LUMINANCE: 1
+      });
+      var StaticLightSettings = (_dec$t = ccclass$6('cc.StaticLightSettings'), _dec$t(_class$t = (_class2$r = function () {
+        function StaticLightSettings() {
+          this._baked = _initializer$q && _initializer$q();
+          this._editorOnly = _initializer2$o && _initializer2$o();
+          this._castShadow = _initializer3$k && _initializer3$k();
+        }
+        _createClass(StaticLightSettings, [{
+          key: "editorOnly",
+          get: function get() {
+            return this._editorOnly;
+          },
+          set: function set(val) {
+            this._editorOnly = val;
+          }
+        }, {
+          key: "baked",
+          get: function get() {
+            return this._baked;
+          },
+          set: function set(val) {
+            this._baked = val;
+          }
+        }, {
+          key: "castShadow",
+          get: function get() {
+            return this._castShadow;
+          },
+          set: function set(val) {
+            this._castShadow = val;
+          }
+        }]);
+        return StaticLightSettings;
+      }(), (_initializer$q = applyDecoratedInitializer(_class2$r.prototype, "_baked", [serializable$5], function () {
+        return false;
+      }), _initializer2$o = applyDecoratedInitializer(_class2$r.prototype, "_editorOnly", [serializable$5], function () {
+        return false;
+      }), _initializer3$k = applyDecoratedInitializer(_class2$r.prototype, "_castShadow", [serializable$5], function () {
+        return false;
+      })), _class2$r)) || _class$t);
+      var Light = (_dec2$q = ccclass$6('cc.Light'), _dec3$p = type$5(StaticLightSettings), _dec4$k = type$5(Layers.BitMask), _dec2$q(_class4$2 = (_class5$2 = (_class6 = function (_Component) {
+        _inheritsLoose(Light, _Component);
+        function Light() {
+          var _this;
+          _this = _Component.call(this) || this;
+          _this._color = _initializer4$j && _initializer4$j();
+          _this._useColorTemperature = _initializer5$f && _initializer5$f();
+          _this._colorTemperature = _initializer6$a && _initializer6$a();
+          _this._staticSettings = _initializer7$a && _initializer7$a();
+          _this._visibility = _initializer8$a && _initializer8$a();
+          _this._type = 5;
+          _this._lightType = undefined;
+          _this._light = null;
+          _this._lightType = Light$1;
+          return _this;
+        }
+        var _proto = Light.prototype;
+        _proto.onLoad = function onLoad() {
+          this._createLight();
+        };
+        _proto.onEnable = function onEnable() {
+          this._attachToScene();
+        };
+        _proto.onDisable = function onDisable() {
+          this._detachFromScene();
+        };
+        _proto.onDestroy = function onDestroy() {
+          this._destroyLight();
+        };
+        _proto._createLight = function _createLight() {
+          if (!this._light) {
+            this._light = cclegacy.director.root.createLight(this._lightType);
+          }
+          this.color = this._color;
+          this.useColorTemperature = this._useColorTemperature;
+          this.colorTemperature = this._colorTemperature;
+          this._light.node = this.node;
+          this._light.baked = this.baked;
+          this._light.visibility = this.visibility;
+        };
+        _proto._destroyLight = function _destroyLight() {
+          if (this._light) {
+            cclegacy.director.root.recycleLight(this._light);
+            this._light = null;
+          }
+        };
+        _proto._attachToScene = function _attachToScene() {
+          this._detachFromScene();
+          if (this._light && !this._light.scene && this.node.scene) {
+            var renderScene = this._getRenderScene();
+            switch (this._type) {
+              case 0:
+                renderScene.addDirectionalLight(this._light);
+                renderScene.setMainLight(this._light);
+                break;
+              case 1:
+                renderScene.addSphereLight(this._light);
+                break;
+              case 2:
+                renderScene.addSpotLight(this._light);
+                break;
+              case 3:
+                renderScene.addPointLight(this._light);
+                break;
+              case 4:
+                renderScene.addRangedDirLight(this._light);
+                break;
+            }
+          }
+        };
+        _proto._detachFromScene = function _detachFromScene() {
+          if (this._light && this._light.scene) {
+            var renderScene = this._light.scene;
+            switch (this._type) {
+              case 0:
+                renderScene.removeDirectionalLight(this._light);
+                renderScene.unsetMainLight(this._light);
+                break;
+              case 1:
+                renderScene.removeSphereLight(this._light);
+                break;
+              case 2:
+                renderScene.removeSpotLight(this._light);
+                break;
+              case 3:
+                renderScene.removePointLight(this._light);
+                break;
+              case 4:
+                renderScene.removeRangedDirLight(this._light);
+                break;
+            }
+          }
+        };
+        _proto._onUpdateReceiveDirLight = function _onUpdateReceiveDirLight() {};
+        _createClass(Light, [{
+          key: "color",
+          get: function get() {
+            return this._color;
+          },
+          set: function set(val) {
+            this._color = val.clone();
+            if (this._light) {
+              _color_tmp.x = val.r / 255.0;
+              _color_tmp.y = val.g / 255.0;
+              _color_tmp.z = val.b / 255.0;
+              this._light.color = _color_tmp;
+            }
+          }
+        }, {
+          key: "useColorTemperature",
+          get: function get() {
+            return this._useColorTemperature;
+          },
+          set: function set(enable) {
+            this._useColorTemperature = enable;
+            if (this._light) {
+              this._light.useColorTemperature = enable;
+            }
+          }
+        }, {
+          key: "colorTemperature",
+          get: function get() {
+            return this._colorTemperature;
+          },
+          set: function set(val) {
+            this._colorTemperature = val;
+            if (this._light) {
+              this._light.colorTemperature = val;
+            }
+          }
+        }, {
+          key: "staticSettings",
+          get: function get() {
+            return this._staticSettings;
+          },
+          set: function set(val) {
+            this._staticSettings = val;
+          }
+        }, {
+          key: "type",
+          get: function get() {
+            return this._type;
+          }
+        }, {
+          key: "baked",
+          get: function get() {
+            return this.staticSettings.baked;
+          },
+          set: function set(val) {
+            this.staticSettings.baked = val;
+            if (this._light !== null) {
+              this._light.baked = val;
+            }
+          }
+        }, {
+          key: "visibility",
+          get: function get() {
+            return this._visibility;
+          },
+          set: function set(vis) {
+            this._visibility = vis;
+            if (this._light) {
+              this._light.visibility = vis;
+            }
+            this._onUpdateReceiveDirLight();
+          }
+        }]);
+        return Light;
+      }(Component), _class6.Type = LightType, _class6.PhotometricTerm = PhotometricTerm, _class6), (_initializer4$j = applyDecoratedInitializer(_class5$2.prototype, "_color", [serializable$5], function () {
+        return Color$1.WHITE.clone();
+      }), _initializer5$f = applyDecoratedInitializer(_class5$2.prototype, "_useColorTemperature", [serializable$5], function () {
+        return false;
+      }), _initializer6$a = applyDecoratedInitializer(_class5$2.prototype, "_colorTemperature", [serializable$5], function () {
+        return 6550;
+      }), _initializer7$a = applyDecoratedInitializer(_class5$2.prototype, "_staticSettings", [serializable$5], function () {
+        return new StaticLightSettings();
+      }), _initializer8$a = applyDecoratedInitializer(_class5$2.prototype, "_visibility", [serializable$5], function () {
+        return CAMERA_DEFAULT_MASK;
+      }), _applyDecoratedDescriptor(_class5$2.prototype, "staticSettings", [_dec3$p], Object.getOwnPropertyDescriptor(_class5$2.prototype, "staticSettings"), _class5$2.prototype), _applyDecoratedDescriptor(_class5$2.prototype, "visibility", [_dec4$k], Object.getOwnPropertyDescriptor(_class5$2.prototype, "visibility"), _class5$2.prototype)), _class5$2)) || _class4$2); exports({ Light: Light, LightComponent: Light });
+
+      var _dec$s, _dec2$p, _dec3$o, _dec4$j, _dec5$j, _dec6$d, _dec7$a, _dec8$8, _dec9$7, _dec10$4, _dec11$2, _dec12$2, _dec13$1, _dec14, _dec15, _dec16, _dec17, _dec18, _dec19, _dec20, _dec21, _dec22, _dec23, _dec24, _dec25, _dec26, _dec27, _dec28, _dec29, _dec30, _dec31, _dec32, _dec33, _dec34, _dec35, _dec36, _dec37, _dec38, _dec39, _class$s, _class2$q, _initializer$p, _initializer2$n, _initializer3$j, _initializer4$i, _initializer5$e, _initializer6$9, _initializer7$9, _initializer8$9, _initializer9$9, _initializer10$8, _initializer11$7, _initializer12$5, _initializer13$4, _initializer14$3, _initializer15$2, _initializer16$2, _initializer17$1, _initializer18$1, _initializer19;
+      var ccclass$1 = ccclass$6,
+        property$1 = property$3,
+        serializable$1 = serializable$5,
+        formerlySerializedAs$1 = formerlySerializedAs$3,
+        type$1 = type$5;
+      var DirectionalLight = (_dec$s = ccclass$1('cc.DirectionalLight'), _dec2$p = formerlySerializedAs$1('_illuminance'), _dec3$o = type$1(CCInteger), _dec4$j = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 1
+        }
+      }), _dec5$j = type$1(CCBoolean), _dec6$d = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 5
+        }
+      }), _dec7$a = type$1(PCFType), _dec8$8 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 6
+        }
+      }), _dec9$7 = type$1(CCFloat), _dec10$4 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 7
+        }
+      }), _dec11$2 = type$1(CCFloat), _dec12$2 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 8
+        }
+      }), _dec13$1 = type$1(CCFloat), _dec14 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 9
+        }
+      }), _dec15 = type$1(CCFloat), _dec16 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 22
+        }
+      }), _dec17 = type$1(CCFloat), _dec18 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 10
+        }
+      }), _dec19 = type$1(CSMLevel), _dec20 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 11
+        }
+      }), _dec21 = type$1(CCBoolean), _dec22 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 12
+        }
+      }), _dec23 = type$1(CCFloat), _dec24 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 13
+        }
+      }), _dec25 = type$1(CSMOptimizationMode), _dec26 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 14
+        }
+      }), _dec27 = type$1(CCBoolean), _dec28 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 15
+        }
+      }), _dec29 = type$1(CCFloat), _dec30 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 16
+        }
+      }), _dec31 = type$1(CCFloat), _dec32 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 17
+        }
+      }), _dec33 = type$1(CCFloat), _dec34 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 19
+        }
+      }), _dec35 = type$1(CCBoolean), _dec36 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 20
+        }
+      }), _dec37 = type$1(CCBoolean), _dec38 = property$1({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 21
+        }
+      }), _dec39 = type$1(CCFloat), _dec$s(_class$s = (_class2$q = function (_Light) {
+        _inheritsLoose(DirectionalLight, _Light);
+        function DirectionalLight() {
+          var _this;
+          _this = _Light.call(this) || this;
+          _this._illuminanceHDR = _initializer$p && _initializer$p();
+          _this._illuminanceLDR = _initializer2$n && _initializer2$n();
+          _this._shadowEnabled = _initializer3$j && _initializer3$j();
+          _this._shadowPcf = _initializer4$i && _initializer4$i();
+          _this._shadowBias = _initializer5$e && _initializer5$e();
+          _this._shadowNormalBias = _initializer6$9 && _initializer6$9();
+          _this._shadowSaturation = _initializer7$9 && _initializer7$9();
+          _this._shadowDistance = _initializer8$9 && _initializer8$9();
+          _this._shadowInvisibleOcclusionRange = _initializer9$9 && _initializer9$9();
+          _this._csmLevel = _initializer10$8 && _initializer10$8();
+          _this._csmLayerLambda = _initializer11$7 && _initializer11$7();
+          _this._csmOptimizationMode = _initializer12$5 && _initializer12$5();
+          _this._csmAdvancedOptions = _initializer13$4 && _initializer13$4();
+          _this._csmLayersTransition = _initializer14$3 && _initializer14$3();
+          _this._csmTransitionRange = _initializer15$2 && _initializer15$2();
+          _this._shadowFixedArea = _initializer16$2 && _initializer16$2();
+          _this._shadowNear = _initializer17$1 && _initializer17$1();
+          _this._shadowFar = _initializer18$1 && _initializer18$1();
+          _this._shadowOrthoSize = _initializer19 && _initializer19();
+          _this._lightType = DirectionalLight$1;
+          var highQualityMode = settings.querySettings("rendering", 'highQualityMode');
+          if (highQualityMode) {
+            _this._shadowPcf = PCFType.SOFT_2X;
+            _this._shadowDistance = 50;
+            _this.enableCSM = true;
+            _this.staticSettings.castShadow = true;
+          }
+          return _this;
+        }
+        var _proto = DirectionalLight.prototype;
+        _proto._createLight = function _createLight() {
+          _Light.prototype._createLight.call(this);
+          this._type = 0;
+          if (this._light) {
+            var dirLight = this._light;
+            dirLight.illuminanceHDR = this._illuminanceHDR;
+            dirLight.illuminanceLDR = this._illuminanceLDR;
+            dirLight.shadowEnabled = this._shadowEnabled;
+            dirLight.shadowPcf = this._shadowPcf;
+            dirLight.shadowBias = this._shadowBias;
+            dirLight.shadowNormalBias = this._shadowNormalBias;
+            dirLight.shadowSaturation = this._shadowSaturation;
+            dirLight.shadowDistance = this._shadowDistance;
+            dirLight.shadowInvisibleOcclusionRange = this._shadowInvisibleOcclusionRange;
+            dirLight.shadowFixedArea = this._shadowFixedArea;
+            dirLight.shadowNear = this._shadowNear;
+            dirLight.shadowFar = this._shadowFar;
+            dirLight.shadowOrthoSize = this._shadowOrthoSize;
+            dirLight.csmLevel = this._csmLevel;
+            dirLight.csmLayerLambda = this._csmLayerLambda;
+            dirLight.csmOptimizationMode = this._csmOptimizationMode;
+            dirLight.csmLayersTransition = this._csmLayersTransition;
+            dirLight.csmTransitionRange = this._csmTransitionRange;
+          }
+        };
+        _proto._onUpdateReceiveDirLight = function _onUpdateReceiveDirLight() {
+          if (!this._light) {
+            return;
+          }
+          _Light.prototype._onUpdateReceiveDirLight.call(this);
+          var scene = this.node.scene;
+          if (!scene || !scene.renderScene) {
+            return;
+          }
+          if (scene.renderScene.mainLight !== this._light) {
+            return;
+          }
+          var models = scene.renderScene.models;
+          for (var i = 0; i < models.length; i++) {
+            var model = models[i];
+            if (!model.node) continue;
+            var meshRender = model.node.getComponent(MeshRenderer);
+            if (!meshRender) continue;
+            meshRender.onUpdateReceiveDirLight(this._visibility);
+          }
+        };
+        _createClass(DirectionalLight, [{
+          key: "illuminance",
+          get: function get() {
+            var isHDR = getPipelineSceneData().isHDR;
+            if (isHDR) {
+              return this._illuminanceHDR;
+            } else {
+              return this._illuminanceLDR;
+            }
+          },
+          set: function set(val) {
+            var isHDR = getPipelineSceneData().isHDR;
+            if (isHDR) {
+              this._illuminanceHDR = val;
+              this._light && (this._light.illuminanceHDR = this._illuminanceHDR);
+            } else {
+              this._illuminanceLDR = val;
+              this._light && (this._light.illuminanceLDR = this._illuminanceLDR);
+            }
+          }
+        }, {
+          key: "shadowEnabled",
+          get: function get() {
+            return this._shadowEnabled;
+          },
+          set: function set(val) {
+            this._shadowEnabled = val;
+            if (this._light) {
+              this._light.shadowEnabled = this._shadowEnabled;
+            }
+          }
+        }, {
+          key: "shadowPcf",
+          get: function get() {
+            return this._shadowPcf;
+          },
+          set: function set(val) {
+            this._shadowPcf = val;
+            if (this._light) {
+              this._light.shadowPcf = this._shadowPcf;
+            }
+          }
+        }, {
+          key: "shadowBias",
+          get: function get() {
+            return this._shadowBias;
+          },
+          set: function set(val) {
+            this._shadowBias = val;
+            if (this._light) {
+              this._light.shadowBias = this._shadowBias;
+            }
+          }
+        }, {
+          key: "shadowNormalBias",
+          get: function get() {
+            return this._shadowNormalBias;
+          },
+          set: function set(val) {
+            this._shadowNormalBias = val;
+            if (this._light) {
+              this._light.shadowNormalBias = this._shadowNormalBias;
+            }
+          }
+        }, {
+          key: "shadowSaturation",
+          get: function get() {
+            return this._shadowSaturation;
+          },
+          set: function set(val) {
+            this._shadowSaturation = clamp$1(val, 0.0, 1.0);
+            if (this._light) {
+              this._light.shadowSaturation = this._shadowSaturation;
+            }
+          }
+        }, {
+          key: "shadowDistance",
+          get: function get() {
+            return this._shadowDistance;
+          },
+          set: function set(val) {
+            this._shadowDistance = Math.min(val, Shadows.MAX_FAR);
+            if (this._shadowDistance / 0.1 < 10.0) {
+              warnID(15003, this._shadowDistance);
+            }
+            if (this._light) {
+              this._light.shadowDistance = this._shadowDistance;
+              this._light.csmNeedUpdate = true;
+            }
+          }
+        }, {
+          key: "shadowInvisibleOcclusionRange",
+          get: function get() {
+            return this._shadowInvisibleOcclusionRange;
+          },
+          set: function set(val) {
+            this._shadowInvisibleOcclusionRange = Math.min(val, Shadows.MAX_FAR);
+            if (this._light) {
+              this._light.shadowInvisibleOcclusionRange = this._shadowInvisibleOcclusionRange;
+            }
+          }
+        }, {
+          key: "csmLevel",
+          get: function get() {
+            return this._csmLevel;
+          },
+          set: function set(val) {
+            this._csmLevel = val;
+            if (this._light) {
+              this._light.csmLevel = this._csmLevel;
+              this._light.csmNeedUpdate = true;
+            }
+          }
+        }, {
+          key: "enableCSM",
+          get: function get() {
+            return this._csmLevel > CSMLevel.LEVEL_1;
+          },
+          set: function set(val) {
+            this._csmLevel = val ? CSMLevel.LEVEL_4 : CSMLevel.LEVEL_1;
+            if (this._light) {
+              this._light.csmLevel = this._csmLevel;
+              this._light.csmNeedUpdate = true;
+            }
+          }
+        }, {
+          key: "csmLayerLambda",
+          get: function get() {
+            return this._csmLayerLambda;
+          },
+          set: function set(val) {
+            this._csmLayerLambda = val;
+            if (this._light) {
+              this._light.csmLayerLambda = this._csmLayerLambda;
+              this._light.csmNeedUpdate = true;
+            }
+          }
+        }, {
+          key: "csmOptimizationMode",
+          get: function get() {
+            return this._csmOptimizationMode;
+          },
+          set: function set(val) {
+            this._csmOptimizationMode = val;
+            if (this._light) {
+              this._light.csmOptimizationMode = this._csmOptimizationMode;
+            }
+          }
+        }, {
+          key: "shadowFixedArea",
+          get: function get() {
+            return this._shadowFixedArea;
+          },
+          set: function set(val) {
+            this._shadowFixedArea = val;
+            if (this._light) {
+              this._light.shadowFixedArea = this._shadowFixedArea;
+            }
+          }
+        }, {
+          key: "shadowNear",
+          get: function get() {
+            return this._shadowNear;
+          },
+          set: function set(val) {
+            this._shadowNear = val;
+            if (this._light) {
+              this._light.shadowNear = this._shadowNear;
+            }
+          }
+        }, {
+          key: "shadowFar",
+          get: function get() {
+            return this._shadowFar;
+          },
+          set: function set(val) {
+            this._shadowFar = Math.min(val, Shadows.MAX_FAR);
+            if (this._light) {
+              this._light.shadowFar = this._shadowFar;
+            }
+          }
+        }, {
+          key: "shadowOrthoSize",
+          get: function get() {
+            return this._shadowOrthoSize;
+          },
+          set: function set(val) {
+            this._shadowOrthoSize = val;
+            if (this._light) {
+              this._light.shadowOrthoSize = this._shadowOrthoSize;
+            }
+          }
+        }, {
+          key: "csmAdvancedOptions",
+          get: function get() {
+            return this._csmAdvancedOptions;
+          },
+          set: function set(val) {
+            this._csmAdvancedOptions = val;
+          }
+        }, {
+          key: "csmLayersTransition",
+          get: function get() {
+            return this._csmLayersTransition;
+          },
+          set: function set(val) {
+            this._csmLayersTransition = val;
+            if (this._light) {
+              this._light.csmLayersTransition = val;
+            }
+          }
+        }, {
+          key: "csmTransitionRange",
+          get: function get() {
+            return this._csmTransitionRange;
+          },
+          set: function set(val) {
+            this._csmTransitionRange = val;
+            if (this._light) {
+              this._light.csmTransitionRange = val;
+            }
+          }
+        }]);
+        return DirectionalLight;
+      }(Light), (_initializer$p = applyDecoratedInitializer(_class2$q.prototype, "_illuminanceHDR", [property$1, _dec2$p], function () {
+        return 65000;
+      }), _initializer2$n = applyDecoratedInitializer(_class2$q.prototype, "_illuminanceLDR", [serializable$1], function () {
+        return 65000 * Camera$1.standardExposureValue;
+      }), _initializer3$j = applyDecoratedInitializer(_class2$q.prototype, "_shadowEnabled", [serializable$1], function () {
+        return false;
+      }), _initializer4$i = applyDecoratedInitializer(_class2$q.prototype, "_shadowPcf", [serializable$1], function () {
+        return PCFType.HARD;
+      }), _initializer5$e = applyDecoratedInitializer(_class2$q.prototype, "_shadowBias", [serializable$1], function () {
+        return 0.00001;
+      }), _initializer6$9 = applyDecoratedInitializer(_class2$q.prototype, "_shadowNormalBias", [serializable$1], function () {
+        return 0.0;
+      }), _initializer7$9 = applyDecoratedInitializer(_class2$q.prototype, "_shadowSaturation", [serializable$1], function () {
+        return 1.0;
+      }), _initializer8$9 = applyDecoratedInitializer(_class2$q.prototype, "_shadowDistance", [serializable$1], function () {
+        return 50;
+      }), _initializer9$9 = applyDecoratedInitializer(_class2$q.prototype, "_shadowInvisibleOcclusionRange", [serializable$1], function () {
+        return 200;
+      }), _initializer10$8 = applyDecoratedInitializer(_class2$q.prototype, "_csmLevel", [serializable$1], function () {
+        return CSMLevel.LEVEL_4;
+      }), _initializer11$7 = applyDecoratedInitializer(_class2$q.prototype, "_csmLayerLambda", [serializable$1], function () {
+        return 0.75;
+      }), _initializer12$5 = applyDecoratedInitializer(_class2$q.prototype, "_csmOptimizationMode", [serializable$1], function () {
+        return CSMOptimizationMode.RemoveDuplicates;
+      }), _initializer13$4 = applyDecoratedInitializer(_class2$q.prototype, "_csmAdvancedOptions", [serializable$1], function () {
+        return false;
+      }), _initializer14$3 = applyDecoratedInitializer(_class2$q.prototype, "_csmLayersTransition", [serializable$1], function () {
+        return false;
+      }), _initializer15$2 = applyDecoratedInitializer(_class2$q.prototype, "_csmTransitionRange", [serializable$1], function () {
+        return 0.05;
+      }), _initializer16$2 = applyDecoratedInitializer(_class2$q.prototype, "_shadowFixedArea", [serializable$1], function () {
+        return false;
+      }), _initializer17$1 = applyDecoratedInitializer(_class2$q.prototype, "_shadowNear", [serializable$1], function () {
+        return 0.1;
+      }), _initializer18$1 = applyDecoratedInitializer(_class2$q.prototype, "_shadowFar", [serializable$1], function () {
+        return 10.0;
+      }), _initializer19 = applyDecoratedInitializer(_class2$q.prototype, "_shadowOrthoSize", [serializable$1], function () {
+        return 5;
+      }), _applyDecoratedDescriptor(_class2$q.prototype, "illuminance", [_dec3$o], Object.getOwnPropertyDescriptor(_class2$q.prototype, "illuminance"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "shadowEnabled", [_dec4$j, _dec5$j], Object.getOwnPropertyDescriptor(_class2$q.prototype, "shadowEnabled"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "shadowPcf", [_dec6$d, _dec7$a], Object.getOwnPropertyDescriptor(_class2$q.prototype, "shadowPcf"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "shadowBias", [_dec8$8, _dec9$7], Object.getOwnPropertyDescriptor(_class2$q.prototype, "shadowBias"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "shadowNormalBias", [_dec10$4, _dec11$2], Object.getOwnPropertyDescriptor(_class2$q.prototype, "shadowNormalBias"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "shadowSaturation", [_dec12$2, _dec13$1], Object.getOwnPropertyDescriptor(_class2$q.prototype, "shadowSaturation"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "shadowDistance", [_dec14, _dec15], Object.getOwnPropertyDescriptor(_class2$q.prototype, "shadowDistance"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "shadowInvisibleOcclusionRange", [_dec16, _dec17], Object.getOwnPropertyDescriptor(_class2$q.prototype, "shadowInvisibleOcclusionRange"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "csmLevel", [_dec18, _dec19], Object.getOwnPropertyDescriptor(_class2$q.prototype, "csmLevel"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "enableCSM", [_dec20, _dec21], Object.getOwnPropertyDescriptor(_class2$q.prototype, "enableCSM"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "csmLayerLambda", [_dec22, _dec23], Object.getOwnPropertyDescriptor(_class2$q.prototype, "csmLayerLambda"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "csmOptimizationMode", [_dec24, _dec25], Object.getOwnPropertyDescriptor(_class2$q.prototype, "csmOptimizationMode"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "shadowFixedArea", [_dec26, _dec27], Object.getOwnPropertyDescriptor(_class2$q.prototype, "shadowFixedArea"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "shadowNear", [_dec28, _dec29], Object.getOwnPropertyDescriptor(_class2$q.prototype, "shadowNear"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "shadowFar", [_dec30, _dec31], Object.getOwnPropertyDescriptor(_class2$q.prototype, "shadowFar"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "shadowOrthoSize", [_dec32, _dec33], Object.getOwnPropertyDescriptor(_class2$q.prototype, "shadowOrthoSize"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "csmAdvancedOptions", [_dec34, _dec35], Object.getOwnPropertyDescriptor(_class2$q.prototype, "csmAdvancedOptions"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "csmLayersTransition", [_dec36, _dec37], Object.getOwnPropertyDescriptor(_class2$q.prototype, "csmLayersTransition"), _class2$q.prototype), _applyDecoratedDescriptor(_class2$q.prototype, "csmTransitionRange", [_dec38, _dec39], Object.getOwnPropertyDescriptor(_class2$q.prototype, "csmTransitionRange"), _class2$q.prototype)), _class2$q)) || _class$s); exports({ DirectionalLight: DirectionalLight, DirectionalLightComponent: DirectionalLight });
+
+      var _dec$r, _dec2$o, _dec3$n, _dec4$i, _dec5$i, _dec6$c, _dec7$9, _class$r, _class2$p, _initializer$o, _initializer2$m, _initializer3$i, _initializer4$h, _initializer5$d;
+      var SphereLight = (_dec$r = ccclass$6('cc.SphereLight'), _dec2$o = formerlySerializedAs$3('_luminance'), _dec3$n = type$5(CCInteger), _dec4$i = type$5(CCInteger), _dec5$i = type$5(PhotometricTerm), _dec6$c = type$5(CCFloat), _dec7$9 = type$5(CCFloat), _dec$r(_class$r = (_class2$p = function (_Light) {
+        _inheritsLoose(SphereLight, _Light);
+        function SphereLight() {
+          var _this;
+          _this = _Light.call(this) || this;
+          _this._size = _initializer$o && _initializer$o();
+          _this._luminanceHDR = _initializer2$m && _initializer2$m();
+          _this._luminanceLDR = _initializer3$i && _initializer3$i();
+          _this._term = _initializer4$h && _initializer4$h();
+          _this._range = _initializer5$d && _initializer5$d();
+          _this._lightType = SphereLight$1;
+          return _this;
+        }
+        var _proto = SphereLight.prototype;
+        _proto._createLight = function _createLight() {
+          _Light.prototype._createLight.call(this);
+          this._type = 1;
+          this.size = this._size;
+          this.range = this._range;
+          if (this._light) {
+            this._light.luminanceHDR = this._luminanceHDR;
+            this._light.luminanceLDR = this._luminanceLDR;
+          }
+        };
+        _createClass(SphereLight, [{
+          key: "luminousFlux",
+          get: function get() {
+            var isHDR = getPipelineSceneData().isHDR;
+            if (isHDR) {
+              return this._luminanceHDR * nt2lm(this._size);
+            } else {
+              return this._luminanceLDR;
+            }
+          },
+          set: function set(val) {
+            var isHDR = getPipelineSceneData().isHDR;
+            var result = 0;
+            if (isHDR) {
+              this._luminanceHDR = val / nt2lm(this._size);
+              result = this._luminanceHDR;
+            } else {
+              this._luminanceLDR = val;
+              result = this._luminanceLDR;
+            }
+            this._light && (this._light.luminance = result);
+          }
+        }, {
+          key: "luminance",
+          get: function get() {
+            var isHDR = getPipelineSceneData().isHDR;
+            if (isHDR) {
+              return this._luminanceHDR;
+            } else {
+              return this._luminanceLDR;
+            }
+          },
+          set: function set(val) {
+            var isHDR = getPipelineSceneData().isHDR;
+            if (isHDR) {
+              this._luminanceHDR = val;
+              this._light && (this._light.luminanceHDR = this._luminanceHDR);
+            } else {
+              this._luminanceLDR = val;
+              this._light && (this._light.luminanceLDR = this._luminanceLDR);
+            }
+          }
+        }, {
+          key: "term",
+          get: function get() {
+            return this._term;
+          },
+          set: function set(val) {
+            this._term = val;
+          }
+        }, {
+          key: "size",
+          get: function get() {
+            return this._size;
+          },
+          set: function set(val) {
+            this._size = val;
+            if (this._light) {
+              this._light.size = val;
+            }
+          }
+        }, {
+          key: "range",
+          get: function get() {
+            return this._range;
+          },
+          set: function set(val) {
+            this._range = val;
+            if (this._light) {
+              this._light.range = val;
+            }
+          }
+        }]);
+        return SphereLight;
+      }(Light), (_initializer$o = applyDecoratedInitializer(_class2$p.prototype, "_size", [serializable$5], function () {
+        return 0.15;
+      }), _initializer2$m = applyDecoratedInitializer(_class2$p.prototype, "_luminanceHDR", [serializable$5, _dec2$o], function () {
+        return 1700 / nt2lm(0.15);
+      }), _initializer3$i = applyDecoratedInitializer(_class2$p.prototype, "_luminanceLDR", [serializable$5], function () {
+        return 1700 / nt2lm(0.15) * Camera$1.standardExposureValue * Camera$1.standardLightMeterScale;
+      }), _initializer4$h = applyDecoratedInitializer(_class2$p.prototype, "_term", [serializable$5], function () {
+        return PhotometricTerm.LUMINOUS_FLUX;
+      }), _initializer5$d = applyDecoratedInitializer(_class2$p.prototype, "_range", [serializable$5], function () {
+        return 1;
+      }), _applyDecoratedDescriptor(_class2$p.prototype, "luminousFlux", [_dec3$n], Object.getOwnPropertyDescriptor(_class2$p.prototype, "luminousFlux"), _class2$p.prototype), _applyDecoratedDescriptor(_class2$p.prototype, "luminance", [_dec4$i], Object.getOwnPropertyDescriptor(_class2$p.prototype, "luminance"), _class2$p.prototype), _applyDecoratedDescriptor(_class2$p.prototype, "term", [_dec5$i], Object.getOwnPropertyDescriptor(_class2$p.prototype, "term"), _class2$p.prototype), _applyDecoratedDescriptor(_class2$p.prototype, "size", [_dec6$c], Object.getOwnPropertyDescriptor(_class2$p.prototype, "size"), _class2$p.prototype), _applyDecoratedDescriptor(_class2$p.prototype, "range", [_dec7$9], Object.getOwnPropertyDescriptor(_class2$p.prototype, "range"), _class2$p.prototype)), _class2$p)) || _class$r); exports({ SphereLight: SphereLight, SphereLightComponent: SphereLight });
+
+      var _dec$q, _dec2$n, _dec3$m, _dec4$h, _dec5$h, _dec6$b, _dec7$8, _dec8$7, _dec9$6, _dec10$3, _dec11$1, _dec12$1, _class$q, _class2$o, _initializer$n, _initializer2$l, _initializer3$h, _initializer4$g, _initializer5$c, _initializer6$8, _initializer7$8, _initializer8$8, _initializer9$8, _initializer10$7, _initializer11$6;
+      var ccclass = ccclass$6,
+        type = type$5,
+        serializable = serializable$5,
+        formerlySerializedAs = formerlySerializedAs$3,
+        property = property$3;
+      var SpotLight = (_dec$q = ccclass('cc.SpotLight'), _dec2$n = formerlySerializedAs('_luminance'), _dec3$m = type(PhotometricTerm), _dec4$h = type(CCFloat), _dec5$h = property({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 1
+        }
+      }), _dec6$b = type(CCBoolean), _dec7$8 = property({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 2
+        }
+      }), _dec8$7 = type(PCFType), _dec9$6 = property({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 3
+        }
+      }), _dec10$3 = type(CCFloat), _dec11$1 = property({
+        group: {
+          name: 'DynamicShadowSettings',
+          displayOrder: 4
+        }
+      }), _dec12$1 = type(CCFloat), _dec$q(_class$q = (_class2$o = function (_Light) {
+        _inheritsLoose(SpotLight, _Light);
+        function SpotLight() {
+          var _this;
+          _this = _Light.call(this) || this;
+          _this._size = _initializer$n && _initializer$n();
+          _this._luminanceHDR = _initializer2$l && _initializer2$l();
+          _this._luminanceLDR = _initializer3$h && _initializer3$h();
+          _this._term = _initializer4$g && _initializer4$g();
+          _this._range = _initializer5$c && _initializer5$c();
+          _this._spotAngle = _initializer6$8 && _initializer6$8();
+          _this._angleAttenuationStrength = _initializer7$8 && _initializer7$8();
+          _this._shadowEnabled = _initializer8$8 && _initializer8$8();
+          _this._shadowPcf = _initializer9$8 && _initializer9$8();
+          _this._shadowBias = _initializer10$7 && _initializer10$7();
+          _this._shadowNormalBias = _initializer11$6 && _initializer11$6();
+          _this._lightType = SpotLight$1;
+          return _this;
+        }
+        var _proto = SpotLight.prototype;
+        _proto._createLight = function _createLight() {
+          _Light.prototype._createLight.call(this);
+          this._type = 2;
+          this.size = this._size;
+          this.range = this._range;
+          this.spotAngle = this._spotAngle;
+          this.angleAttenuationStrength = this._angleAttenuationStrength;
+          if (this._light) {
+            var spotLight = this._light;
+            spotLight.luminanceHDR = this._luminanceHDR;
+            spotLight.luminanceLDR = this._luminanceLDR;
+            spotLight.shadowEnabled = this._shadowEnabled;
+            spotLight.shadowPcf = this._shadowPcf;
+            spotLight.shadowBias = this._shadowBias;
+            spotLight.shadowNormalBias = this._shadowNormalBias;
+          }
+        };
+        _createClass(SpotLight, [{
+          key: "luminousFlux",
+          get: function get() {
+            var isHDR = getPipelineSceneData().isHDR;
+            if (isHDR) {
+              return this._luminanceHDR * nt2lm(this._size);
+            } else {
+              return this._luminanceLDR;
+            }
+          },
+          set: function set(val) {
+            var isHDR = getPipelineSceneData().isHDR;
+            var result = 0;
+            if (isHDR) {
+              this._luminanceHDR = val / nt2lm(this._size);
+              result = this._luminanceHDR;
+            } else {
+              this._luminanceLDR = val;
+              result = this._luminanceLDR;
+            }
+            this._light && (this._light.luminance = result);
+          }
+        }, {
+          key: "luminance",
+          get: function get() {
+            var isHDR = getPipelineSceneData().isHDR;
+            if (isHDR) {
+              return this._luminanceHDR;
+            } else {
+              return this._luminanceLDR;
+            }
+          },
+          set: function set(val) {
+            var isHDR = getPipelineSceneData().isHDR;
+            if (isHDR) {
+              this._luminanceHDR = val;
+              this._light && (this._light.luminanceHDR = this._luminanceHDR);
+            } else {
+              this._luminanceLDR = val;
+              this._light && (this._light.luminanceLDR = this._luminanceLDR);
+            }
+          }
+        }, {
+          key: "term",
+          get: function get() {
+            return this._term;
+          },
+          set: function set(val) {
+            this._term = val;
+          }
+        }, {
+          key: "size",
+          get: function get() {
+            return this._size;
+          },
+          set: function set(val) {
+            this._size = val;
+            if (this._light) {
+              this._light.size = val;
+            }
+          }
+        }, {
+          key: "range",
+          get: function get() {
+            return this._range;
+          },
+          set: function set(val) {
+            this._range = val;
+            if (this._light) {
+              this._light.range = val;
+            }
+          }
+        }, {
+          key: "spotAngle",
+          get: function get() {
+            return this._spotAngle;
+          },
+          set: function set(val) {
+            this._spotAngle = val;
+            if (this._light) {
+              this._light.spotAngle = toRadian(val);
+            }
+          }
+        }, {
+          key: "angleAttenuationStrength",
+          get: function get() {
+            return this._angleAttenuationStrength;
+          },
+          set: function set(val) {
+            this._angleAttenuationStrength = val;
+            if (this._light) {
+              this._light.angleAttenuationStrength = val;
+            }
+          }
+        }, {
+          key: "shadowEnabled",
+          get: function get() {
+            return this._shadowEnabled;
+          },
+          set: function set(val) {
+            this._shadowEnabled = val;
+            if (this._light) {
+              this._light.shadowEnabled = val;
+            }
+          }
+        }, {
+          key: "shadowPcf",
+          get: function get() {
+            return this._shadowPcf;
+          },
+          set: function set(val) {
+            this._shadowPcf = val;
+            if (this._light) {
+              this._light.shadowPcf = val;
+            }
+          }
+        }, {
+          key: "shadowBias",
+          get: function get() {
+            return this._shadowBias;
+          },
+          set: function set(val) {
+            this._shadowBias = val;
+            if (this._light) {
+              this._light.shadowBias = val;
+            }
+          }
+        }, {
+          key: "shadowNormalBias",
+          get: function get() {
+            return this._shadowNormalBias;
+          },
+          set: function set(val) {
+            this._shadowNormalBias = val;
+            if (this._light) {
+              this._light.shadowNormalBias = val;
+            }
+          }
+        }]);
+        return SpotLight;
+      }(Light), (_initializer$n = applyDecoratedInitializer(_class2$o.prototype, "_size", [serializable], function () {
+        return 0.15;
+      }), _initializer2$l = applyDecoratedInitializer(_class2$o.prototype, "_luminanceHDR", [serializable, _dec2$n], function () {
+        return 1700 / nt2lm(0.15);
+      }), _initializer3$h = applyDecoratedInitializer(_class2$o.prototype, "_luminanceLDR", [serializable], function () {
+        return 1700 / nt2lm(0.15) * Camera$1.standardExposureValue * Camera$1.standardLightMeterScale;
+      }), _initializer4$g = applyDecoratedInitializer(_class2$o.prototype, "_term", [serializable], function () {
+        return PhotometricTerm.LUMINOUS_FLUX;
+      }), _initializer5$c = applyDecoratedInitializer(_class2$o.prototype, "_range", [serializable], function () {
+        return 1;
+      }), _initializer6$8 = applyDecoratedInitializer(_class2$o.prototype, "_spotAngle", [serializable], function () {
+        return 60;
+      }), _initializer7$8 = applyDecoratedInitializer(_class2$o.prototype, "_angleAttenuationStrength", [serializable], function () {
+        return 0;
+      }), _initializer8$8 = applyDecoratedInitializer(_class2$o.prototype, "_shadowEnabled", [serializable], function () {
+        return false;
+      }), _initializer9$8 = applyDecoratedInitializer(_class2$o.prototype, "_shadowPcf", [serializable], function () {
+        return PCFType.HARD;
+      }), _initializer10$7 = applyDecoratedInitializer(_class2$o.prototype, "_shadowBias", [serializable], function () {
+        return 0.00001;
+      }), _initializer11$6 = applyDecoratedInitializer(_class2$o.prototype, "_shadowNormalBias", [serializable], function () {
+        return 0.0;
+      }), _applyDecoratedDescriptor(_class2$o.prototype, "term", [_dec3$m], Object.getOwnPropertyDescriptor(_class2$o.prototype, "term"), _class2$o.prototype), _applyDecoratedDescriptor(_class2$o.prototype, "size", [_dec4$h], Object.getOwnPropertyDescriptor(_class2$o.prototype, "size"), _class2$o.prototype), _applyDecoratedDescriptor(_class2$o.prototype, "shadowEnabled", [_dec5$h, _dec6$b], Object.getOwnPropertyDescriptor(_class2$o.prototype, "shadowEnabled"), _class2$o.prototype), _applyDecoratedDescriptor(_class2$o.prototype, "shadowPcf", [_dec7$8, _dec8$7], Object.getOwnPropertyDescriptor(_class2$o.prototype, "shadowPcf"), _class2$o.prototype), _applyDecoratedDescriptor(_class2$o.prototype, "shadowBias", [_dec9$6, _dec10$3], Object.getOwnPropertyDescriptor(_class2$o.prototype, "shadowBias"), _class2$o.prototype), _applyDecoratedDescriptor(_class2$o.prototype, "shadowNormalBias", [_dec11$1, _dec12$1], Object.getOwnPropertyDescriptor(_class2$o.prototype, "shadowNormalBias"), _class2$o.prototype)), _class2$o)) || _class$q); exports({ SpotLight: SpotLight, SpotLightComponent: SpotLight });
+
+      var _dec$p, _dec2$m, _dec3$l, _dec4$g, _dec5$g, _dec6$a, _class$p, _class2$n, _initializer$m, _initializer2$k, _initializer3$g, _initializer4$f;
+      var PointLight = exports("PointLight", (_dec$p = ccclass$6('cc.PointLight'), _dec2$m = formerlySerializedAs$3('_luminance'), _dec3$l = type$5(CCInteger), _dec4$g = type$5(CCInteger), _dec5$g = type$5(PhotometricTerm), _dec6$a = type$5(CCFloat), _dec$p(_class$p = (_class2$n = function (_Light) {
+        _inheritsLoose(PointLight, _Light);
+        function PointLight() {
+          var _this;
+          _this = _Light.call(this) || this;
+          _this._luminanceHDR = _initializer$m && _initializer$m();
+          _this._luminanceLDR = _initializer2$k && _initializer2$k();
+          _this._term = _initializer3$g && _initializer3$g();
+          _this._range = _initializer4$f && _initializer4$f();
+          _this._lightType = PointLight$1;
+          return _this;
+        }
+        var _proto = PointLight.prototype;
+        _proto._createLight = function _createLight() {
+          _Light.prototype._createLight.call(this);
+          this._type = 3;
+          this.range = this._range;
+          if (this._light) {
+            this._light.luminanceHDR = this._luminanceHDR;
+            this._light.luminanceLDR = this._luminanceLDR;
+          }
+        };
+        _createClass(PointLight, [{
+          key: "luminousFlux",
+          get: function get() {
+            var isHDR = getPipelineSceneData().isHDR;
+            if (isHDR) {
+              return this._luminanceHDR * nt2lm(1.0);
+            } else {
+              return this._luminanceLDR;
+            }
+          },
+          set: function set(val) {
+            var isHDR = getPipelineSceneData().isHDR;
+            var result = 0;
+            if (isHDR) {
+              this._luminanceHDR = val / nt2lm(1.0);
+              result = this._luminanceHDR;
+            } else {
+              this._luminanceLDR = val;
+              result = this._luminanceLDR;
+            }
+            this._light && (this._light.luminance = result);
+          }
+        }, {
+          key: "luminance",
+          get: function get() {
+            var isHDR = getPipelineSceneData().isHDR;
+            if (isHDR) {
+              return this._luminanceHDR;
+            } else {
+              return this._luminanceLDR;
+            }
+          },
+          set: function set(val) {
+            var isHDR = getPipelineSceneData().isHDR;
+            if (isHDR) {
+              this._luminanceHDR = val;
+              this._light && (this._light.luminanceHDR = this._luminanceHDR);
+            } else {
+              this._luminanceLDR = val;
+              this._light && (this._light.luminanceLDR = this._luminanceLDR);
+            }
+          }
+        }, {
+          key: "term",
+          get: function get() {
+            return this._term;
+          },
+          set: function set(val) {
+            this._term = val;
+          }
+        }, {
+          key: "range",
+          get: function get() {
+            return this._range;
+          },
+          set: function set(val) {
+            this._range = val;
+            if (this._light) {
+              this._light.range = val;
+            }
+          }
+        }]);
+        return PointLight;
+      }(Light), (_initializer$m = applyDecoratedInitializer(_class2$n.prototype, "_luminanceHDR", [serializable$5, _dec2$m], function () {
+        return 1700 / nt2lm(0.15);
+      }), _initializer2$k = applyDecoratedInitializer(_class2$n.prototype, "_luminanceLDR", [serializable$5], function () {
+        return 1700 / nt2lm(0.15) * Camera$1.standardExposureValue * Camera$1.standardLightMeterScale;
+      }), _initializer3$g = applyDecoratedInitializer(_class2$n.prototype, "_term", [serializable$5], function () {
+        return PhotometricTerm.LUMINOUS_FLUX;
+      }), _initializer4$f = applyDecoratedInitializer(_class2$n.prototype, "_range", [serializable$5], function () {
+        return 1;
+      }), _applyDecoratedDescriptor(_class2$n.prototype, "luminousFlux", [_dec3$l], Object.getOwnPropertyDescriptor(_class2$n.prototype, "luminousFlux"), _class2$n.prototype), _applyDecoratedDescriptor(_class2$n.prototype, "luminance", [_dec4$g], Object.getOwnPropertyDescriptor(_class2$n.prototype, "luminance"), _class2$n.prototype), _applyDecoratedDescriptor(_class2$n.prototype, "term", [_dec5$g], Object.getOwnPropertyDescriptor(_class2$n.prototype, "term"), _class2$n.prototype), _applyDecoratedDescriptor(_class2$n.prototype, "range", [_dec6$a], Object.getOwnPropertyDescriptor(_class2$n.prototype, "range"), _class2$n.prototype)), _class2$n)) || _class$p));
+
+      var _dec$o, _dec2$l, _dec3$k, _class$o, _class2$m, _initializer$l, _initializer2$j;
+      var RangedDirectionalLight = exports("RangedDirectionalLight", (_dec$o = ccclass$6('cc.RangedDirectionalLight'), _dec2$l = formerlySerializedAs$3('_illuminance'), _dec3$k = type$5(CCInteger), _dec$o(_class$o = (_class2$m = function (_Light) {
+        _inheritsLoose(RangedDirectionalLight, _Light);
+        function RangedDirectionalLight() {
+          var _this;
+          _this = _Light.call(this) || this;
+          _this._illuminanceHDR = _initializer$l && _initializer$l();
+          _this._illuminanceLDR = _initializer2$j && _initializer2$j();
+          _this._lightType = RangedDirectionalLight$1;
+          return _this;
+        }
+        var _proto = RangedDirectionalLight.prototype;
+        _proto._createLight = function _createLight() {
+          _Light.prototype._createLight.call(this);
+          this._type = 4;
+          if (this._light) {
+            this._light.illuminanceHDR = this._illuminanceHDR;
+            this._light.illuminanceLDR = this._illuminanceLDR;
+          }
+        };
+        _createClass(RangedDirectionalLight, [{
+          key: "illuminance",
+          get: function get() {
+            var isHDR = getPipelineSceneData().isHDR;
+            if (isHDR) {
+              return this._illuminanceHDR;
+            } else {
+              return this._illuminanceLDR;
+            }
+          },
+          set: function set(val) {
+            var isHDR = getPipelineSceneData().isHDR;
+            if (isHDR) {
+              this._illuminanceHDR = val;
+              this._light && (this._light.illuminanceHDR = this._illuminanceHDR);
+            } else {
+              this._illuminanceLDR = val;
+              this._light && (this._light.illuminanceLDR = this._illuminanceLDR);
+            }
+          }
+        }]);
+        return RangedDirectionalLight;
+      }(Light), (_initializer$l = applyDecoratedInitializer(_class2$m.prototype, "_illuminanceHDR", [property$3, _dec2$l], function () {
+        return 65000;
+      }), _initializer2$j = applyDecoratedInitializer(_class2$m.prototype, "_illuminanceLDR", [serializable$5], function () {
+        return 65000 * Camera$1.standardExposureValue;
+      }), _applyDecoratedDescriptor(_class2$m.prototype, "illuminance", [_dec3$k], Object.getOwnPropertyDescriptor(_class2$m.prototype, "illuminance"), _class2$m.prototype)), _class2$m)) || _class$o));
+
+      cclegacy.LightComponent = Light;
+      setClassAlias(Light, 'cc.LightComponent');
+      cclegacy.DirectionalLightComponent = DirectionalLight;
+      setClassAlias(DirectionalLight, 'cc.DirectionalLightComponent');
+      cclegacy.SphereLightComponent = SphereLight;
+      setClassAlias(SphereLight, 'cc.SphereLightComponent');
+      cclegacy.SpotLightComponent = SpotLight;
+      setClassAlias(SpotLight, 'cc.SpotLightComponent');
+      replaceProperty(SpotLight.prototype, 'SpotLight.prototype', [{
+        name: 'luminousPower',
+        newName: 'luminousFlux',
+        customGetter: function customGetter() {
+          return this.luminousFlux;
+        },
+        customSetter: function customSetter(value) {
+          this.luminousFlux = value;
+        }
+      }]);
+      replaceProperty(SphereLight.prototype, 'SphereLight.prototype', [{
+        name: 'luminousPower',
+        newName: 'luminousFlux',
+        customGetter: function customGetter() {
+          return this.luminousFlux;
+        },
+        customSetter: function customSetter(value) {
+          this.luminousFlux = value;
+        }
+      }]);
+      replaceProperty(Light.PhotometricTerm, 'Light.PhotometricTerm', [{
+        name: 'LUMINOUS_POWER',
+        newName: 'LUMINOUS_FLUX'
+      }]);
+
+      var BAKE_SKELETON_CURVE_SYMBOL = Symbol('BakeNodeCurves');
+
+      var SkelAnimDataHub = function () {
+        function SkelAnimDataHub() {}
+        SkelAnimDataHub.getOrExtract = function getOrExtract(clip) {
+          var data = SkelAnimDataHub.pool.get(clip);
+          if (!data || data.samples !== clip.sample) {
+            if (data) {
+              cclegacy.director.root.dataPoolManager.releaseAnimationClip(clip);
+            }
+            var frames = Math.ceil(clip.sample * clip.duration) + 1;
+            var step = clip.sample;
+            data = clip[BAKE_SKELETON_CURVE_SYMBOL](0, step, frames);
+            SkelAnimDataHub.pool.set(clip, data);
+          }
+          return data;
+        };
+        SkelAnimDataHub.destroy = function destroy(clip) {
+          SkelAnimDataHub.pool["delete"](clip);
+        };
+        return SkelAnimDataHub;
+      }();
+      SkelAnimDataHub.pool = new Map();
+
+      var m4_1$2 = new Mat4();
+      function getWorldTransformUntilRoot(target, root, outMatrix) {
+        Mat4.identity(outMatrix);
+        while (target !== root) {
+          Mat4.fromRTS(m4_1$2, target.rotation, target.position, target.scale);
+          Mat4.multiply(outMatrix, m4_1$2, outMatrix);
+          target = target.parent;
+        }
+        return outMatrix;
+      }
+
+      var jointTextureSamplerInfo = new SamplerInfo(1, 1, 0, 2, 2, 2);
+
+      var uploadJointData = uploadJointDataLBS;
+      var MINIMUM_JOINT_TEXTURE_SIZE = 480;
+      function selectJointsMediumFormat(device) {
+        if (device.getFormatFeatures(44) & 2) {
+          return 44;
+        }
+        return 35;
+      }
+      function uploadJointDataLBS(out, base, mat, firstBone) {
+        out[base + 0] = mat.m00;
+        out[base + 1] = mat.m01;
+        out[base + 2] = mat.m02;
+        out[base + 3] = mat.m12;
+        out[base + 4] = mat.m04;
+        out[base + 5] = mat.m05;
+        out[base + 6] = mat.m06;
+        out[base + 7] = mat.m13;
+        out[base + 8] = mat.m08;
+        out[base + 9] = mat.m09;
+        out[base + 10] = mat.m10;
+        out[base + 11] = mat.m14;
+      }
+      new Quat();
+      new Quat();
+      new Vec3();
+      new Quat();
+      new Vec3();
+      function roundUpTextureSize(targetLength, formatSize) {
+        var formatScale = 4 / Math.sqrt(formatSize);
+        return Math.ceil(Math.max(MINIMUM_JOINT_TEXTURE_SIZE * formatScale, targetLength) / 12) * 12;
+      }
+      var v3_3 = new Vec3();
+      var v3_4 = new Vec3();
+      var v3_min$1 = new Vec3();
+      var v3_max$1 = new Vec3();
+      var m4_1$1 = new Mat4();
+      var m4_2 = new Mat4();
+      var ab_1$1 = new AABB();
+      var Inf = Number.MAX_SAFE_INTEGER;
+      (function () {
+        function JointTexturePool(device) {
+          this._device = undefined;
+          this._pool = undefined;
+          this._textureBuffers = new Map();
+          this._formatSize = undefined;
+          this._pixelsPerJoint = undefined;
+          this._customPool = undefined;
+          this._chunkIdxMap = new Map();
+          this._device = device;
+          var format = selectJointsMediumFormat(this._device);
+          this._formatSize = FormatInfos[format].size;
+          this._pixelsPerJoint = 48 / this._formatSize;
+          this._pool = new TextureBufferPool(device);
+          this._pool.initialize({
+            format: format,
+            roundUpFn: roundUpTextureSize
+          });
+          this._customPool = new TextureBufferPool(device);
+          this._customPool.initialize({
+            format: format,
+            roundUpFn: roundUpTextureSize
+          });
+        }
+        var _proto = JointTexturePool.prototype;
+        _proto.clear = function clear() {
+          this._pool.destroy();
+          this._textureBuffers.clear();
+        };
+        _proto.registerCustomTextureLayouts = function registerCustomTextureLayouts(layouts) {
+          for (var i = 0; i < layouts.length; i++) {
+            var layout = layouts[i];
+            var textureLength = layout.textureLength;
+            if (!(this._device.getFormatFeatures(44) & 2)) {
+              textureLength *= 2;
+            }
+            var chunkIdx = this._customPool.createChunk(textureLength);
+            for (var j = 0; j < layout.contents.length; j++) {
+              var content = layout.contents[j];
+              var skeleton = content.skeleton;
+              this._chunkIdxMap.set(skeleton, chunkIdx);
+              for (var k = 0; k < content.clips.length; k++) {
+                var clip = content.clips[k];
+                this._chunkIdxMap.set(skeleton ^ clip, chunkIdx);
+              }
+            }
+          }
+        };
+        _proto.getDefaultPoseTexture = function getDefaultPoseTexture(skeleton, mesh, skinningRoot) {
+          var hash = skeleton.hash ^ 0;
+          var texture = this._textureBuffers.get(hash) || null;
+          if (texture && texture.bounds.has(mesh.hash)) {
+            texture.refCount++;
+            return texture;
+          }
+          var joints = skeleton.joints,
+            bindposes = skeleton.bindposes;
+          var textureBuffer = null;
+          var buildTexture = false;
+          var jointCount = joints.length;
+          if (!texture) {
+            var bufSize = jointCount * 12;
+            var customChunkIdx = this._chunkIdxMap.get(hash);
+            var handle = customChunkIdx !== undefined ? this._customPool.alloc(bufSize * 4, customChunkIdx) : this._pool.alloc(bufSize * 4);
+            if (!handle) {
+              return texture;
+            }
+            texture = {
+              pixelOffset: handle.start / this._formatSize,
+              refCount: 1,
+              bounds: new Map(),
+              skeletonHash: skeleton.hash,
+              clipHash: 0,
+              readyToBeDeleted: false,
+              handle: handle
+            };
+            textureBuffer = new Float32Array(bufSize);
+            buildTexture = true;
+          } else {
+            texture.refCount++;
+          }
+          Vec3.set(v3_min$1, Inf, Inf, Inf);
+          Vec3.set(v3_max$1, -Inf, -Inf, -Inf);
+          var boneSpaceBounds = mesh.getBoneSpaceBounds(skeleton);
+          for (var j = 0, offset = 0; j < jointCount; j++, offset += 12) {
+            var node = skinningRoot.getChildByPath(joints[j]);
+            var mat = node ? getWorldTransformUntilRoot(node, skinningRoot, m4_1$1) : skeleton.inverseBindposes[j];
+            var bound = boneSpaceBounds[j];
+            if (bound) {
+              AABB.transform(ab_1$1, bound, mat);
+              ab_1$1.getBoundary(v3_3, v3_4);
+              Vec3.min(v3_min$1, v3_min$1, v3_3);
+              Vec3.max(v3_max$1, v3_max$1, v3_4);
+            }
+            if (buildTexture) {
+              if (node) {
+                Mat4.multiply(mat, mat, bindposes[j]);
+              }
+              uploadJointData(textureBuffer, offset, node ? mat : Mat4.IDENTITY);
+            }
+          }
+          var bounds = [new AABB()];
+          texture.bounds.set(mesh.hash, bounds);
+          AABB.fromPoints(bounds[0], v3_min$1, v3_max$1);
+          if (buildTexture) {
+            this._pool.update(texture.handle, textureBuffer.buffer);
+            this._textureBuffers.set(hash, texture);
+          }
+          return texture;
+        };
+        _proto.getSequencePoseTexture = function getSequencePoseTexture(skeleton, clip, mesh, skinningRoot) {
+          var hash = skeleton.hash ^ clip.hash;
+          var texture = this._textureBuffers.get(hash) || null;
+          if (texture && texture.bounds.has(mesh.hash)) {
+            texture.refCount++;
+            return texture;
+          }
+          var joints = skeleton.joints,
+            bindposes = skeleton.bindposes;
+          var clipData = SkelAnimDataHub.getOrExtract(clip);
+          var frames = clipData.frames;
+          var textureBuffer = null;
+          var buildTexture = false;
+          var jointCount = joints.length;
+          if (!texture) {
+            var bufSize = jointCount * 12 * frames;
+            var customChunkIdx = this._chunkIdxMap.get(hash);
+            var handle = customChunkIdx !== undefined ? this._customPool.alloc(bufSize * 4, customChunkIdx) : this._pool.alloc(bufSize * 4);
+            if (!handle) {
+              return null;
+            }
+            var animInfos = this._createAnimInfos(skeleton, clip, skinningRoot);
+            texture = {
+              pixelOffset: handle.start / this._formatSize,
+              refCount: 1,
+              bounds: new Map(),
+              skeletonHash: skeleton.hash,
+              clipHash: clip.hash,
+              readyToBeDeleted: false,
+              handle: handle,
+              animInfos: animInfos
+            };
+            textureBuffer = new Float32Array(bufSize);
+            buildTexture = true;
+          } else {
+            texture.refCount++;
+          }
+          var boneSpaceBounds = mesh.getBoneSpaceBounds(skeleton);
+          var bounds = [];
+          texture.bounds.set(mesh.hash, bounds);
+          for (var f = 0; f < frames; f++) {
+            bounds.push(new AABB(Inf, Inf, Inf, -Inf, -Inf, -Inf));
+          }
+          for (var _f = 0, offset = 0; _f < frames; _f++) {
+            var bound = bounds[_f];
+            for (var j = 0; j < jointCount; j++, offset += 12) {
+              var _j = texture.animInfos[j],
+                curveData = _j.curveData,
+                downstream = _j.downstream,
+                bindposeIdx = _j.bindposeIdx,
+                bindposeCorrection = _j.bindposeCorrection;
+              var mat = undefined;
+              var transformValid = true;
+              if (curveData && downstream) {
+                mat = Mat4.multiply(m4_1$1, curveData[_f], downstream);
+              } else if (curveData) {
+                mat = curveData[_f];
+              } else if (downstream) {
+                mat = downstream;
+              } else {
+                mat = skeleton.inverseBindposes[bindposeIdx];
+                transformValid = false;
+              }
+              var boneSpaceBound = boneSpaceBounds[j];
+              if (boneSpaceBound) {
+                var transform = bindposeCorrection ? Mat4.multiply(m4_2, mat, bindposeCorrection) : mat;
+                AABB.transform(ab_1$1, boneSpaceBound, transform);
+                ab_1$1.getBoundary(v3_3, v3_4);
+                Vec3.min(bound.center, bound.center, v3_3);
+                Vec3.max(bound.halfExtents, bound.halfExtents, v3_4);
+              }
+              if (buildTexture) {
+                if (transformValid) {
+                  Mat4.multiply(m4_1$1, mat, bindposes[bindposeIdx]);
+                }
+                uploadJointData(textureBuffer, offset, transformValid ? m4_1$1 : Mat4.IDENTITY);
+              }
+            }
+            AABB.fromPoints(bound, bound.center, bound.halfExtents);
+          }
+          if (buildTexture) {
+            this._pool.update(texture.handle, textureBuffer.buffer);
+            this._textureBuffers.set(hash, texture);
+          }
+          return texture;
+        };
+        _proto.releaseHandle = function releaseHandle(handle) {
+          if (handle.refCount > 0) {
+            handle.refCount--;
+          }
+          if (!handle.refCount && handle.readyToBeDeleted) {
+            var hash = handle.skeletonHash ^ handle.clipHash;
+            var customChunkIdx = this._chunkIdxMap.get(hash);
+            (customChunkIdx !== undefined ? this._customPool : this._pool).free(handle.handle);
+            if (this._textureBuffers.get(hash) === handle) {
+              this._textureBuffers["delete"](hash);
+            }
+          }
+        };
+        _proto.releaseSkeleton = function releaseSkeleton(skeleton) {
+          var it = this._textureBuffers.values();
+          var res = it.next();
+          while (!res.done) {
+            var handle = res.value;
+            if (handle.skeletonHash === skeleton.hash) {
+              handle.readyToBeDeleted = true;
+              if (handle.refCount) {
+                this._textureBuffers["delete"](handle.skeletonHash ^ handle.clipHash);
+              } else {
+                this.releaseHandle(handle);
+              }
+            }
+            res = it.next();
+          }
+        };
+        _proto.releaseAnimationClip = function releaseAnimationClip(clip) {
+          var it = this._textureBuffers.values();
+          var res = it.next();
+          while (!res.done) {
+            var handle = res.value;
+            if (handle.clipHash === clip.hash) {
+              handle.readyToBeDeleted = true;
+              if (handle.refCount) {
+                this._textureBuffers["delete"](handle.skeletonHash ^ handle.clipHash);
+              } else {
+                this.releaseHandle(handle);
+              }
+            }
+            res = it.next();
+          }
+        };
+        _proto._createAnimInfos = function _createAnimInfos(skeleton, clip, skinningRoot) {
+          var animInfos = [];
+          var joints = skeleton.joints,
+            bindposes = skeleton.bindposes;
+          var jointCount = joints.length;
+          var clipData = SkelAnimDataHub.getOrExtract(clip);
+          for (var j = 0; j < jointCount; j++) {
+            var animPath = joints[j];
+            var source = clipData.joints[animPath];
+            var animNode = skinningRoot.getChildByPath(animPath);
+            var downstream = undefined;
+            var correctionPath = undefined;
+            while (!source) {
+              var idx = animPath.lastIndexOf('/');
+              animPath = animPath.substring(0, idx);
+              source = clipData.joints[animPath];
+              if (animNode) {
+                if (!downstream) {
+                  downstream = new Mat4();
+                }
+                Mat4.fromRTS(m4_1$1, animNode.rotation, animNode.position, animNode.scale);
+                Mat4.multiply(downstream, m4_1$1, downstream);
+                animNode = animNode.parent;
+              } else {
+                correctionPath = animPath;
+              }
+              if (idx < 0) {
+                break;
+              }
+            }
+            var bindposeIdx = j;
+            var bindposeCorrection = undefined;
+            if (correctionPath !== undefined && source) {
+              bindposeIdx = j - 1;
+              for (var t = 0; t < jointCount; t++) {
+                if (joints[t] === correctionPath) {
+                  bindposeIdx = t;
+                  bindposeCorrection = new Mat4();
+                  Mat4.multiply(bindposeCorrection, bindposes[t], skeleton.inverseBindposes[j]);
+                  break;
+                }
+              }
+            }
+            animInfos.push({
+              curveData: source && source.transforms,
+              downstream: downstream,
+              bindposeIdx: bindposeIdx,
+              bindposeCorrection: bindposeCorrection
+            });
+          }
+          return animInfos;
+        };
+        _createClass(JointTexturePool, [{
+          key: "pixelsPerJoint",
+          get: function get() {
+            return this._pixelsPerJoint;
+          }
+        }]);
+        return JointTexturePool;
+      })();
+
+      var stack = [];
+      var pool = new Map();
+      function getWorldMatrix(transform, stamp) {
+        var i = 0;
+        var res = Mat4.IDENTITY;
+        while (transform) {
+          if (transform.stamp === stamp || transform.stamp + 1 === stamp && !transform.node.hasChangedFlags) {
+            res = transform.world;
+            transform.stamp = stamp;
+            break;
+          }
+          transform.stamp = stamp;
+          stack[i++] = transform;
+          transform = transform.parent;
+        }
+        while (i > 0) {
+          transform = stack[--i];
+          stack[i] = null;
+          var node = transform.node;
+          Mat4.fromRTS(transform.local, node.rotation, node.position, node.scale);
+          res = Mat4.multiply(transform.world, res, transform.local);
+        }
+        return res;
+      }
+      function getTransform(node, root) {
+        var joint = null;
+        var i = 0;
+        while (node !== root) {
+          var id = node.uuid;
+          if (pool.has(id)) {
+            joint = pool.get(id);
+            break;
+          } else {
+            joint = {
+              node: node,
+              local: new Mat4(),
+              world: new Mat4(),
+              stamp: -1,
+              parent: null
+            };
+            pool.set(id, joint);
+          }
+          stack[i++] = joint;
+          node = node.parent;
+          joint = null;
+        }
+        var child;
+        while (i > 0) {
+          child = stack[--i];
+          stack[i] = null;
+          child.parent = joint;
+          joint = child;
+        }
+        return joint;
+      }
+      function deleteTransform(node) {
+        var transform = pool.get(node.uuid) || null;
+        while (transform) {
+          pool["delete"](transform.node.uuid);
+          transform = transform.parent;
+        }
+      }
+
+      var uniformPatches = [{
+        name: 'CC_USE_SKINNING',
+        value: true
+      }, {
+        name: 'CC_USE_REAL_TIME_JOINT_TEXTURE',
+        value: false
+      }];
+      var texturePatches = [{
+        name: 'CC_USE_SKINNING',
+        value: true
+      }, {
+        name: 'CC_USE_REAL_TIME_JOINT_TEXTURE',
+        value: true
+      }];
+      function getRelevantBuffers(outIndices, outBuffers, jointMaps, targetJoint) {
+        for (var i = 0; i < jointMaps.length; i++) {
+          var idxMap = jointMaps[i];
+          var index = -1;
+          for (var j = 0; j < idxMap.length; j++) {
+            if (idxMap[j] === targetJoint) {
+              index = j;
+              break;
+            }
+          }
+          if (index >= 0) {
+            outBuffers.push(i);
+            outIndices.push(index);
+          }
+        }
+      }
+      var v3_min = new Vec3();
+      var v3_max = new Vec3();
+      var v3_1$1 = new Vec3();
+      var v3_2 = new Vec3();
+      var m4_1 = new Mat4();
+      var ab_1 = new AABB();
+      var RealTimeJointTexture = function RealTimeJointTexture() {
+        this._format = 44;
+        this._textures = [];
+        this._buffers = [];
+      };
+      RealTimeJointTexture.WIDTH = 256;
+      RealTimeJointTexture.HEIGHT = 3;
+      var SkinningModel = function (_MorphModel) {
+        _inheritsLoose(SkinningModel, _MorphModel);
+        function SkinningModel() {
+          var _this;
+          _this = _MorphModel.call(this) || this;
+          _this._buffers = [];
+          _this._dataArray = [];
+          _this._joints = [];
+          _this._bufferIndices = null;
+          _this._realTimeJointTexture = new RealTimeJointTexture();
+          _this._realTimeTextureMode = false;
+          _this.type = 1;
+          return _this;
+        }
+        var _proto = SkinningModel.prototype;
+        _proto.destroy = function destroy() {
+          this.bindSkeleton();
+          if (this._buffers.length) {
+            for (var i = 0; i < this._buffers.length; i++) {
+              this._buffers[i].destroy();
+            }
+            this._buffers.length = 0;
+          }
+          this._dataArray.length = 0;
+          this._realTimeJointTexture._textures.forEach(function (tex) {
+            tex.destroy();
+          });
+          this._realTimeJointTexture._textures.length = 0;
+          this._realTimeJointTexture._buffers.length = 0;
+          _MorphModel.prototype.destroy.call(this);
+        };
+        _proto.uploadAnimation = function uploadAnimation() {};
+        _proto.bindSkeleton = function bindSkeleton(skeleton, skinningRoot, mesh) {
+          if (skeleton === undefined) {
+            skeleton = null;
+          }
+          if (skinningRoot === undefined) {
+            skinningRoot = null;
+          }
+          if (mesh === undefined) {
+            mesh = null;
+          }
+          for (var i = 0; i < this._joints.length; i++) {
+            deleteTransform(this._joints[i].target);
+          }
+          this._bufferIndices = null;
+          this._joints.length = 0;
+          if (!skeleton || !skinningRoot || !mesh) {
+            return;
+          }
+          this._realTimeTextureMode = false;
+          if (UBOSkinning.JOINT_UNIFORM_CAPACITY < skeleton.joints.length) {
+            this._realTimeTextureMode = true;
+          }
+          this.transform = skinningRoot;
+          var boneSpaceBounds = mesh.getBoneSpaceBounds(skeleton);
+          var jointMaps = mesh.struct.jointMaps;
+          this._ensureEnoughBuffers(jointMaps && jointMaps.length || 1);
+          this._bufferIndices = mesh.jointBufferIndices;
+          this._initRealTimeJointTexture();
+          for (var index = 0; index < skeleton.joints.length; index++) {
+            var bound = boneSpaceBounds[index];
+            var target = skinningRoot.getChildByPath(skeleton.joints[index]);
+            if (!bound || !target) {
+              continue;
+            }
+            var transform = getTransform(target, skinningRoot);
+            var bindpose = skeleton.bindposes[index];
+            var indices = [];
+            var buffers = [];
+            if (!jointMaps) {
+              indices.push(index);
+              buffers.push(0);
+            } else {
+              getRelevantBuffers(indices, buffers, jointMaps, index);
+            }
+            this._joints.push({
+              indices: indices,
+              buffers: buffers,
+              bound: bound,
+              target: target,
+              bindpose: bindpose,
+              transform: transform
+            });
+          }
+        };
+        _proto.updateTransform = function updateTransform(stamp) {
+          var root = this.transform;
+          if (root.hasChangedFlags || root.isTransformDirty()) {
+            root.updateWorldTransform();
+            this._localDataUpdated = true;
+          }
+          Vec3.set(v3_min, Infinity, Infinity, Infinity);
+          Vec3.set(v3_max, -Infinity, -Infinity, -Infinity);
+          for (var i = 0; i < this._joints.length; i++) {
+            var _this$_joints$i = this._joints[i],
+              bound = _this$_joints$i.bound,
+              transform = _this$_joints$i.transform;
+            var worldMatrix = getWorldMatrix(transform, stamp);
+            AABB.transform(ab_1, bound, worldMatrix);
+            ab_1.getBoundary(v3_1$1, v3_2);
+            Vec3.min(v3_min, v3_min, v3_1$1);
+            Vec3.max(v3_max, v3_max, v3_2);
+          }
+          var worldBounds = this._worldBounds;
+          if (this._modelBounds && worldBounds) {
+            AABB.fromPoints(this._modelBounds, v3_min, v3_max);
+            this._modelBounds.transform(root._mat, root._pos, root._rot, root._scale, this._worldBounds);
+          }
+        };
+        _proto.updateUBOs = function updateUBOs(stamp) {
+          _MorphModel.prototype.updateUBOs.call(this, stamp);
+          for (var i = 0; i < this._joints.length; i++) {
+            var _this$_joints$i2 = this._joints[i],
+              indices = _this$_joints$i2.indices,
+              buffers = _this$_joints$i2.buffers,
+              transform = _this$_joints$i2.transform,
+              bindpose = _this$_joints$i2.bindpose;
+            Mat4.multiply(m4_1, transform.world, bindpose);
+            for (var b = 0; b < buffers.length; b++) {
+              uploadJointData(this._dataArray[buffers[b]], indices[b] * 12, m4_1);
+            }
+          }
+          if (this._realTimeTextureMode) {
+            this._updateRealTimeJointTextureBuffer();
+          } else {
+            for (var _b = 0; _b < this._buffers.length; _b++) {
+              this._buffers[_b].update(this._dataArray[_b]);
+            }
+          }
+          return true;
+        };
+        _proto.initSubModel = function initSubModel(idx, subMeshData, mat) {
+          var original = subMeshData.vertexBuffers;
+          var iaInfo = subMeshData.iaInfo;
+          iaInfo.vertexBuffers = subMeshData.jointMappedBuffers;
+          _MorphModel.prototype.initSubModel.call(this, idx, subMeshData, mat);
+          iaInfo.vertexBuffers = original;
+        };
+        _proto.getMacroPatches = function getMacroPatches(subModelIndex) {
+          var superMacroPatches = _MorphModel.prototype.getMacroPatches.call(this, subModelIndex);
+          var myPatches = uniformPatches;
+          if (this._realTimeTextureMode) {
+            myPatches = texturePatches;
+          }
+          if (superMacroPatches) {
+            return myPatches.concat(superMacroPatches);
+          }
+          return myPatches;
+        };
+        _proto._updateLocalDescriptors = function _updateLocalDescriptors(submodelIdx, descriptorSet) {
+          _MorphModel.prototype._updateLocalDescriptors.call(this, submodelIdx, descriptorSet);
+          var idx = this._bufferIndices[submodelIdx];
+          if (this._realTimeTextureMode) {
+            this._bindRealTimeJointTexture(idx, descriptorSet);
+          } else {
+            var buffer = this._buffers[idx];
+            if (buffer) {
+              descriptorSet.bindBuffer(UBOSkinning.BINDING, buffer);
+            }
+          }
+        };
+        _proto._updateInstancedAttributes = function _updateInstancedAttributes(attributes, subModel) {
+          var pass = subModel.passes[0];
+          if (pass.batchingScheme !== 0) {
+            warnID(3936, this.node.getPathInHierarchy());
+          }
+          _MorphModel.prototype._updateInstancedAttributes.call(this, attributes, subModel);
+        };
+        _proto._ensureEnoughBuffers = function _ensureEnoughBuffers(count) {
+          if (this._buffers.length) {
+            for (var i = 0; i < this._buffers.length; i++) {
+              this._buffers[i].destroy();
+            }
+            this._buffers.length = 0;
+          }
+          if (this._dataArray.length) this._dataArray.length = 0;
+          if (!this._realTimeTextureMode) {
+            for (var _i = 0; _i < count; _i++) {
+              this._buffers[_i] = this._device.createBuffer(new BufferInfo(16 | 2, 2 | 1, UBOSkinning.SIZE, UBOSkinning.SIZE));
+              var maxJoints = UBOSkinning.JOINT_UNIFORM_CAPACITY;
+              this._dataArray[_i] = new Float32Array(12 * maxJoints);
+            }
+          } else {
+            for (var _i2 = 0; _i2 < count; _i2++) {
+              var _maxJoints = RealTimeJointTexture.WIDTH;
+              this._dataArray[_i2] = new Float32Array(12 * _maxJoints);
+            }
+          }
+        };
+        _proto._initRealTimeJointTexture = function _initRealTimeJointTexture() {
+          if (this._realTimeJointTexture._textures.length) {
+            this._realTimeJointTexture._textures.forEach(function (tex) {
+              tex.destroy();
+            });
+            this._realTimeJointTexture._textures.length = 0;
+          }
+          this._realTimeJointTexture._buffers.length = 0;
+          if (!this._realTimeTextureMode) return;
+          var gfxDevice = director.root.device;
+          var width = RealTimeJointTexture.WIDTH;
+          var height = RealTimeJointTexture.HEIGHT;
+          var hasFeatureFloatTexture = gfxDevice.getFormatFeatures(44) & 2;
+          if (hasFeatureFloatTexture === 0) {
+            this._realTimeJointTexture._format = 35;
+            width = 4 * RealTimeJointTexture.WIDTH;
+          }
+          var textures = this._realTimeJointTexture._textures;
+          var buffers = this._realTimeJointTexture._buffers;
+          var pixelFormat = this._realTimeJointTexture._format;
+          for (var i = 0; i < this._dataArray.length; i++) {
+            buffers[i] = new Float32Array(4 * RealTimeJointTexture.HEIGHT * RealTimeJointTexture.WIDTH);
+            var arrayBuffer = buffers[i];
+            var updateView = pixelFormat === 44 ? arrayBuffer : new Uint8Array(arrayBuffer.buffer);
+            var image = new ImageAsset({
+              width: width,
+              height: height,
+              _data: updateView,
+              _compressed: false,
+              format: pixelFormat
+            });
+            var texture = new Texture2D();
+            texture.setFilters(1, 1);
+            texture.setMipFilter(0);
+            texture.setWrapMode(2, 2, 2);
+            texture.image = image;
+            textures[i] = texture;
+          }
+        };
+        _proto._bindRealTimeJointTexture = function _bindRealTimeJointTexture(idx, descriptorSet) {
+          if (!this._realTimeTextureMode) return;
+          var jointTexture = this._realTimeJointTexture._textures[idx];
+          if (jointTexture) {
+            var gfxTexture = jointTexture.getGFXTexture();
+            var sampler = jointTexture.getGFXSampler();
+            descriptorSet.bindTexture(UNIFORM_REALTIME_JOINT_TEXTURE_BINDING, gfxTexture);
+            descriptorSet.bindSampler(UNIFORM_REALTIME_JOINT_TEXTURE_BINDING, sampler);
+          }
+        };
+        _proto._updateRealTimeJointTextureBuffer = function _updateRealTimeJointTextureBuffer() {
+          if (!this._realTimeTextureMode) return;
+          var textures = this._realTimeJointTexture._textures;
+          var buffers = this._realTimeJointTexture._buffers;
+          for (var idx = 0; idx < textures.length; idx++) {
+            var arrayBuffer = buffers[idx];
+            var src = this._dataArray[idx];
+            var count = src.length / 12;
+            var idxSrc = 0;
+            var idxDst = 0;
+            for (var i = 0; i < count; i++) {
+              idxDst = 4 * i;
+              arrayBuffer[idxDst++] = src[idxSrc++];
+              arrayBuffer[idxDst++] = src[idxSrc++];
+              arrayBuffer[idxDst++] = src[idxSrc++];
+              arrayBuffer[idxDst++] = src[idxSrc++];
+              idxDst = 4 * (i + RealTimeJointTexture.WIDTH);
+              arrayBuffer[idxDst++] = src[idxSrc++];
+              arrayBuffer[idxDst++] = src[idxSrc++];
+              arrayBuffer[idxDst++] = src[idxSrc++];
+              arrayBuffer[idxDst++] = src[idxSrc++];
+              idxDst = 4 * (i + 2 * RealTimeJointTexture.WIDTH);
+              arrayBuffer[idxDst++] = src[idxSrc++];
+              arrayBuffer[idxDst++] = src[idxSrc++];
+              arrayBuffer[idxDst++] = src[idxSrc++];
+              arrayBuffer[idxDst++] = src[idxSrc++];
+            }
+            var pixelFormat = this._realTimeJointTexture._format;
+            var updateView = pixelFormat === 44 ? arrayBuffer : new Uint8Array(arrayBuffer.buffer);
+            textures[idx].uploadData(updateView);
+          }
+        };
+        return SkinningModel;
+      }(MorphModel);
+
+      var myPatches = [{
+        name: 'CC_USE_SKINNING',
+        value: true
+      }, {
+        name: 'CC_USE_BAKED_ANIMATION',
+        value: true
+      }];
+      var BakedSkinningModel = function (_MorphModel) {
+        _inheritsLoose(BakedSkinningModel, _MorphModel);
+        function BakedSkinningModel() {
+          var _this;
+          _this = _MorphModel.call(this) || this;
+          _this.uploadedAnim = undefined;
+          _this._jointsMedium = undefined;
+          _this._skeleton = null;
+          _this._mesh = null;
+          _this._dataPoolManager = undefined;
+          _this._instAnimInfoIdx = -1;
+          _this.type = 2;
+          _this._dataPoolManager = cclegacy.director.root.dataPoolManager;
+          var jointTextureInfo = new Float32Array(4);
+          var animInfo = _this._dataPoolManager.jointAnimationInfo.getData();
+          _this._jointsMedium = {
+            buffer: null,
+            jointTextureInfo: jointTextureInfo,
+            animInfo: animInfo,
+            texture: null,
+            boundsInfo: null
+          };
+          return _this;
+        }
+        var _proto = BakedSkinningModel.prototype;
+        _proto.destroy = function destroy() {
+          this.uploadedAnim = undefined;
+          this._jointsMedium.boundsInfo = null;
+          if (this._jointsMedium.buffer) {
+            this._jointsMedium.buffer.destroy();
+            this._jointsMedium.buffer = null;
+          }
+          this._applyJointTexture();
+          _MorphModel.prototype.destroy.call(this);
+        };
+        _proto.bindSkeleton = function bindSkeleton(skeleton, skinningRoot, mesh) {
+          if (skeleton === undefined) {
+            skeleton = null;
+          }
+          if (skinningRoot === undefined) {
+            skinningRoot = null;
+          }
+          if (mesh === undefined) {
+            mesh = null;
+          }
+          this._skeleton = skeleton;
+          this._mesh = mesh;
+          if (!skeleton || !skinningRoot || !mesh) {
+            return;
+          }
+          this.transform = skinningRoot;
+          var resMgr = this._dataPoolManager;
+          this._jointsMedium.animInfo = resMgr.jointAnimationInfo.getData(skinningRoot.uuid);
+          if (!this._jointsMedium.buffer) {
+            this._jointsMedium.buffer = this._device.createBuffer(new BufferInfo(16 | 2, 1, UBOSkinningTexture.SIZE, UBOSkinningTexture.SIZE));
+          }
+        };
+        _proto.updateTransform = function updateTransform(stamp) {
+          _MorphModel.prototype.updateTransform.call(this, stamp);
+          if (!this.uploadedAnim) {
+            return;
+          }
+          var _this$_jointsMedium = this._jointsMedium,
+            animInfo = _this$_jointsMedium.animInfo,
+            boundsInfo = _this$_jointsMedium.boundsInfo;
+          var skelBound = boundsInfo[animInfo.data[0]];
+          var worldBounds = this._worldBounds;
+          if (worldBounds && skelBound) {
+            var node = this.transform;
+            skelBound.transform(node._mat, node._pos, node._rot, node._scale, worldBounds);
+          }
+        };
+        _proto.updateUBOs = function updateUBOs(stamp) {
+          _MorphModel.prototype.updateUBOs.call(this, stamp);
+          var info = this._jointsMedium.animInfo;
+          var hasNonInstancingPass = false;
+          var idx = this._instAnimInfoIdx;
+          for (var i = 0; i < this._subModels.length; i++) {
+            var subModel = this._subModels[i];
+            if (idx >= 0) {
+              var view = subModel.instancedAttributeBlock.views[idx];
+              view[0] = info.data[0];
+            } else {
+              hasNonInstancingPass = true;
+            }
+          }
+          if (hasNonInstancingPass && info.dirty) {
+            info.buffer.update(info.data);
+            info.dirty = false;
+          }
+          return true;
+        };
+        _proto.getMacroPatches = function getMacroPatches(subModelIndex) {
+          var patches = _MorphModel.prototype.getMacroPatches.call(this, subModelIndex);
+          return patches ? patches.concat(myPatches) : myPatches;
+        };
+        _proto.uploadAnimation = function uploadAnimation(anim) {
+          if (!this._skeleton || !this._mesh || this.uploadedAnim === anim) {
+            return;
+          }
+          this.uploadedAnim = anim;
+          var resMgr = this._dataPoolManager;
+          var texture = null;
+          if (anim) {
+            texture = resMgr.jointTexturePool.getSequencePoseTexture(this._skeleton, anim, this._mesh, this.transform);
+            this._jointsMedium.boundsInfo = texture && texture.bounds.get(this._mesh.hash);
+            this._modelBounds = null;
+          } else {
+            texture = resMgr.jointTexturePool.getDefaultPoseTexture(this._skeleton, this._mesh, this.transform);
+            this._jointsMedium.boundsInfo = null;
+            this._modelBounds = texture && texture.bounds.get(this._mesh.hash)[0];
+          }
+          this._applyJointTexture(texture);
+        };
+        _proto._applyJointTexture = function _applyJointTexture(texture) {
+          if (texture === undefined) {
+            texture = null;
+          }
+          var oldTex = this._jointsMedium.texture;
+          if (oldTex && oldTex !== texture) {
+            this._dataPoolManager.jointTexturePool.releaseHandle(oldTex);
+          }
+          this._jointsMedium.texture = texture;
+          if (!texture) {
+            return;
+          }
+          var _this$_jointsMedium2 = this._jointsMedium,
+            buffer = _this$_jointsMedium2.buffer,
+            jointTextureInfo = _this$_jointsMedium2.jointTextureInfo;
+          jointTextureInfo[0] = texture.handle.texture.width;
+          jointTextureInfo[1] = this._skeleton.joints.length;
+          jointTextureInfo[2] = texture.pixelOffset + 0.1;
+          jointTextureInfo[3] = 1 / jointTextureInfo[0];
+          this.updateInstancedJointTextureInfo();
+          if (buffer) {
+            buffer.update(jointTextureInfo);
+          }
+          var tex = texture.handle.texture;
+          for (var i = 0; i < this._subModels.length; ++i) {
+            var descriptorSet = this._subModels[i].descriptorSet;
+            descriptorSet.bindTexture(UNIFORM_JOINT_TEXTURE_BINDING, tex);
+          }
+        };
+        _proto._updateLocalDescriptors = function _updateLocalDescriptors(submodelIdx, descriptorSet) {
+          _MorphModel.prototype._updateLocalDescriptors.call(this, submodelIdx, descriptorSet);
+          var _this$_jointsMedium3 = this._jointsMedium,
+            buffer = _this$_jointsMedium3.buffer,
+            texture = _this$_jointsMedium3.texture,
+            animInfo = _this$_jointsMedium3.animInfo;
+          descriptorSet.bindBuffer(UBOSkinningTexture.BINDING, buffer);
+          descriptorSet.bindBuffer(UBOSkinningAnimation.BINDING, animInfo.buffer);
+          if (texture) {
+            var sampler = this._device.getSampler(jointTextureSamplerInfo);
+            descriptorSet.bindTexture(UNIFORM_JOINT_TEXTURE_BINDING, texture.handle.texture);
+            descriptorSet.bindSampler(UNIFORM_JOINT_TEXTURE_BINDING, sampler);
+          }
+        };
+        _proto._updateInstancedAttributes = function _updateInstancedAttributes(attributes, subModel) {
+          _MorphModel.prototype._updateInstancedAttributes.call(this, attributes, subModel);
+          this._instAnimInfoIdx = subModel.getInstancedAttributeIndex(INST_JOINT_ANIM_INFO);
+          this.updateInstancedJointTextureInfo();
+        };
+        _proto.updateInstancedJointTextureInfo = function updateInstancedJointTextureInfo() {
+          var _this$_jointsMedium4 = this._jointsMedium,
+            jointTextureInfo = _this$_jointsMedium4.jointTextureInfo,
+            animInfo = _this$_jointsMedium4.animInfo;
+          var idx = this._instAnimInfoIdx;
+          for (var i = 0; i < this._subModels.length; i++) {
+            var subModel = this._subModels[i];
+            var views = subModel.instancedAttributeBlock.views;
+            if (idx >= 0 && views.length > 0) {
+              var view = views[idx];
+              view[0] = animInfo.data[0];
+              view[1] = jointTextureInfo[1];
+              view[2] = jointTextureInfo[2];
+            }
+          }
+        };
+        return BakedSkinningModel;
+      }(MorphModel);
+
+      var _dec$n, _dec2$k, _dec3$j, _dec4$f, _dec5$f, _dec6$9, _class$n, _class2$l, _initializer$k, _initializer2$i;
+      var SkinnedMeshRenderer = (_dec$n = ccclass$6('cc.SkinnedMeshRenderer'), _dec2$k = executionOrder$1(100), _dec3$j = type$5(Skeleton), _dec4$f = type$5(Node$1), _dec5$f = type$5(Skeleton), _dec6$9 = type$5(Node$1), _dec$n(_class$n = _dec2$k(_class$n = (_class2$l = function (_MeshRenderer) {
+        _inheritsLoose(SkinnedMeshRenderer, _MeshRenderer);
+        function SkinnedMeshRenderer() {
+          var _this;
+          _this = _MeshRenderer.call(this) || this;
+          _this._skeleton = _initializer$k && _initializer$k();
+          _this._skinningRoot = _initializer2$i && _initializer2$i();
+          _this._clip = null;
+          _this.associatedAnimation = null;
+          _this._modelType = BakedSkinningModel;
+          return _this;
+        }
+        var _proto = SkinnedMeshRenderer.prototype;
+        _proto.onLoad = function onLoad() {
+          _MeshRenderer.prototype.onLoad.call(this);
+          this._tryBindAnimation();
+        };
+        _proto.onDestroy = function onDestroy() {
+          if (this.associatedAnimation) {
+            this.associatedAnimation.notifySkinnedMeshRemoved(this);
+            assertIsTrue(this.associatedAnimation === null);
+          }
+          _MeshRenderer.prototype.onDestroy.call(this);
+        };
+        _proto.uploadAnimation = function uploadAnimation(clip) {
+          this._clip = clip;
+          if (this.model && this.model.uploadAnimation) {
+            this.model.uploadAnimation(clip);
+          }
+        };
+        _proto.setUseBakedAnimation = function setUseBakedAnimation(val, force) {
+          if (val === undefined) {
+            val = true;
+          }
+          if (force === undefined) {
+            force = false;
+          }
+          var modelType = val ? BakedSkinningModel : SkinningModel;
+          if (!force && this._modelType === modelType) {
+            return;
+          }
+          this._modelType = modelType;
+          if (this._model) {
+            cclegacy.director.root.destroyModel(this._model);
+            this._model = null;
+            this._models.length = 0;
+            this._updateModels();
+            this._updateCastShadow();
+            this._updateReceiveShadow();
+            this._updateUseLightProbe();
+            if (this.enabledInHierarchy) {
+              this._attachToScene();
+            }
+          }
+        };
+        _proto.setSharedMaterial = function setSharedMaterial(material, index) {
+          _MeshRenderer.prototype.setSharedMaterial.call(this, material, index);
+          if (this._modelType === SkinningModel) {
+            this.getMaterialInstance(index);
+          }
+        };
+        _proto._updateModelParams = function _updateModelParams() {
+          this._update();
+          _MeshRenderer.prototype._updateModelParams.call(this);
+        };
+        _proto._tryBindAnimation = function _tryBindAnimation() {
+          var skinningRoot = this._skinningRoot;
+          if (!skinningRoot) {
+            return;
+          }
+          var skinningRootIsParent = false;
+          for (var current = this.node; current; current = current.parent) {
+            if (current === skinningRoot) {
+              skinningRootIsParent = true;
+              break;
+            }
+          }
+          if (!skinningRootIsParent) {
+            return;
+          }
+          var animation = skinningRoot.getComponent('cc.SkeletalAnimation');
+          if (animation && animation.enabledInHierarchy) {
+            animation.notifySkinnedMeshAdded(this);
+          } else {
+            this.setUseBakedAnimation(false);
+          }
+        };
+        _proto._update = function _update() {
+          if (this.model) {
+            this.model.bindSkeleton(this._skeleton, this._skinningRoot, this._mesh);
+            if (this.model.uploadAnimation) {
+              this.model.uploadAnimation(this._clip);
+            }
+          }
+        };
+        _createClass(SkinnedMeshRenderer, [{
+          key: "skeleton",
+          get: function get() {
+            return this._skeleton;
+          },
+          set: function set(val) {
+            if (val === this._skeleton) {
+              return;
+            }
+            this._skeleton = val;
+            this._update();
+          }
+        }, {
+          key: "skinningRoot",
+          get: function get() {
+            return this._skinningRoot;
+          },
+          set: function set(value) {
+            if (value === this._skinningRoot) {
+              return;
+            }
+            this._skinningRoot = value;
+            this._tryBindAnimation();
+            this._update();
+          }
+        }, {
+          key: "model",
+          get: function get() {
+            return this._model;
+          }
+        }]);
+        return SkinnedMeshRenderer;
+      }(MeshRenderer), (_initializer$k = applyDecoratedInitializer(_class2$l.prototype, "_skeleton", [_dec3$j], function () {
+        return null;
+      }), _initializer2$i = applyDecoratedInitializer(_class2$l.prototype, "_skinningRoot", [_dec4$f], function () {
+        return null;
+      }), _applyDecoratedDescriptor(_class2$l.prototype, "skeleton", [_dec5$f], Object.getOwnPropertyDescriptor(_class2$l.prototype, "skeleton"), _class2$l.prototype), _applyDecoratedDescriptor(_class2$l.prototype, "skinningRoot", [_dec6$9], Object.getOwnPropertyDescriptor(_class2$l.prototype, "skinningRoot"), _class2$l.prototype)), _class2$l)) || _class$n) || _class$n); exports({ SkinnedMeshRenderer: SkinnedMeshRenderer, SkinningModelComponent: SkinnedMeshRenderer });
+
+      var _dec$m, _dec2$j, _dec3$i, _dec4$e, _dec5$e, _class$m, _class2$k, _initializer$j, _initializer2$h, _initializer3$f, _initializer4$e, _initializer5$b, _initializer6$7, _dec6$8, _dec7$7, _dec8$6, _dec9$5, _class4$1, _class5$1, _initializer7$7, _initializer8$7, _initializer9$7;
+      var repeat = function repeat(n) {
+        return n - Math.floor(n);
+      };
+      var batch_id = new Attribute("a_batch_id", 11);
+      var batch_uv = new Attribute("a_batch_uv", 21);
+      var batch_extras_size = FormatInfos[batch_id.format].size + FormatInfos[batch_uv.format].size;
+      var SkinnedMeshUnit = (_dec$m = ccclass$6('cc.SkinnedMeshUnit'), _dec2$j = type$5(Mesh), _dec3$i = type$5(Skeleton), _dec4$e = type$5(Material), _dec5$e = type$5(SkinnedMeshRenderer), _dec$m(_class$m = (_class2$k = function () {
+        function SkinnedMeshUnit() {
+          this.mesh = _initializer$j && _initializer$j();
+          this.skeleton = _initializer2$h && _initializer2$h();
+          this.material = _initializer3$f && _initializer3$f();
+          this._localTransform = _initializer4$e && _initializer4$e();
+          this._offset = _initializer5$b && _initializer5$b();
+          this._size = _initializer6$7 && _initializer6$7();
+        }
+        _createClass(SkinnedMeshUnit, [{
+          key: "offset",
+          get: function get() {
+            return this._offset;
+          },
+          set: function set(offset) {
+            Vec2.copy(this._offset, offset);
+          }
+        }, {
+          key: "size",
+          get: function get() {
+            return this._size;
+          },
+          set: function set(size) {
+            Vec2.copy(this._size, size);
+          }
+        }, {
+          key: "copyFrom",
+          get: function get() {
+            return null;
+          },
+          set: function set(comp) {
+            if (!comp) {
+              return;
+            }
+            this.mesh = comp.mesh;
+            this.skeleton = comp.skeleton;
+            this.material = comp.getSharedMaterial(0);
+            if (comp.skinningRoot) {
+              getWorldTransformUntilRoot(comp.node, comp.skinningRoot, this._localTransform);
+            }
+          }
+        }]);
+        return SkinnedMeshUnit;
+      }(), (_initializer$j = applyDecoratedInitializer(_class2$k.prototype, "mesh", [_dec2$j], function () {
+        return null;
+      }), _initializer2$h = applyDecoratedInitializer(_class2$k.prototype, "skeleton", [_dec3$i], function () {
+        return null;
+      }), _initializer3$f = applyDecoratedInitializer(_class2$k.prototype, "material", [_dec4$e], function () {
+        return null;
+      }), _initializer4$e = applyDecoratedInitializer(_class2$k.prototype, "_localTransform", [serializable$5], function () {
+        return new Mat4();
+      }), _initializer5$b = applyDecoratedInitializer(_class2$k.prototype, "_offset", [serializable$5], function () {
+        return new Vec2(0, 0);
+      }), _initializer6$7 = applyDecoratedInitializer(_class2$k.prototype, "_size", [serializable$5], function () {
+        return new Vec2(1, 1);
+      }), _applyDecoratedDescriptor(_class2$k.prototype, "copyFrom", [_dec5$e], Object.getOwnPropertyDescriptor(_class2$k.prototype, "copyFrom"), _class2$k.prototype)), _class2$k)) || _class$m); exports({ SkinnedMeshUnit: SkinnedMeshUnit, SkinningModelUnit: SkinnedMeshUnit });
+      var m4_local = new Mat4();
+      new Mat4();
+      var v3_1 = new Vec3();
+      var SkinnedMeshBatchRenderer = (_dec6$8 = ccclass$6('cc.SkinnedMeshBatchRenderer'), _dec7$7 = executionOrder$1(100), _dec8$6 = type$5([CCString]), _dec9$5 = type$5([SkinnedMeshUnit]), _dec6$8(_class4$1 = _dec7$7(_class4$1 = (_class5$1 = function (_SkinnedMeshRenderer) {
+        _inheritsLoose(SkinnedMeshBatchRenderer, _SkinnedMeshRenderer);
+        function SkinnedMeshBatchRenderer() {
+          var _this;
+          _this = _SkinnedMeshRenderer.call(this) || this;
+          _this.atlasSize = _initializer7$7 && _initializer7$7();
+          _this.batchableTextureNames = _initializer8$7 && _initializer8$7();
+          _this.units = _initializer9$7 && _initializer9$7();
+          _this._textures = {};
+          _this._batchMaterial = null;
+          return _this;
+        }
+        var _proto = SkinnedMeshBatchRenderer.prototype;
+        _proto.onLoad = function onLoad() {
+          _SkinnedMeshRenderer.prototype.onLoad.call(this);
+          this.cook();
+        };
+        _proto.onDestroy = function onDestroy() {
+          for (var tex in this._textures) {
+            this._textures[tex].destroy();
+          }
+          this._textures = {};
+          if (this._mesh) {
+            this._mesh.destroy();
+            this._mesh = null;
+          }
+          _SkinnedMeshRenderer.prototype.onDestroy.call(this);
+        };
+        _proto._onMaterialModified = function _onMaterialModified(idx, material) {
+          this.cookMaterials();
+          _SkinnedMeshRenderer.prototype._onMaterialModified.call(this, idx, this.getMaterialInstance(idx));
+        };
+        _proto.cook = function cook() {
+          this.cookMaterials();
+          this.cookSkeletons();
+          this.cookMeshes();
+        };
+        _proto.cookMaterials = function cookMaterials() {
+          var _this2 = this;
+          if (!this._batchMaterial) {
+            this._batchMaterial = this.getSharedMaterial(0);
+          }
+          var mat = this.getMaterialInstance(0);
+          if (!mat || !this._batchMaterial || !this._batchMaterial.effectAsset) {
+            warn('incomplete batch material!');
+            return;
+          }
+          mat.copy(this._batchMaterial);
+          this.resizeAtlases();
+          var tech = mat.effectAsset.techniques[mat.technique];
+          var _loop = function _loop(i) {
+            var pass = tech.passes[i];
+            if (!pass.properties) {
+              return 1;
+            }
+            var _loop2 = function _loop2(prop) {
+              if (pass.properties[prop].type >= 26) {
+                var tex = null;
+                if (_this2.batchableTextureNames.find(function (n) {
+                  return n === prop;
+                })) {
+                  tex = _this2._textures[prop];
+                  if (!tex) {
+                    tex = _this2.createTexture(prop);
+                  }
+                  _this2.cookTextures(tex, prop, i);
+                } else {
+                  _this2.units.some(function (u) {
+                    return tex = u.material && u.material.getProperty(prop, i);
+                  });
+                }
+                if (tex) {
+                  mat.setProperty(prop, tex, i);
+                }
+              } else {
+                var value = [];
+                for (var u = 0; u < _this2.units.length; u++) {
+                  var unit = _this2.units[u];
+                  if (!unit.material) {
+                    continue;
+                  }
+                  value.push(unit.material.getProperty(prop.slice(0, -3), i));
+                }
+                mat.setProperty(prop, value, i);
+              }
+            };
+            for (var prop in pass.properties) {
+              _loop2(prop);
+            }
+          };
+          for (var i = 0; i < tech.passes.length; i++) {
+            if (_loop(i)) continue;
+          }
+        };
+        _proto.cookSkeletons = function cookSkeletons() {
+          if (!this._skinningRoot) {
+            warn('no skinning root specified!');
+            return;
+          }
+          var joints = [];
+          var bindposes = [];
+          for (var u = 0; u < this.units.length; u++) {
+            var unit = this.units[u];
+            if (!unit || !unit.skeleton) {
+              continue;
+            }
+            var partial = unit.skeleton;
+            Mat4.invert(m4_local, unit._localTransform);
+            var _loop3 = function _loop3() {
+              var path = partial.joints[i];
+              var idx = joints.findIndex(function (p) {
+                return p === path;
+              });
+              if (idx >= 0) {
+                return 1;
+              }
+              joints.push(path);
+              bindposes.push(Mat4.multiply(new Mat4(), partial.bindposes[i] || Mat4.IDENTITY, m4_local));
+            };
+            for (var i = 0; i < partial.joints.length; i++) {
+              if (_loop3()) continue;
+            }
+          }
+          var idxMap = Array.from(Array(joints.length).keys()).sort(function (a, b) {
+            if (joints[a] > joints[b]) {
+              return 1;
+            }
+            if (joints[a] < joints[b]) {
+              return -1;
+            }
+            return 0;
+          });
+          var skeleton = new Skeleton();
+          skeleton.joints = joints.map(function (_, idx, arr) {
+            return arr[idxMap[idx]];
+          });
+          skeleton.bindposes = bindposes.map(function (_, idx, arr) {
+            return arr[idxMap[idx]];
+          });
+          if (this._skeleton) {
+            this._skeleton.destroy();
+          }
+          this.skeleton = skeleton;
+        };
+        _proto.cookMeshes = function cookMeshes() {
+          var _this4 = this;
+          var isValid = false;
+          for (var u = 0; u < this.units.length; u++) {
+            var unit = this.units[u];
+            if (unit.mesh) {
+              isValid = true;
+              break;
+            }
+          }
+          if (!isValid || !this._skinningRoot) {
+            return;
+          }
+          if (this._mesh) {
+            this._mesh.destroyRenderingMesh();
+          } else {
+            this._mesh = new Mesh();
+          }
+          var posOffset = 0;
+          var posFormat = 0;
+          var normalOffset = 0;
+          var normalFormat = 0;
+          var tangentOffset = 0;
+          var tangentFormat = 0;
+          var uvOffset = 0;
+          var uvFormat = 0;
+          var jointOffset = 0;
+          var jointFormat = 0;
+          var jointIndexMap = new Array(this.units.length);
+          var unitLen = this.units.length;
+          for (var i = 0; i < unitLen; i++) {
+            var _unit = this.units[i];
+            if (!_unit || !_unit.skeleton) {
+              continue;
+            }
+            jointIndexMap[i] = _unit.skeleton.joints.map(function (j) {
+              return _this4._skeleton.joints.findIndex(function (ref) {
+                return j === ref;
+              });
+            });
+          }
+          var _loop4 = function _loop4() {
+            var unit = _this4.units[_i];
+            if (!unit || !unit.mesh || !unit.mesh.data) {
+              return 1;
+            }
+            var newMesh = _this4._createUnitMesh(_i, unit.mesh);
+            var dataView = new DataView(newMesh.data.buffer);
+            Mat4.invert(m4_local, unit._localTransform);
+            Mat4.transpose(m4_local, m4_local);
+            var offset = unit.offset;
+            var size = unit.size;
+            var _loop5 = function _loop5() {
+              var bundle = newMesh.struct.vertexBundles[b];
+              posOffset = bundle.view.offset;
+              posFormat = 0;
+              for (var a = 0; a < bundle.attributes.length; a++) {
+                var attr = bundle.attributes[a];
+                if (attr.name === "a_position") {
+                  posFormat = attr.format;
+                  break;
+                }
+                posOffset += FormatInfos[attr.format].size;
+              }
+              if (posFormat) {
+                var pos = readBuffer(dataView, posFormat, posOffset, bundle.view.length, bundle.view.stride);
+                for (var j = 0; j < pos.length; j += 3) {
+                  Vec3.fromArray(v3_1, pos, j);
+                  Vec3.transformMat4(v3_1, v3_1, unit._localTransform);
+                  Vec3.toArray(pos, v3_1, j);
+                }
+                writeBuffer(dataView, pos, posFormat, posOffset, bundle.view.stride);
+              }
+              normalOffset = bundle.view.offset;
+              normalFormat = 0;
+              for (var _a = 0; _a < bundle.attributes.length; _a++) {
+                var _attr = bundle.attributes[_a];
+                if (_attr.name === "a_normal") {
+                  normalFormat = _attr.format;
+                  break;
+                }
+                normalOffset += FormatInfos[_attr.format].size;
+              }
+              if (normalFormat) {
+                var normal = readBuffer(dataView, normalFormat, normalOffset, bundle.view.length, bundle.view.stride);
+                for (var _j = 0; _j < normal.length; _j += 3) {
+                  Vec3.fromArray(v3_1, normal, _j);
+                  Vec3.transformMat4Normal(v3_1, v3_1, m4_local);
+                  Vec3.toArray(normal, v3_1, _j);
+                }
+                writeBuffer(dataView, normal, normalFormat, normalOffset, bundle.view.stride);
+              }
+              tangentOffset = bundle.view.offset;
+              tangentFormat = 0;
+              for (var _a2 = 0; _a2 < bundle.attributes.length; _a2++) {
+                var _attr2 = bundle.attributes[_a2];
+                if (_attr2.name === "a_tangent") {
+                  tangentFormat = _attr2.format;
+                  break;
+                }
+                tangentOffset += FormatInfos[_attr2.format].size;
+              }
+              if (tangentFormat) {
+                var tangent = readBuffer(dataView, tangentFormat, tangentOffset, bundle.view.length, bundle.view.stride);
+                for (var _j2 = 0; _j2 < tangent.length; _j2 += 3) {
+                  Vec3.fromArray(v3_1, tangent, _j2);
+                  Vec3.transformMat4Normal(v3_1, v3_1, m4_local);
+                  Vec3.toArray(tangent, v3_1, _j2);
+                }
+                writeBuffer(dataView, tangent, tangentFormat, tangentOffset, bundle.view.stride);
+              }
+              uvOffset = bundle.view.offset;
+              uvFormat = 0;
+              for (var _a3 = 0; _a3 < bundle.attributes.length; _a3++) {
+                var _attr3 = bundle.attributes[_a3];
+                if (_attr3.name === "a_batch_uv") {
+                  uvFormat = _attr3.format;
+                  break;
+                }
+                uvOffset += FormatInfos[_attr3.format].size;
+              }
+              if (uvFormat) {
+                mapBuffer(dataView, function (cur, idx) {
+                  cur = repeat(cur);
+                  var comp = idx === 0 ? 'x' : 'y';
+                  return cur * size[comp] + offset[comp];
+                }, uvFormat, uvOffset, bundle.view.length, bundle.view.stride, dataView);
+              }
+              var idxMap = jointIndexMap[_i];
+              if (!idxMap) {
+                return 1;
+              }
+              jointOffset = bundle.view.offset;
+              jointFormat = 0;
+              for (var _a4 = 0; _a4 < bundle.attributes.length; _a4++) {
+                var _attr4 = bundle.attributes[_a4];
+                if (_attr4.name === "a_joints") {
+                  jointFormat = _attr4.format;
+                  break;
+                }
+                jointOffset += FormatInfos[_attr4.format].size;
+              }
+              if (jointFormat) {
+                mapBuffer(dataView, function (cur) {
+                  return idxMap[cur];
+                }, jointFormat, jointOffset, bundle.view.length, bundle.view.stride, dataView);
+              }
+            };
+            for (var b = 0; b < newMesh.struct.vertexBundles.length; b++) {
+              if (_loop5()) continue;
+            }
+            _this4._mesh.merge(newMesh);
+          };
+          for (var _i = 0; _i < unitLen; _i++) {
+            if (_loop4()) continue;
+          }
+          this._onMeshChanged(this._mesh);
+          this._updateModels();
+        };
+        _proto.cookTextures = function cookTextures(target, prop, passIdx) {
+          var texImages = [];
+          var texImageRegions = [];
+          var texBuffers = [];
+          var texBufferRegions = [];
+          for (var u = 0; u < this.units.length; u++) {
+            var unit = this.units[u];
+            if (!unit.material) {
+              continue;
+            }
+            var partial = unit.material.getProperty(prop, passIdx);
+            if (partial && partial.image && partial.image.data) {
+              var region = new BufferTextureCopy();
+              region.texOffset.x = unit.offset.x * this.atlasSize;
+              region.texOffset.y = unit.offset.y * this.atlasSize;
+              region.texExtent.width = unit.size.x * this.atlasSize;
+              region.texExtent.height = unit.size.y * this.atlasSize;
+              var data = partial.image.data;
+              if (!ArrayBuffer.isView(data)) {
+                texImages.push(data);
+                texImageRegions.push(region);
+              } else {
+                texBuffers.push(data);
+                texBufferRegions.push(region);
+              }
+            }
+          }
+          var gfxTex = target.getGFXTexture();
+          var _ref = cclegacy.director.root,
+            device = _ref.device;
+          if (texBuffers.length > 0) {
+            device.copyBuffersToTexture(texBuffers, gfxTex, texBufferRegions);
+          }
+          if (texImages.length > 0) {
+            device.copyTexImagesToTexture(texImages, gfxTex, texImageRegions);
+          }
+        };
+        _proto.createTexture = function createTexture(prop) {
+          var tex = new Texture2D();
+          tex.setFilters(2, 2);
+          tex.setMipFilter(1);
+          tex.reset({
+            width: this.atlasSize,
+            height: this.atlasSize,
+            format: 35
+          });
+          this._textures[prop] = tex;
+          return tex;
+        };
+        _proto.resizeAtlases = function resizeAtlases() {
+          for (var prop in this._textures) {
+            var tex = this._textures[prop];
+            tex.reset({
+              width: this.atlasSize,
+              height: this.atlasSize,
+              format: 35
+            });
+          }
+        };
+        _proto._createUnitMesh = function _createUnitMesh(unitIdx, mesh) {
+          var newMeshStruct = JSON.parse(JSON.stringify(mesh.struct));
+          var modifiedBundles = {};
+          for (var p = 0; p < mesh.struct.primitives.length; p++) {
+            var primitive = mesh.struct.primitives[p];
+            var uvOffset = 0;
+            var uvFormat = 0;
+            var bundleIdx = 0;
+            for (; bundleIdx < primitive.vertexBundelIndices.length; bundleIdx++) {
+              var bundle = mesh.struct.vertexBundles[primitive.vertexBundelIndices[bundleIdx]];
+              uvOffset = bundle.view.offset;
+              uvFormat = 0;
+              for (var a = 0; a < bundle.attributes.length; a++) {
+                var attr = bundle.attributes[a];
+                if (attr.name === "a_texCoord") {
+                  uvFormat = attr.format;
+                  break;
+                }
+                uvOffset += FormatInfos[attr.format].size;
+              }
+              if (uvFormat) {
+                break;
+              }
+            }
+            if (modifiedBundles[bundleIdx] !== undefined) {
+              continue;
+            }
+            modifiedBundles[bundleIdx] = [uvFormat, uvOffset];
+            var newBundle = newMeshStruct.vertexBundles[bundleIdx];
+            newBundle.attributes.push(batch_id);
+            newBundle.attributes.push(batch_uv);
+            newBundle.view.offset = 0;
+            newBundle.view.length += newBundle.view.count * batch_extras_size;
+            newBundle.view.stride += batch_extras_size;
+          }
+          var totalLength = 0;
+          for (var b = 0; b < newMeshStruct.vertexBundles.length; b++) {
+            totalLength += newMeshStruct.vertexBundles[b].view.length;
+          }
+          for (var _p = 0; _p < newMeshStruct.primitives.length; _p++) {
+            var pm = newMeshStruct.primitives[_p];
+            if (pm.indexView) {
+              pm.indexView.offset = totalLength;
+              totalLength += pm.indexView.length;
+            }
+          }
+          var newMeshData = new Uint8Array(totalLength);
+          var oldMeshData = mesh.data;
+          var newDataView = new DataView(newMeshData.buffer);
+          var oldDataView = new DataView(oldMeshData.buffer);
+          var isLittleEndian = cclegacy.sys.isLittleEndian;
+          for (var _b in modifiedBundles) {
+            var _newBundle = newMeshStruct.vertexBundles[_b];
+            var oldBundle = mesh.struct.vertexBundles[_b];
+            var _modifiedBundles$_b = modifiedBundles[_b],
+              _uvFormat = _modifiedBundles$_b[0],
+              _uvOffset = _modifiedBundles$_b[1];
+            var uvs = readBuffer(oldDataView, _uvFormat, _uvOffset, oldBundle.view.length, oldBundle.view.stride);
+            var oldView = oldBundle.view;
+            var newView = _newBundle.view;
+            var oldStride = oldView.stride;
+            var newStride = newView.stride;
+            var oldOffset = oldView.offset;
+            var newOffset = newView.offset;
+            for (var j = 0; j < newView.count; j++) {
+              var srcVertex = oldMeshData.subarray(oldOffset, oldOffset + oldStride);
+              newMeshData.set(srcVertex, newOffset);
+              newDataView.setFloat32(newOffset + oldStride, unitIdx);
+              newDataView.setFloat32(newOffset + oldStride + 4, uvs[j * 2], isLittleEndian);
+              newDataView.setFloat32(newOffset + oldStride + 8, uvs[j * 2 + 1], isLittleEndian);
+              newOffset += newStride;
+              oldOffset += oldStride;
+            }
+          }
+          for (var k = 0; k < newMeshStruct.primitives.length; k++) {
+            var oldPrimitive = mesh.struct.primitives[k];
+            var newPrimitive = newMeshStruct.primitives[k];
+            if (oldPrimitive.indexView && newPrimitive.indexView) {
+              var _oldStride = oldPrimitive.indexView.stride;
+              var _newStride = newPrimitive.indexView.stride;
+              var _oldOffset = oldPrimitive.indexView.offset;
+              var _newOffset = newPrimitive.indexView.offset;
+              for (var _j3 = 0; _j3 < newPrimitive.indexView.count; _j3++) {
+                var srcIndices = oldMeshData.subarray(_oldOffset, _oldOffset + _oldStride);
+                newMeshData.set(srcIndices, _newOffset);
+                _newOffset += _newStride;
+                _oldOffset += _oldStride;
+              }
+            }
+          }
+          var newMesh = new Mesh();
+          newMesh.reset({
+            struct: newMeshStruct,
+            data: newMeshData
+          });
+          return newMesh;
+        };
+        _createClass(SkinnedMeshBatchRenderer, [{
+          key: "mesh",
+          get: function get() {
+            return _SkinnedMeshRenderer.prototype.mesh;
+          },
+          set: function set(val) {
+            this.mesh = val;
+          }
+        }, {
+          key: "skeleton",
+          get: function get() {
+            return _SkinnedMeshRenderer.prototype.skeleton;
+          },
+          set: function set(val) {
+            this.skeleton = val;
+          }
+        }]);
+        return SkinnedMeshBatchRenderer;
+      }(SkinnedMeshRenderer), (_initializer7$7 = applyDecoratedInitializer(_class5$1.prototype, "atlasSize", [serializable$5], function () {
+        return 1024;
+      }), _initializer8$7 = applyDecoratedInitializer(_class5$1.prototype, "batchableTextureNames", [_dec8$6, serializable$5], function () {
+        return [];
+      }), _initializer9$7 = applyDecoratedInitializer(_class5$1.prototype, "units", [_dec9$5, serializable$5], function () {
+        return [];
+      }), _applyDecoratedDescriptor(_class5$1.prototype, "mesh", [override], Object.getOwnPropertyDescriptor(_class5$1.prototype, "mesh"), _class5$1.prototype), _applyDecoratedDescriptor(_class5$1.prototype, "skeleton", [override], Object.getOwnPropertyDescriptor(_class5$1.prototype, "skeleton"), _class5$1.prototype)), _class5$1)) || _class4$1) || _class4$1); exports({ SkinnedMeshBatchRenderer: SkinnedMeshBatchRenderer, BatchedSkinningModelComponent: SkinnedMeshBatchRenderer });
+
+      cclegacy.SkinningModelComponent = SkinnedMeshRenderer;
+      setClassAlias(SkinnedMeshRenderer, 'cc.SkinningModelComponent');
+      cclegacy.SkinningModelUnit = SkinnedMeshUnit;
+      setClassAlias(SkinnedMeshUnit, 'cc.SkinningModelUnit');
+      cclegacy.BatchedSkinningModelComponent = SkinnedMeshBatchRenderer;
+      setClassAlias(SkinnedMeshBatchRenderer, 'cc.BatchedSkinningModelComponent');
+
+      var _dec$l, _dec2$i, _dec3$h, _dec4$d, _dec5$d, _class$l, _class2$j, _initializer$i, _initializer2$g, _dec6$7, _dec7$6, _dec8$5, _class4, _class5, _initializer3$e, _initializer4$d, _initializer5$a;
+      var DEFAULT_SCREEN_OCCUPATION = [0.25, 0.125, 0.01];
+      var LOD = exports("LOD", (_dec$l = ccclass$6('cc.LOD'), _dec2$i = type$5([MeshRenderer]), _dec3$h = type$5(CCFloat), _dec4$d = type$5([MeshRenderer]), _dec5$d = type$5([CCInteger]), _dec$l(_class$l = (_class2$j = function () {
+        function LOD() {
+          this._screenUsagePercentage = _initializer$i && _initializer$i();
+          this._renderers = _initializer2$g && _initializer2$g();
+          this._LODData = new LODData();
+          this._modelAddedCallback = undefined;
+          this._LODData.screenUsagePercentage = this._screenUsagePercentage;
+          this._modelAddedCallback = null;
+        }
+        var _proto = LOD.prototype;
+        _proto.insertRenderer = function insertRenderer(index, renderer) {
+          if (index < 0 || index > this._renderers.length) {
+            index = this._renderers.length;
+          }
+          this._renderers.splice(index, 0, renderer);
+          var modelAdded = false;
+          if (renderer.model) {
+            modelAdded = true;
+            this._LODData.addModel(renderer.model);
+          }
+          if (this._modelAddedCallback && modelAdded) {
+            this._modelAddedCallback();
+          }
+          return renderer;
+        };
+        _proto.deleteRenderer = function deleteRenderer(index) {
+          var _renders$;
+          var renders = this._renderers.splice(index, 1);
+          var model = renders.length > 0 ? (_renders$ = renders[0]) == null ? undefined : _renders$.model : null;
+          if (model) {
+            this._LODData.eraseModel(model);
+          }
+          return renders[0];
+        };
+        _proto.getRenderer = function getRenderer(index) {
+          return this._renderers[index] || null;
+        };
+        _proto.setRenderer = function setRenderer(index, renderer) {
+          if (index < 0 || index >= this.rendererCount) {
+            error('setRenderer to LOD error, index out of range');
+            return;
+          }
+          this.deleteRenderer(index);
+          this.insertRenderer(index, renderer);
+        };
+        _createClass(LOD, [{
+          key: "screenUsagePercentage",
+          get: function get() {
+            return this._screenUsagePercentage;
+          },
+          set: function set(val) {
+            this._screenUsagePercentage = val;
+            this._LODData.screenUsagePercentage = val;
+          }
+        }, {
+          key: "renderers",
+          get: function get() {
+            return this._renderers;
+          },
+          set: function set(meshList) {
+            if (meshList === this._renderers) return;
+            var modelAdded = false;
+            this._renderers.length = 0;
+            this._LODData.clearModels();
+            for (var i = 0; i < meshList.length; i++) {
+              var _meshList$i;
+              this._renderers[i] = meshList[i];
+              var model = (_meshList$i = meshList[i]) == null ? undefined : _meshList$i.model;
+              if (model) {
+                modelAdded = true;
+                this._LODData.addModel(model);
+              }
+            }
+            if (this._modelAddedCallback && modelAdded) {
+              this._modelAddedCallback();
+            }
+          }
+        }, {
+          key: "triangleCount",
+          get: function get() {
+            var tris = [];
+            this._renderers.forEach(function (meshRenderer) {
+              var count = 0;
+              if (meshRenderer && meshRenderer.mesh) {
+                var primitives = meshRenderer.mesh.struct.primitives;
+                primitives == null ? undefined : primitives.forEach(function (subMesh) {
+                  if (subMesh && subMesh.indexView) {
+                    count += subMesh.indexView.count;
+                  }
+                });
+              }
+              tris.push(count / 3);
+            });
+            return tris;
+          }
+        }, {
+          key: "rendererCount",
+          get: function get() {
+            return this._renderers.length;
+          }
+        }, {
+          key: "lodData",
+          get: function get() {
+            return this._LODData;
+          }
+        }, {
+          key: "modelAddedCallback",
+          set: function set(callback) {
+            this._modelAddedCallback = callback;
+          }
+        }]);
+        return LOD;
+      }(), (_initializer$i = applyDecoratedInitializer(_class2$j.prototype, "_screenUsagePercentage", [serializable$5], function () {
+        return 1.0;
+      }), _initializer2$g = applyDecoratedInitializer(_class2$j.prototype, "_renderers", [_dec2$i, serializable$5], function () {
+        return [];
+      }), _applyDecoratedDescriptor(_class2$j.prototype, "screenUsagePercentage", [_dec3$h], Object.getOwnPropertyDescriptor(_class2$j.prototype, "screenUsagePercentage"), _class2$j.prototype), _applyDecoratedDescriptor(_class2$j.prototype, "renderers", [_dec4$d], Object.getOwnPropertyDescriptor(_class2$j.prototype, "renderers"), _class2$j.prototype), _applyDecoratedDescriptor(_class2$j.prototype, "triangleCount", [_dec5$d], Object.getOwnPropertyDescriptor(_class2$j.prototype, "triangleCount"), _class2$j.prototype)), _class2$j)) || _class$l));
+      var LODGroup = exports("LODGroup", (_dec6$7 = ccclass$6('cc.LODGroup'), _dec7$6 = type$5(CCFloat), _dec8$5 = type$5([LOD]), _dec6$7(_class4 = (_class5 = function (_Component) {
+        _inheritsLoose(LODGroup, _Component);
+        function LODGroup() {
+          var _this;
+          _this = _Component.call(this) || this;
+          _this._localBoundaryCenter = _initializer3$e && _initializer3$e();
+          _this._objectSize = _initializer4$d && _initializer4$d();
+          _this._LODs = _initializer5$a && _initializer5$a();
+          _this._lodGroup = new LODGroup$1();
+          _this._eventRegistered = false;
+          _this._forceUsedLevels = [];
+          return _this;
+        }
+        var _proto2 = LODGroup.prototype;
+        _proto2.onLodModelAddedCallback = function onLodModelAddedCallback() {
+          if (this.objectSize === 0) {
+            this.recalculateBounds();
+          }
+        };
+        _proto2.insertLOD = function insertLOD(index, screenUsagePercentage, lod) {
+          if (index < 0 || index > this.lodCount) {
+            index = this.lodCount;
+          }
+          if (!lod) {
+            lod = new LOD();
+          }
+          lod.modelAddedCallback = this.onLodModelAddedCallback.bind(this);
+          if (!screenUsagePercentage) {
+            var preLod = this.getLOD(index - 1);
+            var nextLod = this.getLOD(index);
+            if (preLod && nextLod) {
+              screenUsagePercentage = (preLod.screenUsagePercentage + nextLod.screenUsagePercentage) / 2;
+            } else if (preLod && !nextLod) {
+              screenUsagePercentage = preLod.screenUsagePercentage / 2;
+              if (screenUsagePercentage > 0.01) {
+                screenUsagePercentage = 0.01;
+              }
+            } else if (nextLod && !preLod) {
+              screenUsagePercentage = nextLod.screenUsagePercentage;
+              var curNextLOD = this.getLOD(index + 1);
+              nextLod.screenUsagePercentage = (screenUsagePercentage + (curNextLOD ? curNextLOD.screenUsagePercentage : 0)) / 2;
+            } else {
+              screenUsagePercentage = DEFAULT_SCREEN_OCCUPATION[0];
+            }
+          }
+          lod.screenUsagePercentage = screenUsagePercentage;
+          this._LODs.splice(index, 0, lod);
+          this._lodGroup.insertLOD(index, lod.lodData);
+          this._updateDataToScene();
+          if (this.node) {
+            this._emitChangeNode(this.node);
+          }
+          return lod;
+        };
+        _proto2.eraseLOD = function eraseLOD(index) {
+          if (index < 0 || index >= this.lodCount) {
+            warn('eraseLOD error, index out of range');
+            return null;
+          }
+          var lod = this._LODs[index];
+          if (!lod) {
+            warn('eraseLOD error, LOD not exist at specified index.');
+            return null;
+          }
+          this._LODs.splice(index, 1);
+          this._lodGroup.eraseLOD(index);
+          this._updateDataToScene();
+          this._emitChangeNode(this.node);
+          return lod;
+        };
+        _proto2.getLOD = function getLOD(index) {
+          if (index < 0 || index >= this.lodCount) {
+            warn('getLOD error, index out of range');
+            return null;
+          }
+          return this._LODs[index];
+        };
+        _proto2.setLOD = function setLOD(index, lod) {
+          if (index < 0 || index >= this.lodCount) {
+            warn('setLOD error, index out of range');
+            return;
+          }
+          this._LODs[index] = lod;
+          lod.modelAddedCallback = this.onLodModelAddedCallback.bind(this);
+          this.lodGroup.updateLOD(index, lod.lodData);
+          this._updateDataToScene();
+        };
+        _proto2.recalculateBounds = function recalculateBounds() {
+          function getTransformedBoundary(c, e, transform) {
+            var minPos;
+            var maxPos;
+            var pts = new Array(new Vec3(c.x - e.x, c.y - e.y, c.z - e.z), new Vec3(c.x - e.x, c.y + e.y, c.z - e.z), new Vec3(c.x + e.x, c.y + e.y, c.z - e.z), new Vec3(c.x + e.x, c.y - e.y, c.z - e.z), new Vec3(c.x - e.x, c.y - e.y, c.z + e.z), new Vec3(c.x - e.x, c.y + e.y, c.z + e.z), new Vec3(c.x + e.x, c.y + e.y, c.z + e.z), new Vec3(c.x + e.x, c.y - e.y, c.z + e.z));
+            minPos = pts[0].transformMat4(transform);
+            maxPos = minPos.clone();
+            for (var i = 1; i < 8; ++i) {
+              var pt = pts[i].transformMat4(transform);
+              minPos = Vec3.min(minPos, minPos, pt);
+              maxPos = Vec3.max(maxPos, maxPos, pt);
+            }
+            return [minPos, maxPos];
+          }
+          var minPos = new Vec3();
+          var maxPos = new Vec3();
+          var boundsMin = null;
+          var boundsMax = new Vec3();
+          for (var i = 0; i < this.lodCount; ++i) {
+            var lod = this.getLOD(i);
+            if (lod) {
+              for (var j = 0; j < lod.rendererCount; ++j) {
+                var _renderer$model, _renderer$model2;
+                var renderer = lod.getRenderer(j);
+                if (!renderer) {
+                  continue;
+                }
+                (_renderer$model = renderer.model) == null ? undefined : _renderer$model.updateWorldBound();
+                var worldBounds = (_renderer$model2 = renderer.model) == null ? undefined : _renderer$model2.worldBounds;
+                if (worldBounds) {
+                  worldBounds.getBoundary(minPos, maxPos);
+                  if (boundsMin) {
+                    Vec3.min(boundsMin, boundsMin, minPos);
+                    Vec3.max(boundsMax, boundsMax, maxPos);
+                  } else {
+                    boundsMin = minPos.clone();
+                    boundsMax = maxPos.clone();
+                  }
+                }
+              }
+            }
+          }
+          if (boundsMin) {
+            var boundsMin2 = boundsMin;
+            var c = new Vec3((boundsMax.x + boundsMin2.x) * 0.5, (boundsMax.y + boundsMin2.y) * 0.5, (boundsMax.z + boundsMin2.z) * 0.5);
+            var e = new Vec3((boundsMax.x - boundsMin2.x) * 0.5, (boundsMax.y - boundsMin2.y) * 0.5, (boundsMax.z - boundsMin2.z) * 0.5);
+            var _getTransformedBounda = getTransformedBoundary(c, e, this.node.worldMatrix.clone().invert()),
+              _minPos = _getTransformedBounda[0],
+              _maxPos = _getTransformedBounda[1];
+            c.set((_maxPos.x + _minPos.x) * 0.5, (_maxPos.y + _minPos.y) * 0.5, (_maxPos.z + _minPos.z) * 0.5);
+            e.set((_maxPos.x - _minPos.x) * 0.5, (_maxPos.y - _minPos.y) * 0.5, (_maxPos.z - _minPos.z) * 0.5);
+            this.localBoundaryCenter = c;
+            this.objectSize = Math.max(e.x, e.y, e.z) * 2.0;
+          } else {
+            this.localBoundaryCenter = new Vec3(0, 0, 0);
+            this.objectSize = 0;
+          }
+          this._emitChangeNode(this.node);
+        };
+        _proto2.resetObjectSize = function resetObjectSize() {
+          if (this.objectSize === 1.0) return;
+          if (this.objectSize === 0) {
+            this.objectSize = 1.0;
+          }
+          var scale = 1.0 / this.objectSize;
+          this.objectSize = 1.0;
+          for (var i = 0; i < this.lodCount; ++i) {
+            var lod = this.getLOD(i);
+            if (lod) {
+              lod.screenUsagePercentage *= scale;
+            }
+          }
+          this._emitChangeNode(this.node);
+        };
+        _proto2.forceLOD = function forceLOD(lodLevel) {
+          this._forceUsedLevels = lodLevel < 0 ? [] : [lodLevel];
+          this.lodGroup.lockLODLevels(this._forceUsedLevels);
+        };
+        _proto2.forceLODs = function forceLODs(lodIndexArray) {
+        };
+        _proto2.onLoad = function onLoad() {
+          this._lodGroup.node = this.node;
+          this._lodGroup.objectSize = this._objectSize;
+          this._lodGroup.localBoundaryCenter = this._localBoundaryCenter;
+          if (!this._eventRegistered) {
+            this.node.on("component-removed", this._onRemove, this);
+            this._eventRegistered = true;
+          }
+          this._constructLOD();
+        };
+        _proto2._onRemove = function _onRemove(comp) {
+          if (comp === this) {
+            this.onDisable();
+          }
+        };
+        _proto2._constructLOD = function _constructLOD() {
+          if (this.lodCount < 1) {
+            var size = DEFAULT_SCREEN_OCCUPATION.length;
+            for (var i = 0; i < size; i++) {
+              this.insertLOD(i, DEFAULT_SCREEN_OCCUPATION[i]);
+            }
+          }
+        };
+        _proto2.onRestore = function onRestore() {
+          this._constructLOD();
+          if (this.enabledInHierarchy) {
+            this._attachToScene();
+          }
+        };
+        _proto2.onEnable = function onEnable() {
+          var _this2 = this;
+          this._attachToScene();
+          if (this.objectSize === 0) {
+            this.recalculateBounds();
+          }
+          this.lodGroup.lockLODLevels(this._forceUsedLevels);
+          if (this.lodCount > 0 && this._lodGroup.lodCount < 1) {
+            this._LODs.forEach(function (lod, index) {
+              lod.lodData.screenUsagePercentage = lod.screenUsagePercentage;
+              var renderers = lod.renderers;
+              if (renderers !== null && renderers.length > 0) {
+                for (var i = 0; i < renderers.length; i++) {
+                  var lodInstance = lod.lodData;
+                  var renderer = renderers[i];
+                  if (lodInstance && renderer && renderer.model) {
+                    lodInstance.addModel(renderer.model);
+                  }
+                }
+              }
+              _this2._lodGroup.insertLOD(index, lod.lodData);
+            });
+          }
+        };
+        _proto2.onDisable = function onDisable() {
+          this._detachFromScene();
+          this.lodGroup.lockLODLevels([]);
+        };
+        _proto2._attachToScene = function _attachToScene() {
+          if (this.node && this.node.scene) {
+            var renderScene = this._getRenderScene();
+            if (this._lodGroup.scene) {
+              this._detachFromScene();
+            }
+            renderScene.addLODGroup(this._lodGroup);
+          }
+        };
+        _proto2._detachFromScene = function _detachFromScene() {
+          if (this._lodGroup.scene) {
+            this._lodGroup.scene.removeLODGroup(this._lodGroup);
+          }
+        };
+        _proto2._emitChangeNode = function _emitChangeNode(node) {
+        };
+        _proto2._updateDataToScene = function _updateDataToScene() {
+          this._detachFromScene();
+          this._attachToScene();
+        };
+        _createClass(LODGroup, [{
+          key: "localBoundaryCenter",
+          get: function get() {
+            return this._localBoundaryCenter.clone();
+          },
+          set: function set(val) {
+            this._localBoundaryCenter.set(val);
+            this._lodGroup.localBoundaryCenter = val;
+          }
+        }, {
+          key: "lodCount",
+          get: function get() {
+            return this._LODs.length;
+          }
+        }, {
+          key: "objectSize",
+          get: function get() {
+            return this._objectSize;
+          },
+          set: function set(val) {
+            this._objectSize = val;
+            this._lodGroup.objectSize = val;
+          }
+        }, {
+          key: "LODs",
+          get: function get() {
+            return this._LODs;
+          },
+          set: function set(valArray) {
+            var _this3 = this;
+            if (valArray === this._LODs) {
+              this._updateDataToScene();
+              return;
+            }
+            this._LODs.length = 0;
+            this.lodGroup.clearLODs();
+            valArray.forEach(function (lod, index) {
+              _this3.lodGroup.insertLOD(index, lod.lodData);
+              _this3._LODs[index] = lod;
+              lod.modelAddedCallback = _this3.onLodModelAddedCallback.bind(_this3);
+            });
+            this._updateDataToScene();
+          }
+        }, {
+          key: "lodGroup",
+          get: function get() {
+            return this._lodGroup;
+          }
+        }]);
+        return LODGroup;
+      }(Component), (_initializer3$e = applyDecoratedInitializer(_class5.prototype, "_localBoundaryCenter", [serializable$5], function () {
+        return new Vec3(0, 0, 0);
+      }), _initializer4$d = applyDecoratedInitializer(_class5.prototype, "_objectSize", [serializable$5], function () {
+        return 0;
+      }), _initializer5$a = applyDecoratedInitializer(_class5.prototype, "_LODs", [serializable$5], function () {
+        return [];
+      }), _applyDecoratedDescriptor(_class5.prototype, "objectSize", [_dec7$6], Object.getOwnPropertyDescriptor(_class5.prototype, "objectSize"), _class5.prototype), _applyDecoratedDescriptor(_class5.prototype, "LODs", [_dec8$5], Object.getOwnPropertyDescriptor(_class5.prototype, "LODs"), _class5.prototype)), _class5)) || _class4));
+
+      var REFLECTION_PROBE_DEFAULT_MASK$1 = Layers.makeMaskExclude([Layers.BitMask.UI_2D, Layers.BitMask.UI_3D, Layers.BitMask.GIZMOS, Layers.BitMask.EDITOR, Layers.BitMask.SCENE_GIZMO, Layers.BitMask.PROFILER, Layers.Enum.IGNORE_RAYCAST]);
+      var ReflectionProbeManager = exports("ReflectionProbeManager", function () {
+        function ReflectionProbeManager() {
+          this._probes = [];
+          this._useCubeModels = new Map();
+          this._usePlanarModels = new Map();
+          this._updateForRuntime = true;
+          this._dataTexture = null;
+          this._registeredEvent = false;
+        }
+        var _proto = ReflectionProbeManager.prototype;
+        _proto.registerEvent = function registerEvent() {
+          if (!this._registeredEvent) {
+            cclegacy.director.on(cclegacy.DirectorEvent.BEFORE_UPDATE, this.onUpdateProbes, this);
+            this._registeredEvent = true;
+          }
+        };
+        _proto.onUpdateProbes = function onUpdateProbes() {
+          if (this._probes.length === 0) return;
+          var scene = cclegacy.director.getScene();
+          if (!scene || !scene.renderScene) {
+            return;
+          }
+          var models = scene.renderScene.models;
+          for (var i = 0; i < models.length; i++) {
+            var model = models[i];
+            if (!model.node) continue;
+            if (model.node.layer & REFLECTION_PROBE_DEFAULT_MASK$1) {
+              if (model.reflectionProbeType === 1 || this._isUsedBlending(model)) {
+                this.selectReflectionProbe(model);
+              } else if (model.reflectionProbeType === 2) {
+                this.selectPlanarReflectionProbe(model);
+              }
+            }
+          }
+        };
+        _proto.filterModelsForPlanarReflection = function filterModelsForPlanarReflection() {
+          if (this._probes.length === 0) return;
+          var scene = cclegacy.director.getScene();
+          if (!scene || !scene.renderScene) {
+            return;
+          }
+          var models = scene.renderScene.models;
+          for (var i = 0; i < models.length; i++) {
+            var model = models[i];
+            if (!model.node) continue;
+            if (model.node.layer & REFLECTION_PROBE_DEFAULT_MASK$1 && model.reflectionProbeType === 2) {
+              this.selectPlanarReflectionProbe(model);
+            }
+          }
+        };
+        _proto.clearPlanarReflectionMap = function clearPlanarReflectionMap(probe) {
+          for (var _iterator = _createForOfIteratorHelperLoose(this._usePlanarModels.entries()), _step; !(_step = _iterator()).done;) {
+            var entry = _step.value;
+            if (entry[1] === probe) {
+              this._updatePlanarMapOfModel(entry[0], null, null);
+            }
+          }
+        };
+        _proto.register = function register(probe) {
+          var index = this._probes.indexOf(probe);
+          if (index === -1) {
+            this._probes.push(probe);
+            this.updateProbeData();
+          }
+        };
+        _proto.unregister = function unregister(probe) {
+          for (var i = 0; i < this._probes.length; i++) {
+            if (this._probes[i] === probe) {
+              var del = this._probes.splice(i, 1);
+              if (del[0]) {
+                this._removeDependentModels(del[0]);
+              }
+              break;
+            }
+          }
+          this.updateProbeData();
+        };
+        _proto.exists = function exists(probeId) {
+          if (this._probes.length === 0) return false;
+          for (var i = 0; i < this._probes.length; i++) {
+            if (this._probes[i].getProbeId() === probeId) {
+              return true;
+            }
+          }
+          return false;
+        };
+        _proto.getNewReflectionProbeId = function getNewReflectionProbeId() {
+          var probeId = 0;
+          while (true) {
+            if (this.exists(probeId)) {
+              probeId++;
+            } else {
+              return probeId;
+            }
+          }
+        };
+        _proto.getProbes = function getProbes() {
+          return this._probes;
+        };
+        _proto.getProbeById = function getProbeById(probeId) {
+          for (var i = 0; i < this._probes.length; i++) {
+            if (this._probes[i].getProbeId() === probeId) {
+              return this._probes[i];
+            }
+          }
+          return null;
+        };
+        _proto.clearAll = function clearAll() {
+          this._probes = [];
+        };
+        _proto.getProbeByCamera = function getProbeByCamera(camera) {
+          for (var i = 0; i < this._probes.length; i++) {
+            if (this._probes[i].camera === camera) {
+              return this._probes[i];
+            }
+          }
+          return null;
+        };
+        _proto.updateBakedCubemap = function updateBakedCubemap(probe) {
+          var models = this._getModelsByProbe(probe);
+          if (!probe.cubemap) return;
+          for (var i = 0; i < models.length; i++) {
+            var model = models[i];
+            this._updateCubemapOfModel(model, probe);
+          }
+          probe.needRefresh = false;
+          if (models.length === 0) {
+            for (var _iterator2 = _createForOfIteratorHelperLoose(this._useCubeModels.entries()), _step2; !(_step2 = _iterator2()).done;) {
+              var entry = _step2.value;
+              if (entry[0].reflectionProbeBlendId === probe.getProbeId()) {
+                this._updateBlendCubemap(entry[0], probe);
+              }
+            }
+          }
+        };
+        _proto.updatePlanarMap = function updatePlanarMap(probe, texture) {
+          if (!probe.node || !probe.node.scene) return;
+          var models = this._getModelsByProbe(probe);
+          for (var i = 0; i < models.length; i++) {
+            this._updatePlanarMapOfModel(models[i], texture, probe);
+          }
+          if (probe.previewPlane) {
+            var meshRender = probe.previewPlane.getComponent(MeshRenderer);
+            if (meshRender) {
+              meshRender.updateProbePlanarMap(texture);
+            }
+          }
+        };
+        _proto.selectPlanarReflectionProbe = function selectPlanarReflectionProbe(model) {
+          if (!model.node || !model.worldBounds || model.reflectionProbeType !== 2) return;
+          for (var i = 0; i < this._probes.length; i++) {
+            var probe = this._probes[i];
+            if (probe.probeType !== 1) continue;
+            if (model.node.layer & REFLECTION_PROBE_DEFAULT_MASK$1) {
+              model.updateWorldBound();
+              if (intersect.aabbWithAABB(model.worldBounds, probe.boundingBox)) {
+                this._usePlanarModels.set(model, probe);
+              } else if (this._usePlanarModels.has(model)) {
+                var old = this._usePlanarModels.get(model);
+                if (old === probe) {
+                  this._usePlanarModels["delete"](model);
+                  this._updatePlanarMapOfModel(model, null, null);
+                }
+              }
+            }
+          }
+          for (var _i = 0; _i < this._probes.length; _i++) {
+            if (this._probes[_i].probeType === 1) {
+              if (!this._probes[_i].realtimePlanarTexture) {
+                this.updatePlanarMap(this._probes[_i], null);
+              } else {
+                this.updatePlanarMap(this._probes[_i], this._probes[_i].realtimePlanarTexture.getGFXTexture());
+              }
+            }
+          }
+        };
+        _proto.selectReflectionProbe = function selectReflectionProbe(model) {
+          if (model.node && model.worldBounds && model.node.layer & REFLECTION_PROBE_DEFAULT_MASK$1) {
+            model.updateWorldBound();
+            var nearest = this._getNearestProbe(model);
+            if (!nearest) {
+              this._updateCubemapOfModel(model, null);
+              this._useCubeModels["delete"](model);
+            } else if (this._useCubeModels.has(model)) {
+              var old = this._useCubeModels.get(model);
+              if (old !== nearest) {
+                this._useCubeModels.set(model, nearest);
+              }
+              nearest.needRefresh = true;
+            } else {
+              this._useCubeModels.set(model, nearest);
+              nearest.needRefresh = true;
+            }
+          }
+          for (var i = 0; i < this._probes.length; i++) {
+            if (this._probes[i].needRefresh && this._probes[i].probeType === 0 || this._isUsedBlending(model)) {
+              this.updateBakedCubemap(this._probes[i]);
+            }
+          }
+        };
+        _proto.updatePreviewSphere = function updatePreviewSphere(probe) {
+          if (!probe || !probe.previewSphere) return;
+          var meshRender = probe.previewSphere.getComponent(MeshRenderer);
+          if (meshRender) {
+            meshRender.updateProbeCubemap(probe.cubemap);
+            meshRender.updateReflectionProbeId(probe.getProbeId());
+          }
+        };
+        _proto.updatePreviewPlane = function updatePreviewPlane(probe) {
+          if (!probe || !probe.previewPlane) return;
+          var meshRender = probe.previewPlane.getComponent(MeshRenderer);
+          if (meshRender) {
+            if (probe.realtimePlanarTexture) {
+              this.updatePlanarMap(probe, probe.realtimePlanarTexture.getGFXTexture());
+            }
+          }
+        };
+        _proto.updateProbeData = function updateProbeData() {
+          if (this._probes.length === 0) return;
+          var maxId = this.getMaxProbeId();
+          var height = maxId + 1;
+          var dataWidth = 3;
+          if (this._dataTexture) {
+            this._dataTexture.destroy();
+          }
+          var buffer = new Float32Array(4 * dataWidth * height);
+          var bufferOffset = 0;
+          for (var i = 0; i <= maxId; i++) {
+            var probe = this.getProbeById(i);
+            if (!probe) {
+              bufferOffset += 4 * dataWidth;
+              continue;
+            }
+            if (probe.probeType === 0) {
+              buffer[bufferOffset] = probe.node.worldPosition.x;
+              buffer[bufferOffset + 1] = probe.node.worldPosition.y;
+              buffer[bufferOffset + 2] = probe.node.worldPosition.z;
+              buffer[bufferOffset + 3] = 0.0;
+              buffer[bufferOffset + 4] = probe.size.x;
+              buffer[bufferOffset + 5] = probe.size.y;
+              buffer[bufferOffset + 6] = probe.size.z;
+              buffer[bufferOffset + 7] = 0.0;
+              var mipAndUseRGBE = probe.isRGBE() ? 1000 : 0;
+              buffer[bufferOffset + 8] = probe.cubemap ? probe.cubemap.mipmapLevel + mipAndUseRGBE : 1.0 + mipAndUseRGBE;
+            } else {
+              buffer[bufferOffset] = probe.node.up.x;
+              buffer[bufferOffset + 1] = probe.node.up.y;
+              buffer[bufferOffset + 2] = probe.node.up.z;
+              buffer[bufferOffset + 3] = 1.0;
+              buffer[bufferOffset + 4] = 1.0;
+              buffer[bufferOffset + 5] = 1.0;
+              buffer[bufferOffset + 6] = 0.0;
+              buffer[bufferOffset + 7] = 0.0;
+              buffer[bufferOffset + 8] = 1.0;
+            }
+            bufferOffset += 4 * dataWidth;
+          }
+          var updateView = new Uint8Array(buffer.buffer);
+          var image = new ImageAsset({
+            _data: updateView,
+            _compressed: false,
+            width: dataWidth * 4,
+            height: height,
+            format: 35
+          });
+          this._dataTexture = new Texture2D();
+          this._dataTexture.setFilters(0, 0);
+          this._dataTexture.setMipFilter(0);
+          this._dataTexture.setWrapMode(2, 2, 2);
+          this._dataTexture.image = image;
+          this._dataTexture.uploadData(updateView);
+          for (var _i2 = 0; _i2 < this._probes.length; _i2++) {
+            var _probe = this._probes[_i2];
+            var models = this._getModelsByProbe(_probe);
+            for (var j = 0; j < models.length; j++) {
+              var meshRender = models[j].node.getComponent(MeshRenderer);
+              if (meshRender) {
+                meshRender.updateReflectionProbeDataMap(this._dataTexture);
+              }
+            }
+          }
+        };
+        _proto.getMaxProbeId = function getMaxProbeId() {
+          if (this._probes.length === 0) {
+            return -1;
+          }
+          if (this._probes.length === 1) {
+            return this._probes[0].getProbeId();
+          }
+          this._probes.sort(function (a, b) {
+            return a.getProbeId() - b.getProbeId();
+          });
+          return this._probes[this._probes.length - 1].getProbeId();
+        };
+        _proto.getUsedReflectionProbe = function getUsedReflectionProbe(model, planarReflection) {
+          if (planarReflection) {
+            if (this._usePlanarModels.has(model)) {
+              return this._usePlanarModels.get(model);
+            }
+          } else if (this._useCubeModels.has(model)) {
+            return this._useCubeModels.get(model);
+          }
+          return null;
+        };
+        _proto.setReflectionProbe = function setReflectionProbe(model, probe, blendProbe) {
+          if (blendProbe === undefined) {
+            blendProbe = null;
+          }
+          if (!probe) return;
+          this._useCubeModels.set(model, probe);
+          this._updateCubemapOfModel(model, probe);
+          if (blendProbe) {
+            this._updateBlendProbeInfo(model, probe, blendProbe);
+          }
+        };
+        _proto.updateProbeOfModels = function updateProbeOfModels() {
+          if (this._probes.length === 0) return;
+          var scene = cclegacy.director.getScene();
+          if (!scene || !scene.renderScene) {
+            return;
+          }
+          var models = scene.renderScene.models;
+          for (var i = 0; i < models.length; i++) {
+            var model = models[i];
+            if (!model.node) continue;
+            if (model.node.layer & REFLECTION_PROBE_DEFAULT_MASK$1) {
+              if (model.reflectionProbeType === 1 || model.reflectionProbeType === 2 || this._isUsedBlending(model)) {
+                model.updateReflectionProbeId();
+              }
+            }
+          }
+        };
+        _proto._getNearestProbe = function _getNearestProbe(model) {
+          if (!model.node || !model.worldBounds || this._probes.length === 0) return null;
+          var nearestProbe = null;
+          var minDistance = Infinity;
+          for (var _iterator3 = _createForOfIteratorHelperLoose(this._probes), _step3; !(_step3 = _iterator3()).done;) {
+            var probe = _step3.value;
+            if (probe.probeType !== 0 || !probe.validate() || !intersect.aabbWithAABB(model.worldBounds, probe.boundingBox)) {
+              continue;
+            }
+            var distance = Vec3.distance(model.node.worldPosition, probe.node.worldPosition);
+            if (distance < minDistance) {
+              minDistance = distance;
+              nearestProbe = probe;
+            }
+          }
+          return nearestProbe;
+        };
+        _proto._getBlendProbe = function _getBlendProbe(model) {
+          if (!model || !model.node || !model.worldBounds || this._probes.length < 2) {
+            return null;
+          }
+          var temp = [];
+          for (var i = 0; i < this._probes.length; i++) {
+            if (this._probes[i].probeType !== 0 || !this._probes[i].validate() || !intersect.aabbWithAABB(model.worldBounds, this._probes[i].boundingBox)) {
+              continue;
+            }
+            temp.push(this._probes[i]);
+          }
+          temp.sort(function (a, b) {
+            var aDistance = Vec3.distance(model.node.worldPosition, a.node.worldPosition);
+            var bDistance = Vec3.distance(model.node.worldPosition, b.node.worldPosition);
+            return aDistance - bDistance;
+          });
+          return temp.length > 1 ? temp[1] : null;
+        };
+        _proto._getModelsByProbe = function _getModelsByProbe(probe) {
+          var models = [];
+          var useModels = this._useCubeModels;
+          if (probe.probeType === 1) {
+            useModels = this._usePlanarModels;
+          }
+          for (var _iterator4 = _createForOfIteratorHelperLoose(useModels.entries()), _step4; !(_step4 = _iterator4()).done;) {
+            var entry = _step4.value;
+            if (entry[1] === probe) {
+              models.push(entry[0]);
+            }
+          }
+          return models;
+        };
+        _proto._removeDependentModels = function _removeDependentModels(probe) {
+          for (var _iterator5 = _createForOfIteratorHelperLoose(this._useCubeModels.keys()), _step5; !(_step5 = _iterator5()).done;) {
+            var key = _step5.value;
+            var p = this._useCubeModels.get(key);
+            if (p !== undefined && p === probe) {
+              this._useCubeModels["delete"](key);
+              this.selectReflectionProbe(key);
+            }
+          }
+          for (var _iterator6 = _createForOfIteratorHelperLoose(this._usePlanarModels.keys()), _step6; !(_step6 = _iterator6()).done;) {
+            var _key = _step6.value;
+            var _p = this._usePlanarModels.get(_key);
+            if (_p !== undefined && _p === probe) {
+              this._usePlanarModels["delete"](_key);
+              this.selectPlanarReflectionProbe(_key);
+            }
+          }
+        };
+        _proto._updateCubemapOfModel = function _updateCubemapOfModel(model, probe) {
+          var node = model.node;
+          if (!node) {
+            return;
+          }
+          var meshRender = node.getComponent(MeshRenderer);
+          if (!meshRender) {
+            return;
+          }
+          meshRender.updateProbeCubemap(probe ? probe.cubemap : null);
+          meshRender.updateReflectionProbeId(probe && probe.cubemap ? probe.getProbeId() : -1);
+          if (probe) {
+            meshRender.updateReflectionProbeDataMap(this._dataTexture);
+            if (this._isUsedBlending(model)) {
+              var blendProbe = this._getBlendProbe(model);
+              this._updateBlendProbeInfo(model, probe, blendProbe);
+            }
+          }
+        };
+        _proto._updatePlanarMapOfModel = function _updatePlanarMapOfModel(model, texture, probe) {
+          var meshRender = model.node.getComponent(MeshRenderer);
+          if (meshRender) {
+            meshRender.updateProbePlanarMap(texture);
+            if (probe) {
+              meshRender.updateReflectionProbeId(probe.getProbeId());
+              meshRender.updateReflectionProbeDataMap(this._dataTexture);
+            } else {
+              meshRender.updateReflectionProbeId(-1);
+            }
+          }
+        };
+        _proto._isUsedBlending = function _isUsedBlending(model) {
+          if (model.reflectionProbeType === 3 || model.reflectionProbeType === 4) {
+            return true;
+          }
+          return false;
+        };
+        _proto._updateBlendProbeInfo = function _updateBlendProbeInfo(model, probe, blendProbe) {
+          var node = model.node;
+          if (!node) {
+            return;
+          }
+          var meshRender = node.getComponent(MeshRenderer);
+          if (!meshRender) {
+            return;
+          }
+          {
+            meshRender.updateReflectionProbeBlendId(-1);
+            if (model.reflectionProbeType === 4) {
+              meshRender.updateReflectionProbeBlendWeight(this._calculateBlendWeight(model, probe, blendProbe));
+            }
+          }
+        };
+        _proto._updateBlendCubemap = function _updateBlendCubemap(model, probe) {
+          var node = model.node;
+          if (!node) {
+            return;
+          }
+          if (!this._isUsedBlending(model)) {
+            return;
+          }
+          var meshRender = node.getComponent(MeshRenderer);
+          if (meshRender) {
+            meshRender.updateProbeBlendCubemap(probe.cubemap);
+          }
+        };
+        _proto._calculateBlendWeight = function _calculateBlendWeight(model, probe, blendProbe) {
+          if (blendProbe) {
+            var d1 = Vec3.distance(model.node.worldPosition, probe.node.worldPosition);
+            var d2 = Vec3.distance(model.node.worldPosition, blendProbe.node.worldPosition);
+            return 1.0 - d2 / (d1 + d2);
+          }
+          if (model.reflectionProbeType === 3) {
+            return 0.0;
+          } else if (model.reflectionProbeType === 4) {
+            return this._calculateBlendOfSkybox(model.worldBounds, probe.boundingBox);
+          }
+          return 0.0;
+        };
+        _proto._calculateBlendOfSkybox = function _calculateBlendOfSkybox(aabb1, aabb2) {
+          if (!aabb1) return 1.0;
+          var aMin = new Vec3();
+          var aMax = new Vec3();
+          var bMin = new Vec3();
+          var bMax = new Vec3();
+          Vec3.subtract(aMin, aabb1.center, aabb1.halfExtents);
+          Vec3.add(aMax, aabb1.center, aabb1.halfExtents);
+          Vec3.subtract(bMin, aabb2.center, aabb2.halfExtents);
+          Vec3.add(bMax, aabb2.center, aabb2.halfExtents);
+          var inside = aMin.x <= bMax.x && aMax.x >= bMin.x && aMin.y <= bMax.y && aMax.y >= bMin.y && aMin.z <= bMax.z && aMax.z >= bMin.z;
+          if (inside) {
+            var fullSize = new Vec3();
+            Vec3.multiplyScalar(fullSize, aabb1.halfExtents, 2.0);
+            var boundaryXAdd = aMin.x + fullSize.x <= bMax.x && aMax.x + fullSize.x >= bMin.x;
+            var boundaryXSub = aMin.x - fullSize.x <= bMax.x && aMax.x - fullSize.x >= bMin.x;
+            var boundaryYAdd = aMin.y + fullSize.y <= bMax.y && aMax.y + fullSize.y >= bMin.y;
+            var boundaryYSub = aMin.y - fullSize.y <= bMax.y && aMax.y - fullSize.y >= bMin.y;
+            var boundaryZAdd = aMin.z + fullSize.z <= bMax.z && aMax.z + fullSize.z >= bMin.z;
+            var boundaryZSub = aMin.z - fullSize.z <= bMax.z && aMax.z - fullSize.z >= bMin.z;
+            var weights = [];
+            if (!boundaryXAdd) {
+              var offset = aMax.x - bMax.x;
+              weights.push(offset / fullSize.x);
+            }
+            if (!boundaryXSub) {
+              var _offset = Math.abs(aMin.x - bMin.x);
+              weights.push(_offset / fullSize.x);
+            }
+            if (!boundaryYAdd) {
+              var _offset2 = aMax.y - bMax.y;
+              weights.push(_offset2 / fullSize.y);
+            }
+            if (!boundaryYSub) {
+              var _offset3 = Math.abs(aMin.y - bMin.y);
+              weights.push(_offset3 / fullSize.y);
+            }
+            if (!boundaryZAdd) {
+              var _offset4 = aMax.z - bMax.z;
+              weights.push(_offset4 / fullSize.z);
+            }
+            if (!boundaryZSub) {
+              var _offset5 = Math.abs(aMin.z - bMin.z);
+              weights.push(_offset5 / fullSize.z);
+            }
+            if (weights.length > 0) {
+              weights.sort(function (a, b) {
+                return b - a;
+              });
+              return weights[0];
+            } else {
+              return 0.0;
+            }
+          }
+          return 1.0;
+        };
+        _createClass(ReflectionProbeManager, [{
+          key: "updateForRuntime",
+          get: function get() {
+            return this._updateForRuntime;
+          },
+          set: function set(val) {
+            this._updateForRuntime = val;
+          }
+        }]);
+        return ReflectionProbeManager;
+      }());
+      ReflectionProbeManager.probeManager = undefined;
+      ReflectionProbeManager.probeManager = new ReflectionProbeManager();
+      cclegacy.internal.reflectionProbeManager = ReflectionProbeManager.probeManager;
+
+      new Vec3();
+      new Vec3();
+      new Vec3();
+      new Vec3();
+      new Vec3();
+      new Vec3();
+      new Vec3();
+      new Vec3();
+      new Vec3();
+      new Vec3();
+      new Vec3();
+      new Vec3();
+
+      new Vec3(0, 0, 0);
+      new Vec3(0, 0, 0);
+
+      new Vec3(0, 0, 0);
+      new Vec3(0, 0, 0);
+      new Vec3(0, 0, 0);
+      new Vec3(0, 0, 0);
+      new Vec3(0, 0, 0);
+      new Vec3(0, 0, 0);
+      new Vec3(0, 0, 0);
+
+      new Vec3(0, 0, 0);
+      new Vec3(0, 0, 0);
+
+      new Vec3();
+      function absolute(v) {
+        v.x = Math.abs(v.x);
+        v.y = Math.abs(v.y);
+        v.z = Math.abs(v.z);
+        return v;
+      }
+
+      var _dec$k, _dec2$h, _dec3$g, _dec4$c, _dec5$c, _dec6$6, _dec7$5, _dec8$4, _dec9$4, _dec10$2, _class$k, _class2$i, _initializer$h, _initializer2$f, _initializer3$d, _initializer4$c, _initializer5$9, _initializer6$6, _initializer7$6, _initializer8$6, _initializer9$6, _initializer10$6, _class3$e;
+      var tmpVec3 = v3();
+      var ProbeResolution = {
+        Low_256x256: 256,
+        Medium_512x512: 512,
+        High_768x768: 768
+      };
+      var ReflectionProbe = exports("ReflectionProbe", (_dec$k = ccclass$6('cc.ReflectionProbe'), _dec2$h = type$5(Vec3), _dec3$g = type$5(Enum(ProbeType)), _dec4$c = type$5(Enum(ProbeResolution)), _dec5$c = type$5(Enum(ProbeClearFlag)), _dec6$6 = type$5(Color$1), _dec7$5 = type$5(Layers.BitMask), _dec8$4 = type$5(Camera), _dec9$4 = type$5(CCBoolean), _dec10$2 = type$5(TextureCube), _dec$k(_class$k = (_class2$i = (_class3$e = function (_Component) {
+        _inheritsLoose(ReflectionProbe, _Component);
+        function ReflectionProbe() {
+          var _this;
+          for (var _len = arguments.length, args = new Array(_len), _key = 0; _key < _len; _key++) {
+            args[_key] = arguments[_key];
+          }
+          _this = _Component.call.apply(_Component, [this].concat(args)) || this;
+          _this._lastSize = v3();
+          _this._resolution = _initializer$h && _initializer$h();
+          _this._clearFlag = _initializer2$f && _initializer2$f();
+          _this._backgroundColor = _initializer3$d && _initializer3$d();
+          _this._visibility = _initializer4$c && _initializer4$c();
+          _this._probeType = _initializer5$9 && _initializer5$9();
+          _this._cubemap = _initializer6$6 && _initializer6$6();
+          _this._size = _initializer7$6 && _initializer7$6();
+          _this._sourceCamera = _initializer8$6 && _initializer8$6();
+          _this._probeId = _initializer9$6 && _initializer9$6();
+          _this._fastBake = _initializer10$6 && _initializer10$6();
+          _this._probe = null;
+          _this._previewSphere = null;
+          _this._previewPlane = null;
+          _this._sourceCameraPos = v3();
+          _this._position = v3();
+          return _this;
+        }
+        var _proto = ReflectionProbe.prototype;
+        _proto.onLoad = function onLoad() {
+          this._createProbe();
+        };
+        _proto._handleResize$ = function _handleResize$() {
+          if (this.probe && this.sourceCamera && this.probeType === 1) {
+            this.probe.renderPlanarReflection(this.sourceCamera.camera);
+          }
+        };
+        _proto.onEnable = function onEnable() {
+          if (this._probe) {
+            var probe = ReflectionProbeManager.probeManager.getProbeById(this._probeId);
+            if (probe !== null && probe !== this._probe) {
+              this._probeId = ReflectionProbeManager.probeManager.getNewReflectionProbeId();
+              this._probe.updateProbeId(this._probeId);
+            }
+            ReflectionProbeManager.probeManager.register(this._probe);
+            ReflectionProbeManager.probeManager.onUpdateProbes();
+            this._probe.enable();
+          }
+          screen$1.on('window-resize', this._handleResize$, this);
+          screen$1.on('fullscreen-change', this._handleResize$, this);
+        };
+        _proto.onDisable = function onDisable() {
+          if (this._probe) {
+            ReflectionProbeManager.probeManager.unregister(this._probe);
+            this._probe.disable();
+          }
+          screen$1.off('window-resize', this._handleResize$, this);
+          screen$1.off('fullscreen-change', this._handleResize$, this);
+        };
+        _proto.start = function start() {
+          if (this._sourceCamera && this.probeType === 1) {
+            this.probe.renderPlanarReflection(this.sourceCamera.camera);
+            ReflectionProbeManager.probeManager.filterModelsForPlanarReflection();
+          }
+          ReflectionProbeManager.probeManager.updateProbeData();
+          this.node.getWorldPosition(this._position);
+        };
+        _proto.onDestroy = function onDestroy() {
+          if (this.probe) {
+            this.probe.destroy();
+          }
+        };
+        _proto.update = function update(dt) {
+          if (!this.probe) return;
+          if (this.probeType === 1 && this.sourceCamera) {
+            if (this.sourceCamera.node.hasChangedFlags & 7 || !this._sourceCameraPos.equals(this.sourceCamera.node.getWorldPosition())) {
+              this._sourceCameraPos = this.sourceCamera.node.getWorldPosition();
+              this.probe.renderPlanarReflection(this.sourceCamera.camera);
+            }
+          }
+          if (this.node.hasChangedFlags & 1) {
+            this.probe.updateBoundingBox();
+            ReflectionProbeManager.probeManager.onUpdateProbes();
+            ReflectionProbeManager.probeManager.updateProbeData();
+          }
+          {
+            this.node.getWorldPosition(tmpVec3);
+            if (!this._position.equals(tmpVec3)) {
+              this._position.set(tmpVec3);
+              this.probe.updateBoundingBox();
+              ReflectionProbeManager.probeManager.updateProbeData();
+              ReflectionProbeManager.probeManager.updateProbeOfModels();
+            }
+          }
+        };
+        _proto.clearBakedCubemap = function clearBakedCubemap() {
+          this.cubemap = null;
+          ReflectionProbeManager.probeManager.updateBakedCubemap(this.probe);
+          ReflectionProbeManager.probeManager.updatePreviewSphere(this.probe);
+        };
+        _proto._createProbe = function _createProbe() {
+          if (this._probeId === -1 || ReflectionProbeManager.probeManager.exists(this._probeId)) {
+            this._probeId = ReflectionProbeManager.probeManager.getNewReflectionProbeId();
+          }
+          this._probe = new ReflectionProbe$1(this._probeId);
+          if (this._probe) {
+            var cameraNode = new Node$1('ReflectionProbeCamera');
+            cameraNode.hideFlags |= 8 | 1024;
+            this.node.scene.addChild(cameraNode);
+            this._probe.initialize(this.node, cameraNode);
+            if (this.enabled) {
+              ReflectionProbeManager.probeManager.register(this._probe);
+            }
+            this._probe.resolution = this._resolution;
+            this._probe.clearFlag = this._clearFlag;
+            this._probe.backgroundColor = this._backgroundColor;
+            this._probe.visibility = this._visibility;
+            this._probe.probeType = this._probeType;
+            this._probe.size = this._size;
+            this._probe.cubemap = this._cubemap;
+          }
+        };
+        _createClass(ReflectionProbe, [{
+          key: "size",
+          get: function get() {
+            return this._size;
+          },
+          set: function set(value) {
+            this._size.set(value);
+            absolute(this._size);
+            this.probe.size = this._size;
+            if (this.probe) {
+              this.probe.updateBoundingBox();
+              ReflectionProbeManager.probeManager.onUpdateProbes();
+              ReflectionProbeManager.probeManager.updateProbeData();
+              ReflectionProbeManager.probeManager.updateProbeOfModels();
+            }
+          }
+        }, {
+          key: "probeType",
+          get: function get() {
+            return this._probeType;
+          },
+          set: function set(value) {
+            this.probe.probeType = value;
+            if (value !== this._probeType) {
+              var lastSize = this._size.clone();
+              var lastSizeIsNoExist = Vec3.equals(this._lastSize, Vec3.ZERO);
+              this._probeType = value;
+              if (this._probeType === 0) {
+                if (lastSizeIsNoExist) {
+                  this._size.set(ReflectionProbe.DEFAULT_CUBE_SIZE);
+                }
+                this.probe.switchProbeType(value, null);
+                ReflectionProbeManager.probeManager.clearPlanarReflectionMap(this.probe);
+              } else {
+                if (lastSizeIsNoExist) {
+                  this._size.set(ReflectionProbe.DEFAULT_PLANER_SIZE);
+                }
+                if (!this._sourceCamera) {
+                  warn('the reflection camera is invalid, please set the reflection camera');
+                } else {
+                  this.probe.switchProbeType(value, this._sourceCamera.camera);
+                }
+              }
+              if (!lastSizeIsNoExist) {
+                this._size.set(this._lastSize);
+              }
+              this._lastSize.set(lastSize);
+              this.size = this._size;
+            }
+          }
+        }, {
+          key: "resolution",
+          get: function get() {
+            return this._resolution;
+          },
+          set: function set(value) {
+            this._resolution = value;
+            this.probe.resolution = value;
+          }
+        }, {
+          key: "clearFlag",
+          get: function get() {
+            return this._clearFlag;
+          },
+          set: function set(value) {
+            this._clearFlag = value;
+            this.probe.clearFlag = this._clearFlag;
+          }
+        }, {
+          key: "backgroundColor",
+          get: function get() {
+            return this._backgroundColor;
+          },
+          set: function set(val) {
+            this._backgroundColor = val;
+            this.probe.backgroundColor = this._backgroundColor;
+          }
+        }, {
+          key: "visibility",
+          get: function get() {
+            return this._visibility;
+          },
+          set: function set(val) {
+            this._visibility = val;
+            this.probe.visibility = this._visibility;
+          }
+        }, {
+          key: "sourceCamera",
+          get: function get() {
+            return this._sourceCamera;
+          },
+          set: function set(camera) {
+            this._sourceCamera = camera;
+            if (camera) {
+              this.visibility = camera.visibility;
+              this.clearFlag = camera.clearFlags;
+              this.backgroundColor = camera.clearColor;
+              if (this.probeType === 1) {
+                this.probe.switchProbeType(this.probeType, camera.camera);
+              }
+            }
+          }
+        }, {
+          key: "fastBake",
+          get: function get() {
+            return this._fastBake;
+          },
+          set: function set(val) {
+            this._fastBake = val;
+          }
+        }, {
+          key: "cubemap",
+          get: function get() {
+            return this._cubemap;
+          },
+          set: function set(val) {
+            this._cubemap = val;
+            this.probe.cubemap = val;
+            ReflectionProbeManager.probeManager.onUpdateProbes();
+          }
+        }, {
+          key: "probe",
+          get: function get() {
+            return this._probe;
+          }
+        }, {
+          key: "previewSphere",
+          get: function get() {
+            return this._previewSphere;
+          },
+          set: function set(val) {
+            this._previewSphere = val;
+            if (this.probe) {
+              this.probe.previewSphere = val;
+              if (this._previewSphere) {
+                ReflectionProbeManager.probeManager.updatePreviewSphere(this.probe);
+              }
+            }
+          }
+        }, {
+          key: "previewPlane",
+          get: function get() {
+            return this._previewPlane;
+          },
+          set: function set(val) {
+            this._previewPlane = val;
+            if (this.probe) {
+              this.probe.previewPlane = val;
+              if (this._previewPlane) {
+                ReflectionProbeManager.probeManager.updatePreviewPlane(this.probe);
+              }
+            }
+          }
+        }]);
+        return ReflectionProbe;
+      }(Component), _class3$e.DEFAULT_CUBE_SIZE = v3(1, 1, 1), _class3$e.DEFAULT_PLANER_SIZE = v3(5, 0.5, 5), _class3$e), (_initializer$h = applyDecoratedInitializer(_class2$i.prototype, "_resolution", [serializable$5], function () {
+        return 256;
+      }), _initializer2$f = applyDecoratedInitializer(_class2$i.prototype, "_clearFlag", [serializable$5], function () {
+        return 14;
+      }), _initializer3$d = applyDecoratedInitializer(_class2$i.prototype, "_backgroundColor", [serializable$5], function () {
+        return new Color$1(0, 0, 0, 255);
+      }), _initializer4$c = applyDecoratedInitializer(_class2$i.prototype, "_visibility", [serializable$5], function () {
+        return CAMERA_DEFAULT_MASK;
+      }), _initializer5$9 = applyDecoratedInitializer(_class2$i.prototype, "_probeType", [serializable$5], function () {
+        return 0;
+      }), _initializer6$6 = applyDecoratedInitializer(_class2$i.prototype, "_cubemap", [serializable$5], function () {
+        return null;
+      }), _initializer7$6 = applyDecoratedInitializer(_class2$i.prototype, "_size", [serializable$5], function () {
+        return v3(1, 1, 1);
+      }), _initializer8$6 = applyDecoratedInitializer(_class2$i.prototype, "_sourceCamera", [serializable$5], function () {
+        return null;
+      }), _initializer9$6 = applyDecoratedInitializer(_class2$i.prototype, "_probeId", [serializable$5], function () {
+        return -1;
+      }), _initializer10$6 = applyDecoratedInitializer(_class2$i.prototype, "_fastBake", [serializable$5], function () {
+        return false;
+      }), _applyDecoratedDescriptor(_class2$i.prototype, "size", [_dec2$h], Object.getOwnPropertyDescriptor(_class2$i.prototype, "size"), _class2$i.prototype), _applyDecoratedDescriptor(_class2$i.prototype, "probeType", [_dec3$g], Object.getOwnPropertyDescriptor(_class2$i.prototype, "probeType"), _class2$i.prototype), _applyDecoratedDescriptor(_class2$i.prototype, "resolution", [_dec4$c], Object.getOwnPropertyDescriptor(_class2$i.prototype, "resolution"), _class2$i.prototype), _applyDecoratedDescriptor(_class2$i.prototype, "clearFlag", [_dec5$c], Object.getOwnPropertyDescriptor(_class2$i.prototype, "clearFlag"), _class2$i.prototype), _applyDecoratedDescriptor(_class2$i.prototype, "backgroundColor", [_dec6$6], Object.getOwnPropertyDescriptor(_class2$i.prototype, "backgroundColor"), _class2$i.prototype), _applyDecoratedDescriptor(_class2$i.prototype, "visibility", [_dec7$5], Object.getOwnPropertyDescriptor(_class2$i.prototype, "visibility"), _class2$i.prototype), _applyDecoratedDescriptor(_class2$i.prototype, "sourceCamera", [_dec8$4], Object.getOwnPropertyDescriptor(_class2$i.prototype, "sourceCamera"), _class2$i.prototype), _applyDecoratedDescriptor(_class2$i.prototype, "fastBake", [_dec9$4], Object.getOwnPropertyDescriptor(_class2$i.prototype, "fastBake"), _class2$i.prototype), _applyDecoratedDescriptor(_class2$i.prototype, "cubemap", [_dec10$2], Object.getOwnPropertyDescriptor(_class2$i.prototype, "cubemap"), _class2$i.prototype)), _class2$i)) || _class$k));
+
+      legacyCC.utils = utils;
 
       var AudioEvent;
       (function (AudioEvent) {
@@ -68238,7 +73697,7 @@ System.register([], (function (exports, module) {
       AudioPlayer.maxAudioChannel = 24;
 
       var _dec$j, _class$j, _class2$g, _initializer$g, _class3$c;
-      var AudioClip = exports("AudioClip", (_dec$j = ccclass$3('cc.AudioClip'), _dec$j(_class$j = (_class2$g = (_class3$c = function (_Asset) {
+      var AudioClip = exports("AudioClip", (_dec$j = ccclass$6('cc.AudioClip'), _dec$j(_class$j = (_class2$g = (_class3$c = function (_Asset) {
         _inheritsLoose(AudioClip, _Asset);
         function AudioClip(name) {
           var _this;
@@ -68357,7 +73816,7 @@ System.register([], (function (exports, module) {
           }
         }]);
         return AudioClip;
-      }(Asset), _class3$c.AudioType = AudioType, _class3$c), (_initializer$g = applyDecoratedInitializer(_class2$g.prototype, "_duration", [serializable$2], function () {
+      }(Asset), _class3$c.AudioType = AudioType, _class3$c), (_initializer$g = applyDecoratedInitializer(_class2$g.prototype, "_duration", [serializable$5], function () {
         return 0;
       }), _applyDecoratedDescriptor(_class2$g.prototype, "_nativeDep", [override], Object.getOwnPropertyDescriptor(_class2$g.prototype, "_nativeDep"), _class2$g.prototype)), _class2$g)) || _class$j));
       cclegacy.AudioClip = AudioClip;
@@ -68489,7 +73948,7 @@ System.register([], (function (exports, module) {
         STARTED: "started",
         ENDED: "ended"
       };
-      var AudioSource = (_dec$i = ccclass$3('cc.AudioSource'), _dec2$g = type$2(AudioClip), _dec3$f = type$2(AudioClip), _dec$i(_class$i = (_class2$f = (_class3$b = function (_Component) {
+      var AudioSource = (_dec$i = ccclass$6('cc.AudioSource'), _dec2$g = type$5(AudioClip), _dec3$f = type$5(AudioClip), _dec$i(_class$i = (_class2$f = (_class3$b = function (_Component) {
         _inheritsLoose(AudioSource, _Component);
         function AudioSource() {
           var _this;
@@ -68828,11 +74287,11 @@ System.register([], (function (exports, module) {
         return AudioSource;
       }(Component), _class3$b.AudioState = AudioState, _class3$b.EventType = AudioSourceEventType, _class3$b), (_initializer$f = applyDecoratedInitializer(_class2$f.prototype, "_clip", [_dec2$g], function () {
         return null;
-      }), _initializer2$e = applyDecoratedInitializer(_class2$f.prototype, "_loop", [serializable$2], function () {
+      }), _initializer2$e = applyDecoratedInitializer(_class2$f.prototype, "_loop", [serializable$5], function () {
         return false;
-      }), _initializer3$c = applyDecoratedInitializer(_class2$f.prototype, "_playOnAwake", [serializable$2], function () {
+      }), _initializer3$c = applyDecoratedInitializer(_class2$f.prototype, "_playOnAwake", [serializable$5], function () {
         return true;
-      }), _initializer4$b = applyDecoratedInitializer(_class2$f.prototype, "_volume", [serializable$2], function () {
+      }), _initializer4$b = applyDecoratedInitializer(_class2$f.prototype, "_volume", [serializable$5], function () {
         return 1;
       }), _applyDecoratedDescriptor(_class2$f.prototype, "clip", [_dec3$f], Object.getOwnPropertyDescriptor(_class2$f.prototype, "clip"), _class2$f.prototype)), _class2$f)) || _class$i); exports({ AudioSource: AudioSource, AudioSourceComponent: AudioSource });
 
@@ -86028,7 +91487,7 @@ System.register([], (function (exports, module) {
       var ButtonEventType = {
         CLICK: "click"
       };
-      var Button = (_dec$h = ccclass$3('cc.Button'), _dec2$f = executionOrder(110), _dec3$e = requireComponent(UITransform), _dec4$b = type$2(Node$1), _dec5$b = type$2(Transition), _dec6$5 = type$2(SpriteFrame), _dec7$4 = type$2(SpriteFrame), _dec8$3 = type$2(SpriteFrame), _dec9$3 = type$2(SpriteFrame), _dec10$1 = type$2([EventHandler]), _dec$h(_class$h = _dec2$f(_class$h = _dec3$e(_class$h = (_class2$e = (_class3$a = function (_Component) {
+      var Button = (_dec$h = ccclass$6('cc.Button'), _dec2$f = executionOrder$1(110), _dec3$e = requireComponent(UITransform), _dec4$b = type$5(Node$1), _dec5$b = type$5(Transition), _dec6$5 = type$5(SpriteFrame), _dec7$4 = type$5(SpriteFrame), _dec8$3 = type$5(SpriteFrame), _dec9$3 = type$5(SpriteFrame), _dec10$1 = type$5([EventHandler]), _dec$h(_class$h = _dec2$f(_class$h = _dec3$e(_class$h = (_class2$e = (_class3$a = function (_Component) {
         _inheritsLoose(Button, _Component);
         function Button() {
           var _this;
@@ -86615,33 +92074,33 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Button;
-      }(Component), _class3$a.Transition = Transition, _class3$a.EventType = ButtonEventType, _class3$a), (_applyDecoratedDescriptor(_class2$e.prototype, "target", [_dec4$b], Object.getOwnPropertyDescriptor(_class2$e.prototype, "target"), _class2$e.prototype), _applyDecoratedDescriptor(_class2$e.prototype, "transition", [_dec5$b], Object.getOwnPropertyDescriptor(_class2$e.prototype, "transition"), _class2$e.prototype), _applyDecoratedDescriptor(_class2$e.prototype, "normalSprite", [_dec6$5], Object.getOwnPropertyDescriptor(_class2$e.prototype, "normalSprite"), _class2$e.prototype), _applyDecoratedDescriptor(_class2$e.prototype, "pressedSprite", [_dec7$4], Object.getOwnPropertyDescriptor(_class2$e.prototype, "pressedSprite"), _class2$e.prototype), _applyDecoratedDescriptor(_class2$e.prototype, "hoverSprite", [_dec8$3], Object.getOwnPropertyDescriptor(_class2$e.prototype, "hoverSprite"), _class2$e.prototype), _applyDecoratedDescriptor(_class2$e.prototype, "disabledSprite", [_dec9$3], Object.getOwnPropertyDescriptor(_class2$e.prototype, "disabledSprite"), _class2$e.prototype), _initializer$e = applyDecoratedInitializer(_class2$e.prototype, "clickEvents", [_dec10$1, serializable$2], function () {
+      }(Component), _class3$a.Transition = Transition, _class3$a.EventType = ButtonEventType, _class3$a), (_applyDecoratedDescriptor(_class2$e.prototype, "target", [_dec4$b], Object.getOwnPropertyDescriptor(_class2$e.prototype, "target"), _class2$e.prototype), _applyDecoratedDescriptor(_class2$e.prototype, "transition", [_dec5$b], Object.getOwnPropertyDescriptor(_class2$e.prototype, "transition"), _class2$e.prototype), _applyDecoratedDescriptor(_class2$e.prototype, "normalSprite", [_dec6$5], Object.getOwnPropertyDescriptor(_class2$e.prototype, "normalSprite"), _class2$e.prototype), _applyDecoratedDescriptor(_class2$e.prototype, "pressedSprite", [_dec7$4], Object.getOwnPropertyDescriptor(_class2$e.prototype, "pressedSprite"), _class2$e.prototype), _applyDecoratedDescriptor(_class2$e.prototype, "hoverSprite", [_dec8$3], Object.getOwnPropertyDescriptor(_class2$e.prototype, "hoverSprite"), _class2$e.prototype), _applyDecoratedDescriptor(_class2$e.prototype, "disabledSprite", [_dec9$3], Object.getOwnPropertyDescriptor(_class2$e.prototype, "disabledSprite"), _class2$e.prototype), _initializer$e = applyDecoratedInitializer(_class2$e.prototype, "clickEvents", [_dec10$1, serializable$5], function () {
         return [];
-      }), _initializer2$d = applyDecoratedInitializer(_class2$e.prototype, "_interactable", [serializable$2], function () {
+      }), _initializer2$d = applyDecoratedInitializer(_class2$e.prototype, "_interactable", [serializable$5], function () {
         return true;
-      }), _initializer3$b = applyDecoratedInitializer(_class2$e.prototype, "_transition", [serializable$2], function () {
+      }), _initializer3$b = applyDecoratedInitializer(_class2$e.prototype, "_transition", [serializable$5], function () {
         return 0;
-      }), _initializer4$a = applyDecoratedInitializer(_class2$e.prototype, "_normalColor", [serializable$2], function () {
+      }), _initializer4$a = applyDecoratedInitializer(_class2$e.prototype, "_normalColor", [serializable$5], function () {
         return Color$1.WHITE.clone();
-      }), _initializer5$8 = applyDecoratedInitializer(_class2$e.prototype, "_hoverColor", [serializable$2], function () {
+      }), _initializer5$8 = applyDecoratedInitializer(_class2$e.prototype, "_hoverColor", [serializable$5], function () {
         return new Color$1(211, 211, 211, 255);
-      }), _initializer6$5 = applyDecoratedInitializer(_class2$e.prototype, "_pressedColor", [serializable$2], function () {
+      }), _initializer6$5 = applyDecoratedInitializer(_class2$e.prototype, "_pressedColor", [serializable$5], function () {
         return Color$1.WHITE.clone();
-      }), _initializer7$5 = applyDecoratedInitializer(_class2$e.prototype, "_disabledColor", [serializable$2], function () {
+      }), _initializer7$5 = applyDecoratedInitializer(_class2$e.prototype, "_disabledColor", [serializable$5], function () {
         return new Color$1(124, 124, 124, 255);
-      }), _initializer8$5 = applyDecoratedInitializer(_class2$e.prototype, "_normalSprite", [serializable$2], function () {
+      }), _initializer8$5 = applyDecoratedInitializer(_class2$e.prototype, "_normalSprite", [serializable$5], function () {
         return null;
-      }), _initializer9$5 = applyDecoratedInitializer(_class2$e.prototype, "_hoverSprite", [serializable$2], function () {
+      }), _initializer9$5 = applyDecoratedInitializer(_class2$e.prototype, "_hoverSprite", [serializable$5], function () {
         return null;
-      }), _initializer10$5 = applyDecoratedInitializer(_class2$e.prototype, "_pressedSprite", [serializable$2], function () {
+      }), _initializer10$5 = applyDecoratedInitializer(_class2$e.prototype, "_pressedSprite", [serializable$5], function () {
         return null;
-      }), _initializer11$5 = applyDecoratedInitializer(_class2$e.prototype, "_disabledSprite", [serializable$2], function () {
+      }), _initializer11$5 = applyDecoratedInitializer(_class2$e.prototype, "_disabledSprite", [serializable$5], function () {
         return null;
-      }), _initializer12$4 = applyDecoratedInitializer(_class2$e.prototype, "_duration", [serializable$2], function () {
+      }), _initializer12$4 = applyDecoratedInitializer(_class2$e.prototype, "_duration", [serializable$5], function () {
         return 0.1;
-      }), _initializer13$3 = applyDecoratedInitializer(_class2$e.prototype, "_zoomScale", [serializable$2], function () {
+      }), _initializer13$3 = applyDecoratedInitializer(_class2$e.prototype, "_zoomScale", [serializable$5], function () {
         return 1.2;
-      }), _initializer14$2 = applyDecoratedInitializer(_class2$e.prototype, "_target", [serializable$2], function () {
+      }), _initializer14$2 = applyDecoratedInitializer(_class2$e.prototype, "_target", [serializable$5], function () {
         return null;
       })), _class2$e)) || _class$h) || _class$h) || _class$h); exports({ Button: Button, ButtonComponent: Button });
       legacyCC.Button = Button;
@@ -87268,7 +92727,7 @@ System.register([], (function (exports, module) {
         XR_EDITING_DID_BEGAN: "xr-editing-did-began",
         XR_EDITING_DID_ENDED: "xr-editing-did-ended"
       };
-      var EditBox = (_dec$g = ccclass$3('cc.EditBox'), _dec2$e = executionOrder(110), _dec3$d = requireComponent(UITransform), _dec4$a = type$2(Label), _dec5$a = type$2(Label), _dec6$4 = type$2(SpriteFrame), _dec7$3 = type$2(InputFlag), _dec8$2 = type$2(InputMode), _dec9$2 = type$2(KeyboardReturnType), _dec10 = type$2([EventHandler]), _dec11 = type$2([EventHandler]), _dec12 = type$2([EventHandler]), _dec13 = type$2([EventHandler]), _dec$g(_class$g = _dec2$e(_class$g = _dec3$d(_class$g = (_class2$d = (_class3$9 = function (_Component) {
+      var EditBox = (_dec$g = ccclass$6('cc.EditBox'), _dec2$e = executionOrder$1(110), _dec3$d = requireComponent(UITransform), _dec4$a = type$5(Label), _dec5$a = type$5(Label), _dec6$4 = type$5(SpriteFrame), _dec7$3 = type$5(InputFlag), _dec8$2 = type$5(InputMode), _dec9$2 = type$5(KeyboardReturnType), _dec10 = type$5([EventHandler]), _dec11 = type$5([EventHandler]), _dec12 = type$5([EventHandler]), _dec13 = type$5([EventHandler]), _dec$g(_class$g = _dec2$e(_class$g = _dec3$d(_class$g = (_class2$d = (_class3$9 = function (_Component) {
         _inheritsLoose(EditBox, _Component);
         function EditBox() {
           var _this;
@@ -87709,31 +93168,31 @@ System.register([], (function (exports, module) {
           }
         }]);
         return EditBox;
-      }(Component), _class3$9._EditBoxImpl = EditBoxImplBase, _class3$9.KeyboardReturnType = KeyboardReturnType, _class3$9.InputFlag = InputFlag, _class3$9.InputMode = InputMode, _class3$9.EventType = EditBoxEventType, _class3$9), (_applyDecoratedDescriptor(_class2$d.prototype, "textLabel", [_dec4$a], Object.getOwnPropertyDescriptor(_class2$d.prototype, "textLabel"), _class2$d.prototype), _applyDecoratedDescriptor(_class2$d.prototype, "placeholderLabel", [_dec5$a], Object.getOwnPropertyDescriptor(_class2$d.prototype, "placeholderLabel"), _class2$d.prototype), _applyDecoratedDescriptor(_class2$d.prototype, "backgroundImage", [_dec6$4], Object.getOwnPropertyDescriptor(_class2$d.prototype, "backgroundImage"), _class2$d.prototype), _applyDecoratedDescriptor(_class2$d.prototype, "inputFlag", [_dec7$3], Object.getOwnPropertyDescriptor(_class2$d.prototype, "inputFlag"), _class2$d.prototype), _applyDecoratedDescriptor(_class2$d.prototype, "inputMode", [_dec8$2], Object.getOwnPropertyDescriptor(_class2$d.prototype, "inputMode"), _class2$d.prototype), _applyDecoratedDescriptor(_class2$d.prototype, "returnType", [_dec9$2], Object.getOwnPropertyDescriptor(_class2$d.prototype, "returnType"), _class2$d.prototype), _initializer$d = applyDecoratedInitializer(_class2$d.prototype, "editingDidBegan", [_dec10, serializable$2], function () {
+      }(Component), _class3$9._EditBoxImpl = EditBoxImplBase, _class3$9.KeyboardReturnType = KeyboardReturnType, _class3$9.InputFlag = InputFlag, _class3$9.InputMode = InputMode, _class3$9.EventType = EditBoxEventType, _class3$9), (_applyDecoratedDescriptor(_class2$d.prototype, "textLabel", [_dec4$a], Object.getOwnPropertyDescriptor(_class2$d.prototype, "textLabel"), _class2$d.prototype), _applyDecoratedDescriptor(_class2$d.prototype, "placeholderLabel", [_dec5$a], Object.getOwnPropertyDescriptor(_class2$d.prototype, "placeholderLabel"), _class2$d.prototype), _applyDecoratedDescriptor(_class2$d.prototype, "backgroundImage", [_dec6$4], Object.getOwnPropertyDescriptor(_class2$d.prototype, "backgroundImage"), _class2$d.prototype), _applyDecoratedDescriptor(_class2$d.prototype, "inputFlag", [_dec7$3], Object.getOwnPropertyDescriptor(_class2$d.prototype, "inputFlag"), _class2$d.prototype), _applyDecoratedDescriptor(_class2$d.prototype, "inputMode", [_dec8$2], Object.getOwnPropertyDescriptor(_class2$d.prototype, "inputMode"), _class2$d.prototype), _applyDecoratedDescriptor(_class2$d.prototype, "returnType", [_dec9$2], Object.getOwnPropertyDescriptor(_class2$d.prototype, "returnType"), _class2$d.prototype), _initializer$d = applyDecoratedInitializer(_class2$d.prototype, "editingDidBegan", [_dec10, serializable$5], function () {
         return [];
-      }), _initializer2$c = applyDecoratedInitializer(_class2$d.prototype, "textChanged", [_dec11, serializable$2], function () {
+      }), _initializer2$c = applyDecoratedInitializer(_class2$d.prototype, "textChanged", [_dec11, serializable$5], function () {
         return [];
-      }), _initializer3$a = applyDecoratedInitializer(_class2$d.prototype, "editingDidEnded", [_dec12, serializable$2], function () {
+      }), _initializer3$a = applyDecoratedInitializer(_class2$d.prototype, "editingDidEnded", [_dec12, serializable$5], function () {
         return [];
-      }), _initializer4$9 = applyDecoratedInitializer(_class2$d.prototype, "editingReturn", [_dec13, serializable$2], function () {
+      }), _initializer4$9 = applyDecoratedInitializer(_class2$d.prototype, "editingReturn", [_dec13, serializable$5], function () {
         return [];
-      }), _initializer5$7 = applyDecoratedInitializer(_class2$d.prototype, "_textLabel", [serializable$2], function () {
+      }), _initializer5$7 = applyDecoratedInitializer(_class2$d.prototype, "_textLabel", [serializable$5], function () {
         return null;
-      }), _initializer6$4 = applyDecoratedInitializer(_class2$d.prototype, "_placeholderLabel", [serializable$2], function () {
+      }), _initializer6$4 = applyDecoratedInitializer(_class2$d.prototype, "_placeholderLabel", [serializable$5], function () {
         return null;
-      }), _initializer7$4 = applyDecoratedInitializer(_class2$d.prototype, "_returnType", [serializable$2], function () {
+      }), _initializer7$4 = applyDecoratedInitializer(_class2$d.prototype, "_returnType", [serializable$5], function () {
         return 0;
-      }), _initializer8$4 = applyDecoratedInitializer(_class2$d.prototype, "_string", [serializable$2], function () {
+      }), _initializer8$4 = applyDecoratedInitializer(_class2$d.prototype, "_string", [serializable$5], function () {
         return '';
-      }), _initializer9$4 = applyDecoratedInitializer(_class2$d.prototype, "_tabIndex", [serializable$2], function () {
+      }), _initializer9$4 = applyDecoratedInitializer(_class2$d.prototype, "_tabIndex", [serializable$5], function () {
         return 0;
-      }), _initializer10$4 = applyDecoratedInitializer(_class2$d.prototype, "_backgroundImage", [serializable$2], function () {
+      }), _initializer10$4 = applyDecoratedInitializer(_class2$d.prototype, "_backgroundImage", [serializable$5], function () {
         return null;
-      }), _initializer11$4 = applyDecoratedInitializer(_class2$d.prototype, "_inputFlag", [serializable$2], function () {
+      }), _initializer11$4 = applyDecoratedInitializer(_class2$d.prototype, "_inputFlag", [serializable$5], function () {
         return 5;
-      }), _initializer12$3 = applyDecoratedInitializer(_class2$d.prototype, "_inputMode", [serializable$2], function () {
+      }), _initializer12$3 = applyDecoratedInitializer(_class2$d.prototype, "_inputMode", [serializable$5], function () {
         return 0;
-      }), _initializer13$2 = applyDecoratedInitializer(_class2$d.prototype, "_maxLength", [serializable$2], function () {
+      }), _initializer13$2 = applyDecoratedInitializer(_class2$d.prototype, "_maxLength", [serializable$5], function () {
         return 20;
       })), _class2$d)) || _class$g) || _class$g) || _class$g); exports({ EditBox: EditBox, EditBoxComponent: EditBox });
       if (typeof window === 'object' && typeof document === 'object' && true && true && true) {
@@ -87777,7 +93236,7 @@ System.register([], (function (exports, module) {
       };
       ccenum(LayoutConstraint);
       var _tempVec3$2 = new Vec3();
-      var Layout = (_dec$f = ccclass$3('cc.Layout'), _dec2$d = executionOrder(110), _dec3$c = requireComponent(UITransform), _dec4$9 = type$2(LayoutType), _dec5$9 = type$2(LayoutResizeMode), _dec6$3 = type$2(LayoutAxisDirection), _dec7$2 = type$2(LayoutVerticalDirection), _dec8$1 = type$2(LayoutHorizontalDirection), _dec9$1 = type$2(LayoutConstraint), _dec$f(_class$f = _dec2$d(_class$f = _dec3$c(_class$f = (_class2$c = (_class3$8 = function (_Component) {
+      var Layout = (_dec$f = ccclass$6('cc.Layout'), _dec2$d = executionOrder$1(110), _dec3$c = requireComponent(UITransform), _dec4$9 = type$5(LayoutType), _dec5$9 = type$5(LayoutResizeMode), _dec6$3 = type$5(LayoutAxisDirection), _dec7$2 = type$5(LayoutVerticalDirection), _dec8$1 = type$5(LayoutHorizontalDirection), _dec9$1 = type$5(LayoutConstraint), _dec$f(_class$f = _dec2$d(_class$f = _dec3$c(_class$f = (_class2$c = (_class3$8 = function (_Component) {
         _inheritsLoose(Layout, _Component);
         function Layout() {
           var _this;
@@ -88430,37 +93889,37 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Layout;
-      }(Component), _class3$8.Type = LayoutType, _class3$8.VerticalDirection = LayoutVerticalDirection, _class3$8.HorizontalDirection = LayoutHorizontalDirection, _class3$8.ResizeMode = LayoutResizeMode, _class3$8.AxisDirection = LayoutAxisDirection, _class3$8.Constraint = LayoutConstraint, _class3$8), (_applyDecoratedDescriptor(_class2$c.prototype, "type", [_dec4$9], Object.getOwnPropertyDescriptor(_class2$c.prototype, "type"), _class2$c.prototype), _applyDecoratedDescriptor(_class2$c.prototype, "resizeMode", [_dec5$9], Object.getOwnPropertyDescriptor(_class2$c.prototype, "resizeMode"), _class2$c.prototype), _applyDecoratedDescriptor(_class2$c.prototype, "startAxis", [_dec6$3], Object.getOwnPropertyDescriptor(_class2$c.prototype, "startAxis"), _class2$c.prototype), _applyDecoratedDescriptor(_class2$c.prototype, "verticalDirection", [_dec7$2], Object.getOwnPropertyDescriptor(_class2$c.prototype, "verticalDirection"), _class2$c.prototype), _applyDecoratedDescriptor(_class2$c.prototype, "horizontalDirection", [_dec8$1], Object.getOwnPropertyDescriptor(_class2$c.prototype, "horizontalDirection"), _class2$c.prototype), _applyDecoratedDescriptor(_class2$c.prototype, "constraint", [_dec9$1], Object.getOwnPropertyDescriptor(_class2$c.prototype, "constraint"), _class2$c.prototype), _initializer$c = applyDecoratedInitializer(_class2$c.prototype, "_resizeMode", [serializable$2], function () {
+      }(Component), _class3$8.Type = LayoutType, _class3$8.VerticalDirection = LayoutVerticalDirection, _class3$8.HorizontalDirection = LayoutHorizontalDirection, _class3$8.ResizeMode = LayoutResizeMode, _class3$8.AxisDirection = LayoutAxisDirection, _class3$8.Constraint = LayoutConstraint, _class3$8), (_applyDecoratedDescriptor(_class2$c.prototype, "type", [_dec4$9], Object.getOwnPropertyDescriptor(_class2$c.prototype, "type"), _class2$c.prototype), _applyDecoratedDescriptor(_class2$c.prototype, "resizeMode", [_dec5$9], Object.getOwnPropertyDescriptor(_class2$c.prototype, "resizeMode"), _class2$c.prototype), _applyDecoratedDescriptor(_class2$c.prototype, "startAxis", [_dec6$3], Object.getOwnPropertyDescriptor(_class2$c.prototype, "startAxis"), _class2$c.prototype), _applyDecoratedDescriptor(_class2$c.prototype, "verticalDirection", [_dec7$2], Object.getOwnPropertyDescriptor(_class2$c.prototype, "verticalDirection"), _class2$c.prototype), _applyDecoratedDescriptor(_class2$c.prototype, "horizontalDirection", [_dec8$1], Object.getOwnPropertyDescriptor(_class2$c.prototype, "horizontalDirection"), _class2$c.prototype), _applyDecoratedDescriptor(_class2$c.prototype, "constraint", [_dec9$1], Object.getOwnPropertyDescriptor(_class2$c.prototype, "constraint"), _class2$c.prototype), _initializer$c = applyDecoratedInitializer(_class2$c.prototype, "_resizeMode", [serializable$5], function () {
         return 0;
-      }), _initializer2$b = applyDecoratedInitializer(_class2$c.prototype, "_layoutType", [serializable$2], function () {
+      }), _initializer2$b = applyDecoratedInitializer(_class2$c.prototype, "_layoutType", [serializable$5], function () {
         return 0;
-      }), _initializer3$9 = applyDecoratedInitializer(_class2$c.prototype, "_cellSize", [serializable$2], function () {
+      }), _initializer3$9 = applyDecoratedInitializer(_class2$c.prototype, "_cellSize", [serializable$5], function () {
         return new Size$1(40, 40);
-      }), _initializer4$8 = applyDecoratedInitializer(_class2$c.prototype, "_startAxis", [serializable$2], function () {
+      }), _initializer4$8 = applyDecoratedInitializer(_class2$c.prototype, "_startAxis", [serializable$5], function () {
         return 0;
-      }), _initializer5$6 = applyDecoratedInitializer(_class2$c.prototype, "_paddingLeft", [serializable$2], function () {
+      }), _initializer5$6 = applyDecoratedInitializer(_class2$c.prototype, "_paddingLeft", [serializable$5], function () {
         return 0;
-      }), _initializer6$3 = applyDecoratedInitializer(_class2$c.prototype, "_paddingRight", [serializable$2], function () {
+      }), _initializer6$3 = applyDecoratedInitializer(_class2$c.prototype, "_paddingRight", [serializable$5], function () {
         return 0;
-      }), _initializer7$3 = applyDecoratedInitializer(_class2$c.prototype, "_paddingTop", [serializable$2], function () {
+      }), _initializer7$3 = applyDecoratedInitializer(_class2$c.prototype, "_paddingTop", [serializable$5], function () {
         return 0;
-      }), _initializer8$3 = applyDecoratedInitializer(_class2$c.prototype, "_paddingBottom", [serializable$2], function () {
+      }), _initializer8$3 = applyDecoratedInitializer(_class2$c.prototype, "_paddingBottom", [serializable$5], function () {
         return 0;
-      }), _initializer9$3 = applyDecoratedInitializer(_class2$c.prototype, "_spacingX", [serializable$2], function () {
+      }), _initializer9$3 = applyDecoratedInitializer(_class2$c.prototype, "_spacingX", [serializable$5], function () {
         return 0;
-      }), _initializer10$3 = applyDecoratedInitializer(_class2$c.prototype, "_spacingY", [serializable$2], function () {
+      }), _initializer10$3 = applyDecoratedInitializer(_class2$c.prototype, "_spacingY", [serializable$5], function () {
         return 0;
-      }), _initializer11$3 = applyDecoratedInitializer(_class2$c.prototype, "_verticalDirection", [serializable$2], function () {
+      }), _initializer11$3 = applyDecoratedInitializer(_class2$c.prototype, "_verticalDirection", [serializable$5], function () {
         return 1;
-      }), _initializer12$2 = applyDecoratedInitializer(_class2$c.prototype, "_horizontalDirection", [serializable$2], function () {
+      }), _initializer12$2 = applyDecoratedInitializer(_class2$c.prototype, "_horizontalDirection", [serializable$5], function () {
         return 0;
-      }), _initializer13$1 = applyDecoratedInitializer(_class2$c.prototype, "_constraint", [serializable$2], function () {
+      }), _initializer13$1 = applyDecoratedInitializer(_class2$c.prototype, "_constraint", [serializable$5], function () {
         return 0;
-      }), _initializer14$1 = applyDecoratedInitializer(_class2$c.prototype, "_constraintNum", [serializable$2], function () {
+      }), _initializer14$1 = applyDecoratedInitializer(_class2$c.prototype, "_constraintNum", [serializable$5], function () {
         return 2;
-      }), _initializer15$1 = applyDecoratedInitializer(_class2$c.prototype, "_affectedByScale", [serializable$2], function () {
+      }), _initializer15$1 = applyDecoratedInitializer(_class2$c.prototype, "_affectedByScale", [serializable$5], function () {
         return false;
-      }), _initializer16$1 = applyDecoratedInitializer(_class2$c.prototype, "_isAlign", [serializable$2], function () {
+      }), _initializer16$1 = applyDecoratedInitializer(_class2$c.prototype, "_isAlign", [serializable$5], function () {
         return false;
       })), _class2$c)) || _class$f) || _class$f) || _class$f); exports({ Layout: Layout, LayoutComponent: Layout });
       legacyCC.Layout = Layout;
@@ -88472,7 +93931,7 @@ System.register([], (function (exports, module) {
         FILLED: 2
       };
       Enum(Mode);
-      var ProgressBar = (_dec$e = ccclass$3('cc.ProgressBar'), _dec2$c = executionOrder(110), _dec3$b = requireComponent(UITransform), _dec4$8 = type$2(Sprite), _dec5$8 = type$2(Mode), _dec$e(_class$e = _dec2$c(_class$e = _dec3$b(_class$e = (_class2$b = (_class3$7 = function (_Component) {
+      var ProgressBar = (_dec$e = ccclass$6('cc.ProgressBar'), _dec2$c = executionOrder$1(110), _dec3$b = requireComponent(UITransform), _dec4$8 = type$5(Sprite), _dec5$8 = type$5(Mode), _dec$e(_class$e = _dec2$c(_class$e = _dec3$b(_class$e = (_class2$b = (_class3$7 = function (_Component) {
         _inheritsLoose(ProgressBar, _Component);
         function ProgressBar() {
           var _this;
@@ -88652,15 +94111,15 @@ System.register([], (function (exports, module) {
           }
         }]);
         return ProgressBar;
-      }(Component), _class3$7.Mode = Mode, _class3$7), (_applyDecoratedDescriptor(_class2$b.prototype, "barSprite", [_dec4$8], Object.getOwnPropertyDescriptor(_class2$b.prototype, "barSprite"), _class2$b.prototype), _applyDecoratedDescriptor(_class2$b.prototype, "mode", [_dec5$8], Object.getOwnPropertyDescriptor(_class2$b.prototype, "mode"), _class2$b.prototype), _initializer$b = applyDecoratedInitializer(_class2$b.prototype, "_barSprite", [serializable$2], function () {
+      }(Component), _class3$7.Mode = Mode, _class3$7), (_applyDecoratedDescriptor(_class2$b.prototype, "barSprite", [_dec4$8], Object.getOwnPropertyDescriptor(_class2$b.prototype, "barSprite"), _class2$b.prototype), _applyDecoratedDescriptor(_class2$b.prototype, "mode", [_dec5$8], Object.getOwnPropertyDescriptor(_class2$b.prototype, "mode"), _class2$b.prototype), _initializer$b = applyDecoratedInitializer(_class2$b.prototype, "_barSprite", [serializable$5], function () {
         return null;
-      }), _initializer2$a = applyDecoratedInitializer(_class2$b.prototype, "_mode", [serializable$2], function () {
+      }), _initializer2$a = applyDecoratedInitializer(_class2$b.prototype, "_mode", [serializable$5], function () {
         return 0;
-      }), _initializer3$8 = applyDecoratedInitializer(_class2$b.prototype, "_totalLength", [serializable$2], function () {
+      }), _initializer3$8 = applyDecoratedInitializer(_class2$b.prototype, "_totalLength", [serializable$5], function () {
         return 1;
-      }), _initializer4$7 = applyDecoratedInitializer(_class2$b.prototype, "_progress", [serializable$2], function () {
+      }), _initializer4$7 = applyDecoratedInitializer(_class2$b.prototype, "_progress", [serializable$5], function () {
         return 0.1;
-      }), _initializer5$5 = applyDecoratedInitializer(_class2$b.prototype, "_reverse", [serializable$2], function () {
+      }), _initializer5$5 = applyDecoratedInitializer(_class2$b.prototype, "_reverse", [serializable$5], function () {
         return false;
       })), _class2$b)) || _class$e) || _class$e) || _class$e); exports({ ProgressBar: ProgressBar, ProgressBarComponent: ProgressBar });
       legacyCC.ProgressBar = ProgressBar;
@@ -88678,7 +94137,7 @@ System.register([], (function (exports, module) {
         VERTICAL: 1
       };
       ccenum(ScrollBarDirection);
-      var ScrollBar = (_dec$d = ccclass$3('cc.ScrollBar'), _dec2$b = executionOrder(110), _dec3$a = requireComponent(UITransform), _dec4$7 = type$2(Sprite), _dec5$7 = type$2(ScrollBarDirection), _dec$d(_class$d = _dec2$b(_class$d = _dec3$a(_class$d = (_class2$a = (_class3$6 = function (_Component) {
+      var ScrollBar = (_dec$d = ccclass$6('cc.ScrollBar'), _dec2$b = executionOrder$1(110), _dec3$a = requireComponent(UITransform), _dec4$7 = type$5(Sprite), _dec5$7 = type$5(ScrollBarDirection), _dec$d(_class$d = _dec2$b(_class$d = _dec3$a(_class$d = (_class2$a = (_class3$6 = function (_Component) {
         _inheritsLoose(ScrollBar, _Component);
         function ScrollBar() {
           var _this;
@@ -88961,21 +94420,21 @@ System.register([], (function (exports, module) {
           }
         }]);
         return ScrollBar;
-      }(Component), _class3$6.Direction = ScrollBarDirection, _class3$6), (_applyDecoratedDescriptor(_class2$a.prototype, "handle", [_dec4$7], Object.getOwnPropertyDescriptor(_class2$a.prototype, "handle"), _class2$a.prototype), _applyDecoratedDescriptor(_class2$a.prototype, "direction", [_dec5$7], Object.getOwnPropertyDescriptor(_class2$a.prototype, "direction"), _class2$a.prototype), _initializer$a = applyDecoratedInitializer(_class2$a.prototype, "_scrollView", [serializable$2], function () {
+      }(Component), _class3$6.Direction = ScrollBarDirection, _class3$6), (_applyDecoratedDescriptor(_class2$a.prototype, "handle", [_dec4$7], Object.getOwnPropertyDescriptor(_class2$a.prototype, "handle"), _class2$a.prototype), _applyDecoratedDescriptor(_class2$a.prototype, "direction", [_dec5$7], Object.getOwnPropertyDescriptor(_class2$a.prototype, "direction"), _class2$a.prototype), _initializer$a = applyDecoratedInitializer(_class2$a.prototype, "_scrollView", [serializable$5], function () {
         return null;
-      }), _initializer2$9 = applyDecoratedInitializer(_class2$a.prototype, "_handle", [serializable$2], function () {
+      }), _initializer2$9 = applyDecoratedInitializer(_class2$a.prototype, "_handle", [serializable$5], function () {
         return null;
-      }), _initializer3$7 = applyDecoratedInitializer(_class2$a.prototype, "_direction", [serializable$2], function () {
+      }), _initializer3$7 = applyDecoratedInitializer(_class2$a.prototype, "_direction", [serializable$5], function () {
         return 0;
-      }), _initializer4$6 = applyDecoratedInitializer(_class2$a.prototype, "_enableAutoHide", [serializable$2], function () {
+      }), _initializer4$6 = applyDecoratedInitializer(_class2$a.prototype, "_enableAutoHide", [serializable$5], function () {
         return false;
-      }), _initializer5$4 = applyDecoratedInitializer(_class2$a.prototype, "_autoHideTime", [serializable$2], function () {
+      }), _initializer5$4 = applyDecoratedInitializer(_class2$a.prototype, "_autoHideTime", [serializable$5], function () {
         return 1.0;
       })), _class2$a)) || _class$d) || _class$d) || _class$d); exports({ ScrollBar: ScrollBar, ScrollBarComponent: ScrollBar });
       legacyCC.ScrollBar = ScrollBar;
 
       var _dec$c, _dec2$a, _class$c;
-      var ViewGroup = exports("ViewGroup", (_dec$c = ccclass$3('cc.ViewGroup'), _dec2$a = executionOrder(110), _dec$c(_class$c = _dec2$a(_class$c = function (_Component) {
+      var ViewGroup = exports("ViewGroup", (_dec$c = ccclass$6('cc.ViewGroup'), _dec2$a = executionOrder$1(110), _dec$c(_class$c = _dec2$a(_class$c = function (_Component) {
         _inheritsLoose(ViewGroup, _Component);
         function ViewGroup() {
           return _Component.apply(this, arguments) || this;
@@ -89043,7 +94502,7 @@ System.register([], (function (exports, module) {
         SCROLL_ENG_WITH_THRESHOLD: "scroll-ended-with-threshold",
         TOUCH_UP: "touch-up"
       };
-      var ScrollView = (_dec$b = ccclass$3('cc.ScrollView'), _dec2$9 = executionOrder(110), _dec3$9 = requireComponent(UITransform), _dec4$6 = type$2(Node$1), _dec5$6 = type$2(ScrollBar), _dec6$2 = type$2(ScrollBar), _dec7$1 = type$2([EventHandler]), _dec$b(_class$b = _dec2$9(_class$b = _dec3$9(_class$b = (_class2$9 = (_class3$5 = function (_ViewGroup) {
+      var ScrollView = (_dec$b = ccclass$6('cc.ScrollView'), _dec2$9 = executionOrder$1(110), _dec3$9 = requireComponent(UITransform), _dec4$6 = type$5(Node$1), _dec5$6 = type$5(ScrollBar), _dec6$2 = type$5(ScrollBar), _dec7$1 = type$5([EventHandler]), _dec$b(_class$b = _dec2$9(_class$b = _dec3$9(_class$b = (_class2$9 = (_class3$5 = function (_ViewGroup) {
         _inheritsLoose(ScrollView, _ViewGroup);
         function ScrollView() {
           var _this;
@@ -90123,27 +95582,27 @@ System.register([], (function (exports, module) {
           }
         }]);
         return ScrollView;
-      }(ViewGroup), _class3$5.EventType = ScrollViewEventType, _class3$5), (_initializer$9 = applyDecoratedInitializer(_class2$9.prototype, "bounceDuration", [serializable$2], function () {
+      }(ViewGroup), _class3$5.EventType = ScrollViewEventType, _class3$5), (_initializer$9 = applyDecoratedInitializer(_class2$9.prototype, "bounceDuration", [serializable$5], function () {
         return 1;
-      }), _initializer2$8 = applyDecoratedInitializer(_class2$9.prototype, "brake", [serializable$2], function () {
+      }), _initializer2$8 = applyDecoratedInitializer(_class2$9.prototype, "brake", [serializable$5], function () {
         return 0.5;
-      }), _initializer3$6 = applyDecoratedInitializer(_class2$9.prototype, "elastic", [serializable$2], function () {
+      }), _initializer3$6 = applyDecoratedInitializer(_class2$9.prototype, "elastic", [serializable$5], function () {
         return true;
-      }), _initializer4$5 = applyDecoratedInitializer(_class2$9.prototype, "inertia", [serializable$2], function () {
+      }), _initializer4$5 = applyDecoratedInitializer(_class2$9.prototype, "inertia", [serializable$5], function () {
         return true;
-      }), _applyDecoratedDescriptor(_class2$9.prototype, "content", [_dec4$6], Object.getOwnPropertyDescriptor(_class2$9.prototype, "content"), _class2$9.prototype), _initializer5$3 = applyDecoratedInitializer(_class2$9.prototype, "horizontal", [serializable$2], function () {
+      }), _applyDecoratedDescriptor(_class2$9.prototype, "content", [_dec4$6], Object.getOwnPropertyDescriptor(_class2$9.prototype, "content"), _class2$9.prototype), _initializer5$3 = applyDecoratedInitializer(_class2$9.prototype, "horizontal", [serializable$5], function () {
         return true;
-      }), _applyDecoratedDescriptor(_class2$9.prototype, "horizontalScrollBar", [_dec5$6], Object.getOwnPropertyDescriptor(_class2$9.prototype, "horizontalScrollBar"), _class2$9.prototype), _initializer6$2 = applyDecoratedInitializer(_class2$9.prototype, "vertical", [serializable$2], function () {
+      }), _applyDecoratedDescriptor(_class2$9.prototype, "horizontalScrollBar", [_dec5$6], Object.getOwnPropertyDescriptor(_class2$9.prototype, "horizontalScrollBar"), _class2$9.prototype), _initializer6$2 = applyDecoratedInitializer(_class2$9.prototype, "vertical", [serializable$5], function () {
         return true;
-      }), _applyDecoratedDescriptor(_class2$9.prototype, "verticalScrollBar", [_dec6$2], Object.getOwnPropertyDescriptor(_class2$9.prototype, "verticalScrollBar"), _class2$9.prototype), _initializer7$2 = applyDecoratedInitializer(_class2$9.prototype, "cancelInnerEvents", [serializable$2], function () {
+      }), _applyDecoratedDescriptor(_class2$9.prototype, "verticalScrollBar", [_dec6$2], Object.getOwnPropertyDescriptor(_class2$9.prototype, "verticalScrollBar"), _class2$9.prototype), _initializer7$2 = applyDecoratedInitializer(_class2$9.prototype, "cancelInnerEvents", [serializable$5], function () {
         return true;
-      }), _initializer8$2 = applyDecoratedInitializer(_class2$9.prototype, "scrollEvents", [_dec7$1, serializable$2], function () {
+      }), _initializer8$2 = applyDecoratedInitializer(_class2$9.prototype, "scrollEvents", [_dec7$1, serializable$5], function () {
         return [];
-      }), _initializer9$2 = applyDecoratedInitializer(_class2$9.prototype, "_content", [serializable$2], function () {
+      }), _initializer9$2 = applyDecoratedInitializer(_class2$9.prototype, "_content", [serializable$5], function () {
         return null;
-      }), _initializer10$2 = applyDecoratedInitializer(_class2$9.prototype, "_horizontalScrollBar", [serializable$2], function () {
+      }), _initializer10$2 = applyDecoratedInitializer(_class2$9.prototype, "_horizontalScrollBar", [serializable$5], function () {
         return null;
-      }), _initializer11$2 = applyDecoratedInitializer(_class2$9.prototype, "_verticalScrollBar", [serializable$2], function () {
+      }), _initializer11$2 = applyDecoratedInitializer(_class2$9.prototype, "_verticalScrollBar", [serializable$5], function () {
         return null;
       })), _class2$9)) || _class$b) || _class$b) || _class$b); exports({ ScrollView: ScrollView, ScrollViewComponent: ScrollView });
       legacyCC.ScrollView = ScrollView;
@@ -90155,7 +95614,7 @@ System.register([], (function (exports, module) {
         Vertical: 1
       };
       ccenum(Direction$1);
-      var Slider = (_dec$a = ccclass$3('cc.Slider'), _dec2$8 = executionOrder(110), _dec3$8 = requireComponent(UITransform), _dec4$5 = type$2(Sprite), _dec5$5 = type$2(Direction$1), _dec6$1 = type$2([EventHandler]), _dec$a(_class$a = _dec2$8(_class$a = _dec3$8(_class$a = (_class2$8 = (_class3$4 = function (_Component) {
+      var Slider = (_dec$a = ccclass$6('cc.Slider'), _dec2$8 = executionOrder$1(110), _dec3$8 = requireComponent(UITransform), _dec4$5 = type$5(Sprite), _dec5$5 = type$5(Direction$1), _dec6$1 = type$5([EventHandler]), _dec$a(_class$a = _dec2$8(_class$a = _dec3$8(_class$a = (_class2$8 = (_class3$4 = function (_Component) {
         _inheritsLoose(Slider, _Component);
         function Slider() {
           var _this;
@@ -90346,13 +95805,13 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Slider;
-      }(Component), _class3$4.Direction = Direction$1, _class3$4), (_applyDecoratedDescriptor(_class2$8.prototype, "handle", [_dec4$5], Object.getOwnPropertyDescriptor(_class2$8.prototype, "handle"), _class2$8.prototype), _applyDecoratedDescriptor(_class2$8.prototype, "direction", [_dec5$5], Object.getOwnPropertyDescriptor(_class2$8.prototype, "direction"), _class2$8.prototype), _initializer$8 = applyDecoratedInitializer(_class2$8.prototype, "slideEvents", [_dec6$1, serializable$2], function () {
+      }(Component), _class3$4.Direction = Direction$1, _class3$4), (_applyDecoratedDescriptor(_class2$8.prototype, "handle", [_dec4$5], Object.getOwnPropertyDescriptor(_class2$8.prototype, "handle"), _class2$8.prototype), _applyDecoratedDescriptor(_class2$8.prototype, "direction", [_dec5$5], Object.getOwnPropertyDescriptor(_class2$8.prototype, "direction"), _class2$8.prototype), _initializer$8 = applyDecoratedInitializer(_class2$8.prototype, "slideEvents", [_dec6$1, serializable$5], function () {
         return [];
-      }), _initializer2$7 = applyDecoratedInitializer(_class2$8.prototype, "_handle", [serializable$2], function () {
+      }), _initializer2$7 = applyDecoratedInitializer(_class2$8.prototype, "_handle", [serializable$5], function () {
         return null;
-      }), _initializer3$5 = applyDecoratedInitializer(_class2$8.prototype, "_direction", [serializable$2], function () {
+      }), _initializer3$5 = applyDecoratedInitializer(_class2$8.prototype, "_direction", [serializable$5], function () {
         return 0;
-      }), _initializer4$4 = applyDecoratedInitializer(_class2$8.prototype, "_progress", [serializable$2], function () {
+      }), _initializer4$4 = applyDecoratedInitializer(_class2$8.prototype, "_progress", [serializable$5], function () {
         return 0.1;
       })), _class2$8)) || _class$a) || _class$a) || _class$a); exports({ Slider: Slider, SliderComponent: Slider });
       legacyCC.Slider = Slider;
@@ -90368,7 +95827,7 @@ System.register([], (function (exports, module) {
       var ToggleEventType = {
         TOGGLE: "toggle"
       };
-      var Toggle = (_dec$9 = ccclass$3('cc.Toggle'), _dec2$7 = executionOrder(110), _dec3$7 = requireComponent(UITransform), _dec4$4 = type$2(Sprite), _dec5$4 = type$2([EventHandler]), _dec$9(_class$9 = _dec2$7(_class$9 = _dec3$7(_class$9 = (_class2$7 = (_class3$3 = function (_Button) {
+      var Toggle = (_dec$9 = ccclass$6('cc.Toggle'), _dec2$7 = executionOrder$1(110), _dec3$7 = requireComponent(UITransform), _dec4$4 = type$5(Sprite), _dec5$4 = type$5([EventHandler]), _dec$9(_class$9 = _dec2$7(_class$9 = _dec3$7(_class$9 = (_class2$7 = (_class3$3 = function (_Button) {
         _inheritsLoose(Toggle, _Button);
         function Toggle() {
           var _this;
@@ -90464,17 +95923,17 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Toggle;
-      }(Button), _class3$3.EventType = extendsEnum(ToggleEventType, ButtonEventType), _class3$3), (_applyDecoratedDescriptor(_class2$7.prototype, "checkMark", [_dec4$4], Object.getOwnPropertyDescriptor(_class2$7.prototype, "checkMark"), _class2$7.prototype), _initializer$7 = applyDecoratedInitializer(_class2$7.prototype, "checkEvents", [_dec5$4, serializable$2], function () {
+      }(Button), _class3$3.EventType = extendsEnum(ToggleEventType, ButtonEventType), _class3$3), (_applyDecoratedDescriptor(_class2$7.prototype, "checkMark", [_dec4$4], Object.getOwnPropertyDescriptor(_class2$7.prototype, "checkMark"), _class2$7.prototype), _initializer$7 = applyDecoratedInitializer(_class2$7.prototype, "checkEvents", [_dec5$4, serializable$5], function () {
         return [];
-      }), _initializer2$6 = applyDecoratedInitializer(_class2$7.prototype, "_isChecked", [serializable$2], function () {
+      }), _initializer2$6 = applyDecoratedInitializer(_class2$7.prototype, "_isChecked", [serializable$5], function () {
         return true;
-      }), _initializer3$4 = applyDecoratedInitializer(_class2$7.prototype, "_checkMark", [serializable$2], function () {
+      }), _initializer3$4 = applyDecoratedInitializer(_class2$7.prototype, "_checkMark", [serializable$5], function () {
         return null;
       })), _class2$7)) || _class$9) || _class$9) || _class$9); exports({ Toggle: Toggle, ToggleComponent: Toggle });
       legacyCC.Toggle = Toggle;
 
       var _dec$8, _dec2$6, _dec3$6, _class$8, _class2$6, _initializer$6, _initializer2$5;
-      var ToggleContainer = (_dec$8 = ccclass$3('cc.ToggleContainer'), _dec2$6 = executionOrder(110), _dec3$6 = type$2([EventHandler]), _dec$8(_class$8 = _dec2$6(_class$8 = (_class2$6 = function (_Component) {
+      var ToggleContainer = (_dec$8 = ccclass$6('cc.ToggleContainer'), _dec2$6 = executionOrder$1(110), _dec3$6 = type$5([EventHandler]), _dec$8(_class$8 = _dec2$6(_class$8 = (_class2$6 = function (_Component) {
         _inheritsLoose(ToggleContainer, _Component);
         function ToggleContainer() {
           var _this;
@@ -90565,9 +96024,9 @@ System.register([], (function (exports, module) {
           }
         }]);
         return ToggleContainer;
-      }(Component), (_initializer$6 = applyDecoratedInitializer(_class2$6.prototype, "_allowSwitchOff", [serializable$2], function () {
+      }(Component), (_initializer$6 = applyDecoratedInitializer(_class2$6.prototype, "_allowSwitchOff", [serializable$5], function () {
         return false;
-      }), _initializer2$5 = applyDecoratedInitializer(_class2$6.prototype, "checkEvents", [_dec3$6, serializable$2], function () {
+      }), _initializer2$5 = applyDecoratedInitializer(_class2$6.prototype, "checkEvents", [_dec3$6, serializable$5], function () {
         return [];
       })), _class2$6)) || _class$8) || _class$8); exports({ ToggleContainer: ToggleContainer, ToggleContainerComponent: ToggleContainer });
       legacyCC.ToggleContainer = ToggleContainer;
@@ -90643,7 +96102,7 @@ System.register([], (function (exports, module) {
       };
       var TOP_BOT = 1 | 4;
       var LEFT_RIGHT = 8 | 32;
-      var Widget = (_dec$7 = ccclass$3('cc.Widget'), _dec2$5 = executionOrder(110), _dec3$5 = requireComponent(UITransform), _dec4$3 = type$2(Node$1), _dec5$3 = type$2(AlignMode), _dec$7(_class$7 = _dec2$5(_class$7 = _dec3$5(_class$7 = (_class2$5 = (_class3$2 = function (_Component) {
+      var Widget = (_dec$7 = ccclass$6('cc.Widget'), _dec2$5 = executionOrder$1(110), _dec3$5 = requireComponent(UITransform), _dec4$3 = type$5(Node$1), _dec5$3 = type$5(AlignMode), _dec$7(_class$7 = _dec2$5(_class$7 = _dec3$5(_class$7 = (_class2$5 = (_class3$2 = function (_Component) {
         _inheritsLoose(Widget, _Component);
         function Widget() {
           var _this;
@@ -91117,41 +96576,41 @@ System.register([], (function (exports, module) {
           }
         }]);
         return Widget;
-      }(Component), _class3$2.AlignMode = AlignMode, _class3$2), (_applyDecoratedDescriptor(_class2$5.prototype, "target", [_dec4$3], Object.getOwnPropertyDescriptor(_class2$5.prototype, "target"), _class2$5.prototype), _applyDecoratedDescriptor(_class2$5.prototype, "alignMode", [_dec5$3], Object.getOwnPropertyDescriptor(_class2$5.prototype, "alignMode"), _class2$5.prototype), _initializer$5 = applyDecoratedInitializer(_class2$5.prototype, "_alignFlags", [serializable$2], function () {
+      }(Component), _class3$2.AlignMode = AlignMode, _class3$2), (_applyDecoratedDescriptor(_class2$5.prototype, "target", [_dec4$3], Object.getOwnPropertyDescriptor(_class2$5.prototype, "target"), _class2$5.prototype), _applyDecoratedDescriptor(_class2$5.prototype, "alignMode", [_dec5$3], Object.getOwnPropertyDescriptor(_class2$5.prototype, "alignMode"), _class2$5.prototype), _initializer$5 = applyDecoratedInitializer(_class2$5.prototype, "_alignFlags", [serializable$5], function () {
         return 0;
-      }), _initializer2$4 = applyDecoratedInitializer(_class2$5.prototype, "_target", [serializable$2], function () {
+      }), _initializer2$4 = applyDecoratedInitializer(_class2$5.prototype, "_target", [serializable$5], function () {
         return null;
-      }), _initializer3$3 = applyDecoratedInitializer(_class2$5.prototype, "_left", [serializable$2], function () {
+      }), _initializer3$3 = applyDecoratedInitializer(_class2$5.prototype, "_left", [serializable$5], function () {
         return 0;
-      }), _initializer4$3 = applyDecoratedInitializer(_class2$5.prototype, "_right", [serializable$2], function () {
+      }), _initializer4$3 = applyDecoratedInitializer(_class2$5.prototype, "_right", [serializable$5], function () {
         return 0;
-      }), _initializer5$2 = applyDecoratedInitializer(_class2$5.prototype, "_top", [serializable$2], function () {
+      }), _initializer5$2 = applyDecoratedInitializer(_class2$5.prototype, "_top", [serializable$5], function () {
         return 0;
-      }), _initializer6$1 = applyDecoratedInitializer(_class2$5.prototype, "_bottom", [serializable$2], function () {
+      }), _initializer6$1 = applyDecoratedInitializer(_class2$5.prototype, "_bottom", [serializable$5], function () {
         return 0;
-      }), _initializer7$1 = applyDecoratedInitializer(_class2$5.prototype, "_horizontalCenter", [serializable$2], function () {
+      }), _initializer7$1 = applyDecoratedInitializer(_class2$5.prototype, "_horizontalCenter", [serializable$5], function () {
         return 0;
-      }), _initializer8$1 = applyDecoratedInitializer(_class2$5.prototype, "_verticalCenter", [serializable$2], function () {
+      }), _initializer8$1 = applyDecoratedInitializer(_class2$5.prototype, "_verticalCenter", [serializable$5], function () {
         return 0;
-      }), _initializer9$1 = applyDecoratedInitializer(_class2$5.prototype, "_isAbsLeft", [serializable$2], function () {
+      }), _initializer9$1 = applyDecoratedInitializer(_class2$5.prototype, "_isAbsLeft", [serializable$5], function () {
         return true;
-      }), _initializer10$1 = applyDecoratedInitializer(_class2$5.prototype, "_isAbsRight", [serializable$2], function () {
+      }), _initializer10$1 = applyDecoratedInitializer(_class2$5.prototype, "_isAbsRight", [serializable$5], function () {
         return true;
-      }), _initializer11$1 = applyDecoratedInitializer(_class2$5.prototype, "_isAbsTop", [serializable$2], function () {
+      }), _initializer11$1 = applyDecoratedInitializer(_class2$5.prototype, "_isAbsTop", [serializable$5], function () {
         return true;
-      }), _initializer12$1 = applyDecoratedInitializer(_class2$5.prototype, "_isAbsBottom", [serializable$2], function () {
+      }), _initializer12$1 = applyDecoratedInitializer(_class2$5.prototype, "_isAbsBottom", [serializable$5], function () {
         return true;
-      }), _initializer13 = applyDecoratedInitializer(_class2$5.prototype, "_isAbsHorizontalCenter", [serializable$2], function () {
+      }), _initializer13 = applyDecoratedInitializer(_class2$5.prototype, "_isAbsHorizontalCenter", [serializable$5], function () {
         return true;
-      }), _initializer14 = applyDecoratedInitializer(_class2$5.prototype, "_isAbsVerticalCenter", [serializable$2], function () {
+      }), _initializer14 = applyDecoratedInitializer(_class2$5.prototype, "_isAbsVerticalCenter", [serializable$5], function () {
         return true;
-      }), _initializer15 = applyDecoratedInitializer(_class2$5.prototype, "_originalWidth", [serializable$2], function () {
+      }), _initializer15 = applyDecoratedInitializer(_class2$5.prototype, "_originalWidth", [serializable$5], function () {
         return 0;
-      }), _initializer16 = applyDecoratedInitializer(_class2$5.prototype, "_originalHeight", [serializable$2], function () {
+      }), _initializer16 = applyDecoratedInitializer(_class2$5.prototype, "_originalHeight", [serializable$5], function () {
         return 0;
-      }), _initializer17 = applyDecoratedInitializer(_class2$5.prototype, "_alignMode", [serializable$2], function () {
+      }), _initializer17 = applyDecoratedInitializer(_class2$5.prototype, "_alignMode", [serializable$5], function () {
         return 2;
-      }), _initializer18 = applyDecoratedInitializer(_class2$5.prototype, "_lockFlags", [serializable$2, editorOnly], function () {
+      }), _initializer18 = applyDecoratedInitializer(_class2$5.prototype, "_lockFlags", [serializable$5, editorOnly], function () {
         return 0;
       })), _class2$5)) || _class$7) || _class$7) || _class$7); exports({ Widget: Widget, WidgetComponent: Widget });
       cclegacy.internal.computeInverseTransForTarget = computeInverseTransForTarget;
@@ -91165,7 +96624,7 @@ System.register([], (function (exports, module) {
         VERTICAL: 1
       };
       ccenum(Direction);
-      var PageViewIndicator = (_dec$6 = ccclass$3('cc.PageViewIndicator'), _dec2$4 = executionOrder(110), _dec3$4 = type$2(SpriteFrame), _dec4$2 = type$2(Direction), _dec5$2 = type$2(Size$1), _dec$6(_class$6 = _dec2$4(_class$6 = (_class2$4 = (_class3$1 = function (_Component) {
+      var PageViewIndicator = (_dec$6 = ccclass$6('cc.PageViewIndicator'), _dec2$4 = executionOrder$1(110), _dec3$4 = type$5(SpriteFrame), _dec4$2 = type$5(Direction), _dec5$2 = type$5(Size$1), _dec$6(_class$6 = _dec2$4(_class$6 = (_class2$4 = (_class3$1 = function (_Component) {
         _inheritsLoose(PageViewIndicator, _Component);
         function PageViewIndicator() {
           var _this;
@@ -91302,13 +96761,13 @@ System.register([], (function (exports, module) {
           }
         }]);
         return PageViewIndicator;
-      }(Component), _class3$1.Direction = Direction, _class3$1), (_applyDecoratedDescriptor(_class2$4.prototype, "spriteFrame", [_dec3$4], Object.getOwnPropertyDescriptor(_class2$4.prototype, "spriteFrame"), _class2$4.prototype), _applyDecoratedDescriptor(_class2$4.prototype, "direction", [_dec4$2], Object.getOwnPropertyDescriptor(_class2$4.prototype, "direction"), _class2$4.prototype), _applyDecoratedDescriptor(_class2$4.prototype, "cellSize", [_dec5$2], Object.getOwnPropertyDescriptor(_class2$4.prototype, "cellSize"), _class2$4.prototype), _initializer$4 = applyDecoratedInitializer(_class2$4.prototype, "spacing", [serializable$2], function () {
+      }(Component), _class3$1.Direction = Direction, _class3$1), (_applyDecoratedDescriptor(_class2$4.prototype, "spriteFrame", [_dec3$4], Object.getOwnPropertyDescriptor(_class2$4.prototype, "spriteFrame"), _class2$4.prototype), _applyDecoratedDescriptor(_class2$4.prototype, "direction", [_dec4$2], Object.getOwnPropertyDescriptor(_class2$4.prototype, "direction"), _class2$4.prototype), _applyDecoratedDescriptor(_class2$4.prototype, "cellSize", [_dec5$2], Object.getOwnPropertyDescriptor(_class2$4.prototype, "cellSize"), _class2$4.prototype), _initializer$4 = applyDecoratedInitializer(_class2$4.prototype, "spacing", [serializable$5], function () {
         return 0;
-      }), _initializer2$3 = applyDecoratedInitializer(_class2$4.prototype, "_spriteFrame", [serializable$2], function () {
+      }), _initializer2$3 = applyDecoratedInitializer(_class2$4.prototype, "_spriteFrame", [serializable$5], function () {
         return null;
-      }), _initializer3$2 = applyDecoratedInitializer(_class2$4.prototype, "_direction", [serializable$2], function () {
+      }), _initializer3$2 = applyDecoratedInitializer(_class2$4.prototype, "_direction", [serializable$5], function () {
         return 0;
-      }), _initializer4$2 = applyDecoratedInitializer(_class2$4.prototype, "_cellSize", [serializable$2], function () {
+      }), _initializer4$2 = applyDecoratedInitializer(_class2$4.prototype, "_cellSize", [serializable$5], function () {
         return new Size$1(20, 20);
       })), _class2$4)) || _class$6) || _class$6); exports({ PageViewIndicator: PageViewIndicator, PageViewIndicatorComponent: PageViewIndicator });
       legacyCC.PageViewIndicator = PageViewIndicator;
@@ -91328,7 +96787,7 @@ System.register([], (function (exports, module) {
       var PageViewEventType = {
         PAGE_TURNING: "page-turning"
       };
-      var PageView = (_dec$5 = ccclass$3('cc.PageView'), _dec2$3 = executionOrder(110), _dec3$3 = type$2(SizeMode), _dec4$1 = type$2(PageViewDirection), _dec5$1 = type$2(PageViewIndicator), _dec6 = type$2(ScrollBar), _dec7 = type$2(ScrollBar), _dec8 = type$2([EventHandler]), _dec9 = type$2([EventHandler]), _dec$5(_class$5 = _dec2$3(_class$5 = (_class2$3 = (_class3 = function (_ScrollView) {
+      var PageView = (_dec$5 = ccclass$6('cc.PageView'), _dec2$3 = executionOrder$1(110), _dec3$3 = type$5(SizeMode), _dec4$1 = type$5(PageViewDirection), _dec5$1 = type$5(PageViewIndicator), _dec6 = type$5(ScrollBar), _dec7 = type$5(ScrollBar), _dec8 = type$5([EventHandler]), _dec9 = type$5([EventHandler]), _dec$5(_class$5 = _dec2$3(_class$5 = (_class2$3 = (_class3 = function (_ScrollView) {
         _inheritsLoose(PageView, _ScrollView);
         function PageView() {
           var _this;
@@ -91774,29 +97233,29 @@ System.register([], (function (exports, module) {
           }
         }]);
         return PageView;
-      }(ScrollView), _class3.SizeMode = SizeMode, _class3.Direction = PageViewDirection, _class3.EventType = extendsEnum(PageViewEventType, ScrollViewEventType), _class3), (_applyDecoratedDescriptor(_class2$3.prototype, "sizeMode", [_dec3$3], Object.getOwnPropertyDescriptor(_class2$3.prototype, "sizeMode"), _class2$3.prototype), _applyDecoratedDescriptor(_class2$3.prototype, "direction", [_dec4$1], Object.getOwnPropertyDescriptor(_class2$3.prototype, "direction"), _class2$3.prototype), _applyDecoratedDescriptor(_class2$3.prototype, "indicator", [_dec5$1], Object.getOwnPropertyDescriptor(_class2$3.prototype, "indicator"), _class2$3.prototype), _initializer$3 = applyDecoratedInitializer(_class2$3.prototype, "autoPageTurningThreshold", [serializable$2], function () {
+      }(ScrollView), _class3.SizeMode = SizeMode, _class3.Direction = PageViewDirection, _class3.EventType = extendsEnum(PageViewEventType, ScrollViewEventType), _class3), (_applyDecoratedDescriptor(_class2$3.prototype, "sizeMode", [_dec3$3], Object.getOwnPropertyDescriptor(_class2$3.prototype, "sizeMode"), _class2$3.prototype), _applyDecoratedDescriptor(_class2$3.prototype, "direction", [_dec4$1], Object.getOwnPropertyDescriptor(_class2$3.prototype, "direction"), _class2$3.prototype), _applyDecoratedDescriptor(_class2$3.prototype, "indicator", [_dec5$1], Object.getOwnPropertyDescriptor(_class2$3.prototype, "indicator"), _class2$3.prototype), _initializer$3 = applyDecoratedInitializer(_class2$3.prototype, "autoPageTurningThreshold", [serializable$5], function () {
         return 100;
-      }), _applyDecoratedDescriptor(_class2$3.prototype, "verticalScrollBar", [_dec6, override], Object.getOwnPropertyDescriptor(_class2$3.prototype, "verticalScrollBar"), _class2$3.prototype), _applyDecoratedDescriptor(_class2$3.prototype, "horizontalScrollBar", [_dec7, override], Object.getOwnPropertyDescriptor(_class2$3.prototype, "horizontalScrollBar"), _class2$3.prototype), _initializer2$2 = applyDecoratedInitializer(_class2$3.prototype, "horizontal", [override, serializable$2], function () {
+      }), _applyDecoratedDescriptor(_class2$3.prototype, "verticalScrollBar", [_dec6, override], Object.getOwnPropertyDescriptor(_class2$3.prototype, "verticalScrollBar"), _class2$3.prototype), _applyDecoratedDescriptor(_class2$3.prototype, "horizontalScrollBar", [_dec7, override], Object.getOwnPropertyDescriptor(_class2$3.prototype, "horizontalScrollBar"), _class2$3.prototype), _initializer2$2 = applyDecoratedInitializer(_class2$3.prototype, "horizontal", [override, serializable$5], function () {
         return true;
-      }), _initializer3$1 = applyDecoratedInitializer(_class2$3.prototype, "vertical", [override, serializable$2], function () {
+      }), _initializer3$1 = applyDecoratedInitializer(_class2$3.prototype, "vertical", [override, serializable$5], function () {
         return true;
-      }), _initializer4$1 = applyDecoratedInitializer(_class2$3.prototype, "cancelInnerEvents", [override, serializable$2], function () {
+      }), _initializer4$1 = applyDecoratedInitializer(_class2$3.prototype, "cancelInnerEvents", [override, serializable$5], function () {
         return true;
-      }), _initializer5$1 = applyDecoratedInitializer(_class2$3.prototype, "scrollEvents", [_dec8, serializable$2, override], function () {
+      }), _initializer5$1 = applyDecoratedInitializer(_class2$3.prototype, "scrollEvents", [_dec8, serializable$5, override], function () {
         return [];
-      }), _initializer6 = applyDecoratedInitializer(_class2$3.prototype, "pageTurningSpeed", [serializable$2], function () {
+      }), _initializer6 = applyDecoratedInitializer(_class2$3.prototype, "pageTurningSpeed", [serializable$5], function () {
         return 0.3;
-      }), _initializer7 = applyDecoratedInitializer(_class2$3.prototype, "pageEvents", [_dec9, serializable$2], function () {
+      }), _initializer7 = applyDecoratedInitializer(_class2$3.prototype, "pageEvents", [_dec9, serializable$5], function () {
         return [];
-      }), _initializer8 = applyDecoratedInitializer(_class2$3.prototype, "_sizeMode", [serializable$2], function () {
+      }), _initializer8 = applyDecoratedInitializer(_class2$3.prototype, "_sizeMode", [serializable$5], function () {
         return 0;
-      }), _initializer9 = applyDecoratedInitializer(_class2$3.prototype, "_direction", [serializable$2], function () {
+      }), _initializer9 = applyDecoratedInitializer(_class2$3.prototype, "_direction", [serializable$5], function () {
         return 0;
-      }), _initializer10 = applyDecoratedInitializer(_class2$3.prototype, "_scrollThreshold", [serializable$2], function () {
+      }), _initializer10 = applyDecoratedInitializer(_class2$3.prototype, "_scrollThreshold", [serializable$5], function () {
         return 0.5;
-      }), _initializer11 = applyDecoratedInitializer(_class2$3.prototype, "_pageTurningEventTiming", [serializable$2], function () {
+      }), _initializer11 = applyDecoratedInitializer(_class2$3.prototype, "_pageTurningEventTiming", [serializable$5], function () {
         return 0.1;
-      }), _initializer12 = applyDecoratedInitializer(_class2$3.prototype, "_indicator", [serializable$2], function () {
+      }), _initializer12 = applyDecoratedInitializer(_class2$3.prototype, "_indicator", [serializable$5], function () {
         return null;
       })), _class2$3)) || _class$5) || _class$5); exports({ PageView: PageView, PageViewComponent: PageView });
       legacyCC.PageView = PageView;
@@ -92113,7 +97572,7 @@ System.register([], (function (exports, module) {
       });
 
       var _dec$4, _dec2$2, _dec3$2, _class$4, _class2$2, _initializer$2;
-      var SafeArea = (_dec$4 = ccclass$3('cc.SafeArea'), _dec2$2 = executionOrder(110), _dec3$2 = requireComponent(Widget), _dec$4(_class$4 = _dec2$2(_class$4 = _dec3$2(_class$4 = (_class2$2 = function (_Component) {
+      var SafeArea = (_dec$4 = ccclass$6('cc.SafeArea'), _dec2$2 = executionOrder$1(110), _dec3$2 = requireComponent(Widget), _dec$4(_class$4 = _dec2$2(_class$4 = _dec3$2(_class$4 = (_class2$2 = function (_Component) {
         _inheritsLoose(SafeArea, _Component);
         function SafeArea() {
           var _this;
@@ -92166,13 +97625,13 @@ System.register([], (function (exports, module) {
           }
         }]);
         return SafeArea;
-      }(Component), (_initializer$2 = applyDecoratedInitializer(_class2$2.prototype, "_symmetric", [serializable$2], function () {
+      }(Component), (_initializer$2 = applyDecoratedInitializer(_class2$2.prototype, "_symmetric", [serializable$5], function () {
         return true;
       })), _class2$2)) || _class$4) || _class$4) || _class$4); exports({ SafeArea: SafeArea, SafeAreaComponent: SafeArea });
       legacyCC.SafeArea = SafeArea;
 
       var _dec$3, _dec2$1, _dec3$1, _dec4, _dec5, _class$3, _class2$1, _initializer$1, _initializer2$1, _initializer3, _initializer4, _initializer5;
-      var UICoordinateTracker = (_dec$3 = ccclass$3('cc.UICoordinateTracker'), _dec2$1 = executionOrder(110), _dec3$1 = type$2(Node$1), _dec4 = type$2(Camera), _dec5 = type$2([EventHandler]), _dec$3(_class$3 = _dec2$1(_class$3 = (_class2$1 = function (_Component) {
+      var UICoordinateTracker = (_dec$3 = ccclass$6('cc.UICoordinateTracker'), _dec2$1 = executionOrder$1(110), _dec3$1 = type$5(Node$1), _dec4 = type$5(Camera), _dec5 = type$5([EventHandler]), _dec$3(_class$3 = _dec2$1(_class$3 = (_class2$1 = function (_Component) {
         _inheritsLoose(UICoordinateTracker, _Component);
         function UICoordinateTracker() {
           var _this;
@@ -92262,15 +97721,15 @@ System.register([], (function (exports, module) {
           }
         }]);
         return UICoordinateTracker;
-      }(Component), (_applyDecoratedDescriptor(_class2$1.prototype, "target", [_dec3$1], Object.getOwnPropertyDescriptor(_class2$1.prototype, "target"), _class2$1.prototype), _applyDecoratedDescriptor(_class2$1.prototype, "camera", [_dec4], Object.getOwnPropertyDescriptor(_class2$1.prototype, "camera"), _class2$1.prototype), _initializer$1 = applyDecoratedInitializer(_class2$1.prototype, "syncEvents", [_dec5, serializable$2], function () {
+      }(Component), (_applyDecoratedDescriptor(_class2$1.prototype, "target", [_dec3$1], Object.getOwnPropertyDescriptor(_class2$1.prototype, "target"), _class2$1.prototype), _applyDecoratedDescriptor(_class2$1.prototype, "camera", [_dec4], Object.getOwnPropertyDescriptor(_class2$1.prototype, "camera"), _class2$1.prototype), _initializer$1 = applyDecoratedInitializer(_class2$1.prototype, "syncEvents", [_dec5, serializable$5], function () {
         return [];
-      }), _initializer2$1 = applyDecoratedInitializer(_class2$1.prototype, "_target", [serializable$2], function () {
+      }), _initializer2$1 = applyDecoratedInitializer(_class2$1.prototype, "_target", [serializable$5], function () {
         return null;
-      }), _initializer3 = applyDecoratedInitializer(_class2$1.prototype, "_camera", [serializable$2], function () {
+      }), _initializer3 = applyDecoratedInitializer(_class2$1.prototype, "_camera", [serializable$5], function () {
         return null;
-      }), _initializer4 = applyDecoratedInitializer(_class2$1.prototype, "_useScale", [serializable$2], function () {
+      }), _initializer4 = applyDecoratedInitializer(_class2$1.prototype, "_useScale", [serializable$5], function () {
         return true;
-      }), _initializer5 = applyDecoratedInitializer(_class2$1.prototype, "_distance", [serializable$2], function () {
+      }), _initializer5 = applyDecoratedInitializer(_class2$1.prototype, "_distance", [serializable$5], function () {
         return 1;
       })), _class2$1)) || _class$3) || _class$3); exports({ UICoordinateTracker: UICoordinateTracker, UICoordinateTrackerComponent: UICoordinateTracker });
 
@@ -92279,7 +97738,7 @@ System.register([], (function (exports, module) {
       function stopPropagation(event) {
         event.propagationStopped = true;
       }
-      var BlockInputEvents = (_dec$2 = ccclass$3('cc.BlockInputEvents'), _dec$2(_class$2 = function (_Component) {
+      var BlockInputEvents = (_dec$2 = ccclass$6('cc.BlockInputEvents'), _dec$2(_class$2 = function (_Component) {
         _inheritsLoose(BlockInputEvents, _Component);
         function BlockInputEvents() {
           return _Component.apply(this, arguments) || this;
@@ -92299,7 +97758,7 @@ System.register([], (function (exports, module) {
       }(Component)) || _class$2); exports({ BlockInputEvents: BlockInputEvents, BlockInputEventsComponent: BlockInputEvents });
 
       var _dec$1, _dec2, _dec3, _class$1, _class2, _initializer, _initializer2;
-      var SubContextView = exports("SubContextView", (_dec$1 = ccclass$3('cc.SubContextView'), _dec2 = executionOrder(110), _dec3 = requireComponent(UITransform), _dec$1(_class$1 = _dec2(_class$1 = _dec3(_class$1 = (_class2 = function (_Component) {
+      var SubContextView = exports("SubContextView", (_dec$1 = ccclass$6('cc.SubContextView'), _dec2 = executionOrder$1(110), _dec3 = requireComponent(UITransform), _dec$1(_class$1 = _dec2(_class$1 = _dec3(_class$1 = (_class2 = function (_Component) {
         _inheritsLoose(SubContextView, _Component);
         function SubContextView() {
           var _this;
@@ -92469,9 +97928,9 @@ System.register([], (function (exports, module) {
           }
         }]);
         return SubContextView;
-      }(Component), (_initializer = applyDecoratedInitializer(_class2.prototype, "_fps", [serializable$2], function () {
+      }(Component), (_initializer = applyDecoratedInitializer(_class2.prototype, "_fps", [serializable$5], function () {
         return 60;
-      }), _initializer2 = applyDecoratedInitializer(_class2.prototype, "_designResolutionSize", [serializable$2], function () {
+      }), _initializer2 = applyDecoratedInitializer(_class2.prototype, "_designResolutionSize", [serializable$5], function () {
         return new Size$1(640, 960);
       })), _class2)) || _class$1) || _class$1) || _class$1));
       legacyCC.SubContextView = SubContextView;
@@ -92555,7 +98014,7 @@ System.register([], (function (exports, module) {
       });
 
       var _dec, _class;
-      var UIReorderComponent = exports("UIReorderComponent", (_dec = ccclass$3('cc.UIReorderComponent'), _dec(_class = function UIReorderComponent() {
+      var UIReorderComponent = exports("UIReorderComponent", (_dec = ccclass$6('cc.UIReorderComponent'), _dec(_class = function UIReorderComponent() {
         warnID(1408, 'UIReorderComponent');
       }) || _class));
       legacyCC.UIReorderComponent = UIReorderComponent;

@@ -2233,8 +2233,8 @@ System.register("chunks:///_virtual/boot.ts", ['cc', './upright-cover.ts'], func
   };
 });
 
-System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './monster.ts', './bots2.ts', './combat.ts', './skills.ts', './rng.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, cclegacy, chainOpen, chainStrikesLeft, createFight, nextTimerMs, step, skillUsable, currentStage, attackHoldMs, attackById, fightPerfectMs, feintChanceOf, botProfile, BOT_HUMAN, COMBAT, SKILLS, seedRng, nextRandom;
+System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './monster.ts', './rules.ts', './bots2.ts', './combat.ts', './skills.ts', './rng.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, chainOpen, chainStrikesLeft, createFight, nextTimerMs, step, skillUsable, currentStage, poseHoldMs, fightPerfectMs, attackHoldMs, attackById, feintChanceOf, isTestRules, botProfile, BOT_HUMAN, COMBAT, SKILLS, seedRng, nextRandom;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -2250,10 +2250,13 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
       skillUsable = module.skillUsable;
     }, function (module) {
       currentStage = module.currentStage;
+      poseHoldMs = module.poseHoldMs;
+      fightPerfectMs = module.fightPerfectMs;
       attackHoldMs = module.attackHoldMs;
       attackById = module.attackById;
-      fightPerfectMs = module.fightPerfectMs;
       feintChanceOf = module.feintChanceOf;
+    }, function (module) {
+      isTestRules = module.isTestRules;
     }, function (module) {
       botProfile = module.botProfile;
       BOT_HUMAN = module.BOT_HUMAN;
@@ -2306,7 +2309,8 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           belief: {
             guard: fight.monster.guard.slice(),
             staggered: false,
-            tell: null
+            tell: null,
+            resting: true
           },
           plan: null,
           releasePending: false,
@@ -2389,7 +2393,11 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           for (var _iterator = _createForOfIteratorHelperLoose(p.events), _step; !(_step = _iterator()).done;) {
             var e = _step.value;
             switch (e.type) {
+              case 'restStart':
+                b.belief.resting = true;
+                break;
               case 'windupStart':
+                b.belief.resting = false;
                 b.belief.tell = {
                   attackId: e.attackId,
                   dir: e.dir,
@@ -2507,7 +2515,8 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
             guard: b.belief.guard.slice(),
             staggered: b.belief.staggered,
             hpShare: f.monster.maxHp > 0 ? f.monster.hp / f.monster.maxHp : 0,
-            tell: b.belief.tell ? _extends({}, b.belief.tell) : null
+            tell: b.belief.tell ? _extends({}, b.belief.tell) : null,
+            resting: b.belief.resting
           }
         };
       }
@@ -2618,7 +2627,11 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         // timing error, or swung as soon as the tell is seen (a normal counter) plus a hesitation.
         if (action === 'counter') {
           var st = currentStage(f);
-          if (st.attacks.some(function (x) {
+          if (isTestRules(f.rules) && f.monster.windup && f.monster.windup.startedAtMs === t.startedAtMs) {
+            // Test version: the pose's hold depends on its hit type and place in the burst (learned from the tell's look).
+            plan.holdMs = poseHoldMs(f);
+            plan.perfectMs = fightPerfectMs(f, plan.holdMs);
+          } else if (st.attacks.some(function (x) {
             return x.id === t.attackId;
           })) {
             plan.holdMs = attackHoldMs(f, attackById(st, t.attackId));
@@ -2818,7 +2831,8 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
               };
             }
             var margin = prof.attack.duringWindupMarginMs;
-            if (margin !== null && plan.actAtMs - now >= margin && !v.player.block) {
+            // Test version: no strikes into a burst (the bot waits for the rest).
+            if (margin !== null && plan.actAtMs - now >= margin && !v.player.block && !isTestRules(f.rules)) {
               var d = offense(b, v, f);
               if (d.command) return d;
             }
@@ -2838,6 +2852,8 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
             wakeAtMs: now
           };
         }
+        // Test version: wait out a burst; strike in the rest (seen) or while the monster is staggered.
+        if (isTestRules(f.rules) && !v.monster.resting && !v.monster.staggered) return wait(now + BOT_HUMAN.recheckMs);
         return offense(b, v, f);
       }
 
@@ -3204,10 +3220,11 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
 });
 
 System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './curve.ts', './combat.ts', './floors.ts', './monsters.ts', './rules-test.ts', './rng.ts', './rules.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, levelCurveMs, MONSTER_TIMING, DARKNESS, PERKS, ZONES, MONSTERS, HIT_RULE, HIT_TYPE_OVERRIDES, TEST_HOLD, REST, MONSTER_PATTERNS, FALLBACK_PATTERNS, LATER_TELL, IN_BURST_GAP_MS, RETYPED_DAMAGE, THIRD_STRIKE, BURST_SIZES, PATTERNS, BURST_MAX_HITS, nextRandom, isTestRules;
+  var _createForOfIteratorHelperLoose, _objectWithoutPropertiesLoose, _extends, cclegacy, levelCurveMs, MONSTER_TIMING, DARKNESS, PERKS, ZONES, MONSTERS, HIT_RULE, HIT_TYPE_OVERRIDES, TEST_HOLD, DARK_TYPE_ORDER, REST, WHOLE_PATTERN, MONSTER_PATTERNS, FALLBACK_PATTERNS, BURST_MAX_HITS, LATER_TELL, IN_BURST_GAP_MS, RETYPED_DAMAGE, THIRD_STRIKE, BURST_SIZES, PATTERNS, nextRandom, isTestRules;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _objectWithoutPropertiesLoose = module.objectWithoutPropertiesLoose;
       _extends = module.extends;
     }, function (module) {
       cclegacy = module.cclegacy;
@@ -3225,16 +3242,18 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
       HIT_RULE = module.HIT_RULE;
       HIT_TYPE_OVERRIDES = module.HIT_TYPE_OVERRIDES;
       TEST_HOLD = module.TEST_HOLD;
+      DARK_TYPE_ORDER = module.DARK_TYPE_ORDER;
       REST = module.REST;
+      WHOLE_PATTERN = module.WHOLE_PATTERN;
       MONSTER_PATTERNS = module.MONSTER_PATTERNS;
       FALLBACK_PATTERNS = module.FALLBACK_PATTERNS;
+      BURST_MAX_HITS = module.BURST_MAX_HITS;
       LATER_TELL = module.LATER_TELL;
       IN_BURST_GAP_MS = module.IN_BURST_GAP_MS;
       RETYPED_DAMAGE = module.RETYPED_DAMAGE;
       THIRD_STRIKE = module.THIRD_STRIKE;
       BURST_SIZES = module.BURST_SIZES;
       PATTERNS = module.PATTERNS;
-      BURST_MAX_HITS = module.BURST_MAX_HITS;
     }, function (module) {
       nextRandom = module.nextRandom;
     }, function (module) {
@@ -3246,6 +3265,7 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         buildSteps: buildSteps,
         burstSizeChances: burstSizeChances,
         chooseSide: chooseSide,
+        darkShownMs: darkShownMs,
         depthHoldFactor: depthHoldFactor,
         followerIds: followerIds,
         hitTypeOf: hitTypeOf,
@@ -3257,6 +3277,7 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         patternsOf: patternsOf,
         planBurst: planBurst,
         restBaseMs: restBaseMs,
+        restCapMs: restCapMs,
         restMs: restMs,
         restNeedMs: restNeedMs,
         ruleHitType: ruleHitType,
@@ -3268,8 +3289,11 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         testPlainHoldMs: testPlainHoldMs,
         testPose: testPose,
         typeHoldMs: typeHoldMs,
+        wholePatternRule: wholePatternRule,
         windupPlan: windupPlan
       });
+      var _excluded = ["added"],
+        _excluded2 = ["added"];
       cclegacy._RF.push({}, "ec2707Gyr5A67o3dSgfuAQW", "burst", undefined);
       var RING = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
       var HIGH = ['N', 'NE', 'NW'];
@@ -3341,9 +3365,26 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         var ms = Math.max(TEST_HOLD.minMs, TEST_HOLD.lv1Ms[type] * depthHoldFactor(f.monster.level) * tune * lesson * later);
         return Math.max(0, Math.round(ms * f.tuning.monsterWindupScale));
       }
+      var TYPE_BELOW = {
+        light: null,
+        normal: 'light',
+        heavy: 'normal'
+      };
 
-      /** One pose: its hold and its dark first part (darkness: the shown part is never under DARKNESS's minimums, the hold
-       * grows instead, as in v0.3's attackHoldMs). */
+      /** The part of a pose that shows in darkness (share < 1): the plain hold's shown part, never under DARKNESS's
+       * minimums (a white attack's own), and (DARK_TYPE_ORDER) at least stepMs more than the type below it would show at
+       * the same burst place (the lower types read as a plain red attack), so light < normal < heavy stays seen. */
+      function darkShownMs(f, a, type, hitIndex, tell, white) {
+        var plain = testPlainHoldMs(f, a, type, hitIndex, tell);
+        var dark = Math.round(plain * (1 - f.monster.tellShownShare));
+        var shown = Math.max(plain - dark, white ? DARKNESS.minShownWhiteMs : DARKNESS.minShownMs);
+        var below = TYPE_BELOW[type];
+        if (below && DARK_TYPE_ORDER.stepMs > 0) shown = Math.max(shown, darkShownMs(f, a, below, hitIndex, tell, false) + DARK_TYPE_ORDER.stepMs);
+        return shown;
+      }
+
+      /** One pose: its hold and its dark first part (darkness: the shown part is never under DARKNESS's minimums and keeps
+       * the hit types' order, darkShownMs; the hold grows instead, as in v0.3's attackHoldMs). */
       function testPose(f, a, type, hitIndex, tell) {
         var plain = testPlainHoldMs(f, a, type, hitIndex, tell);
         var share = f.monster.tellShownShare;
@@ -3352,9 +3393,8 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
           darkMs: 0
         };
         var dark = Math.round(plain * (1 - share));
-        var min = a.kind === 'counterOnly' ? DARKNESS.minShownWhiteMs : DARKNESS.minShownMs;
         return {
-          holdMs: dark + Math.max(plain - dark, min),
+          holdMs: dark + darkShownMs(f, a, type, hitIndex, tell, a.kind === 'counterOnly'),
           darkMs: dark
         };
       }
@@ -3419,15 +3459,35 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         return f.tuning.monsterGapLv1Ms / MONSTER_TIMING.gapAnchors[0].ms;
       }
 
+      /** The cap of a rest at a level: REST.maxMs; the long rest (before "pause -> sudden stab") REST.longMaxMs on floor 1,
+       * shrinking with depth like the rest itself. */
+      function restCapMs(level, _long) {
+        return _long ? REST.longMaxMs * (restBaseMs(level) / restBaseMs(1)) : REST.maxMs;
+      }
+
       /** One rest of this fight's monster (fight ms): REST, x the stage's gapScale, spread by its gapJitter, held between
-       * the level's need and REST.maxMs, x the tune's gap share. `long`: before a "pause -> sudden stab" burst. */
-      function restMs(f, st, _long) {
+       * the level's need and its cap (restCapMs), then `addedHits` x the rest's share of one hit (the rest / the level's
+       * mean burst size: WHOLE_PATTERN's added hits keep the attacks per second), x the tune's gap share. `long`: before a
+       * "pause -> sudden stab" burst. */
+      function restMs(f, st, _long2, addedHits) {
+        if (addedHits === void 0) {
+          addedHits = 0;
+        }
         var level = f.monster.level;
-        var ms = restBaseMs(level) * st.gapScale * (_long ? REST.longScale : 1);
+        var ms = restBaseMs(level) * st.gapScale * (_long2 ? REST.longScale : 1);
         if (st.gapJitter > 0) ms *= 1 + st.gapJitter * (nextRandom(f) - 0.5);
         var lo = Math.max(REST.minMs, restNeedMs(level, f.tuning.playerChainGapMs, f.tuning.playerChainPauseMs));
-        ms = Math.max(lo, Math.min(REST.maxMs, ms));
+        ms = Math.max(lo, Math.min(restCapMs(level, _long2), ms));
+        if (addedHits > 0) ms += addedHits * ms / meanBurstSize(level);
         return Math.max(1, Math.round(ms * gapTune(f)));
+      }
+
+      /** True when this fight's monster plays its signature whole at least every WHOLE_PATTERN.everyBursts bursts: from
+       * floor 2 on (the Moss Rat on its own floor 1 keeps its short bursts). */
+      function wholePatternRule(f) {
+        if (WHOLE_PATTERN.everyBursts <= 0) return false;
+        var type = MONSTERS[f.monster.typeId];
+        return !!type && (type.floor >= WHOLE_PATTERN.fromFloor || f.monster.level > type.level);
       }
 
       // ---------------- patterns ----------------
@@ -3689,23 +3749,28 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
       }
 
       /** Plans the next burst of this fight's monster in its current stage: a pattern of its own (equally likely), a burst
-       * size from its level, then each step's attack and side; a string an attack starts is planned in full (each link a
-       * hit of the burst, at once after the one before, as in v0.3). Advances the fight's RNG. */
+       * size from its level (at least the pattern's whole length when WHOLE_PATTERN wants it: the bursts before did not play
+       * whole), then each step's attack and side; a string an attack starts is planned in full (each link a hit of the
+       * burst, at once after the one before, as in v0.3). Advances the fight's RNG. `added`: the hits WHOLE_PATTERN added. */
       function planBurst(f) {
         var st = stageOf(f);
         var id = f.monster.typeId;
         var pats = patternsOf(id);
         var pattern = pats[Math.floor(nextRandom(f) * pats.length)];
         var def = PATTERNS[pattern];
-        var n = drawBurstSize(f);
+        var drawn = drawBurstSize(f);
+        var whole = Math.min(def.whole, BURST_MAX_HITS);
+        var prev = f.monster.burst;
+        var due = wholePatternRule(f) && (!prev || prev.notWhole + 1 >= WHOLE_PATTERN.everyBursts);
+        var n = due ? Math.max(drawn, whole) : drawn;
         var steps = buildSteps(def, n);
         var hits = [];
         var prevDir = null;
         for (var i = 0; i < steps.length && hits.length < n; i++) {
           var step = steps[i];
           var slots = Math.max(1, Math.min(n, BURST_MAX_HITS) - hits.length);
-          var prev = hits.length ? hits[hits.length - 1] : null;
-          var p = pickForRole(f, st, step, slots, prev);
+          var _prev = hits.length ? hits[hits.length - 1] : null;
+          var p = pickForRole(f, st, step, slots, _prev);
           var a = p.attack;
           var own = hitTypeOf(id, st, a);
           var hitType = p.as || own;
@@ -3737,6 +3802,7 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
             prevDir = d;
           }
         }
+        var isWhole = n >= whole;
         return {
           stage: f.monster.stage,
           pattern: pattern,
@@ -3745,7 +3811,10 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
           count: 0,
           inPlan: true,
           waiting: 'rest',
-          longRest: def.restBefore === 'long'
+          longRest: def.restBefore === 'long',
+          pushed: false,
+          notWhole: isWhole ? 0 : (prev ? prev.notWhole : 0) + 1,
+          added: n - drawn
         };
       }
 
@@ -3757,9 +3826,11 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
       function startRest(f, events) {
         var m = f.monster;
         var st = stageOf(f);
-        var plan = planBurst(f);
+        var _planBurst = planBurst(f),
+          added = _planBurst.added,
+          plan = _objectWithoutPropertiesLoose(_planBurst, _excluded);
         m.burst = plan;
-        var total = restMs(f, st, plan.longRest);
+        var total = restMs(f, st, plan.longRest, added);
         var half = Math.floor(total / 2);
         m.phase = 'recover';
         m.phaseUntilMs = f.timeMs + half;
@@ -3777,7 +3848,12 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         var m = f.monster;
         var b = m.burst;
         var fresh = !b || b.stage !== m.stage || !(b.waiting === 'between' && b.next < b.hits.length || b.waiting === 'rest' && b.next === 0 && b.hits.length > 0);
-        if (fresh) b = m.burst = planBurst(f);
+        if (fresh) {
+          var _planBurst2 = planBurst(f),
+            added = _planBurst2.added,
+            _plan = _objectWithoutPropertiesLoose(_planBurst2, _excluded2);
+          b = m.burst = _plan;
+        }
         var plan = b;
         plan.inPlan = true;
         if (plan.next === 0) plan.count = 0;
@@ -3796,7 +3872,9 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
           count: 0,
           inPlan: false,
           waiting: null,
-          longRest: false
+          longRest: false,
+          pushed: false,
+          notWhole: 0
         };
         m.burst.inPlan = false;
         m.burst.count = 0;
@@ -3870,8 +3948,10 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
 
       /**
        * The heavy third strike's knock-back (THIRD_STRIKE): resting or between two hits, the monster's next attack starts
-       * pushMs later (a boss bossPushMs); staggered, the stagger lasts at least that long from now (the longer of the two);
-       * winding up, nothing (the wind-up and its counter stay as they are). Returns the ms pushed (0 = none).
+       * pushMs later (a boss bossPushMs), once per rest (guess 268: the first heavy third strike of a rest and its burst
+       * pushes; later ones still hit x1.5 and look heavy but add no delay); staggered, the stagger lasts at least that long
+       * from now (the longer of the two); winding up, nothing (the wind-up and its counter stay as they are). Returns the ms
+       * pushed (0 = none).
        */
       function knockBack(f) {
         var m = f.monster;
@@ -3881,6 +3961,10 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
           var was = m.phaseUntilMs;
           m.phaseUntilMs = Math.max(m.phaseUntilMs, f.timeMs + ms);
           return m.phaseUntilMs - was;
+        }
+        if (THIRD_STRIKE.onePushPerRest && m.burst) {
+          if (m.burst.pushed) return 0;
+          m.burst.pushed = true;
         }
         m.phaseUntilMs += ms;
         return ms;
@@ -3908,6 +3992,27 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- Second pass of the v0.3 test version (helper of 2026-12-09) ----
+      {
+        build: 44,
+        date: '2026-12-09 10:07',
+        text: 'Test version: one knock-back per rest; monsters show their signature combos whole more often; the Warden mixes light, normal and heavy hits; a pause sign marks the rest; the knight cuts along each line.',
+        zh: '测试版：每次休息只击退一次；怪物更常打完整的招牌套路；守门人轻、普通、重混着打；休息时怪物头上有暂停标记；骑士顺着每条线砍。'
+      },
+      // ---- On-screen pass of the v0.3 test version (helper of 2026-12-09) ----
+      {
+        build: 43,
+        date: '2026-12-09 09:12',
+        text: 'Test version: "It stops: your turn!" goes away when the monster winds up again; no fight message shows twice at once; the title screen says when your run keeps its old rules.',
+        zh: '测试版：怪物再次蓄力时“它停下了：轮到你！”会消失；同一条战斗提示不会同时出现两次；标题页会说明进行中的下潜仍用原来的规则。'
+      },
+      // ---- The v0.3 test version (helper of 2026-12-09, R-20261209-0719 and 0746) ----
+      {
+        build: 42,
+        date: '2026-12-09 08:35',
+        text: 'Title screen: Rules v0.3 or v0.3 test. The test version: monsters strike in bursts, then rest (your turn); light, normal and heavy wind-ups sound different; your third chain strike hits harder and knocks them back.',
+        zh: '标题页可选规则：v0.3 或 v0.3 测试版。测试版：怪物一阵连打后会停下休息（轮到你）；轻、普通、重的蓄力声音不同；三连击的第三下更重，会把怪物打退。'
+      },
       // ---- On-screen pass of build 40 (helper of 2026-12-09) ----
       {
         build: 41,
@@ -6233,8 +6338,8 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
   };
 });
 
-System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat.ts', './skills.ts', './tuning.ts', './monster.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, PLAYER_TIMING, COMBAT, ZONE_EFFECTS, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, monsterType, guardSetOf, startGap, checkStage, onPlayerStrike, windupAttack, attackHoldMs, fightPerfectMs, restoreGuardAfterAttack, currentStage, setGuard, stripGuard, feintSwitch, gapEnd, gapMiddle, afterAttack, naturalGuard, seedRng, nextRandom;
+System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat.ts', './skills.ts', './tuning.ts', './burst.ts', './rules-test.ts', './rules.ts', './monster.ts', './rng.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, PLAYER_TIMING, COMBAT, ZONE_EFFECTS, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, isBossMonster, knockBack, TEST_TUNING, THIRD_STRIKE, isTestRules, monsterType, guardSetOf, startGap, checkStage, onPlayerStrike, windupAttack, poseHoldMs, fightPerfectMs, restoreGuardAfterAttack, currentStage, setGuard, stripGuard, feintSwitch, gapEnd, gapMiddle, afterAttack, naturalGuard, seedRng, nextRandom;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -6251,13 +6356,21 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
     }, function (module) {
       resolveTuning = module.resolveTuning;
     }, function (module) {
+      isBossMonster = module.isBossMonster;
+      knockBack = module.knockBack;
+    }, function (module) {
+      TEST_TUNING = module.TEST_TUNING;
+      THIRD_STRIKE = module.THIRD_STRIKE;
+    }, function (module) {
+      isTestRules = module.isTestRules;
+    }, function (module) {
       monsterType = module.monsterType;
       guardSetOf = module.guardSetOf;
       startGap = module.startGap;
       checkStage = module.checkStage;
       onPlayerStrike = module.onPlayerStrike;
       windupAttack = module.windupAttack;
-      attackHoldMs = module.attackHoldMs;
+      poseHoldMs = module.poseHoldMs;
       fightPerfectMs = module.fightPerfectMs;
       restoreGuardAfterAttack = module.restoreGuardAfterAttack;
       currentStage = module.currentStage;
@@ -6382,7 +6495,10 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         var maxHp = Math.max(1, Math.round(opt(opts.maxHp, COMBAT.player.maxHp)));
         var maxStamina = Math.max(1, Math.round(opt(opts.maxStamina, COMBAT.player.maxStamina)));
         var ms = opts.monster || {};
-        var monsterHp = Math.max(1, Math.round(type.maxHp * opt(ms.hpScale, 1)));
+        var test = isTestRules(opts.rules);
+        // The test version's light tune (data/rules-test.ts TEST_TUNING), only in a test-version fight.
+        var tt = test ? TEST_TUNING[type.id] : undefined;
+        var monsterHp = Math.max(1, Math.round(type.maxHp * opt(ms.hpScale, 1) * (tt ? tt.hp : 1)));
         var f = {
           timeMs: 0,
           seed: opts.seed,
@@ -6428,7 +6544,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             windup: null,
             repeat: null,
             level: Math.max(1, opt(ms.level, type.level)),
-            damageScale: opt(ms.damageScale, 1),
+            damageScale: opt(ms.damageScale, 1) * (tt ? tt.damage : 1),
             bleed: null,
             guardStrip: null,
             staggerReason: null,
@@ -6441,6 +6557,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             extraGuardSides: Math.max(0, Math.floor(opt(ms.extraGuardSides, 0)))
           }
         };
+        if (test) f.rules = 'v0.3-test';
         f.monster.guard = guardSetOf(f, 0);
         if (opts.script) {
           var _loop = function _loop() {
@@ -6571,7 +6688,10 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
                 atMs: now
               });
               var intoGuard = guardedFor(f, input, false);
-              strike(f, c.kind, input, 1, 0, false, null, events);
+              // Test version (R-20261209-0746): the chain's third strike on an open side is heavy (THIRD_STRIKE).
+              var heavy = isTestRules(f.rules) && !intoGuard && p.chainUsed === PLAYER_TIMING.chainSize - 1 ? isBossMonster(f.monster.typeId) ? 'boss' : 'monster' : null;
+              strike(f, c.kind, input, heavy ? THIRD_STRIKE.damageMult : 1, 0, false, null, events, null, heavy);
+              if (heavy && !f.winner) knockBack(f);
               if (!f.winner) chainStrike(f, 0, false, events);
               if (!f.winner) onPlayerStrike(f, input, intoGuard, events);
               if (!f.winner) checkStage(f, events);
@@ -6693,7 +6813,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         var price = cost(f, COMBAT.staminaCost.slash);
         if (p.stamina < price) return refuse(f, events, 'slash', 'noStamina');
         var w = m.windup;
-        var hold = attackHoldMs(f, windupAttack(f, w.attackId));
+        var hold = poseHoldMs(f);
         var perfect = now >= w.strikeAtMs - fightPerfectMs(f, hold);
         endBlock(f, events, 'attack');
         p.stamina -= price;
@@ -6847,6 +6967,8 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         }
         var intoGuard = k.hits > 0 && guardedFor(f, input, k.ignoresGuardOnHitSide);
         var mult = k.damageMult + k.damageMultPerRank * up;
+        // Test version: a skill is a chain's third input; its own damage x THIRD_STRIKE.skillMult (1 = unchanged).
+        if (isTestRules(f.rules)) mult *= THIRD_STRIKE.skillMult;
         if (k.execute && m.hp <= (k.execute.belowHpShare + k.execute.belowHpSharePerRank * up) * m.maxHp) mult *= k.execute.damageMult;
         var critBonus = k.critBonus + k.critBonusPerRank * up;
         var skillScale = 1 + (p.mods.skillDamageScale - 1) * ((k.intWeight === undefined ? 1 : k.intWeight) + (k.intWeightPerRank || 0) * up);
@@ -6919,9 +7041,12 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
 
       /** One player hit on the monster. Returns true if it landed on an open side. skillScale: a skill's INT
        * scale (null for a plain attack). */
-      function strike(f, attack, input, damageMult, critBonus, ignoreGuard, skillId, events, skillScale) {
+      function strike(f, attack, input, damageMult, critBonus, ignoreGuard, skillId, events, skillScale, heavy) {
         if (skillScale === void 0) {
           skillScale = null;
+        }
+        if (heavy === void 0) {
+          heavy = null;
         }
         var m = f.monster;
         var a = COMBAT.attack[attack];
@@ -6937,7 +7062,17 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           damage = Math.round(crit ? base * COMBAT.critMultiplier : base);
         }
         m.hp = Math.max(0, m.hp - damage);
-        events.push({
+        if (heavy && !covered) events.push({
+          type: 'strike',
+          atMs: f.timeMs,
+          attack: attack,
+          input: input,
+          damage: damage,
+          crit: crit,
+          blocked: covered,
+          skillId: skillId,
+          heavy: heavy
+        });else events.push({
           type: 'strike',
           atMs: f.timeMs,
           attack: attack,
@@ -7053,7 +7188,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         var w = m.windup;
         if (!w) return;
         var attack = windupAttack(f, w.attackId);
-        var hitDamage = Math.round(attack.damage * f.tuning.monsterDamageScale * m.damageScale * p.mods.damageTakenScale);
+        var hitDamage = Math.round(attack.damage * f.tuning.monsterDamageScale * m.damageScale * p.mods.damageTakenScale * (w.damageMult !== undefined ? w.damageMult : 1));
         m.windup = null;
         m.phase = 'recover';
         restoreGuardAfterAttack(f, w.attackId, events);
@@ -7359,7 +7494,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
                   atMs: now
                 });
                 setGuard(f, guardSetOf(f, m.guardSetIndex), 'stagger', events);
-                startGap(f);
+                startGap(f, events);
                 break;
               }
           }
@@ -7914,6 +8049,35 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
           slowMs: 280,
           flashMs: 140,
           flashAlpha: 150
+        },
+        /**
+         * The test version's heavy third strike (Eric, R-20261209-0746: "give the third strike a sense of heaviness ...
+         * the monster will experience a stronger impact sensation. For boss please make the impact sensation less"): a
+         * longer hit pause, a stronger shake, a bigger flash, more sparks, a longer knock-back and flinch. A boss gets
+         * bossShare of the extra over a plain hit (about a third). Agent's numbers (guesses.md 248).
+         */
+        heavy: {
+          hitStopMs: 150,
+          shake: {
+            px: 13,
+            ms: 260
+          },
+          flashMs: 220,
+          sparks: 16,
+          sparkSpeed: 0.85,
+          recoilMs: 380,
+          recoilPx: 36,
+          squash: 0.26,
+          awayM: 1.0,
+          /** A pale gold screen flash (alpha 0..255, real ms). */
+          screenFlashAlpha: 70,
+          screenFlashMs: 120,
+          bossShare: 0.33,
+          /** The figure's swing: x this long, x this arc and reach, and a step in toward the monster (px, up). */
+          swingTimeScale: 1.35,
+          swingArcScale: 1.45,
+          swingReachScale: 1.15,
+          stepInPx: 16
         },
         /** Screen shake: amplitude (design px) and how long it takes to die out (real ms). */
         shake: {
@@ -9358,11 +9522,19 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
                   this.burst('spark', at, FF.impact.clangSparks, FF.impact.sparkSpeed, FF.impact.clangMs, WHITE, 4, 0);
                   break;
                 }
+                if (e.heavy) {
+                  this.heavyStrike(e, at, nowMs);
+                  break;
+                }
                 // The recoil starts when the pause ends; the white flash shows at once.
+                var M = FF.monster;
                 this.hit = {
                   startMs: this.stopUntilMs,
-                  tier: tier,
-                  vec: recoilVector(e.input)
+                  vec: recoilVector(e.input),
+                  ms: M.recoilMs[tier],
+                  px: M.recoilPx[tier],
+                  squash: M.squash[tier],
+                  away: FIGHT_SCENE.recoilAwayM[tier]
                 };
                 this.monsterFlash = {
                   atMs: nowMs,
@@ -9551,20 +9723,18 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
             out.flash = 1;
             return out;
           }
-          var t = (nowMs - h.startMs) / M.recoilMs[h.tier];
+          var t = (nowMs - h.startMs) / h.ms;
           if (t >= 1) {
             this.hit = null;
             return out;
           }
           var c = recoilCurve(t);
-          out.offset = {
-            x: h.vec.x * M.recoilPx[h.tier] * c,
-            y: h.vec.y * M.recoilPx[h.tier] * c
-          };
-          out.scaleX = 1 + M.squash[h.tier] * c;
-          out.scaleY = 1 - M.squash[h.tier] * c;
+          out.offset.x = h.vec.x * h.px * c;
+          out.offset.y = h.vec.y * h.px * c;
+          out.scaleX = 1 + h.squash * c;
+          out.scaleY = 1 - h.squash * c;
           out.fling = c;
-          out.away = FIGHT_SCENE.recoilAwayM[h.tier] * c;
+          out.away = h.away * c;
           return out;
         }
 
@@ -9583,6 +9753,46 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
         _proto.vignetteAlpha = function vignetteAlpha(nowMs) {
           var v = this.vignette;
           return v ? Math.round(v.alpha * decay(v.atMs, nowMs, v.ms)) : 0;
+        }
+
+        /**
+         * The test version's heavy third strike (FIGHT_FEEL.heavy): everything a plain hit does, stronger and longer; a
+         * boss gets heavy.bossShare of the extra. Reduced effects: no shake (as always) and half the sparks; minimal: no
+         * sparks; the knock-back and the flash stay (they are the hit's meaning, cheap to draw).
+         */;
+        _proto.heavyStrike = function heavyStrike(e, at, nowMs) {
+          var H = FF.heavy;
+          var M = FF.monster;
+          var k = e.heavy === 'boss' ? H.bossShare : 1;
+          var mix = function mix(plain, heavy) {
+            return plain + (heavy - plain) * k;
+          };
+          var plainStop = hitStopMs(e, this.pauseStrength);
+          var stop = Math.round(mix(plainStop, Math.max(plainStop, H.hitStopMs * Math.max(0, this.pauseStrength))));
+          this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + stop);
+          this.addShake({
+            px: mix(FF.shake.hit.px, H.shake.px),
+            ms: mix(FF.shake.hit.ms, H.shake.ms)
+          }, nowMs);
+          this.hit = {
+            startMs: this.stopUntilMs,
+            vec: recoilVector(e.input),
+            ms: mix(M.recoilMs.hit, H.recoilMs),
+            px: mix(M.recoilPx.hit, H.recoilPx),
+            squash: mix(M.squash.hit, H.squash),
+            away: mix(FIGHT_SCENE.recoilAwayM.hit, H.awayM)
+          };
+          this.monsterFlash = {
+            atMs: nowMs,
+            ms: this.stopUntilMs - nowMs + mix(M.flashMs, H.flashMs)
+          };
+          this.flash = {
+            rgb: GOLD,
+            atMs: nowMs,
+            ms: H.screenFlashMs,
+            alpha: Math.round(H.screenFlashAlpha * k)
+          };
+          this.burst('spark', at, Math.round(mix(FF.impact.sparks, H.sparks)), FF.impact.sparkSpeed * mix(1, H.sparkSpeed / FF.impact.sparkSpeed), FF.impact.sparkMs, GOLD, 6, 0);
         };
         _proto.addShake = function addShake(s, nowMs) {
           this.shakes.push({
@@ -9886,8 +10096,8 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
+System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerViewFor, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restCueShown, restCueBars, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -9903,6 +10113,11 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       input = module.input;
       Input = module.Input;
       Graphics = module.Graphics;
+    }, function (module) {
+      isTestRules = module.isTestRules;
+      rulesOf = module.rulesOf;
+    }, function (module) {
+      fightHeaderText = module.fightHeaderText;
     }, function (module) {
       makeLabel = module.makeLabel;
     }, function (module) {
@@ -9944,6 +10159,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
     }, function (module) {
       PlayerView = module.PlayerView;
     }, function (module) {
+      playerViewFor = module.playerViewFor;
+    }, function (module) {
       playerHitPoint = module.playerHitPoint;
     }, function (module) {
       cameraNow = module.cameraNow;
@@ -9953,6 +10170,11 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       uprightShown = module.uprightShown;
     }, function (module) {
       PauseMenu = module.PauseMenu;
+    }, function (module) {
+      restWordsShown = module.restWordsShown;
+      restCueShown = module.restCueShown;
+      restCueBars = module.restCueBars;
+      REST_CUE = module.REST_CUE;
     }, function (module) {
       TunePanel = module.TunePanel;
     }, function (module) {
@@ -10038,6 +10260,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           /** Drawing of the arena (Eric's prototype): monster with limbs, the 8 direction lines, the player figure. */
           this.monsterView = new MonsterView();
           this.linesView = new LinesView();
+          /** The drawn back (v0.3), or Eric's 3D knight in the test version (player-3d-view.ts). */
           this.playerView = new PlayerView();
           /** The arena behind the duel: cave backdrop, floor, vignette (scene-view.ts; the drawn camera: scene-projection.ts). */
           this.sceneView = new SceneView();
@@ -10076,6 +10299,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.log = [];
           /** Page clock (real time since the page opened), for gestures and animations. Not the fight clock. */
           this.clockMs = 0;
+          /** Test version: the rests of this fight so far (the words come with the first three, rest-cue.ts). */
+          this.restsSeen = 0;
           this.flash = null;
           this.popups = [];
           this.eventLines = [];
@@ -10155,6 +10380,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.sceneView.vignetteNode.setSiblingIndex(1);
           this.monsterView.build(this.arena);
           this.linesView.build(this.arena);
+          this.playerView = playerViewFor(isTestRules(this.opts.fight && this.opts.fight.rules));
           this.playerView.build(this.arena);
           this.playerView.setLook(this.opts.look || null);
           this.monsterView.buildFront(this.arena);
@@ -10173,6 +10399,10 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           }
           this.comboLabel = makeLabel(root, '', 48, 0, FIGHT_LAYOUT.comboY, C_TEXT);
           this.skillsLabel = makeLabel(root, '', FIGHT_LAYOUT.skillsFont, 0, FIGHT_LAYOUT.skillsY, C_DIM);
+          // A dark edge: the test version's 3D knight's horns reach into this row, and the words must stay readable on them.
+          this.skillsLabel.enableOutline = true;
+          this.skillsLabel.outlineColor = rgba(14, 14, 20, 230);
+          this.skillsLabel.outlineWidth = 2;
           this.hintLabel = makeLabel(root, FIGHT_HINT.text, FIGHT_LAYOUT.hintFont, 0, FIGHT_LAYOUT.hintY, C_TEXT);
           this.helpLabel = makeLabel(root, '?', 30, FIGHT_HINT.buttonDraw.x, FIGHT_HINT.buttonDraw.y, C_TEXT);
           this.statusLabel = makeLabel(root, '', 28, FIGHT_LAYOUT.statusX, FIGHT_LAYOUT.statusY, C_CYAN);
@@ -10359,6 +10589,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.skillsLabel.string = skillRowText(this.fight.player.skillRanks);
           this.endSent = false;
           this.eventLines = [];
+          this.restsSeen = 0;
           for (var _iterator = _createForOfIteratorHelperLoose(this.popups), _step; !(_step = _iterator()).done;) {
             var p = _step.value;
             p.label.node.destroy();
@@ -10381,7 +10612,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.picking = false;
           if (this.againButton) this.againButton.label.string = t('fight.again');
           if (this.pickTitle) this.pickTitle.string = t('fight.pickTitleZones');
-          this.setMonsterName(this.displayName());
+          // The header names the fight's rules version too (a screenshot tells which rules were played).
+          this.setMonsterName(fightHeaderText(this.displayName(), rulesOf(this.fight.rules)));
         };
         _proto.update = function update(dtSeconds) {
           if (this.left) return;
@@ -10667,6 +10899,10 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             case 'windupStart':
               // In darkness the pose is not seen yet: no word gives it away (the line and the pose show at shownAtMs).
               if (e.shownAtMs > e.atMs) break;
+              // Test version: the rest is over, so "It stops: your turn!" no longer holds during this wind-up.
+              if (e.hitType) this.eventLines = this.eventLines.filter(function (l) {
+                return l.text !== t('fight.ev.rest');
+              });
               if (e.riposte) this.say(t('fight.ev.riposte'), C_ORANGE);else if (e.kind === 'unblockable') this.say(t('fight.ev.purple'), C_PURPLE);else if (e.kind === 'counterOnly') this.say(t('fight.ev.white'), rgba(255, 250, 225));
               break;
             case 'windupFeint':
@@ -10681,10 +10917,10 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
                 name: stageName(this.monsterId, e.stage)
               }), C_RED);
               this.flashScreen(C_RED);
-              this.setMonsterName(t('fight.nameWithStage', {
+              this.setMonsterName(fightHeaderText(t('fight.nameWithStage', {
                 name: this.displayName(),
                 stage: stageName(this.monsterId, e.stage)
-              }));
+              }), rulesOf(this.fight.rules)));
               break;
             case 'staggerStart':
               this.say(t(e.reason === 'counter' ? 'fight.ev.staggered' : e.reason === 'dodge' ? 'fight.ev.open' : 'fight.ev.stunned'), C_GOLD);
@@ -10720,6 +10956,12 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             case 'regenStopped':
               this.say(t('fight.ev.regenStopped'), C_GOLD);
               break;
+            // Test version: the burst is over, the monster rests: the player's turn. In words for the first three rests;
+            // the pause sign above the monster (drawRestCue) shows every rest.
+            case 'restStart':
+              this.restsSeen++;
+              if (restWordsShown(this.restsSeen)) this.say(t('fight.ev.rest'), C_GOLD);
+              break;
             case 'fightOver':
               // The death or victory moment plays first (FIGHT_FEEL.endingMs; a tap skips it), then the result.
               this.gestures.reset();
@@ -10744,6 +10986,10 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.monsterName.node.setPosition(fit.x, FIGHT_LAYOUT.monsterBarY + 44, 0);
         };
         _proto.say = function say(text, color) {
+          // The same line never shows twice at once (large and small): the older copy goes.
+          this.eventLines = this.eventLines.filter(function (l) {
+            return l.text !== text;
+          });
           this.eventLines.unshift({
             text: text,
             color: color
@@ -10835,6 +11081,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.dodgeButtons.update(f);
           this.drawPlayer(g, f);
           this.drawTexts(f);
+          this.drawRestCue(g, f);
           this.drawHintPanel(g);
           this.drawSpeed(g);
           this.drawHelp(g);
@@ -10945,6 +11192,27 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.tagsLabel.node.active = !this.overlay.active && this.monsterId === this.opts.monsterId;
         }
 
+        /** Test version: a steady pause sign above the resting monster (rest-cue.ts); not while a state word shows there. */;
+        _proto.drawRestCue = function drawRestCue(g, f) {
+          if (this.overlay.active || !restCueShown(f) || this.monsterState.string) return;
+          var bars = restCueBars(FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY);
+          var p = REST_CUE.plate,
+            c = REST_CUE.color;
+          var x0 = bars[0].x - 9,
+            y0 = bars[0].y - 8,
+            w = bars[1].x + bars[1].w - bars[0].x + 18,
+            h = REST_CUE.barH + 16;
+          g.fillColor = rgba(p[0], p[1], p[2], p[3]);
+          g.roundRect(x0, y0, w, h, 10);
+          g.fill();
+          g.fillColor = rgba(c[0], c[1], c[2], c[3]);
+          for (var _iterator5 = _createForOfIteratorHelperLoose(bars), _step5; !(_step5 = _iterator5()).done;) {
+            var b = _step5.value;
+            g.roundRect(b.x, b.y, b.w, b.h, 3);
+            g.fill();
+          }
+        }
+
         /**
          * A dim panel behind the controls hint: it sits over your figure (on a 360 x 640 screen over the sword and the
          * head, review 3), so the figure shows through faintly and the four lines stay readable.
@@ -11025,8 +11293,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           g.fillColor = rgba(10, 10, 16, 242);
           g.rect(-FIGHT_LAYOUT.halfW, -FIGHT_LAYOUT.halfH, FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
           g.fill();
-          for (var _iterator5 = _createForOfIteratorHelperLoose(this.buttons), _step5; !(_step5 = _iterator5()).done;) {
-            var b = _step5.value;
+          for (var _iterator6 = _createForOfIteratorHelperLoose(this.buttons), _step6; !(_step6 = _iterator6()).done;) {
+            var b = _step6.value;
             if (!b.label.string) continue; // the hidden Fight again while picking
             var current = b.monsterId === this.monsterId && !this.picking;
             g.fillColor = current ? rgba(70, 90, 140) : rgba(50, 50, 66);
@@ -11184,6 +11452,43 @@ System.register("chunks:///_virtual/fight-sounds.ts", ['cc'], function (exports)
         };
       };
 
+      /**
+       * The test version's warning per hit type (outline v0.3 test 0T.5: "every warning has a sound"; agent's choices,
+       * guesses.md 246): the wind-up's own sound (by colour) at the type's pitch and loudness; a heavy one adds a low thud,
+       * so the three differ also where the engine cannot change the pitch (WeChat). Existing CC0 files only.
+       */
+      var HIT_TYPE_SOUND = exports('HIT_TYPE_SOUND', {
+        light: {
+          rate: 1.35,
+          volume: 0.6
+        },
+        normal: {
+          rate: 1,
+          volume: 0.85
+        },
+        heavy: {
+          rate: 0.72,
+          volume: 1,
+          thud: {
+            name: 'hitGuard',
+            rate: 0.6,
+            volume: 0.5
+          }
+        }
+      });
+
+      /** The test version's heavy third strike (R-20261209-0746): the hit sounds lower and fuller, with a dull thud; on a
+       * boss about a third of the extra. */
+      var HEAVY_STRIKE_SOUND = exports('HEAVY_STRIKE_SOUND', {
+        rate: 0.78,
+        thud: {
+          name: 'monsterStagger',
+          volume: 0.75,
+          bossVolume: 0.3,
+          rate: 0.85
+        }
+      });
+
       /** The sounds for one fight event, in the order they start (all start in the same frame). */
       function fightSounds(e) {
         switch (e.type) {
@@ -11191,6 +11496,11 @@ System.register("chunks:///_virtual/fight-sounds.ts", ['cc'], function (exports)
             {
               var swing = e.attack === 'stab' ? cue('stab', 0.9) : cue('slash', 0.8);
               if (e.blocked) return [swing, cue('hitGuard', 0.8)];
+              if (e.heavy) {
+                var H = HEAVY_STRIKE_SOUND;
+                var boss = e.heavy === 'boss';
+                return [swing, cue('hitFlesh', 1, boss ? 0.9 : H.rate), cue(H.thud.name, boss ? H.thud.bossVolume : H.thud.volume, H.thud.rate)];
+              }
               // A crit sounds a little lower and heavier as well as louder.
               return [swing, cue('hitFlesh', hitVolume(e.damage, e.crit), e.crit ? 0.9 : 1)];
             }
@@ -11211,6 +11521,14 @@ System.register("chunks:///_virtual/fight-sounds.ts", ['cc'], function (exports)
           case 'windupStart':
             // Darkness: a pose not shown yet makes no sound either (its colour's cue would give it away).
             if (e.shownAtMs > e.atMs) return [];
+            if (e.hitType) {
+              // Test version: by hit type (the colour still picks the sound itself).
+              var T = HIT_TYPE_SOUND[e.hitType];
+              var name = e.kind === 'unblockable' ? 'windupUnblockable' : e.kind === 'counterOnly' ? 'windupCounterOnly' : 'windup';
+              var out = [cue(name, T.volume, T.rate)];
+              if (e.hitType === 'heavy') out.push(cue(HIT_TYPE_SOUND.heavy.thud.name, HIT_TYPE_SOUND.heavy.thud.volume, HIT_TYPE_SOUND.heavy.thud.rate));
+              return out;
+            }
             if (e.kind === 'unblockable') return [cue('windupUnblockable')];
             if (e.kind === 'counterOnly') return [cue('windupCounterOnly')];
             return [cue('windup', e.riposte ? 1 : 0.8)];
@@ -11827,8 +12145,8 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
   };
 });
 
-System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', './floors2.ts', './guild2.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './day.ts', './board-page.ts', './guild-page.ts', './house-page.ts', './training-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './run-model.ts', './town-page.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
-  var cclegacy, showPage, t, zoneOf, noteRunEnd, startRun, duelInProgress, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, startDuel, winDuel, loseDuel, duelHpToSave, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, localDay, BoardPage, GuildPage, HousePage, TrainingPage, HomePage, InventoryPage, MerchantPage, saveFailedText, ResultPage, RunPage, duelFightTexts, TownPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
+System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', './floors2.ts', './rules.ts', './guild2.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './day.ts', './board-page.ts', './guild-page.ts', './house-page.ts', './training-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './run-model.ts', './town-page.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
+  var cclegacy, showPage, t, zoneOf, rulesSetting, setRulesInPlay, rulesOf, noteRunEnd, startRun, duelInProgress, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, startDuel, winDuel, loseDuel, duelHpToSave, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, localDay, BoardPage, GuildPage, HousePage, TrainingPage, HomePage, InventoryPage, MerchantPage, saveFailedText, ResultPage, RunPage, duelFightTexts, TownPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -11838,6 +12156,10 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
       t = module.t;
     }, function (module) {
       zoneOf = module.zoneOf;
+    }, function (module) {
+      rulesSetting = module.rulesSetting;
+      setRulesInPlay = module.setRulesInPlay;
+      rulesOf = module.rulesOf;
     }, function (module) {
       noteRunEnd = module.noteRunEnd;
     }, function (module) {
@@ -11918,8 +12240,14 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
       var hintNextDuel = false;
       /** The end of the duel in progress, saved the moment the player died (shown when the fight page hands over). */
       var duelEnd = null;
+
+      /** The build stamp names the rules of the run in progress (it keeps the version it started with), else the choice. */
+      function syncRules() {
+        setRulesInPlay(character && character.run ? rulesOf(character.run.rules) : null);
+      }
       function save(c) {
         character = c;
+        syncRules();
         var ok = saveCharacter(c);
         saveNotice = ok ? '' : saveFailedText();
         return ok;
@@ -11933,6 +12261,7 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
         /** The home page with the save on this device (if any) loaded as the character in play. */homePage: function homePage() {
           var loaded = loadCharacter();
           character = loaded.character;
+          syncRules();
           lastDuel = null;
           var note = loaded.source !== 'backup' ? '' : loaded.unreadable === 'newer' ? t('home.loadedBackupNewer') : t('home.loadedBackupDamaged');
           // A save that cannot be read at all: the page says what it found and New game asks first (save-slot.ts keeps
@@ -11950,6 +12279,9 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
               }, 'home');
             },
             languageChanged: function languageChanged() {
+              return flow.home();
+            },
+            rulesChanged: function rulesChanged() {
               return flow.home();
             }
           }, note, loaded.source === 'none' ? loaded.unreadable : null);
@@ -12031,7 +12363,8 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
         },
         /** Starts a run at a checkpoint floor. */enter: function enter(floor) {
           if (!character) return flow.home();
-          var r = startRun(character, floor, runSeed());
+          // The run plays the rules chosen on the title screen now, until it ends (core/run.ts RunState.rules).
+          var r = startRun(character, floor, runSeed(), undefined, rulesSetting());
           if (!r.ok) return flow.town();
           gateFloor = floor;
           lastDuel = null;
@@ -12284,6 +12617,9 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
           }
           showPage(new FightPage({
             monsterId: FIGHT_MONSTERS[0],
+            fight: {
+              rules: rulesSetting()
+            },
             hint: 'button',
             pickFirst: !startNow,
             look: character,
@@ -14921,11 +15257,12 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
   };
 });
 
-System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './lang.ts', './audio.ts', './audio-settings.ts', './ui-page.ts', './home-model.ts'], function (exports) {
-  var _inheritsLoose, cclegacy, input, Input, t, language, chooseLanguage, preloadSounds, audioSettings, playSound, toggleMuted, setVolume, soundLabel, UI, rgba, UiPage, homeView, saveLineSize, HOME_SAVE_LINE, homeButtonY, HOME_MAIN_BUTTON, HOME_NOTICE_Y, LANG_ORDER, LANG_LABELS, homeVolumeAt, onNewGame, HOME_HOW_TO_PLAY_BUTTON, HOME_SOUND, HOME_LANG_BUTTONS;
+System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './lang.ts', './rules-setting.ts', './rules.ts', './rules-text.ts', './audio.ts', './audio-settings.ts', './ui-page.ts', './home-model.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, cclegacy, input, Input, t, language, chooseLanguage, chooseRules, rulesSetting, rulesButtons, runKeepsText, HOME_RULES, preloadSounds, audioSettings, playSound, toggleMuted, setVolume, soundLabel, UI, rgba, UiPage, homeView, saveLineSize, HOME_SAVE_LINE, homeButtonY, HOME_MAIN_BUTTON, HOME_NOTICE_Y, LANG_ORDER, LANG_LABELS, homeVolumeAt, onNewGame, HOME_HOW_TO_PLAY_BUTTON, HOME_SOUND, HOME_LANG_BUTTONS;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
     }, function (module) {
       cclegacy = module.cclegacy;
       input = module.input;
@@ -14935,6 +15272,14 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
       language = module.language;
     }, function (module) {
       chooseLanguage = module.chooseLanguage;
+    }, function (module) {
+      chooseRules = module.chooseRules;
+    }, function (module) {
+      rulesSetting = module.rulesSetting;
+    }, function (module) {
+      rulesButtons = module.rulesButtons;
+      runKeepsText = module.runKeepsText;
+      HOME_RULES = module.HOME_RULES;
     }, function (module) {
       preloadSounds = module.preloadSounds;
       audioSettings = module.audioSettings;
@@ -15005,9 +15350,28 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
         _proto.build = function build() {
           var _this2 = this;
           var v = homeView(this.saved, this.confirming, this.unreadable);
-          this.label('KARAYA', 110, 0, 420, UI.gold);
-          this.label(t('home.subtitle'), 32, 0, 320, UI.dim);
-          if (v.saveLine) this.fitWidth(this.label(v.saveLine, saveLineSize(v.saveLine), 0, 210, UI.text), HOME_SAVE_LINE.maxWidth);
+          var R = HOME_RULES;
+          this.label('KARAYA', 110, 0, R.titleY, UI.gold);
+          this.label(t('home.subtitle'), 32, 0, R.subtitleY, UI.dim);
+          // The rules switch (Eric R-20261209-0719): v0.3 or the v0.3 test version; new runs, Practice and the tutorial
+          // use it, a run in progress keeps its own (core/rules.ts).
+          this.label(t('rules.title'), R.labelFont, R.labelX, R.y, UI.dim);
+          var _loop = function _loop() {
+            var b = _step.value;
+            _this2.button(b.x, R.y, R.buttonW, R.buttonH, b.label, function () {
+              return _this2.pickRules(b.v);
+            }, {
+              size: R.font,
+              selected: rulesSetting() === b.v
+            });
+          };
+          for (var _iterator = _createForOfIteratorHelperLoose(rulesButtons()), _step; !(_step = _iterator()).done;) {
+            _loop();
+          }
+          // A run in progress keeps the rules it started with: say so when the toggle shows the other one.
+          var keeps = this.saved && !v.warning && !v.question ? runKeepsText(this.saved.run, rulesSetting()) : '';
+          if (v.saveLine) this.fitWidth(this.label(v.saveLine, saveLineSize(v.saveLine), 0, keeps ? R.saveLineYWithNote : R.saveLineY, UI.text), HOME_SAVE_LINE.maxWidth);
+          if (keeps) this.fitWidth(this.label(keeps, R.runNoteFont, 0, R.runNoteY, UI.dim), HOME_SAVE_LINE.maxWidth);
           if (v.warning) this.label(v.warning, 22, 0, v.question ? 235 : 200, UI.red);
           if (v.question) this.label(v.question, 28, 0, 110, UI.text);
           v.buttons.forEach(function (b, i) {
@@ -15041,6 +15405,12 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
               selected: language() === l
             });
           });
+        };
+        _proto.pickRules = function pickRules(v) {
+          playSound('tap');
+          if (v === rulesSetting()) return;
+          chooseRules(v);
+          this.on.rulesChanged();
         };
         _proto.pickLanguage = function pickLanguage(l) {
           playSound('tap');
@@ -17347,6 +17717,980 @@ System.register("chunks:///_virtual/inventory-text.ts", ['cc', './i18n.ts'], fun
   };
 });
 
+System.register("chunks:///_virtual/knight-model-data.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "5210dU8XMhN17Xbm3TYyan/", "knight-model-data", undefined); // GENERATED by games/karaya/tools/knight-model.py from Eric's horned_knight_parts.glb and short_sword.glb
+      // (docs/design/reference/eric-models/, character model and sketch by Eric, 2026-12-09). Do not edit by hand:
+      // change the model and run the script again. Units: millimetres relative to each part's joint; axes as in
+      // glTF (x = the knight's left, y up, z forward: he faces +z). col = one palette colour per triangle.
+      /** sRGB 0..255, Eric's material colours: Steel, DarkSteel, Cloth, Leather, Gold, Horn. */
+      var KNIGHT_PALETTE = exports('KNIGHT_PALETTE', [[196, 200, 206], [129, 132, 139], [111, 124, 153], [153, 124, 97], [231, 203, 124], [239, 231, 212]]);
+
+      /** 1056 triangles in 14 parts. */
+      var KNIGHT_PARTS = exports('KNIGHT_PARTS', [{
+        "name": "torso",
+        "parent": "",
+        "pivot": [0.0, 0.95, 0.0],
+        "pos": [0, 118, -110, 0, 526, -145, 134, 118, -78, 177, 526, -103, 190, 118, 0, 250, 526, 0, 134, 118, 78, 177, 526, 103, 0, 118, 110, 0, 526, 145, -134, 118, 78, -177, 526, 103, -190, 118, 0, -250, 526, 0, -134, 118, -78, -177, 526, -103, -183, 581, -54, -148, 532, -87, -148, 472, -87, -183, 423, -54, -160, 581, 0, -110, 532, 0, -110, 472, 0, -160, 423, 0, -183, 581, 54, -148, 532, 87, -148, 472, 87, -183, 423, 54, -240, 581, 76, -240, 532, 124, -240, 472, 124, -240, 423, 76, -297, 581, 54, -332, 532, 87, -332, 472, 87, -297, 423, 54, -240, 405, 0, -240, 600, 0, -320, 581, 0, -370, 532, 0, -370, 472, 0, -320, 423, 0, -297, 581, -54, -332, 532, -87, -332, 472, -87, -297, 423, -54, -240, 581, -76, -240, 532, -124, -240, 472, -124, -240, 423, -76, 297, 581, -54, 332, 532, -87, 332, 472, -87, 297, 423, -54, 320, 581, 0, 370, 532, 0, 370, 472, 0, 320, 423, 0, 297, 581, 54, 332, 532, 87, 332, 472, 87, 297, 423, 54, 240, 581, 76, 240, 532, 124, 240, 472, 124, 240, 423, 76, 183, 581, 54, 148, 532, 87, 148, 472, 87, 183, 423, 54, 240, 405, 0, 240, 600, 0, 160, 581, 0, 110, 532, 0, 110, 472, 0, 160, 423, 0, 183, 581, -54, 148, 532, -87, 148, 472, -87, 183, 423, -54, 240, 581, -76, 240, 532, -124, 240, 472, -124, 240, 423, -76, -15, 178, 155, -15, 490, 155, -15, 178, 125, -15, 490, 125, 15, 178, 155, 15, 490, 155, 15, 178, 125, 15, 490, 125, -200, 34, 120, -200, 154, 120, -200, 34, -120, -200, 154, -120, 200, 34, 120, 200, 154, 120, 200, 34, -120, 200, 154, -120, 0, -68, -160, 0, 64, -134, 177, -68, -113, 148, 64, -95, 250, -68, 0, 210, 64, 0, 177, -68, 113, 148, 64, 95, 0, -68, 160, 0, 64, 134, -177, -68, 113, -148, 64, 95, -250, -68, 0, -210, 64, 0, -177, -68, -113, -148, 64, -95, 0, 83, -149, 0, 153, -149, 170, 83, -105, 170, 153, -105, 240, 83, 0, 240, 153, 0, 170, 83, 105, 170, 153, 105, 0, 83, 149, 0, 153, 149, -170, 83, 105, -170, 153, 105, -240, 83, 0, -240, 153, 0, -170, 83, -105, -170, 153, -105, 0, 150, 141, 0, 118, 133, 0, 86, 141, 28, 150, 150, 39, 118, 146, 28, 86, 150, 28, 150, 170, 39, 118, 174, 28, 86, 170, 0, 150, 179, 0, 118, 187, 0, 86, 179, 0, 73, 160, 0, 163, 160, -28, 150, 170, -39, 118, 173, -28, 86, 170, -28, 150, 150, -39, 118, 146, -28, 86, 150],
+        "tri": [0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 4, 5, 7, 4, 7, 6, 6, 7, 9, 6, 9, 8, 8, 9, 11, 8, 11, 10, 10, 11, 13, 10, 13, 12, 5, 3, 1, 1, 15, 13, 13, 11, 9, 9, 7, 5, 5, 1, 13, 13, 9, 5, 12, 13, 15, 12, 15, 14, 14, 15, 1, 14, 1, 0, 14, 0, 2, 2, 4, 6, 6, 8, 10, 10, 12, 14, 14, 2, 6, 6, 10, 14, 49, 48, 18, 49, 18, 19, 47, 46, 16, 47, 16, 17, 36, 49, 19, 48, 47, 17, 48, 17, 18, 46, 37, 16, 19, 18, 22, 19, 22, 23, 17, 16, 20, 17, 20, 21, 36, 19, 23, 18, 17, 21, 18, 21, 22, 16, 37, 20, 23, 22, 26, 23, 26, 27, 21, 20, 24, 21, 24, 25, 36, 23, 27, 22, 21, 25, 22, 25, 26, 20, 37, 24, 27, 26, 30, 27, 30, 31, 25, 24, 28, 25, 28, 29, 36, 27, 31, 26, 25, 29, 26, 29, 30, 24, 37, 28, 31, 30, 34, 31, 34, 35, 29, 28, 32, 29, 32, 33, 36, 31, 35, 30, 29, 33, 30, 33, 34, 28, 37, 32, 35, 34, 40, 35, 40, 41, 33, 32, 38, 33, 38, 39, 36, 35, 41, 34, 33, 39, 34, 39, 40, 32, 37, 38, 41, 40, 44, 41, 44, 45, 39, 38, 42, 39, 42, 43, 36, 41, 45, 40, 39, 43, 40, 43, 44, 38, 37, 42, 45, 44, 48, 45, 48, 49, 43, 42, 46, 43, 46, 47, 36, 45, 49, 44, 43, 47, 44, 47, 48, 42, 37, 46, 83, 82, 52, 83, 52, 53, 81, 80, 50, 81, 50, 51, 70, 83, 53, 82, 81, 51, 82, 51, 52, 80, 71, 50, 53, 52, 56, 53, 56, 57, 51, 50, 54, 51, 54, 55, 70, 53, 57, 52, 51, 55, 52, 55, 56, 50, 71, 54, 57, 56, 60, 57, 60, 61, 55, 54, 58, 55, 58, 59, 70, 57, 61, 56, 55, 59, 56, 59, 60, 54, 71, 58, 61, 60, 64, 61, 64, 65, 59, 58, 62, 59, 62, 63, 70, 61, 65, 60, 59, 63, 60, 63, 64, 58, 71, 62, 65, 64, 68, 65, 68, 69, 63, 62, 66, 63, 66, 67, 70, 65, 69, 64, 63, 67, 64, 67, 68, 62, 71, 66, 69, 68, 74, 69, 74, 75, 67, 66, 72, 67, 72, 73, 70, 69, 75, 68, 67, 73, 68, 73, 74, 66, 71, 72, 75, 74, 78, 75, 78, 79, 73, 72, 76, 73, 76, 77, 70, 75, 79, 74, 73, 77, 74, 77, 78, 72, 71, 76, 79, 78, 82, 79, 82, 83, 77, 76, 80, 77, 80, 81, 70, 79, 83, 78, 77, 81, 78, 81, 82, 76, 71, 80, 84, 85, 87, 84, 87, 86, 86, 87, 91, 86, 91, 90, 90, 91, 89, 90, 89, 88, 88, 89, 85, 88, 85, 84, 86, 90, 88, 86, 88, 84, 91, 87, 85, 91, 85, 89, 92, 93, 95, 92, 95, 94, 94, 95, 99, 94, 99, 98, 98, 99, 97, 98, 97, 96, 96, 97, 93, 96, 93, 92, 94, 98, 96, 94, 96, 92, 99, 95, 93, 99, 93, 97, 100, 101, 103, 100, 103, 102, 102, 103, 105, 102, 105, 104, 104, 105, 107, 104, 107, 106, 106, 107, 109, 106, 109, 108, 108, 109, 111, 108, 111, 110, 110, 111, 113, 110, 113, 112, 105, 103, 101, 101, 115, 113, 113, 111, 109, 109, 107, 105, 105, 101, 113, 113, 109, 105, 112, 113, 115, 112, 115, 114, 114, 115, 101, 114, 101, 100, 114, 100, 102, 102, 104, 106, 106, 108, 110, 110, 112, 114, 114, 102, 106, 106, 110, 114, 116, 117, 119, 116, 119, 118, 118, 119, 121, 118, 121, 120, 120, 121, 123, 120, 123, 122, 122, 123, 125, 122, 125, 124, 124, 125, 127, 124, 127, 126, 126, 127, 129, 126, 129, 128, 121, 119, 117, 117, 131, 129, 129, 127, 125, 125, 123, 121, 121, 117, 129, 129, 125, 121, 128, 129, 131, 128, 131, 130, 130, 131, 117, 130, 117, 116, 130, 116, 118, 118, 120, 122, 122, 124, 126, 126, 128, 130, 130, 118, 122, 122, 126, 130, 144, 134, 137, 133, 132, 135, 133, 135, 136, 134, 133, 136, 134, 136, 137, 132, 145, 135, 144, 137, 140, 136, 135, 138, 136, 138, 139, 137, 136, 139, 137, 139, 140, 135, 145, 138, 144, 140, 143, 139, 138, 141, 139, 141, 142, 140, 139, 142, 140, 142, 143, 138, 145, 141, 144, 143, 148, 142, 141, 146, 142, 146, 147, 143, 142, 147, 143, 147, 148, 141, 145, 146, 144, 148, 151, 147, 146, 149, 147, 149, 150, 148, 147, 150, 148, 150, 151, 146, 145, 149, 149, 145, 132, 144, 151, 134, 150, 149, 132, 150, 132, 133, 151, 150, 133, 151, 133, 134],
+        "col": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+      }, {
+        "name": "head",
+        "parent": "torso",
+        "pivot": [0.0, 1.56, 0.0],
+        "pos": [48, 251, -52, 83, 196, -89, 95, 120, -103, 83, 44, -89, 48, -11, -52, 68, 251, 0, 117, 196, 0, 135, 120, 0, 117, 44, 0, 68, -11, 0, 48, 251, 52, 83, 196, 89, 95, 120, 103, 83, 44, 89, 48, -11, 52, 0, 251, 73, 0, 196, 126, 0, 120, 146, 0, 44, 126, 0, -11, 73, 0, 271, 0, -48, 251, 52, -83, 196, 89, -95, 120, 103, -83, 44, 89, -48, -11, 52, 0, -31, 0, -68, 251, 0, -117, 196, 0, -135, 120, 0, -117, 44, 0, -68, -11, 0, -48, 251, -52, -83, 196, -89, -95, 120, -103, -83, 44, -89, -48, -11, -52, 0, 251, -73, 0, 196, -126, 0, 120, -146, 0, 44, -126, 0, -11, -73, -15, 14, 160, -15, 154, 160, -15, 14, 130, -15, 154, 130, 15, 14, 160, 15, 154, 160, 15, 14, 130, 15, 154, 130, -100, 120, 150, -100, 145, 150, -100, 120, 120, -100, 145, 120, 100, 120, 150, 100, 145, 150, 100, 120, 120, 100, 145, 120, 0, 45, -150, 0, 75, -150, 106, 45, -106, 106, 75, -106, 150, 45, 0, 150, 75, 0, 106, 45, 106, 106, 75, 106, 0, 45, 150, 0, 75, 150, -106, 45, 106, -106, 75, 106, -150, 45, 0, -150, 75, 0, -106, 45, -106, -106, 75, -106, 0, -48, -60, 0, 72, -60, 52, -48, -30, 52, 72, -30, 52, -48, 30, 52, 72, 30, 0, -48, 60, 0, 72, 60, -52, -48, 30, -52, 72, 30, -52, -48, -30, -52, 72, -30, -120, 156, -45, -200, 204, -32, -100, 189, -23, -186, 228, -16, -100, 189, 23, -186, 228, 16, -120, 156, 45, -200, 204, 32, -140, 123, 23, -214, 180, 16, -140, 123, -23, -214, 180, -16, -220, 264, -20, -174, 213, -16, -204, 269, -10, -174, 213, 16, -204, 269, 10, -220, 264, 20, -226, 195, 16, -236, 259, 10, -226, 195, -16, -236, 259, -10, -190, 324, -4, -205, 256, -10, -187, 322, -2, -205, 256, 10, -187, 322, 2, -190, 324, 4, -235, 272, 10, -193, 326, 2, -235, 272, -10, -193, 326, -2, 120, 156, -45, 200, 204, -32, 140, 123, -23, 214, 180, -16, 140, 123, 23, 214, 180, 16, 120, 156, 45, 200, 204, 32, 100, 189, 23, 186, 228, 16, 100, 189, -23, 186, 228, -16, 220, 264, -20, 226, 195, -16, 236, 259, -10, 226, 195, 16, 236, 259, 10, 220, 264, 20, 174, 213, 16, 204, 269, 10, 174, 213, -16, 204, 269, -10, 190, 324, -4, 235, 272, -10, 193, 326, -2, 235, 272, 10, 193, 326, 2, 190, 324, 4, 205, 256, 10, 187, 322, 2, 205, 256, -10, 187, 322, -2],
+        "tri": [26, 41, 4, 40, 39, 2, 40, 2, 3, 38, 37, 0, 38, 0, 1, 41, 40, 3, 41, 3, 4, 39, 38, 1, 39, 1, 2, 37, 20, 0, 3, 2, 7, 3, 7, 8, 1, 0, 5, 1, 5, 6, 4, 3, 8, 4, 8, 9, 2, 1, 6, 2, 6, 7, 0, 20, 5, 26, 4, 9, 6, 5, 10, 6, 10, 11, 9, 8, 13, 9, 13, 14, 7, 6, 11, 7, 11, 12, 5, 20, 10, 26, 9, 14, 8, 7, 12, 8, 12, 13, 14, 13, 18, 14, 18, 19, 12, 11, 16, 12, 16, 17, 10, 20, 15, 26, 14, 19, 13, 12, 17, 13, 17, 18, 11, 10, 15, 11, 15, 16, 19, 18, 24, 19, 24, 25, 17, 16, 22, 17, 22, 23, 15, 20, 21, 26, 19, 25, 18, 17, 23, 18, 23, 24, 16, 15, 21, 16, 21, 22, 25, 24, 30, 25, 30, 31, 23, 22, 28, 23, 28, 29, 21, 20, 27, 26, 25, 31, 24, 23, 29, 24, 29, 30, 22, 21, 27, 22, 27, 28, 31, 30, 35, 31, 35, 36, 29, 28, 33, 29, 33, 34, 27, 20, 32, 26, 31, 36, 30, 29, 34, 30, 34, 35, 28, 27, 32, 28, 32, 33, 34, 33, 38, 34, 38, 39, 32, 20, 37, 26, 36, 41, 35, 34, 39, 35, 39, 40, 33, 32, 37, 33, 37, 38, 36, 35, 40, 36, 40, 41, 42, 43, 45, 42, 45, 44, 44, 45, 49, 44, 49, 48, 48, 49, 47, 48, 47, 46, 46, 47, 43, 46, 43, 42, 44, 48, 46, 44, 46, 42, 49, 45, 43, 49, 43, 47, 50, 51, 53, 50, 53, 52, 52, 53, 57, 52, 57, 56, 56, 57, 55, 56, 55, 54, 54, 55, 51, 54, 51, 50, 52, 56, 54, 52, 54, 50, 57, 53, 51, 57, 51, 55, 58, 59, 61, 58, 61, 60, 60, 61, 63, 60, 63, 62, 62, 63, 65, 62, 65, 64, 64, 65, 67, 64, 67, 66, 66, 67, 69, 66, 69, 68, 68, 69, 71, 68, 71, 70, 63, 61, 59, 59, 73, 71, 71, 69, 67, 67, 65, 63, 63, 59, 71, 71, 67, 63, 70, 71, 73, 70, 73, 72, 72, 73, 59, 72, 59, 58, 72, 58, 60, 60, 62, 64, 64, 66, 68, 68, 70, 72, 72, 60, 64, 64, 68, 72, 74, 75, 77, 74, 77, 76, 76, 77, 79, 76, 79, 78, 78, 79, 81, 78, 81, 80, 80, 81, 83, 80, 83, 82, 79, 77, 75, 75, 85, 83, 83, 81, 79, 75, 83, 79, 82, 83, 85, 82, 85, 84, 84, 85, 75, 84, 75, 74, 84, 74, 76, 76, 78, 80, 80, 82, 84, 76, 80, 84, 86, 87, 89, 86, 89, 88, 88, 89, 91, 88, 91, 90, 90, 91, 93, 90, 93, 92, 92, 93, 95, 92, 95, 94, 91, 89, 87, 87, 97, 95, 95, 93, 91, 87, 95, 91, 94, 95, 97, 94, 97, 96, 96, 97, 87, 96, 87, 86, 96, 86, 88, 88, 90, 92, 92, 94, 96, 88, 92, 96, 87, 98, 100, 87, 100, 99, 99, 100, 102, 99, 102, 101, 101, 102, 103, 101, 103, 93, 93, 103, 105, 93, 105, 104, 102, 100, 98, 98, 107, 105, 105, 103, 102, 98, 105, 102, 104, 105, 107, 104, 107, 106, 106, 107, 98, 106, 98, 87, 106, 87, 99, 99, 101, 93, 93, 104, 106, 99, 93, 106, 98, 108, 110, 98, 110, 109, 109, 110, 112, 109, 112, 111, 111, 112, 113, 111, 113, 103, 103, 113, 115, 103, 115, 114, 112, 110, 108, 108, 117, 115, 115, 113, 112, 108, 115, 112, 114, 115, 117, 114, 117, 116, 116, 117, 108, 116, 108, 98, 116, 98, 109, 109, 111, 103, 103, 114, 116, 109, 103, 116, 118, 119, 121, 118, 121, 120, 120, 121, 123, 120, 123, 122, 122, 123, 125, 122, 125, 124, 124, 125, 127, 124, 127, 126, 123, 121, 119, 119, 129, 127, 127, 125, 123, 119, 127, 123, 126, 127, 129, 126, 129, 128, 128, 129, 119, 128, 119, 118, 128, 118, 120, 120, 122, 124, 124, 126, 128, 120, 124, 128, 119, 130, 132, 119, 132, 131, 131, 132, 134, 131, 134, 133, 133, 134, 135, 133, 135, 125, 125, 135, 137, 125, 137, 136, 134, 132, 130, 130, 139, 137, 137, 135, 134, 130, 137, 134, 136, 137, 139, 136, 139, 138, 138, 139, 130, 138, 130, 119, 138, 119, 131, 131, 133, 125, 125, 136, 138, 131, 125, 138, 130, 140, 142, 130, 142, 141, 141, 142, 144, 141, 144, 143, 143, 144, 145, 143, 145, 135, 135, 145, 147, 135, 147, 146, 144, 142, 140, 140, 149, 147, 147, 145, 144, 140, 147, 144, 146, 147, 149, 146, 149, 148, 148, 149, 140, 148, 140, 130, 148, 130, 141, 141, 143, 135, 135, 146, 148, 141, 135, 148],
+        "col": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
+      }, {
+        "name": "upperarm_L",
+        "parent": "torso",
+        "pivot": [0.25, 1.428, 0.0],
+        "pos": [0, 0, -55, 233, -233, -48, -34, -34, -27, 204, -263, -24, -34, -34, 27, 204, -263, 24, 0, 0, 55, 233, -233, 48, 34, 34, 27, 263, -204, 24, 34, 34, -27, 263, -204, -24],
+        "tri": [0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 4, 5, 7, 4, 7, 6, 6, 7, 9, 6, 9, 8, 5, 3, 1, 1, 11, 9, 9, 7, 5, 1, 9, 5, 8, 9, 11, 8, 11, 10, 10, 11, 1, 10, 1, 0, 10, 0, 2, 2, 4, 6, 6, 8, 10, 2, 6, 10],
+        "col": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+      }, {
+        "name": "forearm_L",
+        "parent": "upperarm_L",
+        "pivot": [0.4833, 1.1947, 0.0],
+        "pos": [0, 0, -50, 212, -212, -45, -31, -31, -25, 185, -240, -23, -31, -31, 25, 185, -240, 23, 0, 0, 50, 212, -212, 45, 31, 31, 25, 240, -185, 23, 31, 31, -25, 240, -185, -23, 35, -35, -62, 170, -170, -56, -3, -73, -31, 135, -204, -28, -3, -73, 31, 135, -204, 28, 35, -35, 62, 170, -170, 56, 73, 3, 31, 204, -135, 28, 73, 3, -31, 204, -135, -28],
+        "tri": [0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 4, 5, 7, 4, 7, 6, 6, 7, 9, 6, 9, 8, 5, 3, 1, 1, 11, 9, 9, 7, 5, 1, 9, 5, 8, 9, 11, 8, 11, 10, 10, 11, 1, 10, 1, 0, 10, 0, 2, 2, 4, 6, 6, 8, 10, 2, 6, 10, 12, 13, 15, 12, 15, 14, 14, 15, 17, 14, 17, 16, 16, 17, 19, 16, 19, 18, 18, 19, 21, 18, 21, 20, 17, 15, 13, 13, 23, 21, 21, 19, 17, 13, 21, 17, 20, 21, 23, 20, 23, 22, 22, 23, 13, 22, 13, 12, 22, 12, 14, 14, 16, 18, 18, 20, 22, 14, 18, 22],
+        "col": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }, {
+        "name": "hand_L",
+        "parent": "forearm_L",
+        "pivot": [0.6955, 0.9825, 0.0],
+        "pos": [28, 14, -27, 28, -28, -38, 28, -71, -27, 62, 14, -14, 76, -28, -19, 62, -71, -14, 62, 14, 14, 76, -28, 19, 62, -71, 14, 28, 14, 27, 28, -28, 39, 28, -71, 27, 28, -89, 0, 28, 32, 0, -5, 14, 14, -19, -28, 19, -5, -71, 14, -5, 14, -14, -19, -28, -19, -5, -71, -14],
+        "tri": [2, 1, 4, 2, 4, 5, 0, 13, 3, 12, 2, 5, 1, 0, 3, 1, 3, 4, 5, 4, 7, 5, 7, 8, 3, 13, 6, 12, 5, 8, 4, 3, 6, 4, 6, 7, 8, 7, 10, 8, 10, 11, 6, 13, 9, 12, 8, 11, 7, 6, 9, 7, 9, 10, 11, 10, 15, 11, 15, 16, 9, 13, 14, 12, 11, 16, 10, 9, 14, 10, 14, 15, 15, 14, 17, 15, 17, 18, 16, 15, 18, 16, 18, 19, 14, 13, 17, 12, 16, 19, 12, 19, 2, 18, 17, 0, 18, 0, 1, 19, 18, 1, 19, 1, 2, 17, 13, 0],
+        "col": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+      }, {
+        "name": "upperarm_R",
+        "parent": "torso",
+        "pivot": [-0.25, 1.428, 0.0],
+        "pos": [0, 0, -55, -233, -233, -48, -34, 34, -27, -263, -204, -24, -34, 34, 27, -263, -204, 24, 0, 0, 55, -233, -233, 48, 34, -34, 27, -204, -263, 24, 34, -34, -27, -204, -263, -24],
+        "tri": [0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 4, 5, 7, 4, 7, 6, 6, 7, 9, 6, 9, 8, 5, 3, 1, 1, 11, 9, 9, 7, 5, 1, 9, 5, 8, 9, 11, 8, 11, 10, 10, 11, 1, 10, 1, 0, 10, 0, 2, 2, 4, 6, 6, 8, 10, 2, 6, 10],
+        "col": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+      }, {
+        "name": "forearm_R",
+        "parent": "upperarm_R",
+        "pivot": [-0.4833, 1.1947, 0.0],
+        "pos": [0, 0, -50, -212, -212, -45, -31, 31, -25, -240, -185, -23, -31, 31, 25, -240, -185, 23, 0, 0, 50, -212, -212, 45, 31, -31, 25, -185, -240, 23, 31, -31, -25, -185, -240, -23, -35, -35, -62, -170, -170, -56, -73, 3, -31, -204, -135, -28, -73, 3, 31, -204, -135, 28, -35, -35, 62, -170, -170, 56, 3, -73, 31, -135, -204, 28, 3, -73, -31, -135, -204, -28],
+        "tri": [0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 4, 5, 7, 4, 7, 6, 6, 7, 9, 6, 9, 8, 5, 3, 1, 1, 11, 9, 9, 7, 5, 1, 9, 5, 8, 9, 11, 8, 11, 10, 10, 11, 1, 10, 1, 0, 10, 0, 2, 2, 4, 6, 6, 8, 10, 2, 6, 10, 12, 13, 15, 12, 15, 14, 14, 15, 17, 14, 17, 16, 16, 17, 19, 16, 19, 18, 18, 19, 21, 18, 21, 20, 17, 15, 13, 13, 23, 21, 21, 19, 17, 13, 21, 17, 20, 21, 23, 20, 23, 22, 22, 23, 13, 22, 13, 12, 22, 12, 14, 14, 16, 18, 18, 20, 22, 14, 18, 22],
+        "col": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }, {
+        "name": "hand_R",
+        "parent": "forearm_R",
+        "pivot": [-0.6955, 0.9825, 0.0],
+        "pos": [-28, 14, -27, -28, -28, -38, -28, -71, -27, 5, 14, -14, 19, -28, -19, 5, -71, -14, 5, 14, 14, 19, -28, 19, 5, -71, 14, -28, 14, 27, -28, -28, 39, -28, -71, 27, -28, -89, 0, -28, 32, 0, -62, 14, 14, -76, -28, 19, -62, -71, 14, -62, 14, -14, -76, -28, -19, -62, -71, -14],
+        "tri": [1, 0, 3, 1, 3, 4, 2, 1, 4, 2, 4, 5, 0, 13, 3, 12, 2, 5, 5, 4, 7, 5, 7, 8, 3, 13, 6, 12, 5, 8, 4, 3, 6, 4, 6, 7, 8, 7, 10, 8, 10, 11, 6, 13, 9, 12, 8, 11, 7, 6, 9, 7, 9, 10, 10, 9, 14, 10, 14, 15, 11, 10, 15, 11, 15, 16, 9, 13, 14, 12, 11, 16, 12, 16, 19, 15, 14, 17, 15, 17, 18, 16, 15, 18, 16, 18, 19, 14, 13, 17, 12, 19, 2, 18, 17, 0, 18, 0, 1, 19, 18, 1, 19, 1, 2, 17, 13, 0],
+        "col": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+      }, {
+        "name": "thigh_L",
+        "parent": "",
+        "pivot": [0.11, 0.888, 0.0],
+        "pos": [80, 0, 0, 65, -408, 0, 57, 0, -57, 46, -408, -46, 0, 0, -80, 0, -408, -65, -57, 0, -57, -46, -408, -46, -80, 0, 0, -65, -408, 0, -57, 0, 57, -46, -408, 46, 0, 0, 80, 0, -408, 65, 57, 0, 57, 46, -408, 46],
+        "tri": [0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 4, 5, 7, 4, 7, 6, 6, 7, 9, 6, 9, 8, 8, 9, 11, 8, 11, 10, 10, 11, 13, 10, 13, 12, 5, 3, 1, 1, 15, 13, 13, 11, 9, 9, 7, 5, 5, 1, 13, 13, 9, 5, 12, 13, 15, 12, 15, 14, 14, 15, 1, 14, 1, 0, 14, 0, 2, 2, 4, 6, 6, 8, 10, 10, 12, 14, 14, 2, 6, 6, 10, 14],
+        "col": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+      }, {
+        "name": "shin_L",
+        "parent": "thigh_L",
+        "pivot": [0.11, 0.48, 0.0],
+        "pos": [65, 0, 0, 50, -408, 0, 46, 0, -46, 35, -408, -35, 0, 0, -65, 0, -408, -50, -46, 0, -46, -35, -408, -35, -65, 0, 0, -50, -408, 0, -46, 0, 46, -35, -408, 35, 0, 0, 65, 0, -408, 50, 46, 0, 46, 35, -408, 35, 70, -50, 0, 60, -328, 0, 49, -50, -49, 42, -328, -42, 0, -50, -70, 0, -328, -60, -49, -50, -49, -42, -328, -42, -70, -50, 0, -60, -328, 0, -49, -50, 49, -42, -328, 42, 0, -50, 70, 0, -328, 60, 49, -50, 49, 42, -328, 42, 31, 67, 28, 50, 25, 15, 50, -25, 15, 31, -67, 28, 44, 67, 50, 71, 25, 50, 71, -25, 50, 44, -67, 50, 31, 67, 72, 50, 25, 85, 50, -25, 85, 31, -67, 72, 0, 67, 81, 0, 25, 100, 0, -25, 100, 0, -67, 81, -31, 67, 72, -50, 25, 85, -50, -25, 85, -31, -67, 72, 0, -83, 50, 0, 83, 50, -44, 67, 50, -71, 25, 50, -71, -25, 50, -44, -67, 50, -31, 67, 28, -50, 25, 15, -50, -25, 15, -31, -67, 28, 0, 67, 19, 0, 25, 0, 0, -25, 0, 0, -67, 19],
+        "tri": [0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 4, 5, 7, 4, 7, 6, 6, 7, 9, 6, 9, 8, 8, 9, 11, 8, 11, 10, 10, 11, 13, 10, 13, 12, 5, 3, 1, 1, 15, 13, 13, 11, 9, 9, 7, 5, 5, 1, 13, 13, 9, 5, 12, 13, 15, 12, 15, 14, 14, 15, 1, 14, 1, 0, 14, 0, 2, 2, 4, 6, 6, 8, 10, 10, 12, 14, 14, 2, 6, 6, 10, 14, 16, 17, 19, 16, 19, 18, 18, 19, 21, 18, 21, 20, 20, 21, 23, 20, 23, 22, 22, 23, 25, 22, 25, 24, 24, 25, 27, 24, 27, 26, 26, 27, 29, 26, 29, 28, 21, 19, 17, 17, 31, 29, 29, 27, 25, 25, 23, 21, 21, 17, 29, 29, 25, 21, 28, 29, 31, 28, 31, 30, 30, 31, 17, 30, 17, 16, 30, 16, 18, 18, 20, 22, 22, 24, 26, 26, 28, 30, 30, 18, 22, 22, 26, 30, 65, 64, 34, 65, 34, 35, 63, 62, 32, 63, 32, 33, 52, 65, 35, 64, 63, 33, 64, 33, 34, 62, 53, 32, 34, 33, 37, 34, 37, 38, 32, 53, 36, 35, 34, 38, 35, 38, 39, 33, 32, 36, 33, 36, 37, 52, 35, 39, 38, 37, 41, 38, 41, 42, 36, 53, 40, 39, 38, 42, 39, 42, 43, 37, 36, 40, 37, 40, 41, 52, 39, 43, 42, 41, 45, 42, 45, 46, 40, 53, 44, 43, 42, 46, 43, 46, 47, 41, 40, 44, 41, 44, 45, 52, 43, 47, 46, 45, 49, 46, 49, 50, 44, 53, 48, 47, 46, 50, 47, 50, 51, 45, 44, 48, 45, 48, 49, 52, 47, 51, 50, 49, 55, 50, 55, 56, 48, 53, 54, 51, 50, 56, 51, 56, 57, 49, 48, 54, 49, 54, 55, 52, 51, 57, 56, 55, 59, 56, 59, 60, 54, 53, 58, 57, 56, 60, 57, 60, 61, 55, 54, 58, 55, 58, 59, 52, 57, 61, 60, 59, 63, 60, 63, 64, 58, 53, 62, 61, 60, 64, 61, 64, 65, 59, 58, 62, 59, 62, 63, 52, 61, 65],
+        "col": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }, {
+        "name": "foot_L",
+        "parent": "shin_L",
+        "pivot": [0.11, 0.072, 0.0],
+        "pos": [-60, -72, 170, -67, 28, 136, -60, -72, -90, -67, 28, -72, 60, -72, 170, 35, 28, 136, 60, -72, -90, 35, 28, -72],
+        "tri": [0, 1, 3, 0, 3, 2, 2, 3, 7, 2, 7, 6, 6, 7, 5, 6, 5, 4, 4, 5, 1, 4, 1, 0, 2, 6, 4, 2, 4, 0, 7, 3, 1, 7, 1, 5],
+        "col": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+      }, {
+        "name": "thigh_R",
+        "parent": "",
+        "pivot": [-0.11, 0.888, 0.0],
+        "pos": [80, 0, 0, 65, -408, 0, 57, 0, -57, 46, -408, -46, 0, 0, -80, 0, -408, -65, -57, 0, -57, -46, -408, -46, -80, 0, 0, -65, -408, 0, -57, 0, 57, -46, -408, 46, 0, 0, 80, 0, -408, 65, 57, 0, 57, 46, -408, 46],
+        "tri": [0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 4, 5, 7, 4, 7, 6, 6, 7, 9, 6, 9, 8, 8, 9, 11, 8, 11, 10, 10, 11, 13, 10, 13, 12, 5, 3, 1, 1, 15, 13, 13, 11, 9, 9, 7, 5, 5, 1, 13, 13, 9, 5, 12, 13, 15, 12, 15, 14, 14, 15, 1, 14, 1, 0, 14, 0, 2, 2, 4, 6, 6, 8, 10, 10, 12, 14, 14, 2, 6, 6, 10, 14],
+        "col": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+      }, {
+        "name": "shin_R",
+        "parent": "thigh_R",
+        "pivot": [-0.11, 0.48, 0.0],
+        "pos": [65, 0, 0, 50, -408, 0, 46, 0, -46, 35, -408, -35, 0, 0, -65, 0, -408, -50, -46, 0, -46, -35, -408, -35, -65, 0, 0, -50, -408, 0, -46, 0, 46, -35, -408, 35, 0, 0, 65, 0, -408, 50, 46, 0, 46, 35, -408, 35, 70, -50, 0, 60, -328, 0, 49, -50, -49, 42, -328, -42, 0, -50, -70, 0, -328, -60, -49, -50, -49, -42, -328, -42, -70, -50, 0, -60, -328, 0, -49, -50, 49, -42, -328, 42, 0, -50, 70, 0, -328, 60, 49, -50, 49, 42, -328, 42, 31, 67, 28, 50, 25, 15, 50, -25, 15, 31, -67, 28, 44, 67, 50, 71, 25, 50, 71, -25, 50, 44, -67, 50, 31, 67, 72, 50, 25, 85, 50, -25, 85, 31, -67, 72, 0, 67, 81, 0, 25, 100, 0, -25, 100, 0, -67, 81, -31, 67, 72, -50, 25, 85, -50, -25, 85, -31, -67, 72, 0, -83, 50, 0, 83, 50, -44, 67, 50, -71, 25, 50, -71, -25, 50, -44, -67, 50, -31, 67, 28, -50, 25, 15, -50, -25, 15, -31, -67, 28, 0, 67, 19, 0, 25, 0, 0, -25, 0, 0, -67, 19],
+        "tri": [0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 4, 5, 7, 4, 7, 6, 6, 7, 9, 6, 9, 8, 8, 9, 11, 8, 11, 10, 10, 11, 13, 10, 13, 12, 5, 3, 1, 1, 15, 13, 13, 11, 9, 9, 7, 5, 5, 1, 13, 13, 9, 5, 12, 13, 15, 12, 15, 14, 14, 15, 1, 14, 1, 0, 14, 0, 2, 2, 4, 6, 6, 8, 10, 10, 12, 14, 14, 2, 6, 6, 10, 14, 16, 17, 19, 16, 19, 18, 18, 19, 21, 18, 21, 20, 20, 21, 23, 20, 23, 22, 22, 23, 25, 22, 25, 24, 24, 25, 27, 24, 27, 26, 26, 27, 29, 26, 29, 28, 21, 19, 17, 17, 31, 29, 29, 27, 25, 25, 23, 21, 21, 17, 29, 29, 25, 21, 28, 29, 31, 28, 31, 30, 30, 31, 17, 30, 17, 16, 30, 16, 18, 18, 20, 22, 22, 24, 26, 26, 28, 30, 30, 18, 22, 22, 26, 30, 64, 63, 33, 64, 33, 34, 62, 53, 32, 65, 64, 34, 65, 34, 35, 63, 62, 32, 63, 32, 33, 52, 65, 35, 52, 35, 39, 34, 33, 37, 34, 37, 38, 32, 53, 36, 35, 34, 38, 35, 38, 39, 33, 32, 36, 33, 36, 37, 52, 39, 43, 38, 37, 41, 38, 41, 42, 36, 53, 40, 39, 38, 42, 39, 42, 43, 37, 36, 40, 37, 40, 41, 52, 43, 47, 42, 41, 45, 42, 45, 46, 40, 53, 44, 43, 42, 46, 43, 46, 47, 41, 40, 44, 41, 44, 45, 52, 47, 51, 46, 45, 49, 46, 49, 50, 44, 53, 48, 47, 46, 50, 47, 50, 51, 45, 44, 48, 45, 48, 49, 52, 51, 57, 50, 49, 55, 50, 55, 56, 48, 53, 54, 51, 50, 56, 51, 56, 57, 49, 48, 54, 49, 54, 55, 52, 57, 61, 56, 55, 59, 56, 59, 60, 54, 53, 58, 57, 56, 60, 57, 60, 61, 55, 54, 58, 55, 58, 59, 52, 61, 65, 60, 59, 63, 60, 63, 64, 58, 53, 62, 61, 60, 64, 61, 64, 65, 59, 58, 62, 59, 62, 63],
+        "col": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }, {
+        "name": "foot_R",
+        "parent": "shin_R",
+        "pivot": [-0.11, 0.072, 0.0],
+        "pos": [-60, -72, 170, -35, 28, 136, -60, -72, -90, -35, 28, -72, 60, -72, 170, 67, 28, 136, 60, -72, -90, 67, 28, -72],
+        "tri": [0, 1, 3, 0, 3, 2, 2, 3, 7, 2, 7, 6, 6, 7, 5, 6, 5, 4, 4, 5, 1, 4, 1, 0, 2, 6, 4, 2, 4, 0, 7, 3, 1, 7, 1, 5],
+        "col": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+      }]);
+
+      /** The short sword: its grip's middle at the origin, the blade along +y (tip at 710 mm, pommel at -110 mm), the edges along x. 152 triangles. */
+      var SWORD_PART = exports('SWORD_PART', {
+        "name": "sword",
+        "parent": "",
+        "pivot": [0, 0, 0],
+        "pos": [-30, 90, 6, -4, 710, 6, -30, 90, -6, -4, 710, -6, 30, 90, 6, 4, 710, 6, 30, 90, -6, 4, 710, -6, -100, 65, 20, -100, 95, 20, -100, 65, -20, -100, 95, -20, 100, 65, 20, 100, 95, 20, 100, 65, -20, 100, 95, -20, -100, 118, -18, -100, 100, -25, -100, 82, -18, -85, 118, -9, -78, 100, -12, -85, 82, -9, -85, 118, 9, -78, 100, 13, -85, 82, 9, -100, 118, 18, -100, 100, 25, -100, 82, 18, -100, 75, 0, -100, 125, 0, -115, 118, 9, -122, 100, 12, -115, 82, 9, -115, 118, -9, -122, 100, -13, -115, 82, -9, 100, 118, -18, 100, 100, -25, 100, 82, -18, 115, 118, -9, 122, 100, -12, 115, 82, -9, 115, 118, 9, 122, 100, 13, 115, 82, 9, 100, 118, 18, 100, 100, 25, 100, 82, 18, 100, 75, 0, 100, 125, 0, 85, 118, 9, 78, 100, 12, 85, 82, 9, 85, 118, -9, 78, 100, -13, 85, 82, -9, 0, -65, -17, 0, 65, -17, 15, -65, -9, 15, 65, -9, 15, -65, 9, 15, 65, 9, 0, -65, 17, 0, 65, 17, -15, -65, 9, -15, 65, 9, -15, -65, -9, -15, 65, -9, 0, -59, -21, 0, -80, -30, 0, -101, -21, 18, -59, -11, 26, -80, -15, 18, -101, -11, 18, -59, 11, 26, -80, 15, 18, -101, 11, 0, -59, 21, 0, -80, 30, 0, -101, 21, 0, -110, 0, 0, -50, 0, -18, -59, 11, -26, -80, 15, -18, -101, 11, -18, -59, -11, -26, -80, -15, -18, -101, -11],
+        "tri": [0, 1, 3, 0, 3, 2, 2, 3, 7, 2, 7, 6, 6, 7, 5, 6, 5, 4, 4, 5, 1, 4, 1, 0, 2, 6, 4, 2, 4, 0, 7, 3, 1, 7, 1, 5, 8, 9, 11, 8, 11, 10, 10, 11, 15, 10, 15, 14, 14, 15, 13, 14, 13, 12, 12, 13, 9, 12, 9, 8, 10, 14, 12, 10, 12, 8, 15, 11, 9, 15, 9, 13, 18, 17, 20, 18, 20, 21, 16, 29, 19, 28, 18, 21, 17, 16, 19, 17, 19, 20, 21, 20, 23, 21, 23, 24, 19, 29, 22, 28, 21, 24, 20, 19, 22, 20, 22, 23, 24, 23, 26, 24, 26, 27, 22, 29, 25, 28, 24, 27, 23, 22, 25, 23, 25, 26, 27, 26, 31, 27, 31, 32, 25, 29, 30, 28, 27, 32, 26, 25, 30, 26, 30, 31, 32, 31, 34, 32, 34, 35, 30, 29, 33, 28, 32, 35, 31, 30, 33, 31, 33, 34, 34, 33, 16, 34, 16, 17, 35, 34, 17, 35, 17, 18, 33, 29, 16, 28, 35, 18, 38, 37, 40, 38, 40, 41, 36, 49, 39, 48, 38, 41, 37, 36, 39, 37, 39, 40, 39, 49, 42, 48, 41, 44, 40, 39, 42, 40, 42, 43, 41, 40, 43, 41, 43, 44, 44, 43, 46, 44, 46, 47, 42, 49, 45, 48, 44, 47, 43, 42, 45, 43, 45, 46, 47, 46, 51, 47, 51, 52, 45, 49, 50, 48, 47, 52, 46, 45, 50, 46, 50, 51, 52, 51, 54, 52, 54, 55, 50, 49, 53, 48, 52, 55, 51, 50, 53, 51, 53, 54, 55, 54, 37, 55, 37, 38, 53, 49, 36, 48, 55, 38, 54, 53, 36, 54, 36, 37, 56, 57, 59, 56, 59, 58, 58, 59, 61, 58, 61, 60, 60, 61, 63, 60, 63, 62, 62, 63, 65, 62, 65, 64, 61, 59, 57, 57, 67, 65, 65, 63, 61, 57, 65, 61, 64, 65, 67, 64, 67, 66, 66, 67, 57, 66, 57, 56, 66, 56, 58, 58, 60, 62, 62, 64, 66, 58, 62, 66, 70, 69, 72, 70, 72, 73, 68, 81, 71, 80, 70, 73, 69, 68, 71, 69, 71, 72, 73, 72, 75, 73, 75, 76, 71, 81, 74, 80, 73, 76, 72, 71, 74, 72, 74, 75, 76, 75, 78, 76, 78, 79, 74, 81, 77, 80, 76, 79, 75, 74, 77, 75, 77, 78, 79, 78, 83, 79, 83, 84, 77, 81, 82, 80, 79, 84, 78, 77, 82, 78, 82, 83, 83, 82, 85, 83, 85, 86, 84, 83, 86, 84, 86, 87, 82, 81, 85, 80, 84, 87, 80, 87, 70, 86, 85, 68, 86, 68, 69, 87, 86, 69, 87, 69, 70, 85, 81, 68],
+        "col": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+      });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './knight-model-data.ts'], function (exports) {
+  var cclegacy, FIGHT_FIGURE, FIGHT_FEEL, KNIGHT_PARTS;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      FIGHT_FIGURE = module.FIGHT_FIGURE;
+      FIGHT_FEEL = module.FIGHT_FEEL;
+    }, function (module) {
+      KNIGHT_PARTS = module.KNIGHT_PARTS;
+    }],
+    execute: function () {
+      exports({
+        bladeOnScreen: bladeOnScreen,
+        createKnightPose: createKnightPose,
+        knightPose: knightPose,
+        partOffset: partOffset,
+        pipRadius: pipRadius,
+        projectToScreen: projectToScreen,
+        qFromBasis: qFromBasis,
+        restPose: restPose,
+        slashMsOf: slashMsOf
+      });
+      cclegacy._RF.push({}, "af86cGNyVNKTp0WwQrDFGYc", "knight-pose", undefined);
+      /** Numbers of the 3D figure. All agent's choices (docs/guesses.md 260-267), tuned on screen against the drawn figure. */
+      var KNIGHT_3D = exports('KNIGHT_3D', {
+        /**
+         * The screen box the figure is rendered into (design px, arena coordinates: x, y = its lower left corner), the
+         * render texture's pixels per design px, and the figure's opacity (0..255: see-through like the drawn back, so
+         * the monster's low lines that end on your back still show through it).
+         */
+        box: {
+          x: -375,
+          y: -708,
+          w: 750,
+          h: 700
+        },
+        renderScale: 1.5,
+        alpha: 205,
+        /**
+         * The camera behind the knight: its place (metres), how far it looks down, its vertical field of view. Build 44:
+         * the figure sits lower and a little smaller than the drawn one (middle of the shoulders' base at about -464, 200 px
+         * wide, the helmet's top at about -360) so the horn tips stay under the skill row also when it has two lines
+         * (its lowest line ends at -331), at every pose: tests/knight-pose.test.ts holds them there.
+         */
+        camera: {
+          x: 0,
+          y: 2.51,
+          z: -3.82,
+          pitchDeg: 10,
+          fovDeg: 37
+        },
+        /** The pelvis (the puppet's root) at rest, and the joint every root-level part hangs from. */
+        pelvis: [0, 0.888, 0],
+        /** Flat look: each triangle's colour x (ambient + diffuse x light), the light from behind, above and the left. */
+        shade: {
+          ambient: 0.36,
+          diffuse: 0.44,
+          light: [0.45, 0.75, -0.5]
+        },
+        /**
+         * The chain pips on the blade (build 44): radius pipR (the drawn figure's is 9: on the knight's broad blade those
+         * read small) and their places along the blade from the grip (shares), far enough apart that the rings never touch.
+         */
+        pipR: 12,
+        pipAt: [0.22, 0.41, 0.6],
+        /** Arm and leg lengths (Eric's build_knight.py): shoulder to elbow, elbow to the hand's middle, hip to knee to ankle. */
+        upperArm: 0.33,
+        foreArm: 0.34,
+        thigh: 0.408,
+        shin: 0.408,
+        /** The sword: grip middle to the tip (short_sword.glb). */
+        swordReach: 0.71,
+        /** Idle: breathing period and depth (metres the shoulders rise), the stance's knee bend (metres the pelvis sinks). */
+        breathMs: 3200,
+        breathM: 0.008,
+        crouchM: 0.035,
+        /** The guard at rest: sword hand (model metres, out at the right side) and the blade's direction (up, a little out
+         * and forward), so that from behind the blade stands clear of the head and shoulder. */
+        restHand: [-0.46, 1.12, 0.12],
+        restBlade: [-0.2, 0.92, 0.3],
+        /** The free (left) hand at rest, and the feet (ankles): left foot forward, right foot back. */
+        restOffHand: [0.4, 0.98, 0.12],
+        footL: [0.17, 0.072, 0.1],
+        footR: [-0.16, 0.072, -0.12],
+        /**
+         * A slash along a line (build 44: each of the 8 lines its own cut, the tip running along the line on screen): the
+         * hand runs through `centre` along the line's direction (on screen) from -reach x back to +reach (+ follow). The
+         * blade turns in the plane of the line and the depth (toward the monster): wound back it points against the line,
+         * tipped `backAngle` (radians from straight along the line) toward the monster; in the cut it swings through
+         * "pointing at the monster" to along the line, tilted `forward`. So a downward (S) cut starts with the sword raised
+         * over the head and chops down; an upward (N) one starts low and rises; no cut arcs off to one side. Shares of the
+         * swing: wind back until `windTo`, the cut until `cutTo`, then the follow-through, then `recoverMs` back to the
+         * guard. The torso turns (yaw) and bends (pitch) with the line.
+         */
+        slash: {
+          centre: [-0.1, 1.55, 0.42],
+          reach: 0.36,
+          forward: 0.3,
+          backAngle: 2.45,
+          windTo: 0.18,
+          cutTo: 0.65,
+          follow: 0.2,
+          recoverMs: 160,
+          yaw: 0.35,
+          pitch: 0.15
+        },
+        /**
+         * The heavy third strike (test version): wider, further wound back (longer wind share), a bigger body turn and a
+         * step in, at the full heavy share (a boss's is FIGHT_FEEL.heavy.bossShare of the extra). Its length is the drawn
+         * figure's: FIGHT_FEEL.heavy.swingTimeScale.
+         */
+        heavy: {
+          reachScale: 1.3,
+          backAngle: 2.8,
+          windTo: 0.3,
+          cutTo: 0.7,
+          yawScale: 1.6,
+          stepM: 0.18,
+          follow: 0.35
+        },
+        /**
+         * A stab: the hand thrusts to this point, out to the right of the shoulder and above it with the elbow raised
+         * (`elbow`: the elbow's hint, up and out), the blade pointing at the monster and a little in and up, and the body
+         * leans to the left (`roll`) and steps that way (`sideM`, the pelvis): seen from behind the blade goes forward
+         * beside the helmet instead of behind it (build 44).
+         */
+        stab: {
+          hand: [-0.5, 1.66, 0.66],
+          blade: [0.2, 0.2, 1],
+          lean: 0.12,
+          roll: 0.12,
+          sideM: 0.06,
+          elbow: [-0.8, 0.6, -0.2]
+        },
+        /** A block: the hand this far toward the blocked side from `centre`, the blade across the line. */
+        block: {
+          centre: [-0.08, 1.8, 0.4],
+          reach: 0.36,
+          forward: 0.2
+        },
+        /** Hurt: the torso and head thrown back (radians), the body pushed back (metres). */
+        hurt: {
+          pitch: 0.28,
+          head: 0.3,
+          backM: 0.08
+        },
+        /** Dodge: lean (radians) and how far the leading foot steps out (metres) at the full slide. */
+        dodge: {
+          lean: 0.22,
+          stepM: 0.16
+        },
+        /** Defeat: the knight falls to his knees and forward over endingMs; won: the sword goes up over the head. */
+        fall: {
+          dropM: 0.42,
+          pitch: 0.55,
+          roll: 0.25
+        }
+      });
+      var K = KNIGHT_3D;
+      var PART_COUNT = exports('PART_COUNT', KNIGHT_PARTS.length);
+      var idx = function idx(name) {
+        return KNIGHT_PARTS.findIndex(function (p) {
+          return p.name === name;
+        });
+      };
+      var PARENT = KNIGHT_PARTS.map(function (p) {
+        return p.parent ? idx(p.parent) : -1;
+      });
+      var P = {
+        torso: idx('torso'),
+        head: idx('head'),
+        upL: idx('upperarm_L'),
+        foreL: idx('forearm_L'),
+        handL: idx('hand_L'),
+        upR: idx('upperarm_R'),
+        foreR: idx('forearm_R'),
+        handR: idx('hand_R'),
+        thighL: idx('thigh_L'),
+        shinL: idx('shin_L'),
+        footL: idx('foot_L'),
+        thighR: idx('thigh_R'),
+        shinR: idx('shin_R'),
+        footR: idx('foot_R')
+      };
+      var KNIGHT_PART_INDEX = exports('KNIGHT_PART_INDEX', P);
+
+      /** A part's node position relative to its parent's joint (the pelvis for root parts), metres. */
+      function partOffset(i, out) {
+        var p = KNIGHT_PARTS[i].pivot,
+          q = PARENT[i] >= 0 ? KNIGHT_PARTS[PARENT[i]].pivot : K.pelvis;
+        out[0] = p[0] - q[0];
+        out[1] = p[1] - q[1];
+        out[2] = p[2] - q[2];
+        return out;
+      }
+      function createKnightPose() {
+        return {
+          root: new Float64Array(7),
+          local: new Float64Array(PART_COUNT * 4),
+          world: new Float64Array(PART_COUNT * 4),
+          joint: new Float64Array(PART_COUNT * 3),
+          sword: new Float64Array(7),
+          tip: new Float64Array(3),
+          offsetX: 0,
+          offsetY: 0,
+          swing: -1,
+          counterFlash: 0,
+          hurt: 0,
+          state: 'idle'
+        };
+      }
+
+      /** The pose's input: player-pose.ts's (lastAttack.heavy = the heavy third strike's share: 1, a boss's less). */
+
+      /** A slash's length (real ms): longer for the heavy third strike, as the drawn figure's. */
+      function slashMsOf(heavy) {
+        return FIGHT_FIGURE.slashMs * (1 + (FIGHT_FEEL.heavy.swingTimeScale - 1) * heavy);
+      }
+
+      // ---------------- small vector and quaternion helpers (into preallocated arrays) ----------------
+
+      var t1 = new Float64Array(4),
+        t2 = new Float64Array(4),
+        t3 = new Float64Array(4);
+      var va = new Float64Array(3),
+        vb = new Float64Array(3),
+        vc = new Float64Array(3),
+        vd = new Float64Array(3);
+      function set3(o, x, y, z) {
+        o[0] = x;
+        o[1] = y;
+        o[2] = z;
+        return o;
+      }
+      function norm3(o) {
+        var l = Math.hypot(o[0], o[1], o[2]) || 1;
+        o[0] /= l;
+        o[1] /= l;
+        o[2] /= l;
+        return o;
+      }
+      function qSet(o, oi, x, y, z, w) {
+        o[oi] = x;
+        o[oi + 1] = y;
+        o[oi + 2] = z;
+        o[oi + 3] = w;
+      }
+      /** o = a * b (o may be a or b). */
+      function qMul(a, ai, b, bi, o, oi) {
+        var ax = a[ai],
+          ay = a[ai + 1],
+          az = a[ai + 2],
+          aw = a[ai + 3],
+          bx = b[bi],
+          by = b[bi + 1],
+          bz = b[bi + 2],
+          bw = b[bi + 3];
+        qSet(o, oi, aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz);
+      }
+      /** o = conj(a) * b: b seen from a's frame. */
+      function qLocal(a, ai, b, bi, o, oi) {
+        t3[0] = -a[ai];
+        t3[1] = -a[ai + 1];
+        t3[2] = -a[ai + 2];
+        t3[3] = a[ai + 3];
+        qMul(t3, 0, b, bi, o, oi);
+      }
+      /** o = q rotating v (o may be v). */
+      function qRot(q, qi, v, o) {
+        var x = q[qi],
+          y = q[qi + 1],
+          z = q[qi + 2],
+          w = q[qi + 3],
+          vx = v[0],
+          vy = v[1],
+          vz = v[2];
+        var tx = 2 * (y * vz - z * vy),
+          ty = 2 * (z * vx - x * vz),
+          tz = 2 * (x * vy - y * vx);
+        o[0] = vx + w * tx + (y * tz - z * ty);
+        o[1] = vy + w * ty + (z * tx - x * tz);
+        o[2] = vz + w * tz + (x * ty - y * tx);
+        return o;
+      }
+      /** Rotation about x (pitch, + leans forward), then y (yaw, + turns the front toward +x), z (roll). o = qy * qx * qz. */
+      function qEuler(o, oi, pitch, yaw, roll) {
+        var sx = Math.sin(pitch / 2),
+          cx = Math.cos(pitch / 2),
+          sy = Math.sin(yaw / 2),
+          cy = Math.cos(yaw / 2),
+          sz = Math.sin(roll / 2),
+          cz = Math.cos(roll / 2);
+        qSet(t1, 0, 0, sy, 0, cy);
+        qSet(t2, 0, sx, 0, 0, cx);
+        qMul(t1, 0, t2, 0, t1, 0);
+        qSet(t2, 0, 0, 0, sz, cz);
+        qMul(t1, 0, t2, 0, o, oi);
+      }
+      /** The shortest rotation turning unit vector u onto unit vector v. */
+      function qFromTo(u, v, o, oi) {
+        var d = u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+        if (d < -0.999999) {
+          qSet(o, oi, 0, 0, 1, 0);
+          return;
+        }
+        var x = u[1] * v[2] - u[2] * v[1],
+          y = u[2] * v[0] - u[0] * v[2],
+          z = u[0] * v[1] - u[1] * v[0],
+          w = 1 + d;
+        var l = Math.hypot(x, y, z, w);
+        qSet(o, oi, x / l, y / l, z / l, w / l);
+      }
+      /** The rotation whose axes are x, y, z (an orthonormal right-handed basis). */
+      function qFromBasis(x, y, z, o, oi) {
+        var m00 = x[0],
+          m11 = y[1],
+          m22 = z[2],
+          tr = m00 + m11 + m22;
+        if (tr > 0) {
+          var s = Math.sqrt(tr + 1) * 2;
+          qSet(o, oi, (y[2] - z[1]) / s, (z[0] - x[2]) / s, (x[1] - y[0]) / s, 0.25 * s);
+        } else if (m00 > m11 && m00 > m22) {
+          var _s = Math.sqrt(1 + m00 - m11 - m22) * 2;
+          qSet(o, oi, 0.25 * _s, (y[0] + x[1]) / _s, (z[0] + x[2]) / _s, (y[2] - z[1]) / _s);
+        } else if (m11 > m22) {
+          var _s2 = Math.sqrt(1 + m11 - m00 - m22) * 2;
+          qSet(o, oi, (y[0] + x[1]) / _s2, 0.25 * _s2, (z[1] + y[2]) / _s2, (z[0] - x[2]) / _s2);
+        } else {
+          var _s3 = Math.sqrt(1 + m22 - m00 - m11) * 2;
+          qSet(o, oi, (z[0] + x[2]) / _s3, (z[1] + y[2]) / _s3, 0.25 * _s3, (x[1] - y[0]) / _s3);
+        }
+      }
+
+      // ---------------- the camera ----------------
+
+      var cam = function () {
+        var b = K.camera.pitchDeg * Math.PI / 180;
+        // Looking along +z, tilted down: forward f, right r (= -x: the knight's right is the screen's right), up u.
+        var f = [0, -Math.sin(b), Math.cos(b)],
+          r = [-1, 0, 0],
+          u = [0, Math.cos(b), Math.sin(b)];
+        var rot = new Float64Array(4);
+        // A Cocos camera looks along its own -z: its axes are r, u, -f.
+        qFromBasis(r, u, [-f[0], -f[1], -f[2]], rot, 0);
+        return {
+          f: f,
+          r: r,
+          u: u,
+          rot: rot,
+          tan: Math.tan(K.camera.fovDeg * Math.PI / 360),
+          aspect: K.box.w / K.box.h
+        };
+      }();
+
+      /** The camera's rotation for a Cocos Camera node (quaternion), and its position: model metres. */
+      var KNIGHT_CAMERA_ROTATION = exports('KNIGHT_CAMERA_ROTATION', cam.rot);
+
+      /**
+       * A model point on the screen (design px, arena coordinates, before the figure's offset): writes x, y into out and
+       * returns the point's distance in front of the camera (metres).
+       */
+      function projectToScreen(x, y, z, out) {
+        var dx = x - K.camera.x,
+          dy = y - K.camera.y,
+          dz = z - K.camera.z;
+        var cz = dx * cam.f[0] + dy * cam.f[1] + dz * cam.f[2];
+        var cx = dx * cam.r[0] + dy * cam.r[1] + dz * cam.r[2],
+          cy = dx * cam.u[0] + dy * cam.u[1] + dz * cam.u[2];
+        var d = Math.max(0.05, cz);
+        out.x = K.box.x + K.box.w / 2 + cx / (d * cam.tan * cam.aspect) * (K.box.w / 2);
+        out.y = K.box.y + K.box.h / 2 + cy / (d * cam.tan) * (K.box.h / 2);
+        return cz;
+      }
+
+      // ---------------- posing ----------------
+
+      var ease = function ease(t) {
+        var c = t <= 0 ? 0 : t >= 1 ? 1 : t;
+        return 1 - (1 - c) * (1 - c);
+      };
+      var smooth = function smooth(t) {
+        var c = t <= 0 ? 0 : t >= 1 ? 1 : t;
+        return c * c * (3 - 2 * c);
+      };
+      var fade = function fade(atMs, now, ms) {
+        return atMs === null || atMs === undefined || now < atMs ? 0 : Math.max(0, 1 - (now - atMs) / ms);
+      };
+      var lerp = function lerp(a, b, k) {
+        return a + (b - a) * k;
+      };
+      /** The 8 lines' screen directions (N = up, E = right), without allocating (gestures.ts dirVector's order). */
+      var DIRS = ['E', 'NE', 'N', 'NW', 'W', 'SW', 'S', 'SE'];
+      var dirX = function dirX(d) {
+        return Math.cos(DIRS.indexOf(d) * Math.PI / 4);
+      };
+      var dirY = function dirY(d) {
+        return Math.sin(DIRS.indexOf(d) * Math.PI / 4);
+      };
+
+      /** What the pose decides before the joints are solved: targets in model space and a few angles. */
+      var want = {
+        hand: new Float64Array(3),
+        blade: new Float64Array(3),
+        edge: new Float64Array(3),
+        off: new Float64Array(3),
+        footL: new Float64Array(3),
+        footR: new Float64Array(3),
+        armPole: new Float64Array(3),
+        rootX: 0,
+        rootY: 0,
+        rootZ: 0,
+        rootPitch: 0,
+        rootRoll: 0,
+        rootYaw: 0,
+        pitch: 0,
+        yaw: 0,
+        roll: 0,
+        headPitch: 0,
+        headYaw: 0
+      };
+      var REST_ARM_R = norm3([-Math.SQRT1_2, -Math.SQRT1_2, 0]),
+        REST_ARM_L = norm3([Math.SQRT1_2, -Math.SQRT1_2, 0]),
+        REST_LEG = [0, -1, 0];
+      var ARM_POLE_R = norm3([-1, -0.7, -0.6]),
+        ARM_POLE_L = norm3([1, -0.7, -0.4]),
+        LEG_POLE_L = norm3([0.25, 0, 1]),
+        LEG_POLE_R = norm3([-0.25, 0, 1]);
+      var off3 = [0, 0, 0];
+
+      /** Screen direction (x right, y up) to a model direction (the screen's right is the knight's right, -x). */
+      function screenDir(o, sx, sy, forward) {
+        return norm3(set3(o, -sx, sy, forward));
+      }
+
+      /** The blade along screen angle `a` (radians, 0 = right, y up), tilted `forward` toward the monster. */
+      function bladeAt(a, forward) {
+        screenDir(want.blade, Math.cos(a), Math.sin(a), forward);
+      }
+      function setRest(nowMs) {
+        var breath = Math.sin(nowMs / K.breathMs * Math.PI * 2);
+        want.hand.set(K.restHand);
+        want.hand[1] += breath * K.breathM;
+        want.blade.set(K.restBlade);
+        norm3(want.blade);
+        set3(want.edge, 1, 0, 0);
+        want.off.set(K.restOffHand);
+        want.off[1] += breath * K.breathM;
+        want.footL.set(K.footL);
+        want.footR.set(K.footR);
+        want.armPole.set(ARM_POLE_R);
+        want.rootX = 0;
+        want.rootY = K.pelvis[1] - K.crouchM;
+        want.rootZ = 0;
+        want.rootPitch = 0;
+        want.rootRoll = 0;
+        want.rootYaw = 0.12;
+        want.pitch = 0.06 + breath * 0.015;
+        want.yaw = -0.1;
+        want.roll = 0;
+        want.headPitch = -0.04;
+        want.headYaw = 0.08;
+      }
+
+      /** A slash along screen direction (vx, vy) at share u of its time; heavy = the third strike's share (0 = plain). */
+      function setSlash(vx, vy, u, heavy, nowMs) {
+        var S = K.slash,
+          H = K.heavy;
+        var windTo = lerp(S.windTo, H.windTo, heavy),
+          cutTo = lerp(S.cutTo, H.cutTo, heavy);
+        var reach = S.reach * lerp(1, H.reachScale, heavy),
+          follow = lerp(S.follow, H.follow, heavy),
+          back = -1 - lerp(0.12, 0.35, heavy);
+        var backAngle = lerp(S.backAngle, H.backAngle, heavy);
+        // Where the hand is along the line (-1 = wound back, +1 = the cut's end) and the blade's angle from the line toward
+        // the monster (backAngle = wound back against the line, pi/2 = pointing at the monster, 0 = along the line).
+        var along,
+          phi,
+          cut,
+          wind = 1;
+        if (u < windTo) {
+          var k = smooth(u / windTo);
+          along = lerp(-0.2, back, k);
+          phi = backAngle;
+          wind = k;
+          cut = 0;
+        } else if (u < cutTo) {
+          var _k = ease((u - windTo) / (cutTo - windTo));
+          along = lerp(back, 1, _k);
+          phi = backAngle * (1 - _k);
+          cut = _k;
+        } else {
+          var _k2 = smooth((u - cutTo) / (1 - cutTo));
+          along = 1 + follow * _k2;
+          phi = -0.15 * _k2;
+          cut = 1;
+        }
+        setRest(nowMs);
+        var mx = -vx,
+          my = vy;
+        want.hand[0] = S.centre[0] + mx * reach * along;
+        want.hand[1] = S.centre[1] + my * reach * along;
+        // The arc bulges toward the monster in the middle of the cut, and the hand comes back nearer the body at the ends.
+        want.hand[2] = S.centre[2] + 0.18 * (1 - along * along * 0.6) - (u < windTo ? 0.15 * heavy * smooth(u / windTo) : 0);
+        // The blade in the plane of the line (model mx, my, 0) and the depth (0, 0, 1); while winding back it turns there
+        // from the guard.
+        var c = Math.cos(phi),
+          sn = Math.sin(phi);
+        set3(want.blade, mx * c, my * c, sn + S.forward);
+        norm3(want.blade);
+        if (wind < 1) {
+          var r = K.restBlade,
+            rl = Math.hypot(r[0], r[1], r[2]);
+          set3(want.blade, lerp(r[0] / rl, want.blade[0], wind), lerp(r[1] / rl, want.blade[1], wind), lerp(r[2] / rl, want.blade[2], wind));
+          norm3(want.blade);
+        }
+        // The edge leads the cut: the blade's motion in that plane (toward the monster first, then along the line).
+        set3(want.edge, mx * sn, my * sn, -c);
+        norm3(want.edge);
+        var twist = S.yaw * lerp(1, H.yawScale, heavy);
+        var sw = Math.max(-1.2, Math.min(1.2, along));
+        want.yaw = -0.1 + mx * twist * sw;
+        want.pitch = 0.06 - my * S.pitch * sw;
+        want.rootYaw = 0.12 + mx * twist * 0.4 * sw;
+        want.headYaw = 0.08 - mx * 0.12 * sw;
+        // The free hand swings the other way for balance.
+        want.off[0] = K.restOffHand[0] + 0.08 * Math.abs(sw);
+        want.off[1] = K.restOffHand[1] + 0.1 * Math.abs(sw) * (1 + 0.6 * heavy);
+        want.off[2] = K.restOffHand[2] - 0.12 * mx * sw;
+        if (heavy > 0) {
+          // Step in: the pelvis and the front foot go forward through the cut, the knees bend into it.
+          var step = H.stepM * heavy * smooth(u / cutTo);
+          want.rootZ = step;
+          want.footL[2] = K.footL[2] + step * 1.5;
+          want.rootY -= 0.05 * heavy * Math.sin(Math.PI * Math.min(1, u / cutTo));
+          want.pitch += 0.12 * heavy * cut;
+        }
+        return cut;
+      }
+
+      /** The pose for this moment (deterministic: the same input gives the same pose). Writes into `out`. */
+      function knightPose(i, out) {
+        var now = i.nowMs;
+        var a = i.lastAttack;
+        var since = a ? now - a.atMs : Infinity;
+        var bounce = fade(i.bounceAtMs, now, FIGHT_FIGURE.slashMs);
+        var o = i.outcome || null;
+        var end = o ? Math.max(0, Math.min(1, (now - o.atMs) / FIGHT_FEEL.endingMs)) : 0;
+        var heavy = a && a.heavy ? a.heavy : 0;
+        var slashMs = slashMsOf(heavy);
+        out.swing = -1;
+        setRest(now);
+        out.state = 'idle';
+        if (o && o.won) {
+          var k = ease(end * 2);
+          want.hand[0] = lerp(K.restHand[0], -0.22, k);
+          want.hand[1] = lerp(K.restHand[1], 2.02, k);
+          want.hand[2] = lerp(K.restHand[2], 0.12, k);
+          set3(want.blade, lerp(K.restBlade[0], 0.05, k), lerp(K.restBlade[1], 1, k), lerp(K.restBlade[2], 0.15, k));
+          norm3(want.blade);
+          want.pitch = lerp(want.pitch, -0.08, k);
+          out.state = 'won';
+        } else if (o) {
+          var _k3 = ease(end);
+          want.rootY -= K.fall.dropM * _k3;
+          want.rootPitch = K.fall.pitch * _k3;
+          want.rootRoll = -K.fall.roll * _k3;
+          want.pitch += 0.2 * _k3;
+          want.headPitch = 0.4 * _k3;
+          // The sword drops out to the side and down.
+          want.hand[0] = lerp(K.restHand[0], -0.5, _k3);
+          want.hand[1] = lerp(K.restHand[1], 0.55, _k3);
+          want.hand[2] = lerp(K.restHand[2], 0.2, _k3);
+          set3(want.blade, lerp(K.restBlade[0], -0.5, _k3), lerp(K.restBlade[1], -0.55, _k3), lerp(K.restBlade[2], 0.6, _k3));
+          norm3(want.blade);
+          want.off[1] -= 0.3 * _k3;
+          want.off[2] += 0.2 * _k3;
+          out.state = 'lost';
+        } else if (i.stunned) {
+          set3(want.hand, -0.4, 0.88, 0.18);
+          set3(want.blade, -0.35, -0.55, 0.6);
+          norm3(want.blade);
+          want.pitch = 0.3;
+          want.headPitch = 0.3;
+          want.rootY -= 0.03;
+          out.state = 'stunned';
+        } else if (i.blockDir) {
+          var vx = dirX(i.blockDir),
+            vy = dirY(i.blockDir),
+            B = K.block;
+          set3(want.hand, B.centre[0] - vx * B.reach, B.centre[1] + vy * B.reach, B.centre[2]);
+          // The blade across the line (2D: the line's angle + 90 degrees), centred a little past the hand; the free hand
+          // braces it.
+          var th = Math.atan2(vy, vx) + Math.PI / 2;
+          bladeAt(th, B.forward);
+          screenDir(want.edge, vx, vy, 0.6);
+          want.hand[0] -= want.blade[0] * 0.18;
+          want.hand[1] -= want.blade[1] * 0.18;
+          want.hand[2] -= want.blade[2] * 0.18;
+          want.off[0] = want.hand[0] + want.blade[0] * 0.3;
+          want.off[1] = want.hand[1] + want.blade[1] * 0.3;
+          want.off[2] = want.hand[2] + want.blade[2] * 0.3 - 0.03;
+          want.yaw = -0.1 - vx * 0.25;
+          want.pitch = 0.1 - vy * 0.08;
+          out.state = 'block';
+        } else if (bounce > 0) {
+          want.hand[1] += 0.22 * bounce;
+          want.hand[2] -= 0.12 * bounce;
+          want.hand[0] -= 0.05 * bounce;
+          set3(want.blade, K.restBlade[0] - 0.2 * bounce, K.restBlade[1], K.restBlade[2] - 0.9 * bounce);
+          norm3(want.blade);
+          want.pitch -= 0.1 * bounce;
+          out.state = 'bounce';
+        } else if (a && a.kind === 'slash' && a.dir && since >= 0 && since < slashMs + K.slash.recoverMs) {
+          var _vx = dirX(a.dir),
+            _vy = dirY(a.dir);
+          if (since < slashMs) {
+            out.swing = setSlash(_vx, _vy, since / slashMs, heavy, now);
+          } else {
+            // Back to the guard: from the follow-through's end to the rest pose.
+            var _k4 = smooth((since - slashMs) / K.slash.recoverMs);
+            setSlash(_vx, _vy, 1, heavy, now);
+            var hx = want.hand[0],
+              hy = want.hand[1],
+              hz = want.hand[2],
+              bx = want.blade[0],
+              by = want.blade[1],
+              bz = want.blade[2];
+            var yaw = want.yaw,
+              pitch = want.pitch,
+              ryaw = want.rootYaw,
+              rz = want.rootZ,
+              fz = want.footL[2],
+              ox = want.off[0],
+              oy = want.off[1],
+              oz = want.off[2];
+            setRest(now);
+            set3(want.hand, lerp(hx, want.hand[0], _k4), lerp(hy, want.hand[1], _k4), lerp(hz, want.hand[2], _k4));
+            set3(want.blade, lerp(bx, want.blade[0], _k4), lerp(by, want.blade[1], _k4), lerp(bz, want.blade[2], _k4));
+            norm3(want.blade);
+            set3(want.off, lerp(ox, want.off[0], _k4), lerp(oy, want.off[1], _k4), lerp(oz, want.off[2], _k4));
+            want.yaw = lerp(yaw, want.yaw, _k4);
+            want.pitch = lerp(pitch, want.pitch, _k4);
+            want.rootYaw = lerp(ryaw, want.rootYaw, _k4);
+            want.rootZ = lerp(rz, 0, _k4);
+            want.footL[2] = lerp(fz, K.footL[2], _k4);
+          }
+          out.state = heavy > 0 ? 'heavy' : 'slash';
+        } else if (a && a.kind === 'stab' && since >= 0 && since < FIGHT_FIGURE.stabMs) {
+          var t = since / FIGHT_FIGURE.stabMs;
+          var _k5 = t < 0.4 ? ease(t / 0.4) : 1 - ease((t - 0.4) / 0.6),
+            S = K.stab;
+          set3(want.hand, lerp(K.restHand[0], S.hand[0], _k5), lerp(K.restHand[1], S.hand[1], _k5), lerp(K.restHand[2], S.hand[2], _k5));
+          set3(want.blade, lerp(K.restBlade[0], S.blade[0], _k5), lerp(K.restBlade[1], S.blade[1], _k5), lerp(K.restBlade[2], S.blade[2], _k5));
+          norm3(want.blade);
+          set3(want.edge, 0, 1, 0);
+          want.pitch += S.lean * _k5;
+          want.yaw = lerp(want.yaw, 0.3, _k5);
+          want.rootYaw = lerp(want.rootYaw, 0.25, _k5);
+          want.rootZ = 0.06 * _k5;
+          // The raised elbow, and the body out of the blade's way (to the left: the knight's +x).
+          set3(want.armPole, lerp(ARM_POLE_R[0], S.elbow[0], _k5), lerp(ARM_POLE_R[1], S.elbow[1], _k5), lerp(ARM_POLE_R[2], S.elbow[2], _k5));
+          norm3(want.armPole);
+          want.rootRoll -= S.roll * _k5;
+          want.roll -= S.roll * 0.5 * _k5;
+          want.rootX = S.sideM * _k5;
+          want.footL[0] += S.sideM * _k5;
+          want.footR[0] += S.sideM * _k5 * 0.5;
+          out.state = 'stab';
+        }
+
+        // Hit: thrown back, then the shake; a dodge: lean and step to the side (the slide itself moves the whole picture).
+        var hurt = fade(i.hitAtMs, now, FIGHT_FIGURE.flinchMs);
+        if (hurt > 0) {
+          want.pitch -= K.hurt.pitch * hurt;
+          want.headPitch -= K.hurt.head * hurt;
+          want.rootZ -= K.hurt.backM * hurt;
+          want.hand[2] -= 0.1 * hurt;
+          want.hand[1] += 0.06 * hurt;
+        }
+        var slide = i.dodgeShift !== undefined ? i.dodgeShift : i.dodgeSide ? (i.dodgeSide === 'left' ? -1 : 1) * FIGHT_FEEL.dodge.travelPx : 0;
+        var lean = Math.max(-1, Math.min(1, slide / FIGHT_FEEL.dodge.travelPx));
+        if (lean !== 0) {
+          // Screen right is the knight's -x: leaning right rolls the top toward -x.
+          want.rootRoll += K.dodge.lean * lean;
+          want.roll -= K.dodge.lean * 0.4 * lean;
+          var step = K.dodge.stepM * Math.abs(lean);
+          if (lean > 0) {
+            want.footR[0] -= step;
+            want.footL[0] -= step * 0.4;
+          } else {
+            want.footL[0] += step;
+            want.footR[0] += step * 0.4;
+          }
+        }
+        var shake = hurt > 0 ? Math.sin(now / 18) * FIGHT_FIGURE.flinch * hurt : 0;
+        var push = fade(i.blockHitAtMs, now, FIGHT_FEEL.block.pushMs) * FIGHT_FEEL.block.pushPx;
+        var slump = o && !o.won ? ease(end) : 0;
+        out.offsetX = slide + shake;
+        out.offsetY = (hurt > 0 ? -hurt * FIGHT_FEEL.hurt.recoilPx : 0) - push - slump * 30;
+        out.counterFlash = fade(i.counterAtMs, now, FIGHT_FIGURE.counterFlashMs);
+        out.hurt = hurt;
+        solve(out);
+        return out;
+      }
+
+      /** World rotation and joint position of part i from its parent's (or the root's) and its local rotation. */
+      function place(out, i) {
+        var p = PARENT[i];
+        partOffset(i, off3);
+        if (p < 0) {
+          qMul(out.root, 3, out.local, i * 4, out.world, i * 4);
+          qRot(out.root, 3, off3, vd);
+          out.joint[i * 3] = out.root[0] + vd[0];
+          out.joint[i * 3 + 1] = out.root[1] + vd[1];
+          out.joint[i * 3 + 2] = out.root[2] + vd[2];
+        } else {
+          qMul(out.world, p * 4, out.local, i * 4, out.world, i * 4);
+          qRot(out.world, p * 4, off3, vd);
+          out.joint[i * 3] = out.joint[p * 3] + vd[0];
+          out.joint[i * 3 + 1] = out.joint[p * 3 + 1] + vd[1];
+          out.joint[i * 3 + 2] = out.joint[p * 3 + 2] + vd[2];
+        }
+      }
+
+      /**
+       * Two-bone reach: the upper part `up` (parent's world rotation known, its joint placed) and the lower part `lo` turn
+       * so that the end of the lower one (length lenB from its joint) lands on `target` (or as near as the limb reaches),
+       * the middle joint bending toward `pole`. Parts are straight along `rest` in the A-pose.
+       */
+      function reach(out, up, lo, lenA, lenB, target, pole, rest) {
+        place(out, up); // with its old local rotation: only its joint position is used here
+        var sx = out.joint[up * 3],
+          sy = out.joint[up * 3 + 1],
+          sz = out.joint[up * 3 + 2];
+        set3(va, target[0] - sx, target[1] - sy, target[2] - sz);
+        var d = Math.hypot(va[0], va[1], va[2]);
+        norm3(va);
+        d = Math.max(Math.abs(lenA - lenB) + 1e-3, Math.min(lenA + lenB - 1e-3, d));
+        var along = (lenA * lenA - lenB * lenB + d * d) / (2 * d),
+          h = Math.sqrt(Math.max(0, lenA * lenA - along * along));
+        // The pole's part across the reach line.
+        var pd = pole[0] * va[0] + pole[1] * va[1] + pole[2] * va[2];
+        set3(vb, pole[0] - va[0] * pd, pole[1] - va[1] * pd, pole[2] - va[2] * pd);
+        norm3(vb);
+        // Middle joint (elbow, knee), then each part's direction.
+        set3(vc, va[0] * along + vb[0] * h, va[1] * along + vb[1] * h, va[2] * along + vb[2] * h); // shoulder to elbow
+        norm3(vc);
+        qFromTo(rest, vc, t2, 0);
+        var pw = PARENT[up] >= 0 ? out.world : out.root,
+          pi = PARENT[up] >= 0 ? PARENT[up] * 4 : 3;
+        qLocal(pw, pi, t2, 0, out.local, up * 4);
+        place(out, up);
+        set3(vd, va[0] * d - vc[0] * lenA, va[1] * d - vc[1] * lenA, va[2] * d - vc[2] * lenA);
+        norm3(vd); // elbow to hand
+        qFromTo(rest, vd, t2, 0);
+        qLocal(out.world, up * 4, t2, 0, out.local, lo * 4);
+        place(out, lo);
+      }
+      var edgeX = new Float64Array(3),
+        bladeZ = new Float64Array(3);
+      function solve(out) {
+        // The root: pelvis place and turn.
+        out.root[0] = want.rootX;
+        out.root[1] = want.rootY;
+        out.root[2] = want.rootZ;
+        qEuler(out.root, 3, want.rootPitch, want.rootYaw, want.rootRoll);
+        // The torso and head turn on their own; the arms and legs reach for their targets.
+        qEuler(out.local, P.torso * 4, want.pitch, want.yaw - want.rootYaw, want.roll);
+        place(out, P.torso);
+        qEuler(out.local, P.head * 4, want.headPitch - want.pitch * 0.5, want.headYaw - want.yaw * 0.6, -want.roll * 0.5);
+        place(out, P.head);
+        reach(out, P.upR, P.foreR, K.upperArm, K.foreArm, want.hand, want.armPole, REST_ARM_R);
+        qSet(out.local, P.handR * 4, 0, 0, 0, 1);
+        place(out, P.handR);
+        reach(out, P.upL, P.foreL, K.upperArm, K.foreArm, want.off, ARM_POLE_L, REST_ARM_L);
+        qSet(out.local, P.handL * 4, 0, 0, 0, 1);
+        place(out, P.handL);
+        reach(out, P.thighL, P.shinL, K.thigh, K.shin, want.footL, LEG_POLE_L, REST_LEG);
+        reach(out, P.thighR, P.shinR, K.thigh, K.shin, want.footR, LEG_POLE_R, REST_LEG);
+        // Feet flat on the floor, pointing where the pelvis points (turned a little out).
+        for (var k = 0; k < 2; k++) {
+          var foot = k === 0 ? P.footL : P.footR,
+            shin = k === 0 ? P.shinL : P.shinR;
+          qEuler(t1, 0, 0, want.rootYaw + (k === 0 ? 0.15 : -0.25), 0);
+          qLocal(out.world, shin * 4, t1, 0, out.local, foot * 4);
+          place(out, foot);
+        }
+        // The sword: its grip in the sword hand (where the hand really got to), the blade along want.blade, the edge leading.
+        var hj = P.handR * 3;
+        // The hand's middle: 0.04 m past the wrist along the forearm.
+        qRot(out.world, P.foreR * 4, REST_ARM_R, va);
+        out.sword[0] = out.joint[hj] + va[0] * 0.04;
+        out.sword[1] = out.joint[hj + 1] + va[1] * 0.04;
+        out.sword[2] = out.joint[hj + 2] + va[2] * 0.04;
+        var b = want.blade;
+        var ed = want.edge[0] * b[0] + want.edge[1] * b[1] + want.edge[2] * b[2];
+        set3(edgeX, want.edge[0] - b[0] * ed, want.edge[1] - b[1] * ed, want.edge[2] - b[2] * ed);
+        if (Math.hypot(edgeX[0], edgeX[1], edgeX[2]) < 1e-3) set3(edgeX, b[1], -b[0], 0);
+        norm3(edgeX);
+        set3(bladeZ, edgeX[1] * b[2] - edgeX[2] * b[1], edgeX[2] * b[0] - edgeX[0] * b[2], edgeX[0] * b[1] - edgeX[1] * b[0]);
+        qFromBasis(edgeX, b, bladeZ, out.sword, 3);
+        out.tip[0] = out.sword[0] + b[0] * K.swordReach;
+        out.tip[1] = out.sword[1] + b[1] * K.swordReach;
+        out.tip[2] = out.sword[2] + b[2] * K.swordReach;
+      }
+
+      /** The rest (A-) pose: every part unturned, the pelvis at its place (tests: each joint is then its pivot). */
+      function restPose(out) {
+        out.root.set(K.pelvis);
+        qSet(out.root, 3, 0, 0, 0, 1);
+        for (var i = 0; i < PART_COUNT; i++) {
+          qSet(out.local, i * 4, 0, 0, 0, 1);
+          place(out, i);
+        }
+        return out;
+      }
+
+      /** A point on the blade at `share` of the way from the grip's middle to the tip, on the screen (before the offset). */
+      function bladeOnScreen(pose, share, out) {
+        var s = pose.sword,
+          t = pose.tip;
+        projectToScreen(s[0] + (t[0] - s[0]) * share, s[1] + (t[1] - s[1]) * share, s[2] + (t[2] - s[2]) * share, out);
+      }
+      var pipA = {
+          x: 0,
+          y: 0
+        },
+        pipB = {
+          x: 0,
+          y: 0
+        };
+      /** The chain pips' radius (design px) in this pose: KNIGHT_3D.pipR, smaller when the blade is short on screen so
+       * neighbouring pips (with their 3 px rings) never overlap; never under 5. */
+      function pipRadius(pose) {
+        bladeOnScreen(pose, K.pipAt[0], pipA);
+        bladeOnScreen(pose, K.pipAt[1], pipB);
+        var gap = Math.hypot(pipB.x - pipA.x, pipB.y - pipA.y);
+        return Math.max(5, Math.min(K.pipR, gap / 2 - 3));
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/lang.ts", ['cc', './i18n.ts', './storage.ts'], function (exports) {
   var cclegacy, isLang, setLanguage, storage;
   return {
@@ -17678,15 +19022,15 @@ System.register("chunks:///_virtual/limb-pose.ts", ['./rollupPluginModLoBabelHel
 });
 
 System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './config.ts', './gestures.ts', './dodge-buttons.ts', './i18n.ts', './hit.ts', './figure-look.ts'], function (exports) {
-  var cclegacy, shownWindup, naturalGuard, currentStage, fightPerfectMs, attackHoldMs, attackById, FIGHT_LINES, FIGHT_LAYOUT, dirVector, DODGE_UI, t, isWide, contrastRatio;
+  var cclegacy, shownWindup, naturalGuard, fightPerfectMs, currentStage, attackHoldMs, attackById, FIGHT_LINES, FIGHT_LAYOUT, dirVector, DODGE_UI, t, isWide, contrastRatio;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       shownWindup = module.shownWindup;
       naturalGuard = module.naturalGuard;
-      currentStage = module.currentStage;
       fightPerfectMs = module.fightPerfectMs;
+      currentStage = module.currentStage;
       attackHoldMs = module.attackHoldMs;
       attackById = module.attackById;
     }, function (module) {
@@ -17759,6 +19103,9 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
 
       /** The perfect-counter window of this wind-up's attack in this fight (core fightPerfectMs). */
       function perfectMs(f, attackId) {
+        // The test version keeps the pose's hold on the wind-up (its hit type and burst place set it).
+        var w = f.monster.windup;
+        if (w && w.attackId === attackId && w.poseMs !== undefined) return fightPerfectMs(f, w.poseMs);
         var st = currentStage(f);
         if (!st.attacks.some(function (x) {
           return x.id === attackId;
@@ -18463,15 +19810,15 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './hint-model.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-view.ts', './pause-menu.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './hint-model.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
 
-System.register("chunks:///_virtual/main.ts", ['cc', './boot.ts', './flow.ts', './lang.ts'], function () {
-  var cclegacy, startGame, flow, initLanguage;
+System.register("chunks:///_virtual/main.ts", ['cc', './boot.ts', './flow.ts', './lang.ts', './rules-setting.ts'], function () {
+  var cclegacy, startGame, flow, initLanguage, initRules;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -18481,6 +19828,8 @@ System.register("chunks:///_virtual/main.ts", ['cc', './boot.ts', './flow.ts', '
       flow = module.flow;
     }, function (module) {
       initLanguage = module.initLanguage;
+    }, function (module) {
+      initRules = module.initRules;
     }],
     execute: function () {
       cclegacy._RF.push({}, "0d607+5Cx1NBL6dz373YQcb", "main", undefined);
@@ -18488,6 +19837,7 @@ System.register("chunks:///_virtual/main.ts", ['cc', './boot.ts', './flow.ts', '
       // The language first (saved choice, else the phone's), then the home page (Continue / New game); flow.ts moves
       // between the pages.
       initLanguage();
+      initRules();
       startGame(function () {
         return flow.homePage();
       });
@@ -22010,13 +23360,24 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
   };
 });
 
-System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat.ts', './floors.ts', './monsters.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, DODGE, MONSTER_TIMING, DARKNESS, DEEP_GUARD, MONSTERS, nextRandom, pick, nextInt;
+System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './burst.ts', './curve.ts', './combat.ts', './floors.ts', './monsters.ts', './rng.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, isTestFight, startRest, startOwnBurst, takeNextHit, windupPlan, testPose, nextAfterHit, betweenHits, levelCurveMs, DODGE, MONSTER_TIMING, DARKNESS, DEEP_GUARD, MONSTERS, nextRandom, pick, nextInt;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
     }, function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      isTestFight = module.isTestFight;
+      startRest = module.startRest;
+      startOwnBurst = module.startOwnBurst;
+      takeNextHit = module.takeNextHit;
+      windupPlan = module.windupPlan;
+      testPose = module.testPose;
+      nextAfterHit = module.nextAfterHit;
+      betweenHits = module.betweenHits;
+    }, function (module) {
+      levelCurveMs = module.levelCurveMs;
     }, function (module) {
       DODGE = module.DODGE;
       MONSTER_TIMING = module.MONSTER_TIMING;
@@ -22054,6 +23415,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         monsterType: monsterType,
         naturalGuard: naturalGuard,
         onPlayerStrike: onPlayerStrike,
+        poseHoldMs: poseHoldMs,
         poseShownAtMs: poseShownAtMs,
         restoreGuardAfterAttack: restoreGuardAfterAttack,
         setGuard: setGuard,
@@ -22119,21 +23481,6 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         return d;
       }
 
-      /** A time from a level table (data/combat.ts MONSTER_TIMING): through its points, the same factor per level in
-       * between, the last factor past the last point. */
-      function levelCurveMs(pts, level) {
-        if (level <= pts[0].level) return pts[0].ms;
-        for (var i = 1; i < pts.length; i++) {
-          var a = pts[i - 1];
-          var b = pts[i];
-          if (level <= b.level || i === pts.length - 1) {
-            var perLevel = Math.pow(b.ms / a.ms, 1 / (b.level - a.level));
-            return a.ms * Math.pow(perLevel, level - a.level);
-          }
-        }
-        return pts[pts.length - 1].ms;
-      }
-
       /** Strike gap of a monster level (untuned): the gap table. */
       function levelGapMs(level) {
         return levelCurveMs(MONSTER_TIMING.gapAnchors, level);
@@ -22181,6 +23528,16 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         return dark + Math.max(plain - dark, min);
       }
 
+      /** The hold of one pose of the wind-up on screen: the test version keeps it on the wind-up (its hit type and burst
+       * place set it); v0.3: attackHoldMs of its attack. 0 without a wind-up. */
+      function poseHoldMs(f) {
+        var w = f.monster.windup;
+        if (!w) return 0;
+        if (w.poseMs !== undefined) return w.poseMs;
+        var a = findAttack(f, w.attackId);
+        return a ? attackHoldMs(f, a) : 0;
+      }
+
       /** This fight's perfect-counter window (the last part of a pose's hold): the tuning's level-1 window along the
        * table, x the wind-up scale, never longer than `holdMs`. */
       function fightPerfectMs(f, holdMs) {
@@ -22204,8 +23561,10 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         return a.feintChance && a.feintChance > 0 ? a.feintChance : f.monster.extraFeintChance;
       }
 
-      /** The gap after an attack (or at the start): recover until its middle, then idle until its end. */
-      function startGap(f) {
+      /** The gap after an attack (or at the start): recover until its middle, then idle until its end. The test version
+       * rests instead (core/burst.ts startRest; `events` gets its restStart). */
+      function startGap(f, events) {
+        if (isTestFight(f)) return startRest(f, events);
         var m = f.monster;
         var st = currentStage(f);
         var gap = fightGapMs(f) * st.gapScale;
@@ -22374,10 +23733,16 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
       function gapEnd(f, events) {
         var s = f.monster.script;
         if (s) {
-          if (s.attacks.length === 0) return startGap(f);
+          if (s.attacks.length === 0) return startGap(f, events);
           var next = s.attacks[s.next % s.attacks.length];
           s.next++;
+          // Test version: a scripted attack (the tutorial) is a burst of its own.
+          if (isTestFight(f)) startOwnBurst(f);
           return startAttack(f, windupAttack(f, next.attackId), false, events, next.dir);
+        }
+        if (isTestFight(f)) {
+          var h = takeNextHit(f);
+          return startAttack(f, windupAttack(f, h.attackId), false, events, h.dir, h);
         }
         startAttack(f, pickAttack(f), false, events);
       }
@@ -22386,7 +23751,8 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
        * Winds up an attack now: hold (twice for a feint, on two sides), then strike; the hit lands at the end.
        * `dir`: the side to strike from (a scripted attack); missing = a random one of the attack's sides.
        */
-      function startAttack(f, a, riposte, events, dir) {
+      function startAttack(f, a, riposte, events, dir, planned) {
+        if (isTestFight(f)) return startTestAttack(f, a, riposte, events, dir, planned || null);
         var m = f.monster;
         var now = f.timeMs;
         var scale = f.tuning.monsterWindupScale;
@@ -22429,6 +23795,63 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         });
       }
 
+      /** The test version's wind-up (core/burst.ts): the hold from its hit type and burst place (windupPlan, testPose), a
+       * feint as its plan says (else by its own chance, as v0.3), the hit type and damage factor kept on the wind-up. A
+       * riposte is a burst of its own. */
+      function startTestAttack(f, a, riposte, events, dir, planned) {
+        var m = f.monster;
+        var now = f.timeMs;
+        if (riposte) startOwnBurst(f);
+        var p = windupPlan(f, a, planned);
+        var pose = testPose(f, a, p.hitType, p.hitIndex, p.tell);
+        var hold = pose.holdMs;
+        var strike = Math.max(1, Math.round(f.tuning.monsterStrikeMs * (a.strikeScale === undefined ? 1 : a.strikeScale) * f.tuning.monsterWindupScale));
+        var side = dir !== undefined ? dir : pick(f, a.dirs);
+        var feint;
+        if (p.feint !== null) feint = p.feint && a.dirs.length > 1;else {
+          var fc = feintChanceOf(f, a);
+          feint = fc > 0 && a.dirs.length > 1 && nextRandom(f) < fc;
+        }
+        var strikeAtMs = now + (feint ? 2 * hold : hold);
+        var hitAtMs = strikeAtMs + strike;
+        m.phase = 'windup';
+        m.phaseUntilMs = hitAtMs;
+        var dodge = dodgeClassOf(a, side);
+        var shownAtMs = now + pose.darkMs;
+        m.windup = {
+          attackId: a.id,
+          dir: side,
+          kind: a.kind,
+          dodge: dodge,
+          startedAtMs: now,
+          shownAtMs: shownAtMs,
+          feintAtMs: feint ? now + hold : null,
+          strikeAtMs: strikeAtMs,
+          hitAtMs: hitAtMs,
+          counterSpent: false,
+          countered: false,
+          hitType: p.hitType,
+          poseMs: hold,
+          darkMs: pose.darkMs,
+          damageMult: p.damageMult
+        };
+        if (a.guardDuring) setGuard(f, a.guardDuring, 'attack', events);
+        events.push({
+          type: 'windupStart',
+          atMs: now,
+          dir: side,
+          hitAtMs: hitAtMs,
+          strikeAtMs: strikeAtMs,
+          kind: a.kind,
+          attackId: a.id,
+          riposte: riposte,
+          dodge: dodge,
+          shownAtMs: shownAtMs,
+          hitType: p.hitType,
+          poseMs: hold
+        });
+      }
+
       /** A feint's first pose ends: the attack switches to another of its sides. */
       function feintSwitch(f, events) {
         var w = f.monster.windup;
@@ -22441,7 +23864,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         w.dir = others.length ? pick(f, others) : w.dir;
         w.dodge = dodgeClassOf(a, w.dir);
         w.feintAtMs = null;
-        w.shownAtMs = poseShownAtMs(f, f.timeMs, a);
+        w.shownAtMs = w.darkMs !== undefined ? f.timeMs + w.darkMs : poseShownAtMs(f, f.timeMs, a);
         events.push({
           type: 'windupFeint',
           atMs: f.timeMs,
@@ -22461,6 +23884,18 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
       /** After an attack has landed (not countered): the next hit of its string, or the gap. */
       function afterAttack(f, attackId, events) {
         var a = findAttack(f, attackId);
+        if (isTestFight(f)) {
+          // Test version: the burst's next hit (at once or after its gap), a riposte's string, or the rest.
+          var nx = nextAfterHit(f, a);
+          if (nx.kind === 'then') return startAttack(f, windupAttack(f, nx.attackId), false, events);
+          if (nx.kind === 'now') return startAttack(f, windupAttack(f, nx.hit.attackId), false, events, nx.hit.dir, nx.hit);
+          if (nx.kind === 'wait') {
+            f.monster.phase = 'idle';
+            f.monster.phaseUntilMs = f.timeMs + nx.ms;
+            return;
+          }
+          return startGap(f, events);
+        }
         if (a && a.then) startAttack(f, windupAttack(f, a.then), false, events);else startGap(f);
       }
 
@@ -22476,7 +23911,8 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
           input: input,
           count: 1
         };
-        var free = m.phase === 'idle' || m.phase === 'recover';
+        // Test version: between two hits of a burst it does not answer (no read, no riposte): the burst goes on.
+        var free = (m.phase === 'idle' || m.phase === 'recover') && !(isTestFight(f) && betweenHits(f));
         if (st.readsRepeats > 0 && m.repeat.count >= st.readsRepeats && free && m.guard.indexOf(input) < 0) {
           m.repeat.count = 0;
           var idx = -1;
@@ -26733,6 +28169,581 @@ System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
+System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './feel-model.ts', './gestures.ts', './combat.ts', './player-pose.ts', './player-look.ts', './scene-projection.ts', './player-view.ts', './knight-model-data.ts', './knight-pose.ts'], function (exports) {
+  var _createClass, cclegacy, MeshRenderer, utils, Node, Layers, UITransform, Sprite, Color, Graphics, Camera, RenderTexture, SpriteFrame, Material, FIGHT_LAYOUT, FIGHT_FIGURE, FIGHT_FEEL, FIGHT_LINES, FIGHT_SCENE, approach, dirVector, PLAYER_TIMING, chainReadiness, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint, PlayerView, KNIGHT_PARTS, SWORD_PART, KNIGHT_PALETTE, KNIGHT_3D, partOffset, knightPose, PART_COUNT, bladeOnScreen, pipRadius, createKnightPose, KNIGHT_CAMERA_ROTATION;
+  return {
+    setters: [function (module) {
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+      MeshRenderer = module.MeshRenderer;
+      utils = module.utils;
+      Node = module.Node;
+      Layers = module.Layers;
+      UITransform = module.UITransform;
+      Sprite = module.Sprite;
+      Color = module.Color;
+      Graphics = module.Graphics;
+      Camera = module.Camera;
+      RenderTexture = module.RenderTexture;
+      SpriteFrame = module.SpriteFrame;
+      Material = module.Material;
+    }, function (module) {
+      FIGHT_LAYOUT = module.FIGHT_LAYOUT;
+      FIGHT_FIGURE = module.FIGHT_FIGURE;
+      FIGHT_FEEL = module.FIGHT_FEEL;
+      FIGHT_LINES = module.FIGHT_LINES;
+      FIGHT_SCENE = module.FIGHT_SCENE;
+    }, function (module) {
+      approach = module.approach;
+    }, function (module) {
+      dirVector = module.dirVector;
+    }, function (module) {
+      PLAYER_TIMING = module.PLAYER_TIMING;
+    }, function (module) {
+      chainReadiness = module.chainReadiness;
+    }, function (module) {
+      playerLook = module.playerLook;
+      DEFAULT_LOOK = module.DEFAULT_LOOK;
+    }, function (module) {
+      monsterDepth = module.monsterDepth;
+      playerDepth = module.playerDepth;
+      travel = module.travel;
+      axisPoint = module.axisPoint;
+    }, function (module) {
+      PlayerView = module.PlayerView;
+    }, function (module) {
+      KNIGHT_PARTS = module.KNIGHT_PARTS;
+      SWORD_PART = module.SWORD_PART;
+      KNIGHT_PALETTE = module.KNIGHT_PALETTE;
+    }, function (module) {
+      KNIGHT_3D = module.KNIGHT_3D;
+      partOffset = module.partOffset;
+      knightPose = module.knightPose;
+      PART_COUNT = module.PART_COUNT;
+      bladeOnScreen = module.bladeOnScreen;
+      pipRadius = module.pipRadius;
+      createKnightPose = module.createKnightPose;
+      KNIGHT_CAMERA_ROTATION = module.KNIGHT_CAMERA_ROTATION;
+    }],
+    execute: function () {
+      exports({
+        has3D: has3D,
+        playerViewFor: playerViewFor
+      });
+      cclegacy._RF.push({}, "8c14bRRVndCMIGey/9T+Vkk", "player-3d-view", undefined);
+
+      /** The layer only the knight's camera sees (bit 6: unused by the engine's named layers and by the game). */
+      var KNIGHT_LAYER = 1 << 6;
+      /** Tip positions kept for the slash trail (screen, design px). */
+      var TRAIL = 8;
+
+      /** The meshes and materials, made once and shared by every fight (and the render texture: one figure at a time). */
+      var shared = null;
+      var now = function now() {
+        return typeof performance !== 'undefined' ? performance.now() : Date.now();
+      };
+
+      /** True when the build has the engine's 3D module (MeshRenderer, utils.MeshUtils). */
+      function has3D() {
+        return typeof MeshRenderer === 'function' && !!utils && !!utils.MeshUtils;
+      }
+
+      /** One part's mesh: three corners per triangle (flat shading), each triangle's colour shaded by its facing. */
+      function partMesh(p) {
+        var n = p.tri.length,
+          pos = new Array(n * 3),
+          col = new Array(n * 4),
+          idx = new Array(n);
+        var l = KNIGHT_3D.shade.light,
+          ll = Math.hypot(l[0], l[1], l[2]);
+        for (var t = 0; t < n; t += 3) {
+          var a = p.tri[t] * 3,
+            b = p.tri[t + 1] * 3,
+            c = p.tri[t + 2] * 3;
+          var ux = p.pos[b] - p.pos[a],
+            uy = p.pos[b + 1] - p.pos[a + 1],
+            uz = p.pos[b + 2] - p.pos[a + 2];
+          var vx = p.pos[c] - p.pos[a],
+            vy = p.pos[c + 1] - p.pos[a + 1],
+            vz = p.pos[c + 2] - p.pos[a + 2];
+          var nx = uy * vz - uz * vy,
+            ny = uz * vx - ux * vz,
+            nz = ux * vy - uy * vx,
+            nl = Math.hypot(nx, ny, nz) || 1;
+          var lit = KNIGHT_3D.shade.ambient + KNIGHT_3D.shade.diffuse * Math.max(0, (nx * l[0] + ny * l[1] + nz * l[2]) / (nl * ll));
+          var rgb = KNIGHT_PALETTE[p.col[t / 3]];
+          for (var k = 0; k < 3; k++) {
+            var v = p.tri[t + k] * 3;
+            pos[(t + k) * 3] = p.pos[v] / 1000;
+            pos[(t + k) * 3 + 1] = p.pos[v + 1] / 1000;
+            pos[(t + k) * 3 + 2] = p.pos[v + 2] / 1000;
+            col[(t + k) * 4] = Math.min(1, rgb[0] / 255 * lit);
+            col[(t + k) * 4 + 1] = Math.min(1, rgb[1] / 255 * lit);
+            col[(t + k) * 4 + 2] = Math.min(1, rgb[2] / 255 * lit);
+            col[(t + k) * 4 + 3] = 1;
+            idx[t + k] = t + k;
+          }
+        }
+        return utils.MeshUtils.createMesh({
+          positions: pos,
+          colors: col,
+          indices: idx
+        }, undefined, {
+          calculateBounds: true
+        });
+      }
+      function unlit() {
+        var m = new Material();
+        m.initialize({
+          effectName: 'builtin-unlit',
+          defines: {
+            USE_VERTEX_COLOR: true
+          }
+        });
+        return m;
+      }
+      function makeShared() {
+        if (shared) return shared;
+        var rt = new RenderTexture();
+        rt.reset({
+          width: Math.round(KNIGHT_3D.box.w * KNIGHT_3D.renderScale),
+          height: Math.round(KNIGHT_3D.box.h * KNIGHT_3D.renderScale)
+        });
+        var frame = new SpriteFrame();
+        frame.texture = rt;
+        shared = {
+          meshes: KNIGHT_PARTS.map(partMesh),
+          sword: partMesh(SWORD_PART),
+          body: unlit(),
+          blade: unlit(),
+          rt: rt,
+          frame: frame
+        };
+        return shared;
+      }
+      var Player3DView = exports('Player3DView', /*#__PURE__*/function () {
+        function Player3DView() {
+          /** The drawn figure, used instead when the build has no 3D module. */
+          this.fallback = null;
+          this.node = void 0;
+          this.sprite = void 0;
+          this.spriteNode = void 0;
+          this.camera = void 0;
+          this.rootNode = void 0;
+          this.parts = [];
+          this.swordNode = void 0;
+          this.g = void 0;
+          this.pose = createKnightPose();
+          this.look = DEFAULT_LOOK;
+          this.col = new Color();
+          this.bladeCol = new Color(255, 255, 255, 255);
+          this.bladeKey = -1;
+          this.poseIn = {
+            nowMs: 0,
+            lastAttack: null,
+            blockDir: null,
+            dodgeSide: null,
+            stunned: false,
+            hitAtMs: null,
+            counterAtMs: null,
+            dodgeShift: 0,
+            blockHitAtMs: null,
+            bounceAtMs: null,
+            outcome: null
+          };
+          this.lastAttack = null;
+          this.hitAtMs = null;
+          this.counterAtMs = null;
+          this.blockHitAtMs = null;
+          this.bounceAtMs = null;
+          this.outcome = null;
+          this.dodgeX = 0;
+          this.lastRealMs = 0;
+          this.trail = new Float64Array(TRAIL * 2);
+          this.trailN = 0;
+          this.p0 = {
+            x: 0,
+            y: 0
+          };
+          this.p1 = {
+            x: 0,
+            y: 0
+          };
+          this.q = {
+            x: 0,
+            y: 0
+          };
+          /** Last frame's measures (debug handle for browser checks): ms spent in update, triangles in the knight. */
+          this.stats = {
+            updateMs: 0,
+            triangles: 0
+          };
+        }
+        var _proto = Player3DView.prototype;
+        _proto.build = function build(parent) {
+          if (has3D()) {
+            try {
+              this.build3D(parent);
+              return;
+            } catch (e) {
+              // The model could not be made (no 3D module, no unlit effect, ...): the drawn figure instead.
+              console.warn('[karaya] 3D player figure unavailable, drawn figure used:', e);
+              if (this.node && this.node.isValid) this.node.destroy();
+            }
+          }
+          this.fallback = new PlayerView();
+          this.fallback.build(parent);
+        };
+        _proto.build3D = function build3D(parent) {
+          var _this = this;
+          var sh = makeShared();
+          this.node = new Node('player-3d');
+          this.node.layer = Layers.Enum.UI_2D;
+          this.node.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
+          parent.addChild(this.node);
+          // The picture: the render texture on a sprite over the figure's box. Its anchor is the figure's origin, so the
+          // offset (slide, shake, recoil) moves it like the drawn back's node.
+          var b = KNIGHT_3D.box;
+          this.spriteNode = new Node('player-3d-picture');
+          this.spriteNode.layer = Layers.Enum.UI_2D;
+          var ut = this.spriteNode.addComponent(UITransform);
+          ut.setContentSize(b.w, b.h);
+          ut.setAnchorPoint((FIGHT_FIGURE.x - b.x) / b.w, (FIGHT_FIGURE.y - b.y) / b.h);
+          this.sprite = this.spriteNode.addComponent(Sprite);
+          this.sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+          this.sprite.spriteFrame = sh.frame;
+          this.sprite.color = new Color(255, 255, 255, KNIGHT_3D.alpha);
+          this.node.addChild(this.spriteNode);
+          this.spriteNode.setPosition(FIGHT_FIGURE.x, FIGHT_FIGURE.y, 0);
+          var gn = new Node('player-3d-front');
+          gn.layer = Layers.Enum.UI_2D;
+          gn.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
+          this.node.addChild(gn);
+          this.g = gn.addComponent(Graphics);
+          this.g.lineCap = Graphics.LineCap.ROUND;
+          // The puppet and its camera, on the knight's layer (the canvas camera does not see it).
+          var stage = new Node('knight-3d');
+          stage.layer = KNIGHT_LAYER;
+          this.node.addChild(stage);
+          var camNode = new Node('knight-camera');
+          camNode.layer = KNIGHT_LAYER;
+          stage.addChild(camNode);
+          camNode.setPosition(KNIGHT_3D.camera.x, KNIGHT_3D.camera.y, KNIGHT_3D.camera.z);
+          var r = KNIGHT_CAMERA_ROTATION;
+          camNode.setRotation(r[0], r[1], r[2], r[3]);
+          var cam = camNode.addComponent(Camera);
+          cam.projection = Camera.ProjectionType.PERSPECTIVE;
+          cam.fovAxis = Camera.FOVAxis.VERTICAL;
+          cam.fov = KNIGHT_3D.camera.fovDeg;
+          cam.near = 0.5;
+          cam.far = 20;
+          cam.visibility = KNIGHT_LAYER;
+          cam.clearFlags = Camera.ClearFlag.SOLID_COLOR;
+          cam.clearColor = new Color(0, 0, 0, 0);
+          cam.priority = -1;
+          cam.targetTexture = sh.rt;
+          this.camera = cam;
+          this.rootNode = new Node('pelvis');
+          this.rootNode.layer = KNIGHT_LAYER;
+          stage.addChild(this.rootNode);
+          var off = [0, 0, 0];
+          this.parts = KNIGHT_PARTS.map(function (p, i) {
+            var n = new Node(p.name);
+            n.layer = KNIGHT_LAYER;
+            var mr = n.addComponent(MeshRenderer);
+            mr.mesh = sh.meshes[i];
+            mr.setSharedMaterial(sh.body, 0);
+            partOffset(i, off);
+            n.setPosition(off[0], off[1], off[2]);
+            return n;
+          });
+          KNIGHT_PARTS.forEach(function (p, i) {
+            var pi = KNIGHT_PARTS.findIndex(function (q) {
+              return q.name === p.parent;
+            });
+            (pi >= 0 ? _this.parts[pi] : _this.rootNode).addChild(_this.parts[i]);
+          });
+          this.swordNode = new Node('sword');
+          this.swordNode.layer = KNIGHT_LAYER;
+          var smr = this.swordNode.addComponent(MeshRenderer);
+          smr.mesh = sh.sword;
+          smr.setSharedMaterial(sh.blade, 0);
+          stage.addChild(this.swordNode);
+          this.stats.triangles = KNIGHT_PARTS.reduce(function (s, p) {
+            return s + p.col.length;
+          }, 0) + SWORD_PART.col.length;
+        }
+
+        /** The saved character's look: the knight is always Eric's knight; only the weapon's rarity glow is taken. */;
+        _proto.setLook = function setLook(c) {
+          if (this.fallback) {
+            this.fallback.setLook(c);
+            return;
+          }
+          this.look = playerLook(c);
+        };
+        _proto.reset = function reset() {
+          if (this.fallback) {
+            this.fallback.reset();
+            return;
+          }
+          this.lastAttack = null;
+          this.hitAtMs = null;
+          this.counterAtMs = null;
+          this.blockHitAtMs = null;
+          this.bounceAtMs = null;
+          this.outcome = null;
+          this.dodgeX = 0;
+          this.trailN = 0;
+        };
+        _proto.onEvent = function onEvent(e, realMs) {
+          if (this.fallback) {
+            this.fallback.onEvent(e, realMs);
+            return;
+          }
+          if (e.type === 'strike') {
+            this.lastAttack = {
+              kind: e.attack === 'stab' || e.input === 'C' ? 'stab' : 'slash',
+              dir: e.input === 'C' ? null : e.input,
+              atMs: realMs
+            };
+            // Test version: the chain's heavy third strike swings bigger (a boss's about a third more), as the drawn figure.
+            if (e.heavy) this.lastAttack.heavy = e.heavy === 'boss' ? FIGHT_FEEL.heavy.bossShare : 1;
+            this.bounceAtMs = e.blocked && !e.skillId ? realMs : null;
+            this.trailN = 0;
+          } else if (e.type === 'monsterHit' || e.type === 'guardBreak') this.hitAtMs = realMs;else if (e.type === 'countered') this.counterAtMs = realMs;else if (e.type === 'blocked') this.blockHitAtMs = realMs;else if (e.type === 'fightOver') this.outcome = {
+            won: e.winner === 'player',
+            atMs: realMs
+          };
+        };
+        _proto.c = function c(r, g, b, a) {
+          if (a === void 0) {
+            a = 255;
+          }
+          return this.col.set(Math.round(r), Math.round(g), Math.round(b), Math.round(a));
+        };
+        _proto.update = function update(f, realMs, level) {
+          if (level === void 0) {
+            level = 'full';
+          }
+          if (this.fallback) {
+            this.fallback.update(f, realMs, level);
+            return;
+          }
+          var t0 = now();
+          var p = f.player;
+          var dt = Math.max(0, Math.min(100, realMs - this.lastRealMs));
+          this.lastRealMs = realMs;
+          // The dodge slide: the same smoothing as the drawn figure (the monster and the camera follow offsetX).
+          var target = p.dodge ? (p.dodge.side === 'left' ? -1 : 1) * FIGHT_FEEL.dodge.travelPx : 0;
+          this.dodgeX = approach(this.dodgeX, target, dt, target !== 0 ? FIGHT_FEEL.dodge.outTauMs : FIGHT_FEEL.dodge.backTauMs);
+          var pi = this.poseIn;
+          pi.nowMs = realMs;
+          pi.lastAttack = this.lastAttack;
+          pi.blockDir = p.block ? p.block.dir : null;
+          pi.dodgeSide = p.dodge ? p.dodge.side : null;
+          pi.stunned = p.stunUntilMs > f.timeMs;
+          pi.hitAtMs = this.hitAtMs;
+          pi.counterAtMs = this.counterAtMs;
+          pi.dodgeShift = this.dodgeX;
+          pi.blockHitAtMs = this.blockHitAtMs;
+          pi.bounceAtMs = this.bounceAtMs;
+          pi.outcome = this.outcome;
+          var pose = knightPose(pi, this.pose);
+          // The puppet.
+          var rt = pose.root;
+          this.rootNode.setPosition(rt[0], rt[1], rt[2]);
+          this.rootNode.setRotation(rt[3], rt[4], rt[5], rt[6]);
+          var lq = pose.local;
+          for (var i = 0; i < PART_COUNT; i++) this.parts[i].setRotation(lq[i * 4], lq[i * 4 + 1], lq[i * 4 + 2], lq[i * 4 + 3]);
+          var sw = pose.sword;
+          this.swordNode.setPosition(sw[0], sw[1], sw[2]);
+          this.swordNode.setRotation(sw[3], sw[4], sw[5], sw[6]);
+          // The picture: moved by the offset, tinted red by a hit.
+          var ox = pose.offsetX,
+            oy = pose.offsetY;
+          this.spriteNode.setPosition(FIGHT_FIGURE.x + ox, FIGHT_FIGURE.y + oy, 0);
+          var red = pose.hurt;
+          this.sprite.color = this.c(255, 255 * (1 - 0.55 * red), 255 * (1 - 0.6 * red), KNIGHT_3D.alpha);
+
+          // The sword's colour and the chain on it (as the drawn figure: pips = strikes left, dim and lowered in the
+          // pause with a fill climbing the blade, a flash when ready, gold on a counter).
+          var ready = chainReadiness(f);
+          var gold = pose.counterFlash;
+          var dim = ready.waiting > 0 && gold <= 0.3;
+          var key = gold > 0.3 ? 2 : dim ? 1 : 0;
+          if (key !== this.bladeKey) {
+            this.bladeKey = key;
+            if (key === 2) this.bladeCol.set(255, 225, 140, 255);else if (key === 1) this.bladeCol.set(150, 150, 168, 255);else this.bladeCol.set(255, 255, 255, 255);
+            shared.blade.setProperty('mainColor', this.bladeCol);
+          }
+          var g = this.g;
+          g.clear();
+          var a = this.p0,
+            b = this.p1;
+          bladeOnScreen(pose, 0.12, a);
+          bladeOnScreen(pose, 1, b);
+          a.x += ox;
+          a.y += oy;
+          b.x += ox;
+          b.y += oy;
+          // The slash trail: the tip's last few places, thick and bright near the blade.
+          if (pose.swing >= 0) {
+            if (this.trailN < TRAIL) this.trailN++;
+            for (var k = this.trailN - 1; k > 0; k--) {
+              this.trail[k * 2] = this.trail[k * 2 - 2];
+              this.trail[k * 2 + 1] = this.trail[k * 2 - 1];
+            }
+            this.trail[0] = b.x;
+            this.trail[1] = b.y;
+            for (var _k = 1; _k < this.trailN; _k++) {
+              var w = 1 - _k / TRAIL;
+              g.strokeColor = this.c(255, 255, 255, 170 * w * (1 - pose.swing * 0.5));
+              g.lineWidth = 4 + 14 * w;
+              g.moveTo(this.trail[_k * 2 - 2], this.trail[_k * 2 - 1]);
+              g.lineTo(this.trail[_k * 2], this.trail[_k * 2 + 1]);
+              g.stroke();
+            }
+          } else this.trailN = 0;
+          var look = this.look;
+          if (look.aura && !dim && gold <= 0 && ready.flash <= 0) {
+            g.strokeColor = this.c(look.aura[0], look.aura[1], look.aura[2], 55);
+            g.lineWidth = 16;
+            g.moveTo(a.x, a.y);
+            g.lineTo(b.x, b.y);
+            g.stroke();
+          }
+          if (gold > 0) {
+            g.strokeColor = this.c(255, 215, 70, 190 * gold);
+            g.lineWidth = 18;
+            g.moveTo(a.x, a.y);
+            g.lineTo(b.x, b.y);
+            g.stroke();
+          }
+          if (ready.flash > 0 && gold <= 0) {
+            g.strokeColor = this.c(190, 235, 255, 190 * ready.flash);
+            g.lineWidth = 16;
+            g.moveTo(a.x, a.y);
+            g.lineTo(b.x, b.y);
+            g.stroke();
+            g.fillColor = this.c(255, 255, 255, 230 * ready.flash);
+            g.circle(b.x, b.y, 8 + 10 * ready.flash);
+            g.fill();
+          }
+          if (dim) {
+            var _k2 = 1 - ready.waiting;
+            g.strokeColor = this.c(150, 215, 255, 200);
+            g.lineWidth = 5;
+            g.moveTo(a.x, a.y);
+            g.lineTo(a.x + (b.x - a.x) * _k2, a.y + (b.y - a.y) * _k2);
+            g.stroke();
+          }
+          if (!this.outcome) {
+            var q = this.q;
+            // A blade seen end-on (a stab, the middle of a cut through the depth) is short on screen: the pips shrink with
+            // it (pipScale) so they never pile into one blob over the blade.
+            var pr = pipRadius(pose);
+            for (var _i = 0; _i < PLAYER_TIMING.chainSize && _i < KNIGHT_3D.pipAt.length; _i++) {
+              bladeOnScreen(pose, KNIGHT_3D.pipAt[_i], q);
+              q.x += ox;
+              q.y += oy;
+              var lit = _i < ready.left;
+              // Test version: the last strike left is the heavy one: its pip bigger and orange (as the drawn figure).
+              var heavyPip = lit && f.rules === 'v0.3-test' && _i === 0 && ready.left === 1;
+              var r = heavyPip ? pr + 4 : pr;
+              g.fillColor = this.c(20, 22, 32, 190);
+              g.circle(q.x, q.y, r + 3);
+              g.fill();
+              g.fillColor = heavyPip ? this.c(255, 170, 60) : lit ? this.c(255, 236, 160) : this.c(30, 34, 48, 230);
+              g.circle(q.x, q.y, r);
+              g.fill();
+              g.strokeColor = heavyPip ? this.c(255, 110, 30) : lit ? this.c(255, 190, 60) : this.c(120, 130, 150, 200);
+              g.lineWidth = 3;
+              g.circle(q.x, q.y, r);
+              g.stroke();
+            }
+          }
+          this.drawStrikeFx(g, realMs);
+          this.stats.updateMs = now() - t0;
+        }
+
+        /** Your strike sent to the monster (as the drawn figure: a crescent along a slash, a bright point for a stab). */;
+        _proto.drawStrikeFx = function drawStrikeFx(g, realMs) {
+          var a = this.lastAttack;
+          if (!a) return;
+          var t = (realMs - a.atMs) / FIGHT_LINES.playerFxMs;
+          if (t < 0 || t >= 1) return;
+          var from = {
+            x: FIGHT_FIGURE.x,
+            y: FIGHT_FIGURE.y + FIGHT_FIGURE.swingCentre.y * FIGHT_FIGURE.size
+          };
+          var to = {
+            x: FIGHT_LAYOUT.monsterX,
+            y: FIGHT_LAYOUT.monsterY
+          };
+          var dm = monsterDepth(FIGHT_SCENE),
+            dp = playerDepth(FIGHT_SCENE);
+          var q = travel(from, dp, to, dm, Math.min(1, t * 1.4), axisPoint(FIGHT_SCENE));
+          var k = dp / q.depth;
+          var fade = 1 - t;
+          if (a.kind === 'stab' || !a.dir) {
+            g.fillColor = this.c(255, 255, 255, 220 * fade);
+            g.circle(q.x, q.y, 6 + 26 * k);
+            g.fill();
+            return;
+          }
+          var v = dirVector(a.dir);
+          var n = {
+            x: -v.y,
+            y: v.x
+          };
+          var R = (150 * k + 30) * (1 + 0.3 * (a.heavy || 0));
+          var p0 = {
+              x: q.x - v.x * R,
+              y: q.y - v.y * R
+            },
+            p1 = {
+              x: q.x + v.x * R,
+              y: q.y + v.y * R
+            };
+          g.fillColor = this.c(255, 255, 255, 200 * fade);
+          g.moveTo(p0.x, p0.y);
+          g.quadraticCurveTo(q.x + n.x * R * 0.9, q.y + n.y * R * 0.9, p1.x, p1.y);
+          g.quadraticCurveTo(q.x + n.x * R * 0.4, q.y + n.y * R * 0.4, p0.x, p0.y);
+          g.close();
+          g.fill();
+        };
+        _proto.destroy = function destroy() {
+          if (this.fallback) {
+            this.fallback.destroy();
+            return;
+          }
+          if (this.node && this.node.isValid) this.node.destroy();
+        };
+        _createClass(Player3DView, [{
+          key: "offsetX",
+          get: function get() {
+            return this.fallback ? this.fallback.offsetX : this.dodgeX;
+          }
+        }, {
+          key: "currentLook",
+          get: function get() {
+            return this.fallback ? this.fallback.currentLook : this.look;
+          }
+        }]);
+        return Player3DView;
+      }());
+
+      /** The fight page's player figure for a rules version: the knight for the test version, else the drawn back. */
+      function playerViewFor(testRules) {
+        return testRules ? new Player3DView() : new PlayerView();
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/player-look.ts", ['cc', './gear2.ts', './gear-view.ts', './figure-look.ts'], function (exports) {
   var cclegacy, RARITY_IDS, RARITY_RGB, RACE_BUILD, skinRgb, outfitRgb, hairRgb, hairStyle, contrastRatio;
   return {
@@ -26903,6 +28914,19 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './combat2.ts', './c
       var fade = function fade(atMs, now, ms) {
         return atMs === null || now < atMs ? 0 : Math.max(0, 1 - (now - atMs) / ms);
       };
+      var H = FF.heavy;
+
+      /** A heavy strike's scale of a swing number: 1 + (scale - 1) x its share (1 = a full heavy one, a boss's less; 0 or
+       * missing = a plain strike). */
+      function heavyScale(a, scale) {
+        return 1 + (scale - 1) * (a.heavy || 0);
+      }
+
+      /** The heavy strike's step in toward the monster (px up the screen): out with the swing and back. */
+      function stepIn(a, t) {
+        if (!a.heavy) return 0;
+        return H.stepInPx * a.heavy * Math.sin(Math.PI * Math.max(0, Math.min(1, t)));
+      }
       function playerPose(i) {
         var s = F.size;
         var rest = {
@@ -26917,7 +28941,8 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './combat2.ts', './c
           swordAngle = F.restAngle,
           guardGrip = false,
           swing = null,
-          bladeScale = 1;
+          bladeScale = 1,
+          step = 0;
         var a = i.lastAttack;
         var since = a ? i.nowMs - a.atMs : Infinity;
         var bounce = fade(i.bounceAtMs === undefined ? null : i.bounceAtMs, i.nowMs, F.slashMs);
@@ -26953,24 +28978,27 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './combat2.ts', './c
             y: rest.y + 0.35 * s * bounce
           };
           swordAngle = F.restAngle + 0.9 * bounce;
-        } else if (a && a.kind === 'slash' && a.dir && since >= 0 && since < F.slashMs) {
-          var t = ease(since / F.slashMs);
+        } else if (a && a.kind === 'slash' && a.dir && since >= 0 && since < F.slashMs * heavyScale(a, H.swingTimeScale)) {
+          // A heavy third strike (test version, R-20261209-0746): a longer, wider swing with a step in.
+          var t = ease(since / (F.slashMs * heavyScale(a, H.swingTimeScale)));
           var _v = dirVector(a.dir);
           var th = Math.atan2(_v.y, _v.x);
-          var r = F.swingReach * s;
+          var r = F.swingReach * s * heavyScale(a, H.swingReachScale);
           hand = {
             x: centre.x + _v.x * r * (2 * t - 1),
             y: centre.y + _v.y * r * (2 * t - 1)
           };
-          swordAngle = th + F.swingArc * (1 - t);
+          swordAngle = th + F.swingArc * heavyScale(a, H.swingArcScale) * (1 - t);
           swing = t;
-        } else if (a && a.kind === 'stab' && since >= 0 && since < F.stabMs) {
-          var _t = since / F.stabMs;
+          step = stepIn(a, t);
+        } else if (a && a.kind === 'stab' && since >= 0 && since < F.stabMs * heavyScale(a, H.swingTimeScale)) {
+          var _t = since / (F.stabMs * heavyScale(a, H.swingTimeScale));
           var out = _t < 0.4 ? ease(_t / 0.4) : 1 - ease((_t - 0.4) / 0.6);
           hand = {
             x: rest.x * (1 - out),
-            y: rest.y + F.thrustReach * s * out
+            y: rest.y + F.thrustReach * s * heavyScale(a, H.swingReachScale) * out
           };
+          step = stepIn(a, _t);
           swordAngle = F.restAngle + (Math.PI / 2 - F.restAngle) * out;
           bladeScale = 1 - (1 - F.stabBlade) * out;
         }
@@ -26985,7 +29013,7 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './combat2.ts', './c
         return {
           offset: {
             x: slide + shake,
-            y: (hurt > 0 ? -hurt * FF.hurt.recoilPx : 0) - push - slump * 50
+            y: (hurt > 0 ? -hurt * FF.hurt.recoilPx : 0) - push - slump * 50 + step
           },
           tilt: -tiltSide * F.dodgeTilt * Math.min(1, Math.abs(slide) / Math.max(1, F.dodgeLean)) + (hurt > 0 ? Math.sin(i.nowMs / 30) * FF.hurt.recoilTilt * hurt : 0) - slump * 0.45,
           hand: hand,
@@ -27216,6 +29244,8 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
               dir: e.input === 'C' ? null : e.input,
               atMs: realMs
             };
+            // Test version: the chain's heavy third strike swings bigger (a boss's about a third more).
+            if (e.heavy) this.lastAttack.heavy = e.heavy === 'boss' ? FIGHT_FEEL.heavy.bossShare : 1;
             this.bounceAtMs = e.blocked && !e.skillId ? realMs : null;
           } else if (e.type === 'monsterHit' || e.type === 'guardBreak') this.hitAtMs = realMs;else if (e.type === 'countered') this.counterAtMs = realMs;else if (e.type === 'blocked') this.blockHitAtMs = realMs;else if (e.type === 'fightOver') this.outcome = {
             won: e.winner === 'player',
@@ -27438,15 +29468,18 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
               var qx = b0x + (b1x - b0x) * FIGHT_FIGURE.pipAt[i],
                 qy = b0y + (b1y - b0y) * FIGHT_FIGURE.pipAt[i];
               var lit = i < ready.left;
+              // Test version: the last strike left is the heavy one: its pip bigger and orange.
+              var heavyPip = lit && f.rules === 'v0.3-test' && i === ready.left - 1 && i === 0 && ready.left === 1;
+              var r = heavyPip ? FIGHT_FIGURE.pipR + 3 : FIGHT_FIGURE.pipR;
               g.fillColor = this.c(20, 22, 32, 170);
-              g.circle(qx, qy, FIGHT_FIGURE.pipR + 3);
+              g.circle(qx, qy, r + 3);
               g.fill();
-              g.fillColor = lit ? this.c(255, 236, 160) : this.c(30, 34, 48, 230);
-              g.circle(qx, qy, FIGHT_FIGURE.pipR);
+              g.fillColor = heavyPip ? this.c(255, 170, 60) : lit ? this.c(255, 236, 160) : this.c(30, 34, 48, 230);
+              g.circle(qx, qy, r);
               g.fill();
-              g.strokeColor = lit ? this.c(255, 190, 60) : this.c(120, 130, 150, 200);
+              g.strokeColor = heavyPip ? this.c(255, 110, 30) : lit ? this.c(255, 190, 60) : this.c(120, 130, 150, 200);
               g.lineWidth = 2;
-              g.circle(qx, qy, FIGHT_FIGURE.pipR);
+              g.circle(qx, qy, r);
               g.stroke();
             }
           }
@@ -28057,6 +30090,69 @@ System.register("chunks:///_virtual/rarity-color.ts", ['cc', './gear-view.ts'], 
   };
 });
 
+System.register("chunks:///_virtual/rest-cue.ts", ['cc', './rules.ts'], function (exports) {
+  var cclegacy, isTestRules;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      isTestRules = module.isTestRules;
+    }],
+    execute: function () {
+      exports({
+        restCueBars: restCueBars,
+        restCueShown: restCueShown,
+        restWordsShown: restWordsShown
+      });
+      cclegacy._RF.push({}, "6a7cca5Q2ZFjIjp5K3SoIgz", "rest-cue", undefined);
+      var REST_CUE = exports('REST_CUE', {
+        /** The first rests of a fight that also say it in words. */
+        wordRests: 3,
+        /** The pause sign above the monster (design px, from the monster's centre): two bars w x h, gap apart. */
+        dy: 150,
+        barW: 10,
+        barH: 30,
+        gap: 10,
+        /** A soft blue-grey, half seen: the colour of nothing that strikes. */
+        color: [170, 190, 215, 140],
+        /** A dark plate behind it so it reads on a light cave. */
+        plate: [12, 14, 22, 110]
+      });
+
+      /** True while this fight's monster rests between bursts (test version): the player's turn. */
+      function restCueShown(f) {
+        if (!isTestRules(f.rules) || f.winner) return false;
+        var m = f.monster;
+        if (m.windup || m.phase !== 'recover' && m.phase !== 'idle') return false;
+        return !!m.burst && m.burst.waiting === 'rest';
+      }
+
+      /** The words go with the n-th rest of a fight (1 = the first) only for the first REST_CUE.wordRests. */
+      function restWordsShown(nthRest) {
+        return nthRest >= 1 && nthRest <= REST_CUE.wordRests;
+      }
+
+      /** The pause sign's two bars (design px rectangles x, y = lower left), centred above (cx, cy). */
+      function restCueBars(cx, cy) {
+        var c = REST_CUE;
+        var y = cy + c.dy - c.barH / 2;
+        return [{
+          x: cx - c.gap / 2 - c.barW,
+          y: y,
+          w: c.barW,
+          h: c.barH
+        }, {
+          x: cx + c.gap / 2,
+          y: y,
+          w: c.barW,
+          h: c.barH
+        }];
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/result-model.ts", ['cc', './run.ts', './gear-view.ts', './i18n.ts', './result-text.ts'], function (exports) {
   var cclegacy, checkpointFloors, pieceShort, t, RESULT_TEXT;
   return {
@@ -28527,12 +30623,15 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         // The Mossgate Warden's pommel riposte: light (27 of 36, exactly at the line: named here so a damage change
         // does not flip it).
         'mossgateWarden.pommel': 'light',
-        // The Thornback Brute's rush links (20 of 26) and the Brine Knight's twin cuts (20 of 24) are quick links of a
-        // string: light.
+        // The Warden's halberd sweep is its everyday side cut (guess 271): normal. By the rule every attack of its first
+        // stage was heavy (sweep, white thrust), so its "mix with feints and finishers" was only long heavy tells. A pattern
+        // that ends on a sweep (wideSweep) or a heavy hit still plays it heavy (x1.3, the long tell); the white thrust stays
+        // heavy (the finisher from above); the pommel is its light jab (jab -> cross -> hook: pommel, cut, thrust).
+        'mossgateWarden.sweep': 'normal',
+        // The Thornback Brute's rush links (20 of 26, just over the line) are the quick first steps of its charge string:
+        // light.
         'thornbackBrute.rush1': 'light',
-        'thornbackBrute.rush2': 'light',
-        'brineKnight.twin': 'light',
-        'brineKnight.twin2': 'light'
+        'thornbackBrute.rush2': 'light'
       });
 
       /**
@@ -28622,7 +30721,32 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         minMs: 1000,
         maxMs: 2000,
         longScale: 1.3,
+        /** The long rest's own cap on floor 1 (the "pause" must be felt: above maxMs), shrinking with depth like the rest
+         * (x restBaseMs(level) / restBaseMs(1)). Guess 269. */
+        longMaxMs: 2600,
         quickHandsEveryLevels: 5
+      });
+
+      /**
+       * A monster's signature pattern played whole (guess 270): from floor 2 on (every monster but the Moss Rat on its own
+       * floor 1, which keeps Eric's "mostly 1-2 hits"), a burst that follows one that did not play its pattern whole gets
+       * at least the pattern's whole length (PatternDef.whole), so the signature shows at least every second burst. Each
+       * hit added that way lengthens the rest before it by the rest's share of one hit at that level (the rest / the mean
+       * burst size there), so the attacks per second by level stay where they were. everyBursts 0 = off (tools compare
+       * with it off).
+       */
+      var WHOLE_PATTERN = exports('WHOLE_PATTERN', {
+        everyBursts: 2,
+        fromFloor: 2
+      });
+
+      /**
+       * Darkness (a zone's tellShownShare < 1) in the test version (guess 272): the part of a wind-up that shows keeps the
+       * order of the hit types, each type at least stepMs more than the one below it at the same burst place (light <
+       * normal < heavy), on top of DARKNESS's minimums. stepMs 0 = off.
+       */
+      var DARK_TYPE_ORDER = exports('DARK_TYPE_ORDER', {
+        stepMs: 60
       });
 
       // ---------------- the ten patterns (outline 3.6) ----------------
@@ -28649,6 +30773,7 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         // 1 Jab -> cross: a quick straight jab, then a fast hit from the other side (~0.3 s apart): the two-beat rhythm.
         jabCross: {
           no: 1,
+          whole: 2,
           head: [{
             role: 'jab',
             side: 'straight'
@@ -28668,6 +30793,7 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         // 2 Jab -> cross -> hook: fast, fast, then a slow heavy one from the other side (block the fast ones, counter it).
         jabCrossHook: {
           no: 2,
+          whole: 3,
           head: [{
             role: 'jab',
             side: 'straight'
@@ -28693,6 +30819,7 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         // 3 Left-right alternation: an even beat, left, right, left; the rest after it is the break.
         leftRight: {
           no: 3,
+          whole: 3,
           head: [{
             role: 'cross',
             side: 'W'
@@ -28708,6 +30835,7 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         // 4 High -> low: the second hit quicker (don't relax after one block).
         highLow: {
           no: 4,
+          whole: 2,
           head: [],
           loop: [{
             role: 'any',
@@ -28724,6 +30852,7 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         // 5 Double up: the same side twice; the second starts the moment the first lands, with the shortest allowed tell.
         doubleUp: {
           no: 5,
+          whole: 2,
           head: [],
           loop: [{
             role: 'cross',
@@ -28740,6 +30869,7 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         // 6 Pause -> sudden stab: the long rest, then a light straight stab (a light tell: short, but hit 1 keeps it whole).
         pauseStab: {
           no: 6,
+          whole: 1,
           head: [{
             role: 'jab',
             side: 'straight'
@@ -28754,6 +30884,7 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         // 7 Feint: the first pose switches side halfway (don't commit too early).
         feint: {
           no: 7,
+          whole: 1,
           head: [{
             role: 'any',
             feint: true
@@ -28767,6 +30898,7 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         // 8 Wide sweep: a long-tell sweep ends the burst (no dodge: block or counter it).
         wideSweep: {
           no: 8,
+          whole: 1,
           head: [],
           loop: [{
             role: 'any',
@@ -28781,6 +30913,7 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         // 9 Overhead finisher: a heavy blow from above with the longest tell ends the burst.
         overheadFinisher: {
           no: 9,
+          whole: 2,
           head: [],
           loop: [{
             role: 'any',
@@ -28796,6 +30929,7 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         // 10 Burst -> rest: any hits by the monster's own weights, then the rest (tension and release).
         burstRest: {
           no: 10,
+          whole: 2,
           head: [],
           loop: [{
             role: 'any',
@@ -28911,14 +31045,17 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
        * make the impact sensation less"). The third plain strike of a chain that lands on an open side: damage x
        * damageMult; the monster's next attack start is pushed back by pushMs (a floor boss or a zone boss: bossPushMs) when
        * it is resting or between two hits of a burst; a wind-up already running is not touched; a running stun keeps the
-       * longer of the two. Into a guard: nothing. A skill fired as the third input: its own damage x skillMult (measured,
-       * docs/design-notes/v03-test-compare.md). All numbers are guesses (guesses.md 248).
+       * longer of the two. Only the first knock-back of a rest (and the burst after it) delays (onePushPerRest, guess 268:
+       * three heavy third strikes in one 2 s rest had made it 3.2 s); later ones keep their x1.5 and their look. Into a
+       * guard: nothing. A skill fired as the third input: its own damage x skillMult (measured,
+       * docs/design-notes/v03-test-compare.md: x1.5 moved no win share by more than 6 points, so skills get it too). All numbers are guesses (guesses.md 248).
        */
       var THIRD_STRIKE = exports('THIRD_STRIKE', {
         damageMult: 1.5,
         pushMs: 400,
         bossPushMs: 150,
-        skillMult: 1
+        skillMult: 1.5,
+        onePushPerRest: true
       });
 
       /**
@@ -28926,14 +31063,46 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
        * v0.3 is never retuned): its HP and hit damage x these, on top of everything else. Measured with the bots
        * (games/karaya/docs/design-notes/v03-test-compare.md).
        */
-      var TEST_TUNING = exports('TEST_TUNING', {});
+      var TEST_TUNING = exports('TEST_TUNING', {
+        // Measured 2026-12-09 (400 fights each, test version before the tune -> after; targets data/targets.ts):
+        tunnelSpider: {
+          hp: 1,
+          damage: 1.4
+        },
+        // beginner 82 % -> ~48 % (target 30-55 %): its strings no longer catch him mid-chain
+        stoneGolem: {
+          hp: 1,
+          damage: 1.25
+        },
+        // beginner 84 % -> ~63 % (45-70 %)
+        hollowKnight: {
+          hp: 1,
+          damage: 1.1
+        },
+        // beginner 71 % -> ~51 % (35-60 %)
+        mossgateWarden: {
+          hp: 1,
+          damage: 0.75
+        },
+        // expert 27 % -> ~46 % (40-65 %) at 0.85; build 44 (its sweep a normal cut, whole patterns) 40 % at 0.85 -> 50 % at 0.75
+        thornbackBrute: {
+          hp: 0.75,
+          damage: 1
+        },
+        // expert 23 % -> ~61 % (50-85 %)
+        forgemaster: {
+          hp: 1,
+          damage: 1.55
+        } // average 100 % -> ~55 % (25-60 %): its rests give the average player too much
+      });
+
       cclegacy._RF.pop();
     }
   };
 });
 
 System.register("chunks:///_virtual/rules-text.ts", ['cc', './i18n.ts', './rules.ts', './hit.ts', './whats-new-text.ts'], function (exports) {
-  var cclegacy, t, RULES_VERSIONS, shownRules, textWidthEm, stampText, WHATS_NEW_LAYOUT;
+  var cclegacy, t, RULES_VERSIONS, rulesOf, shownRules, textWidthEm, stampText, WHATS_NEW_LAYOUT;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -28941,6 +31110,7 @@ System.register("chunks:///_virtual/rules-text.ts", ['cc', './i18n.ts', './rules
       t = module.t;
     }, function (module) {
       RULES_VERSIONS = module.RULES_VERSIONS;
+      rulesOf = module.rulesOf;
       shownRules = module.shownRules;
     }, function (module) {
       textWidthEm = module.textWidthEm;
@@ -28953,6 +31123,7 @@ System.register("chunks:///_virtual/rules-text.ts", ['cc', './i18n.ts', './rules
         fightHeaderText: fightHeaderText,
         rulesButtons: rulesButtons,
         rulesName: rulesName,
+        runKeepsText: runKeepsText,
         stampMaxWidth: stampMaxWidth,
         stampWidth: stampWidth,
         stampWithRules: stampWithRules
@@ -29007,6 +31178,12 @@ System.register("chunks:///_virtual/rules-text.ts", ['cc', './i18n.ts', './rules
         buttonX0: -32,
         buttonStep: 226,
         font: 26,
+        /** The line under the save line when a run in progress plays other rules than the choice (build 44: 24 px, it
+         * was 20 and fitted down to about 11 px on a phone; guess 274); the save line moves up to saveLineYWithNote then. */
+        runNoteY: 182,
+        runNoteFont: 24,
+        saveLineY: 210,
+        saveLineYWithNote: 228,
         /** The title and subtitle above it. */
         titleY: 520,
         subtitleY: 410
@@ -29020,6 +31197,16 @@ System.register("chunks:///_virtual/rules-text.ts", ['cc', './i18n.ts', './rules
             x: HOME_RULES.buttonX0 + i * HOME_RULES.buttonStep,
             label: rulesName(v)
           };
+        });
+      }
+
+      /** The title screen's note when the run in progress keeps other rules than the toggle shows (a run keeps the
+       * version it started with until it ends): "Your run in progress keeps v0.3 until it ends."; '' otherwise. */
+      function runKeepsText(run, chosen) {
+        if (!run) return '';
+        var v = rulesOf(run.rules);
+        return v === chosen ? '' : t('rules.runKeeps', {
+          rules: rulesName(v)
         });
       }
       cclegacy._RF.pop();
@@ -29946,8 +32133,8 @@ System.register("chunks:///_virtual/run-text.ts", ['cc', './i18n.ts'], function 
   };
 });
 
-System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './floors.ts', './gear2.ts', './monsters.ts', './run2.ts', './floors2.ts', './i18n.ts', './names.ts', './gear.ts', './rng.ts', './run-state.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, toFightOptions, copyCharacter, addWin, markFloorCleared, addGold, CHARACTER, RACES, FLOORS, GEAR, MERCHANT, MONSTERS, FLOOR_MONSTERS, RUN, TRAIT_IDS, RUN_CONFIG, TRAITS, floorPool, floorMonsterId, monsterOnFloor, extraGuardSides, zoneEnvironment, floorKind, t, tieredMonsterName, monsterDescription, traitName, traitStacks, traitText, rollDrop, rollOre, MAX_ORE, sellPrice, nextInt, seedRng, copyRun;
+System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './floors.ts', './gear2.ts', './monsters.ts', './run2.ts', './floors2.ts', './i18n.ts', './names.ts', './gear.ts', './rng.ts', './rules.ts', './run-state.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, toFightOptions, copyCharacter, addWin, markFloorCleared, addGold, CHARACTER, RACES, FLOORS, GEAR, MERCHANT, MONSTERS, FLOOR_MONSTERS, RUN, TRAIT_IDS, RUN_CONFIG, TRAITS, floorPool, floorMonsterId, monsterOnFloor, extraGuardSides, zoneEnvironment, floorKind, t, tieredMonsterName, monsterDescription, traitName, traitStacks, traitText, rollDrop, rollOre, MAX_ORE, sellPrice, nextInt, seedRng, isTestRules, DEFAULT_RULES, copyRun;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -29999,6 +32186,9 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
     }, function (module) {
       nextInt = module.nextInt;
       seedRng = module.seedRng;
+    }, function (module) {
+      isTestRules = module.isTestRules;
+      DEFAULT_RULES = module.DEFAULT_RULES;
     }, function (module) {
       copyRun = module.copyRun;
     }],
@@ -30190,12 +32380,12 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
       function maxHpOf(c) {
         return toFightOptions(c).maxHp;
       }
-      function newRun(c, floor, seed, config) {
+      function newRun(c, floor, seed, config, rules) {
         var rng = {
           rng: seedRng(seed)
         };
         var plan = makePlan(floor, rng, config);
-        return {
+        var r = {
           startFloor: floor,
           floor: floor,
           duel: 0,
@@ -30210,17 +32400,23 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
           duelsWon: 0,
           floorsCleared: 0
         };
+        if (isTestRules(rules)) r.rules = 'v0.3-test';
+        return r;
       }
 
-      /** Enters the Abyss at a checkpoint floor with full HP. `seed` fixes every duel and drop of the run. */
-      function startRun(c, floor, seed, config) {
+      /** Enters the Abyss at a checkpoint floor with full HP. `seed` fixes every duel and drop of the run. `rules`: the
+       * version the run plays (core/rules.ts; the title screen's choice when it starts), kept until it ends. */
+      function startRun(c, floor, seed, config, rules) {
         if (config === void 0) {
           config = RUN_CONFIG;
+        }
+        if (rules === void 0) {
+          rules = DEFAULT_RULES;
         }
         if (c.run) return fail('already in a run');
         if (!checkpointFloors(c).includes(floor)) return fail('floor ' + floor + ' is not an open checkpoint');
         var out = copyCharacter(c);
-        out.run = newRun(c, floor, Number.isFinite(seed) ? seed : 1, config);
+        out.run = newRun(c, floor, Number.isFinite(seed) ? seed : 1, config, rules);
         return {
           ok: true,
           value: out
@@ -30245,9 +32441,11 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
       function duelFightOptions(c) {
         var d = nextDuel(c);
         if (!d || !c.run) return null;
-        return _extends({}, toFightOptions(c), d.monster.options, {
+        var o = _extends({}, toFightOptions(c), d.monster.options, {
           startHp: c.run.hp
         });
+        if (c.run.rules) o.rules = c.run.rules;
+        return o;
       }
 
       /** The loot of one won duel, fixed by the duel's seed. */
@@ -30583,6 +32781,8 @@ System.register("chunks:///_virtual/run.ts", ['./rollupPluginModLoBabelHelpers.j
           floorsCleared: Math.max(0, Math.min(floor - startFloor, cleared === null ? 0 : cleared))
         }, d.inDuel === true ? {
           inDuel: true
+        } : {}, d.rules === 'v0.3-test' ? {
+          rules: 'v0.3-test'
         } : {});
       }
       cclegacy._RF.pop();
@@ -33164,6 +35364,10 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         // ---- What's new (pages/common/whats-new*.ts; the entries themselves are in core/data/changes.ts) ----
         "whatsnew.stamp": "Karaya build {n} · {date} PT",
         "whatsnew.stampNone": "Karaya",
+        "rules.title": "Rules:",
+        "rules.v03": "v0.3",
+        "rules.test": "v0.3 test",
+        "rules.runKeeps": "Your run in progress keeps {rules} until it ends.",
         "whatsnew.entryHeader": "Build {n} · {date}",
         "whatsnew.button": "What's new",
         "whatsnew.title": "What's new  (paused)",
@@ -33516,6 +35720,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "fight.ev.reflected": "Magic reflected  -{n}",
         "fight.ev.revived": "It rises again!",
         "fight.ev.regenStopped": "Regen stopped",
+        "fight.ev.rest": "It stops: your turn!",
         "fight.state.rising": "RISING",
         "fight.hpPoisoned": "HP {hp} / {max}  ·  Poison ×{n}",
         "fight.stamina": "Stamina {n}",
@@ -33553,6 +35758,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "tutorial.lesson.counterWhite": "White cannot be blocked or dodged:\ncounter it. Swipe along the white line.",
         "tutorial.lesson.defendRealSpeed": "Now at the real speed: counter the red\nline (or block, or dodge).",
         "tutorial.lesson.skill": "Swipe in one go: {combo} = {skill}.\nThree strikes, then a short rest.",
+        "tutorial.lesson.skillTest": "Swipe in one go: {combo} = {skill}.\nTest rules: the 3rd strike of a chain hits hard.",
         "tutorial.note.openSlash.1": "Good: a clean hit on an open side.",
         "tutorial.note.openSlash.2": "Blue is guarded: it bounced. Slash the yellow line.",
         "tutorial.note.stab.1": "Good stab.",
@@ -34372,6 +36578,10 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         // ---- What's new (pages/common/whats-new*.ts; the entries themselves are in core/data/changes.ts) ----
         "whatsnew.stamp": "Karaya 第 {n} 版 · {date} PT",
         "whatsnew.stampNone": "Karaya",
+        "rules.title": "规则：",
+        "rules.v03": "v0.3",
+        "rules.test": "v0.3 测试版",
+        "rules.runKeeps": "进行中的下潜仍用 {rules}，结束后才换。",
         "whatsnew.entryHeader": "第 {n} 版 · {date}",
         "whatsnew.button": "更新内容",
         "whatsnew.title": "更新内容（已暂停）",
@@ -34716,6 +36926,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "fight.ev.reflected": "魔法被反弹  -{n}",
         "fight.ev.revived": "它又站起来了！",
         "fight.ev.regenStopped": "再生被打断",
+        "fight.ev.rest": "它停下了：轮到你！",
         "fight.state.rising": "起身",
         "fight.hpPoisoned": "生命 {hp}/{max} · 中毒 ×{n}",
         "fight.stamina": "体力 {n}",
@@ -34753,6 +36964,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "tutorial.lesson.counterWhite": "白色挡不住也闪不开：\n只能反击。顺着白线划。",
         "tutorial.lesson.defendRealSpeed": "现在是正常速度：反击红线\n（或格挡、闪避）。",
         "tutorial.lesson.skill": "一口气滑完：{combo} = {skill}。\n三连击，然后歇一下。",
+        "tutorial.lesson.skillTest": "一口气滑完：{combo} = {skill}。\n测试版规则：三连击的第三下是重击。",
         "tutorial.note.openSlash.1": "很好：干净地砍中了没护住的边。",
         "tutorial.note.openSlash.2": "蓝色是护住的边：刀被弹开了。砍黄线。",
         "tutorial.note.stab.1": "刺得好。",
@@ -37839,13 +40051,16 @@ System.register("chunks:///_virtual/tuning.ts", ['./rollupPluginModLoBabelHelper
   };
 });
 
-System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './combat.ts', './monsters.ts', './skills.ts', './tutorial.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, SKILL_UNLOCKS, COMBAT, PLAYER_TIMING, TRAINING_DUMMY_ID, SKILLS, TUTORIAL_LESSONS, TUTORIAL, t, skillName;
+System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './character2.ts', './combat.ts', './monsters.ts', './skills.ts', './tutorial.ts', './i18n.ts', './names.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, rulesSetting, isTestRules, SKILL_UNLOCKS, COMBAT, PLAYER_TIMING, TRAINING_DUMMY_ID, SKILLS, TUTORIAL_LESSONS, TUTORIAL, t, skillName;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
     }, function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      rulesSetting = module.rulesSetting;
+      isTestRules = module.isTestRules;
     }, function (module) {
       SKILL_UNLOCKS = module.SKILL_UNLOCKS;
     }, function (module) {
@@ -37876,7 +40091,7 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
         tutorialMarksShown: tutorialMarksShown,
         tutorialView: tutorialView
       });
-      cclegacy._RF.push({}, "17b13/JeAFD/IXjfDINQY1b", "tutorial-model", undefined); // The tutorial's lessons without the engine: which lesson is on, what it waits for, when it is done, and what
+      cclegacy._RF.push({}, "17b13/JeAFD/IXjfDINQY1b", "tutorial-model", undefined);
       var ARROW = {
         N: '↑',
         NE: '↗',
@@ -37977,11 +40192,13 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
         // Every key is always set, `tuning` too ({} = the game's own numbers): the page lays these over the first
         // lesson's options (fight-page.ts `{ ...opts.fight, ...extra }`), and a missing key kept lesson 1's slow tuning
         // (review 3: "Now at the real speed" ran at the slow speed).
+        // The tutorial plays the rules the title screen's toggle has now (core/rules.ts; rules-test.test.ts plays it).
         var opts = {
           monsterId: TRAINING_DUMMY_ID,
           script: l ? l.script.slice() : [],
           skillRanks: {},
-          tuning: {}
+          tuning: {},
+          rules: rulesSetting()
         };
         if (l && l.slow) {
           // The dodge lasts longer in the same proportion as the slow strike (review 4: a 350 ms dodge against a 1.4 s
@@ -38166,7 +40383,9 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
         var combo = skillCombo(s.skillId).map(function (i) {
           return ARROW[i];
         });
-        var text = t('tutorial.lesson.' + l.goal, {
+        // The chain lesson under the test rules also says the third strike is the heavy one (R-20261209-0746).
+        var key = l.goal === 'skill' && isTestRules(rulesSetting()) ? 'tutorial.lesson.skillTest' : 'tutorial.lesson.' + l.goal;
+        var text = t(key, {
           combo: combo.join(' '),
           skill: skillName(s.skillId)
         });
@@ -38853,6 +41072,9 @@ System.register("chunks:///_virtual/types.ts", ['cc'], function () {
        * floor (zone debuffs). Every default is "no change": 1 for scales, 0 for bonuses.
        */
       /** Poison on the fighter: every stack takes perTick HP each tick, ticksLeft more times. */
+      /** One planned hit of a test-version burst (core/burst.ts planBurst). */
+      /** A test-version burst: its stage, pattern and hits, the next one, wind-ups started in it, and what the monster
+       * waits for ('rest' = the rest before it, 'between' = a gap inside it). inPlan false = a riposte or scripted attack. */
       // ---- events ----
       /** 'recovering': a dodge in its recovery after the last dodge (player.dodgeReadyAtMs). */
       /** busy = inside the chain's gap ("Too fast"); resting = in the pause after a chain or a skill. */
@@ -39373,8 +41595,8 @@ System.register("chunks:///_virtual/whats-new-text.ts", ['cc', './changes.ts', '
   };
 });
 
-System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './i18n.ts', './hit.ts', './whats-new-text.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, HorizontalTextAlignment, Label, UITransform, Node, Layers, Graphics, makeLabel, t, language, inside, wrapText, WHATS_NEW_LAYOUT, pageEntries, stampText, recentChanges, entryHeader, entryText;
+System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './i18n.ts', './hit.ts', './whats-new-text.ts', './rules-text.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, HorizontalTextAlignment, Label, UITransform, Node, Layers, Graphics, makeLabel, t, language, inside, wrapText, WHATS_NEW_LAYOUT, pageEntries, recentChanges, entryHeader, entryText, stampWithRules;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -39399,10 +41621,11 @@ System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHel
     }, function (module) {
       WHATS_NEW_LAYOUT = module.WHATS_NEW_LAYOUT;
       pageEntries = module.pageEntries;
-      stampText = module.stampText;
       recentChanges = module.recentChanges;
       entryHeader = module.entryHeader;
       entryText = module.entryText;
+    }, function (module) {
+      stampWithRules = module.stampWithRules;
     }],
     execute: function () {
       cclegacy._RF.push({}, "41b844XxgdCe4K2t3ITT+QG", "whats-new", undefined);
@@ -39436,7 +41659,7 @@ System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHel
           this.halfH = halfH;
           var row = this.addNode(parent, 'whats-new-row');
           this.buttonG = row.addComponent(Graphics);
-          makeLabel(row, stampText(), WHATS_NEW_LAYOUT.stampFont, WHATS_NEW_LAYOUT.stampX, WHATS_NEW_LAYOUT.rowY, C_DIM);
+          makeLabel(row, stampWithRules(), WHATS_NEW_LAYOUT.stampFont, WHATS_NEW_LAYOUT.stampX, WHATS_NEW_LAYOUT.rowY, C_DIM);
           makeLabel(row, t('whatsnew.button'), WHATS_NEW_LAYOUT.buttonFont, WHATS_NEW_LAYOUT.buttonX, WHATS_NEW_LAYOUT.rowY, C_TEXT);
           this.drawButton();
           this.panel = this.addNode(parent, 'whats-new-panel');
