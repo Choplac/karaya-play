@@ -1,3 +1,627 @@
+System.register("chunks:///_virtual/arena-looks.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './scene-projection.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, project;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      project = module.project;
+    }],
+    execute: function () {
+      exports({
+        arenaProps: arenaProps,
+        sceneForZone: sceneForZone
+      });
+      cclegacy._RF.push({}, "1d05aPNUe1E3Z7VZQewlw7/", "arena-looks", undefined); // A look of its own for each zone's arena (outline 8: "one fixed duel arena per zone"), without the engine (tested
+      /** Zones 1 to 10 (outline 4.2), in the outline's order. */
+      var ARENA_LOOKS = exports('ARENA_LOOKS', {
+        // Mossy Entrance: green-grey cave, moss hanging from the walls.
+        1: {
+          colors: {
+            skyTop: [9, 12, 11],
+            skyHorizon: [34, 46, 40],
+            farRock: [27, 34, 30],
+            midRock: [20, 27, 23],
+            floorNear: [36, 42, 34],
+            floorFar: [54, 62, 50],
+            floorLine: [150, 190, 150],
+            glow: [100, 170, 110]
+          },
+          props: ['moss'],
+          propA: [52, 92, 52],
+          propB: [84, 130, 70]
+        },
+        // Fungal Caverns: violet, giant glowing mushrooms.
+        2: {
+          colors: {
+            skyTop: [14, 8, 18],
+            skyHorizon: [50, 30, 60],
+            farRock: [38, 24, 44],
+            midRock: [28, 18, 34],
+            floorNear: [44, 32, 46],
+            floorFar: [64, 46, 70],
+            floorLine: [200, 150, 220],
+            glow: [160, 90, 200]
+          },
+          props: ['mushrooms'],
+          propA: [150, 70, 160],
+          propB: [190, 170, 160]
+        },
+        // Drowned Halls: blue-green, broken pillars and standing water.
+        3: {
+          colors: {
+            skyTop: [6, 12, 20],
+            skyHorizon: [24, 50, 66],
+            farRock: [20, 36, 48],
+            midRock: [14, 28, 38],
+            floorNear: [22, 38, 46],
+            floorFar: [36, 60, 70],
+            floorLine: [120, 190, 210],
+            glow: [60, 150, 190]
+          },
+          props: ['pillars', 'pools'],
+          propA: [44, 66, 80],
+          propB: [40, 110, 140]
+        },
+        // Frost Depths: pale blue, icicles and ice shards.
+        4: {
+          colors: {
+            skyTop: [12, 16, 26],
+            skyHorizon: [60, 76, 100],
+            farRock: [52, 62, 80],
+            midRock: [40, 48, 64],
+            floorNear: [70, 80, 98],
+            floorFar: [100, 112, 132],
+            floorLine: [200, 225, 255],
+            glow: [150, 200, 255]
+          },
+          props: ['icicles', 'shards'],
+          propA: [170, 205, 240],
+          propB: [120, 160, 210]
+        },
+        // Burning Forge: dark red, cracks of lava.
+        5: {
+          colors: {
+            skyTop: [16, 6, 4],
+            skyHorizon: [80, 30, 14],
+            farRock: [40, 20, 16],
+            midRock: [30, 14, 12],
+            floorNear: [42, 26, 22],
+            floorFar: [66, 38, 28],
+            floorLine: [230, 140, 80],
+            glow: [255, 120, 40]
+          },
+          props: ['lava'],
+          propA: [255, 110, 30],
+          propB: [255, 190, 70]
+        },
+        // Poison Marsh: sick green, dead trees and toxic pools.
+        6: {
+          colors: {
+            skyTop: [8, 14, 8],
+            skyHorizon: [40, 56, 24],
+            farRock: [30, 38, 22],
+            midRock: [22, 28, 16],
+            floorNear: [32, 40, 24],
+            floorFar: [48, 58, 34],
+            floorLine: [170, 210, 90],
+            glow: [140, 220, 60]
+          },
+          props: ['deadTrees', 'pools'],
+          propA: [44, 38, 28],
+          propB: [110, 190, 40]
+        },
+        // Shadow Labyrinth: near black, stone arches.
+        7: {
+          colors: {
+            skyTop: [4, 4, 8],
+            skyHorizon: [18, 16, 30],
+            farRock: [16, 14, 24],
+            midRock: [10, 9, 16],
+            floorNear: [18, 16, 24],
+            floorFar: [28, 26, 38],
+            floorLine: [110, 100, 160],
+            glow: [80, 60, 140]
+          },
+          props: ['arches'],
+          propA: [30, 28, 44],
+          propB: [60, 50, 100]
+        },
+        // Crystal Spires: indigo, big crystals.
+        8: {
+          colors: {
+            skyTop: [10, 10, 24],
+            skyHorizon: [46, 40, 90],
+            farRock: [40, 36, 70],
+            midRock: [30, 26, 54],
+            floorNear: [40, 38, 66],
+            floorFar: [62, 58, 96],
+            floorLine: [190, 180, 255],
+            glow: [170, 140, 255]
+          },
+          props: ['crystals'],
+          propA: [150, 130, 240],
+          propB: [210, 200, 255]
+        },
+        // Bone Kingdom: bone white and brown, giant ribs.
+        9: {
+          colors: {
+            skyTop: [14, 12, 10],
+            skyHorizon: [56, 50, 40],
+            farRock: [44, 40, 34],
+            midRock: [34, 30, 26],
+            floorNear: [48, 44, 38],
+            floorFar: [70, 64, 54],
+            floorLine: [220, 210, 180],
+            glow: [200, 180, 130]
+          },
+          props: ['ribs'],
+          propA: [200, 190, 165],
+          propB: [150, 140, 120]
+        },
+        // Heart of the Abyss: deep red, veins and red crystals.
+        10: {
+          colors: {
+            skyTop: [14, 4, 8],
+            skyHorizon: [70, 14, 28],
+            farRock: [40, 12, 20],
+            midRock: [30, 8, 14],
+            floorNear: [40, 14, 20],
+            floorFar: [62, 22, 30],
+            floorLine: [230, 90, 110],
+            glow: [255, 60, 90]
+          },
+          props: ['veins', 'crystals'],
+          propA: [150, 20, 40],
+          propB: [255, 80, 110]
+        }
+      });
+
+      /** The scene config with a zone's colours (zone 0 or unknown = the plain cave, unchanged). */
+      function sceneForZone(sc, zone) {
+        var look = ARENA_LOOKS[zone];
+        if (!look) return sc;
+        return _extends({}, sc, {
+          colors: _extends({}, sc.colors, look.colors)
+        });
+      }
+      var hash = function hash(i) {
+        var v = Math.sin(i * 78.233 + 1.7) * 43758.5453;
+        return v - Math.floor(v);
+      };
+
+      /** The props of a zone as flat shapes on screen (camera at rest), back to front. [] for zone 0. */
+      function arenaProps(sc, zone) {
+        var look = ARENA_LOOKS[zone];
+        if (!look) return [];
+        var P = function P(p) {
+          var q = project(sc, p);
+          return {
+            x: q.x,
+            y: q.y
+          };
+        };
+        var A = look.propA,
+          B = look.propB;
+        var out = [];
+        var poly = function poly(pts, rgb, alpha) {
+          if (alpha === void 0) {
+            alpha = 255;
+          }
+          return out.push({
+            pts: pts.map(P),
+            rgb: rgb,
+            alpha: alpha
+          });
+        };
+        for (var _iterator = _createForOfIteratorHelperLoose(look.props), _step; !(_step = _iterator()).done;) {
+          var kind = _step.value;
+          switch (kind) {
+            case 'moss':
+              // Ragged curtains hanging from the side walls' tops.
+              for (var _i = 0, _arr = [-1, 1]; _i < _arr.length; _i++) {
+                var side = _arr[_i];
+                for (var i = 0; i < 4; i++) {
+                  var z = 9 + i * 4.5,
+                    x = side * 3.2,
+                    len = 1.2 + 1.6 * hash(i + side * 9);
+                  poly([{
+                    x: x,
+                    y: 5.6,
+                    z: z
+                  }, {
+                    x: x,
+                    y: 5.6 - len,
+                    z: z + 0.6
+                  }, {
+                    x: x - side * 0.2,
+                    y: 5.4 - len * 0.6,
+                    z: z + 1.4
+                  }, {
+                    x: x,
+                    y: 5.6,
+                    z: z + 1.8
+                  }], i % 2 ? B : A);
+                }
+              }
+              break;
+            case 'mushrooms':
+              for (var _i2 = 0, _arr2 = [-1, 1]; _i2 < _arr2.length; _i2++) {
+                var _side = _arr2[_i2];
+                for (var _i3 = 0; _i3 < 2; _i3++) {
+                  var _z = 9 + _i3 * 7 + _side,
+                    _x = _side * (2.5 - 0.2 * _i3),
+                    h = 1.3 + 0.9 * hash(_i3 + _side * 3),
+                    r = 0.6 + 0.3 * hash(_i3 * 5 + _side);
+                  poly([{
+                    x: _x - 0.12,
+                    y: 0,
+                    z: _z
+                  }, {
+                    x: _x - 0.1,
+                    y: h,
+                    z: _z
+                  }, {
+                    x: _x + 0.1,
+                    y: h,
+                    z: _z
+                  }, {
+                    x: _x + 0.12,
+                    y: 0,
+                    z: _z
+                  }], B);
+                  var cap = [];
+                  for (var k = 0; k <= 8; k++) {
+                    var a = Math.PI * (k / 8);
+                    cap.push({
+                      x: _x + Math.cos(a) * r,
+                      y: h + Math.sin(a) * r * 0.55,
+                      z: _z
+                    });
+                  }
+                  cap.push({
+                    x: _x - r,
+                    y: h - 0.08,
+                    z: _z
+                  }, {
+                    x: _x + r,
+                    y: h - 0.08,
+                    z: _z
+                  });
+                  poly(cap, A);
+                }
+              }
+              break;
+            case 'pillars':
+              for (var _i4 = 0, _arr3 = [-1, 1]; _i4 < _arr3.length; _i4++) {
+                var _side2 = _arr3[_i4];
+                for (var _i5 = 0; _i5 < 2; _i5++) {
+                  var _z2 = 10 + _i5 * 8,
+                    _x2 = _side2 * 2.7,
+                    _h = 2.2 + 2.5 * hash(_i5 * 2 + _side2),
+                    w = 0.32;
+                  poly([{
+                    x: _x2 - w,
+                    y: 0,
+                    z: _z2
+                  }, {
+                    x: _x2 - w,
+                    y: _h,
+                    z: _z2
+                  }, {
+                    x: _x2 - w * 0.2,
+                    y: _h + 0.35,
+                    z: _z2
+                  }, {
+                    x: _x2 + w,
+                    y: _h - 0.1,
+                    z: _z2
+                  }, {
+                    x: _x2 + w,
+                    y: 0,
+                    z: _z2
+                  }], A);
+                  poly([{
+                    x: _x2 - w - 0.12,
+                    y: 0,
+                    z: _z2
+                  }, {
+                    x: _x2 - w - 0.12,
+                    y: 0.25,
+                    z: _z2
+                  }, {
+                    x: _x2 + w + 0.12,
+                    y: 0.25,
+                    z: _z2
+                  }, {
+                    x: _x2 + w + 0.12,
+                    y: 0,
+                    z: _z2
+                  }], B, 200);
+                }
+              }
+              break;
+            case 'pools':
+              // Flat pools on the floor beside the duel (never under the fighters).
+              for (var _i6 = 0, _arr4 = [-1, 1]; _i6 < _arr4.length; _i6++) {
+                var _side3 = _arr4[_i6];
+                var cx = _side3 * 1.9,
+                  cz = 6 + (_side3 > 0 ? 2 : 0),
+                  rx = 0.7,
+                  rz = 1.4;
+                var pts = [];
+                for (var _k = 0; _k < 10; _k++) {
+                  var _a = 2 * Math.PI * _k / 10;
+                  pts.push({
+                    x: cx + Math.cos(_a) * rx * (0.8 + 0.3 * hash(_k + _side3)),
+                    y: 0.01,
+                    z: cz + Math.sin(_a) * rz
+                  });
+                }
+                poly(pts, B, 150);
+              }
+              break;
+            case 'icicles':
+              for (var _i7 = 0; _i7 < 9; _i7++) {
+                var _x3 = -3 + _i7 * 0.75,
+                  _z3 = 11 + 4 * hash(_i7),
+                  _len = 0.7 + 1.2 * hash(_i7 + 20),
+                  top = 6.6;
+                poly([{
+                  x: _x3 - 0.14,
+                  y: top,
+                  z: _z3
+                }, {
+                  x: _x3,
+                  y: top - _len,
+                  z: _z3
+                }, {
+                  x: _x3 + 0.14,
+                  y: top,
+                  z: _z3
+                }], A, 230);
+              }
+              break;
+            case 'shards':
+            case 'crystals':
+              {
+                var big = kind === 'crystals' ? 1.8 : 1;
+                for (var _i8 = 0, _arr5 = [-1, 1]; _i8 < _arr5.length; _i8++) {
+                  var _side4 = _arr5[_i8];
+                  for (var _i9 = 0; _i9 < 3; _i9++) {
+                    var _z4 = 8 + _i9 * 4.5,
+                      _x4 = _side4 * (2.4 - 0.15 * _i9),
+                      _h2 = big * (0.6 + 0.9 * hash(_i9 * 7 + _side4)),
+                      _w = 0.18 * big,
+                      lean = _side4 * 0.15 * big;
+                    poly([{
+                      x: _x4 - _w,
+                      y: 0,
+                      z: _z4
+                    }, {
+                      x: _x4 - _w * 0.8 + lean,
+                      y: _h2 * 0.8,
+                      z: _z4
+                    }, {
+                      x: _x4 + lean,
+                      y: _h2,
+                      z: _z4
+                    }, {
+                      x: _x4 + _w * 0.8 + lean,
+                      y: _h2 * 0.7,
+                      z: _z4
+                    }, {
+                      x: _x4 + _w,
+                      y: 0,
+                      z: _z4
+                    }], _i9 % 2 ? B : A, 235);
+                  }
+                }
+                break;
+              }
+            case 'lava':
+              // Glowing cracks across the floor, beside the duel.
+              for (var _i10 = 0; _i10 < 6; _i10++) {
+                var _side5 = _i10 % 2 ? 1 : -1,
+                  x0 = _side5 * (1.2 + 1.2 * hash(_i10)),
+                  z0 = 5 + _i10 * 2.6;
+                poly([{
+                  x: x0,
+                  y: 0.01,
+                  z: z0
+                }, {
+                  x: x0 + _side5 * 0.9,
+                  y: 0.01,
+                  z: z0 + 0.5
+                }, {
+                  x: x0 + _side5 * 1.4,
+                  y: 0.01,
+                  z: z0 + 1.6
+                }, {
+                  x: x0 + _side5 * 0.85,
+                  y: 0.01,
+                  z: z0 + 0.62
+                }], _i10 % 3 ? A : B, 220);
+              }
+              break;
+            case 'deadTrees':
+              for (var _i11 = 0, _arr6 = [-1, 1]; _i11 < _arr6.length; _i11++) {
+                var _side6 = _arr6[_i11];
+                var _x5 = _side6 * 2.6,
+                  _z5 = 11 + _side6,
+                  _h3 = 3.6;
+                poly([{
+                  x: _x5 - 0.14,
+                  y: 0,
+                  z: _z5
+                }, {
+                  x: _x5 - 0.06,
+                  y: _h3,
+                  z: _z5
+                }, {
+                  x: _x5 + 0.06,
+                  y: _h3,
+                  z: _z5
+                }, {
+                  x: _x5 + 0.14,
+                  y: 0,
+                  z: _z5
+                }], A);
+                for (var b = 0; b < 3; b++) {
+                  var y = 1.6 + b * 0.7,
+                    dir = b % 2 ? _side6 : -_side6,
+                    _len2 = 0.9 - b * 0.15;
+                  poly([{
+                    x: _x5,
+                    y: y,
+                    z: _z5
+                  }, {
+                    x: _x5 + dir * _len2,
+                    y: y + 0.6,
+                    z: _z5
+                  }, {
+                    x: _x5 + dir * _len2,
+                    y: y + 0.7,
+                    z: _z5
+                  }, {
+                    x: _x5,
+                    y: y + 0.12,
+                    z: _z5
+                  }], A);
+                }
+              }
+              break;
+            case 'arches':
+              for (var _i12 = 0; _i12 < 2; _i12++) {
+                var _z6 = 12 + _i12 * 8,
+                  hw = 2.9,
+                  _h4 = 4.2,
+                  t = 0.35;
+                poly([{
+                  x: -hw,
+                  y: 0,
+                  z: _z6
+                }, {
+                  x: -hw,
+                  y: _h4,
+                  z: _z6
+                }, {
+                  x: -hw + t,
+                  y: _h4,
+                  z: _z6
+                }, {
+                  x: -hw + t,
+                  y: 0,
+                  z: _z6
+                }], A);
+                poly([{
+                  x: hw - t,
+                  y: 0,
+                  z: _z6
+                }, {
+                  x: hw - t,
+                  y: _h4,
+                  z: _z6
+                }, {
+                  x: hw,
+                  y: _h4,
+                  z: _z6
+                }, {
+                  x: hw,
+                  y: 0,
+                  z: _z6
+                }], A);
+                poly([{
+                  x: -hw - 0.2,
+                  y: _h4,
+                  z: _z6
+                }, {
+                  x: -hw - 0.2,
+                  y: _h4 + t,
+                  z: _z6
+                }, {
+                  x: hw + 0.2,
+                  y: _h4 + t,
+                  z: _z6
+                }, {
+                  x: hw + 0.2,
+                  y: _h4,
+                  z: _z6
+                }], B);
+              }
+              break;
+            case 'ribs':
+              // A giant rib cage: bent bones rising from both sides toward the middle.
+              for (var _i13 = 0; _i13 < 4; _i13++) {
+                var _z7 = 9 + _i13 * 3.5;
+                for (var _i14 = 0, _arr7 = [-1, 1]; _i14 < _arr7.length; _i14++) {
+                  var _side7 = _arr7[_i14];
+                  var _pts = [];
+                  for (var _k2 = 0; _k2 <= 6; _k2++) {
+                    var _a2 = Math.PI / 2 * (_k2 / 6);
+                    _pts.push({
+                      x: _side7 * (3 - 1.6 * Math.sin(_a2)),
+                      y: 4.6 * Math.sin(_a2) * 0.9 + 0.1 * _k2,
+                      z: _z7
+                    });
+                  }
+                  for (var _k3 = 6; _k3 >= 0; _k3--) {
+                    var _a3 = Math.PI / 2 * (_k3 / 6);
+                    _pts.push({
+                      x: _side7 * (3 - 1.6 * Math.sin(_a3)) - _side7 * 0.22,
+                      y: 4.6 * Math.sin(_a3) * 0.9 + 0.1 * _k3 - 0.05,
+                      z: _z7
+                    });
+                  }
+                  poly(_pts, _i13 % 2 ? B : A);
+                }
+              }
+              break;
+            case 'veins':
+              for (var _i15 = 0, _arr8 = [-1, 1]; _i15 < _arr8.length; _i15++) {
+                var _side8 = _arr8[_i15];
+                for (var _i16 = 0; _i16 < 3; _i16++) {
+                  var _z8 = 8 + _i16 * 6,
+                    _x6 = _side8 * 3.1;
+                  poly([{
+                    x: _x6,
+                    y: 0,
+                    z: _z8
+                  }, {
+                    x: _x6 - _side8 * 0.15,
+                    y: 1.8 + _i16 * 0.4,
+                    z: _z8 + 0.8
+                  }, {
+                    x: _x6 - _side8 * 0.05,
+                    y: 3.6,
+                    z: _z8 + 2
+                  }, {
+                    x: _x6 + _side8 * 0.05,
+                    y: 3.6,
+                    z: _z8 + 2.1
+                  }, {
+                    x: _x6 - _side8 * 0.05,
+                    y: 1.8 + _i16 * 0.4,
+                    z: _z8 + 0.95
+                  }, {
+                    x: _x6 + _side8 * 0.1,
+                    y: 0,
+                    z: _z8 + 0.2
+                  }], _i16 % 2 ? B : A, 230);
+                }
+              }
+              break;
+          }
+        }
+        return out;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/audio-settings.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts'], function (exports) {
   var _extends, _createForOfIteratorHelperLoose, cclegacy, t;
   return {
@@ -1339,6 +1963,98 @@ System.register("chunks:///_virtual/blacksmith-text.ts", ['cc', './i18n.ts'], fu
   };
 });
 
+System.register("chunks:///_virtual/board-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './hit.ts', './ui-page.ts', './guild-model.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, t, language, wrapText, UI, rgba, UiPage, boardView;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      t = module.t;
+      language = module.language;
+    }, function (module) {
+      wrapText = module.wrapText;
+    }, function (module) {
+      UI = module.UI;
+      rgba = module.rgba;
+      UiPage = module.UiPage;
+    }, function (module) {
+      boardView = module.boardView;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "0076c3OMCJKO5aVo/MYO4hk", "board-page", undefined); // The leaderboard (outline 7: "deepest floor reached among WeChat friends"). No server and no friends list yet: the
+      var ROW = {
+        top: 380,
+        step: 54,
+        font: 24
+      };
+      var BoardPage = exports('BoardPage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(BoardPage, _UiPage);
+        function BoardPage(c, on) {
+          var _this;
+          _this = _UiPage.call(this) || this;
+          _this.c = c;
+          _this.on = on;
+          return _this;
+        }
+
+        /** Debug handle for browser checks. */
+        var _proto = BoardPage.prototype;
+        _proto.build = function build() {
+          var _this2 = this;
+          var v = boardView(this.c);
+          var zh = language() === 'zh';
+          this.label(v.title, 44, 0, 600, UI.gold);
+          this.label(v.sub, 26, 0, 552, UI.text);
+          this.block(wrapText(v.note, zh ? 54 : 60), 20, 518, UI.dim, 0);
+          v.rows.forEach(function (r, i) {
+            var y = ROW.top - i * ROW.step;
+            var col = r.you ? UI.gold : UI.text;
+            _this2.leftLabel(String(r.rank), ROW.font, -330, y, col);
+            _this2.leftLabel(r.name, ROW.font, -270, y, r.you ? UI.gold : UI.dim);
+            _this2.leftLabel(r.floor, ROW.font, 190, y, col);
+          });
+          var y = ROW.top - v.rows.length * ROW.step - 30;
+          this.label(v.recordsTitle, 26, 0, y, UI.gold);
+          y -= 26;
+          for (var _iterator = _createForOfIteratorHelperLoose(v.records), _step; !(_step = _iterator()).done;) {
+            var line = _step.value;
+            y = this.block(wrapText(line, zh ? 52 : 58), 20, y, UI.text, 8);
+          }
+          this.button(0, -528, 360, 88, t('common.backToTown'), function () {
+            return _this2.on.back();
+          }, {
+            primary: true,
+            size: 26
+          });
+        }
+
+        /** A band behind the player's own row. */;
+        _proto.drawExtra = function drawExtra(g) {
+          var i = boardView(this.c).rows.findIndex(function (r) {
+            return r.you;
+          });
+          if (i < 0) return;
+          g.fillColor = rgba(80, 70, 40, 160);
+          g.roundRect(-350, ROW.top - i * ROW.step - ROW.step / 2 + 3, 700, ROW.step - 6, 10);
+          g.fill();
+        };
+        _createClass(BoardPage, [{
+          key: "view",
+          get: function get() {
+            return boardView(this.c);
+          }
+        }]);
+        return BoardPage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/boot.ts", ['cc', './upright-cover.ts'], function (exports) {
   var cclegacy, Color, Node, Layers, UITransform, Label, director, Director, profiler, view, ResolutionPolicy, Camera, Canvas, game, uprightCover;
   return {
@@ -2434,7 +3150,29 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // this list and nothing else. Rule: every change a player can notice adds one entry at the TOP of this list in
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
-      var CHANGES = exports('CHANGES', [{
+      var CHANGES = exports('CHANGES', [
+      // ---- Home, guild hall, leaderboard, zone arenas (helper of 2026-12-09) ----
+      {
+        build: 25,
+        date: '2026-12-09 02:20',
+        text: 'Every zone of the Abyss has its own arena: moss in the entrance, giant mushrooms, drowned pillars, icicles, lava cracks, dead trees, stone arches, crystals, ribs of bone and red veins.',
+        zh: '深渊的每个区域都有自己的场地：入口的苔藓、巨大的蘑菇、沉水的石柱、冰锥、熔岩裂缝、枯树、石拱门、水晶、白骨肋骨和红色的血管。'
+      }, {
+        build: 24,
+        date: '2026-12-09 02:20',
+        text: 'The guild hall in town: three daily quests and achievements that pay gold. A leaderboard of the deepest floor (sample adventurers until WeChat friends can be shown).',
+        zh: '城镇里有了公会大厅：每天三个任务和成就，完成了领金币。还有最深层排行榜（在能显示微信好友之前，先用示例冒险者）。'
+      }, {
+        build: 23,
+        date: '2026-12-09 02:20',
+        text: 'Your home in town: move from a small room to a house and a manor, buy furniture for Comfort (Well Rested = more HP on runs), and train STR, AGI and INT in short games, three times a day.',
+        zh: '城镇里有了你的家：从小屋搬进房子和庄园，买家具加舒适度（休息充足 = 下潜时生命更多），还能用小游戏练力量、敏捷和智力，每天三次。'
+      }, {
+        build: 22,
+        date: '2026-12-09 01:58',
+        text: 'Practice lists every monster now, the Abyss ones and every zone boss too, one zone at a time: the arrows beside the zone name change the zone.',
+        zh: '练习里现在能选所有怪物，包括深渊里的怪物和每个区域首领，按区域分开显示：用区域名字两边的箭头切换区域。'
+      }, {
         build: 21,
         date: '2026-12-09 01:58',
         text: 'Fixes: strike at once after a perfect dodge; the tutorial\'s real-speed lesson is real speed; closing the game mid-duel keeps the HP you lost; Give up says so; clearer texts and Chinese line breaks.',
@@ -2545,8 +3283,8 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
   };
 });
 
-System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './character2.ts', './combat.ts', './skills.ts', './tuning.ts', './gear.ts', './run-state.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, cclegacy, playerChainPauseMs, CHARACTER, GENDERS, RACES, PERK_COST_PER_RANK, STAT_IDS, SKILL_UNLOCKS, PERKS, COMBAT, SKILLS, DEFAULT_TUNING, copyInventory, emptyInventory, gearFightBonuses, gearTotals, copyRun;
+System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './character2.ts', './combat.ts', './skills.ts', './tuning.ts', './gear.ts', './home-state.ts', './run-state.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, playerChainPauseMs, CHARACTER, GENDERS, RACES, PERK_COST_PER_RANK, STAT_IDS, SKILL_UNLOCKS, PERKS, COMBAT, SKILLS, DEFAULT_TUNING, copyInventory, emptyInventory, gearFightBonuses, gearTotals, copyHome, copyGuild, emptyHome, emptyGuild, wellRestedShare, comfortOf, copyRun;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -2574,6 +3312,13 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
       emptyInventory = module.emptyInventory;
       gearFightBonuses = module.gearFightBonuses;
       gearTotals = module.gearTotals;
+    }, function (module) {
+      copyHome = module.copyHome;
+      copyGuild = module.copyGuild;
+      emptyHome = module.emptyHome;
+      emptyGuild = module.emptyGuild;
+      wellRestedShare = module.wellRestedShare;
+      comfortOf = module.comfortOf;
     }, function (module) {
       copyRun = module.copyRun;
     }],
@@ -2626,7 +3371,9 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
           perks: _extends({}, c.perks),
           skills: _extends({}, c.skills),
           inventory: copyInventory(c.inventory),
-          run: c.run ? copyRun(c.run) : null
+          run: c.run ? copyRun(c.run) : null,
+          home: copyHome(c.home),
+          guild: copyGuild(c.guild)
         });
       }
 
@@ -2694,7 +3441,9 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
           highestFloorCleared: 0,
           gold: 0,
           inventory: emptyInventory(),
-          run: null
+          run: null,
+          home: emptyHome(),
+          guild: emptyGuild()
         });
       }
 
@@ -2856,15 +3605,16 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
 
       // ---- what a fight needs ----
 
-      /** Everything about the character that a fight uses; createFight reads every key (poisonImmune has no
-       * monster to act against yet; chainPauseMs is for display). */
+      /** Everything about the character that a fight uses; createFight reads every key (poisonImmune: a poisoning hit
+       * never poisons, combat.ts poisonPlayer; chainPauseMs is for display). */
       /** Turns a character (stats, race, perks, skills and worn gear) into the inputs of createFight; pass with
        * `{ seed, monsterId, ...toFightOptions(c) }`. */
       function toFightOptions(c) {
         var race = RACES[c.race];
         var per = CHARACTER.perStat;
+        // Stat points from home training count like spent ones (outline 6.2: "permanent stat points").
         var above = function above(s) {
-          return c.stats[s] - CHARACTER.startStat;
+          return c.stats[s] + c.home.trained[s] - CHARACTER.startStat;
         };
         var skillRanks = {};
         for (var _iterator7 = _createForOfIteratorHelperLoose(SKILLS), _step7; !(_step7 = _iterator7()).done;) {
@@ -2881,7 +3631,8 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
           skillRanks: skillRanks,
           perkRanks: perkRanks,
           chainPauseMs: playerChainPauseMs(DEFAULT_TUNING, perkRanks),
-          maxHp: Math.round((COMBAT.player.maxHp + above('vit') * per.vitMaxHp + gear.maxHpAdd) * race.maxHpScale),
+          // Well Rested (outline 6.1): the home's Comfort raises max HP on every run (agent: a rested hero, every run).
+          maxHp: Math.round((COMBAT.player.maxHp + above('vit') * per.vitMaxHp + gear.maxHpAdd) * race.maxHpScale * (1 + wellRestedShare(comfortOf(c.home)))),
           maxStamina: COMBAT.player.maxStamina + above('end') * per.endMaxStamina + gear.maxStaminaAdd,
           slashDamageScale: 1 + above('str') * per.strSlashDamage + gear.slashAdd,
           stabDamageScale: 1 + above('agi') * per.agiStabDamage + gear.stabAdd,
@@ -3039,8 +3790,9 @@ System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHe
       var PERK_COST_PER_RANK = exports('PERK_COST_PER_RANK', 1); // agent
 
       /** Save format version written by core/save.ts. Raise it with a migration when the Character shape changes.
-       * 1: first; 2: gold (2026-12-08); 3: inventory (gear, ore, potions) and the run in progress (2026-12-08). */
-      var SAVE_VERSION = exports('SAVE_VERSION', 3);
+       * 1: first; 2: gold (2026-12-08); 3: inventory (gear, ore, potions) and the run in progress (2026-12-08);
+       * 4: the home (furniture, training) and the guild hall's quests, achievements and records (2026-12-09). */
+      var SAVE_VERSION = exports('SAVE_VERSION', 4);
       cclegacy._RF.pop();
     }
   };
@@ -3142,7 +3894,12 @@ System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBa
               kind: 'stat',
               stat: stat
             },
-            title: t('sheet.statTitle', {
+            // Points from home training (core/home.ts) count in fights too; shown beside the spent ones.
+            title: c.home.trained[stat] > 0 ? t('sheet.statTitleTrained', {
+              stat: statShort(stat),
+              n: c.stats[stat],
+              trained: c.home.trained[stat]
+            }) : t('sheet.statTitle', {
               stat: statShort(stat),
               n: c.stats[stat]
             }),
@@ -5895,24 +6652,35 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         gap: 6
       });
 
-      /** Monsters the end screen offers, in floor order (all ten for now; a floor map comes later). */
+      /** The monster a Practice fight starts with (floor 1). The end screen lists every monster by zone (practice-list.ts). */
       var FIGHT_MONSTERS = exports('FIGHT_MONSTERS', MONSTER_ORDER);
 
       /** End screen: result, the monster's how-to text, and the monster grid (design pixels). */
       var FIGHT_PICKER = exports('FIGHT_PICKER', {
         titleY: 520,
         againY: 410,
-        infoY: 235,
+        /** The description is centred here, between Fight again and the pick title (the longest, 11 lines, fits). */
+        infoY: 195,
         infoFont: 20,
         /** Characters per line of the monster's description. */
         infoChars: 58,
-        pickTitleY: 75,
-        firstRowY: 10,
-        columns: 2,
-        buttonW: 330,
-        buttonH: 70,
-        gapX: 20,
-        gapY: 14
+        pickTitleY: 20,
+        /** The zone row: the zone's name between a previous and a next button (practice-list.ts groups). */
+        zoneY: -50,
+        zoneFont: 20,
+        zoneArrowX: 322,
+        zoneArrowW: 88,
+        zoneArrowH: 88,
+        /** Three columns of finger-sized buttons (88 px), so zone 1's eleven fit in four rows; "Back to town" is the
+         * row under the longest list. A label wraps to two lines at buttonChars. */
+        firstRowY: -148,
+        columns: 3,
+        buttonW: 236,
+        buttonH: 88,
+        buttonFont: 22,
+        buttonChars: 17,
+        gapX: 8,
+        gapY: 10
       });
 
       /**
@@ -6957,6 +7725,31 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
   };
 });
 
+System.register("chunks:///_virtual/day.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      exports('localDay', localDay);
+      cclegacy._RF.push({}, "17c9b32429IaYkUAKsgLaJq", "day", undefined);
+      // Today as a whole number of local days (page side: the core never reads a clock). The home's training sessions and
+      // the guild's daily quests count per day (core/home.ts, core/guild.ts).
+
+      /** Days since 1970-01-01 in the device's local time; a new day starts at local midnight. */
+      function localDay(nowMs) {
+        if (nowMs === void 0) {
+          nowMs = Date.now();
+        }
+        var offsetMs = new Date(nowMs).getTimezoneOffset() * 60000;
+        return Math.max(0, Math.floor((nowMs - offsetMs) / 86400000));
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/dodge-buttons-view.ts", ['cc', './boot.ts', './dodge-buttons.ts', './i18n.ts'], function (exports) {
   var cclegacy, Node, Layers, UITransform, Graphics, Color, makeLabel, dodgeButtonRect, DODGE_UI, dodgeButtonAt, dodgeButtonState, t;
   return {
@@ -7911,8 +8704,8 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './skills.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_MONSTERS, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonRect, runFightFrame, speedButtonAt, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textUnits, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, t, monsterName, skillName, stageName, monsterDescription;
+System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './skills.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonRect, runFightFrame, speedButtonAt, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textUnits, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, skillName, stageName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -7941,10 +8734,10 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
     }, function (module) {
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
       FIGHT_SPEED = module.FIGHT_SPEED;
-      FIGHT_MONSTERS = module.FIGHT_MONSTERS;
       FIGHT_INPUT = module.FIGHT_INPUT;
       FIGHT_FEEL = module.FIGHT_FEEL;
       FIGHT_SCENE = module.FIGHT_SCENE;
+      FIGHT_MONSTERS = module.FIGHT_MONSTERS;
       FIGHT_PICKER = module.FIGHT_PICKER;
     }, function (module) {
       strikeTier = module.strikeTier;
@@ -7999,11 +8792,15 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       FIGHT_HINT = module.FIGHT_HINT;
       hintAlpha = module.hintAlpha;
     }, function (module) {
+      practiceGroups = module.practiceGroups;
+      practiceGroupOf = module.practiceGroupOf;
+      practiceMostButtons = module.practiceMostButtons;
+    }, function (module) {
       t = module.t;
     }, function (module) {
-      monsterName = module.monsterName;
       skillName = module.skillName;
       stageName = module.stageName;
+      monsterName = module.monsterName;
       monsterDescription = module.monsterDescription;
     }],
     execute: function () {
@@ -8128,6 +8925,10 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           /** Fight time a revived monster stands up until (Bone Kingdom), for its RISING text. */
           this.risingUntilMs = 0;
           this.buttons = [];
+          /** The end screen's monster list by zone (practice-list.ts), the zone shown and its title label. */
+          this.pickGroups = [];
+          this.pickZone = 0;
+          this.pickZoneLabel = null;
           this.speedLabels = [];
           /** Touches that went down on a speed button: never passed to the gestures (no swipe, tap or block). */
           this.speedTouches = {};
@@ -8165,7 +8966,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.arena.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
           root.addChild(this.arena);
           // The arena is opaque now (the scene): it goes under the bars, strips and flash drawn by this.g.
-          this.sceneView.build(this.arena, root);
+          this.sceneView.build(this.arena, root, this.opts.zone || 0);
           this.arena.setSiblingIndex(0);
           this.sceneView.vignetteNode.setSiblingIndex(1);
           this.monsterView.build(this.arena);
@@ -8205,25 +9006,23 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             this.buttons.push(this.makeButton(0, P.againY, 380, 90, t('fight.again'), function () {
               return _this.startFight(_this.monsterId);
             }));
-            makeLabel(this.overlay, t('fight.pickTitle'), 26, 0, P.pickTitleY, C_DIM);
-            FIGHT_MONSTERS.forEach(function (id, i) {
-              var col = i % P.columns,
-                row = Math.floor(i / P.columns);
-              var x = (col - (P.columns - 1) / 2) * (P.buttonW + P.gapX);
-              var y = P.firstRowY - row * (P.buttonH + P.gapY);
-              var b = _this.makeButton(x, y, P.buttonW, P.buttonH, t('fight.pickButton', {
-                floor: MONSTERS[id].floor,
-                name: monsterName(id)
-              }), function () {
-                return _this.startFight(id);
-              });
-              b.monsterId = id;
-              _this.buttons.push(b);
-            });
+            makeLabel(this.overlay, t('fight.pickTitleZones'), 26, 0, P.pickTitleY, C_DIM);
+            this.pickGroups = practiceGroups();
+            this.pickZoneLabel = makeLabel(this.overlay, '', P.zoneFont, 0, P.zoneY, C_TEXT);
+            var turn = function turn(by) {
+              return _this.showPickZone((_this.pickZone + by + _this.pickGroups.length) % _this.pickGroups.length);
+            };
+            this.buttons.push(this.makeButton(-P.zoneArrowX, P.zoneY, P.zoneArrowW, P.zoneArrowH, '←', function () {
+              return turn(-1);
+            }));
+            this.buttons.push(this.makeButton(P.zoneArrowX, P.zoneY, P.zoneArrowW, P.zoneArrowH, '→', function () {
+              return turn(1);
+            }));
+            this.showPickZone(practiceGroupOf(this.pickGroups, this.monsterId));
             var back = this.opts.onBack;
             if (back) {
-              var _y = P.firstRowY - Math.ceil(FIGHT_MONSTERS.length / P.columns) * (P.buttonH + P.gapY) - 10;
-              this.buttons.push(this.makeButton(0, _y, 380, 80, t('common.backToTown'), function () {
+              var _y = P.firstRowY - Math.ceil(practiceMostButtons(this.pickGroups) / P.columns) * (P.buttonH + P.gapY);
+              this.buttons.push(this.makeButton(0, _y, 380, 88, t('common.backToTown'), function () {
                 return back();
               }));
             }
@@ -8760,6 +9559,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             floor: mt.floor,
             desc: monsterDescription(mt.id).join(t('common.sentenceJoin'))
           }), FIGHT_PICKER.infoChars);
+          if (!this.opts.onEnd) this.showPickZone(practiceGroupOf(this.pickGroups, this.monsterId));
           var onEnd = this.opts.onEnd;
           if (onEnd && !this.endSent) {
             // A floor fight: no end-screen buttons; the opener shows the result page a moment later.
@@ -9011,6 +9811,37 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           n.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
           parent.addChild(n);
           return n.addComponent(Graphics);
+        }
+
+        /** The end screen lists the monsters of group i (one zone): its title, and its buttons in place of the last ones. */;
+        _proto.showPickZone = function showPickZone(i) {
+          var _this4 = this;
+          var P = FIGHT_PICKER;
+          var group = this.pickGroups[i];
+          if (!group || !this.pickZoneLabel) return;
+          this.pickZone = i;
+          this.pickZoneLabel.string = group.title;
+          this.buttons = this.buttons.filter(function (b) {
+            if (b.monsterId === undefined) return true;
+            b.label.node.destroy();
+            return false;
+          });
+          var n = group.buttons.length;
+          group.buttons.forEach(function (pb, k) {
+            var col = k % P.columns,
+              row = Math.floor(k / P.columns);
+            // A short last row is centred.
+            var inRow = Math.min(P.columns, n - row * P.columns);
+            var x = (col - (inRow - 1) / 2) * (P.buttonW + P.gapX);
+            var y = P.firstRowY - row * (P.buttonH + P.gapY);
+            var b = _this4.makeButton(x, y, P.buttonW, P.buttonH, wrap(pb.label, P.buttonChars), function () {
+              return _this4.startFight(pb.monsterId);
+            });
+            b.label.fontSize = P.buttonFont;
+            b.label.lineHeight = Math.round(P.buttonFont * 1.2);
+            b.monsterId = pb.monsterId;
+            _this4.buttons.push(b);
+          });
         };
         _proto.makeButton = function makeButton(x, y, w, h, text, action) {
           var label = makeLabel(this.overlay, text, h >= 90 ? 40 : 25, x, y, C_TEXT);
@@ -9610,8 +10441,8 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
   };
 });
 
-System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './run-model.ts', './town-page.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
-  var cclegacy, showPage, t, startRun, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, winDuel, loseDuel, duelHpToSave, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, HomePage, InventoryPage, MerchantPage, saveFailedText, ResultPage, RunPage, duelFightTexts, TownPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
+System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', './floors2.ts', './guild2.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './day.ts', './board-page.ts', './guild-page.ts', './house-page.ts', './training-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './run-model.ts', './town-page.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
+  var cclegacy, showPage, t, zoneOf, noteRunEnd, startRun, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, winDuel, loseDuel, duelHpToSave, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, localDay, BoardPage, GuildPage, HousePage, TrainingPage, HomePage, InventoryPage, MerchantPage, saveFailedText, ResultPage, RunPage, duelFightTexts, TownPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -9619,6 +10450,10 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
       showPage = module.showPage;
     }, function (module) {
       t = module.t;
+    }, function (module) {
+      zoneOf = module.zoneOf;
+    }, function (module) {
+      noteRunEnd = module.noteRunEnd;
     }, function (module) {
       startRun = module.startRun;
       leaveRun = module.leaveRun;
@@ -9641,6 +10476,16 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
       FIGHT_MONSTERS = module.FIGHT_MONSTERS;
     }, function (module) {
       GatePage = module.GatePage;
+    }, function (module) {
+      localDay = module.localDay;
+    }, function (module) {
+      BoardPage = module.BoardPage;
+    }, function (module) {
+      GuildPage = module.GuildPage;
+    }, function (module) {
+      HousePage = module.HousePage;
+    }, function (module) {
+      TrainingPage = module.TrainingPage;
     }, function (module) {
       HomePage = module.HomePage;
     }, function (module) {
@@ -9763,8 +10608,17 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
             character: function character() {
               return flow.sheet();
             },
+            house: function house() {
+              return flow.house();
+            },
+            guild: function guild() {
+              return flow.guild();
+            },
             practice: function practice() {
               return flow.practice();
+            },
+            board: function board() {
+              return flow.board();
             },
             home: function home() {
               return flow.home();
@@ -9862,6 +10716,8 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
             hint: hint,
             title: texts.title,
             tags: texts.tags,
+            // The zone's own arena look (pages/fight/arena-looks.ts).
+            zone: zoneOf(d.floor).id,
             onFrame: onFrame,
             onEnd: function onEnd(r) {
               return r.won ? flow.duelWon(r.fight.player.hp) : flow.duelLost();
@@ -9902,7 +10758,8 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
           if (!r.ok) return flow.run();
           lastDuel = null;
           deathsInRow = r.value.reason === 'left' ? 0 : deathsInRow + 1;
-          var saved = save(r.value.character);
+          // The guild hall counts every finished run for today's quests and the records (core/guild.ts).
+          var saved = save(noteRunEnd(r.value.character, r.value, localDay()));
           showPage(new ResultPage(r.value, saved, {
             gate: function gate() {
               return flow.gate();
@@ -9955,6 +10812,56 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
               return flow.town();
             }
           }, saveNotice));
+        },
+        /** Your home (outline 6): furniture, Comfort, training equipment; `tab` = the tab to open on. */house: function house(tab) {
+          if (tab === void 0) {
+            tab = 'home';
+          }
+          if (!character) return flow.home();
+          if (character.run) return flow.run();
+          showPage(new HousePage(character, {
+            changed: function changed(c) {
+              return save(c);
+            },
+            train: function train(id) {
+              return flow.training(id);
+            },
+            back: function back() {
+              return flow.town();
+            }
+          }, saveNotice, tab));
+        },
+        /** A training session on one piece of equipment; back to the home's Training tab. */training: function training(id) {
+          if (!character) return flow.home();
+          if (character.run) return flow.run();
+          showPage(new TrainingPage(character, id, {
+            changed: function changed(c) {
+              return save(c);
+            },
+            back: function back() {
+              return flow.house('training');
+            }
+          }, saveNotice));
+        },
+        /** The guild hall (outline 7): daily quests and achievements. */guild: function guild() {
+          if (!character) return flow.home();
+          if (character.run) return flow.run();
+          showPage(new GuildPage(character, {
+            changed: function changed(c) {
+              return save(c);
+            },
+            back: function back() {
+              return flow.town();
+            }
+          }, saveNotice));
+        },
+        /** The leaderboard (outline 7), local until friends can be shown. */board: function board() {
+          if (!character) return flow.home();
+          showPage(new BoardPage(character, {
+            back: function back() {
+              return flow.town();
+            }
+          }));
         },
         /** The tutorial duel against the training dummy; `then` runs when it is finished or skipped; `returnsTo` picks
          * the end cover's words (the town on the first time, home from How to play). */
@@ -11277,6 +12184,747 @@ System.register("chunks:///_virtual/gestures.ts", ['cc'], function (exports) {
   };
 });
 
+System.register("chunks:///_virtual/guild-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './home2.ts', './guild2.ts', './i18n.ts', './gear-view.ts', './house-model.ts'], function (exports) {
+  var _extends, cclegacy, HOME_LEVELS, TRAINING, questLines, achievementLines, claimQuest, claimAchievement, leaderboard, t, pageOf, trainingName;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      HOME_LEVELS = module.HOME_LEVELS;
+      TRAINING = module.TRAINING;
+    }, function (module) {
+      questLines = module.questLines;
+      achievementLines = module.achievementLines;
+      claimQuest = module.claimQuest;
+      claimAchievement = module.claimAchievement;
+      leaderboard = module.leaderboard;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      pageOf = module.pageOf;
+    }, function (module) {
+      trainingName = module.trainingName;
+    }],
+    execute: function () {
+      exports({
+        boardView: boardView,
+        guildView: guildView,
+        pressGuild: pressGuild,
+        recordLines: recordLines
+      });
+      cclegacy._RF.push({}, "19839/JCDZAjYwgu0zmRepZ", "guild-model", undefined); // The guild hall and the leaderboard without the engine (outline 7). Guild hall: Today (the day's three quests with
+      var GUILD_TABS = exports('GUILD_TABS', ['quests', 'ach']);
+      var ACH_PER_PAGE = exports('ACH_PER_PAGE', 6);
+      function recordLines(c) {
+        var r = c.guild.records;
+        return [t('guild.records', {
+          runs: r.totalRuns,
+          duels: r.totalDuelsWon,
+          trainings: r.totalTrainings
+        }), t('guild.bestRun', {
+          floors: r.bestRunFloors,
+          duels: r.bestRunDuels
+        })];
+      }
+      function button(reward, done, claimed) {
+        if (claimed) return {
+          button: t('guild.taken'),
+          enabled: false
+        };
+        return done ? {
+          button: t('guild.take', {
+            gold: reward
+          }),
+          enabled: true
+        } : {
+          button: t('guild.reward', {
+            gold: reward
+          }),
+          enabled: false
+        };
+      }
+      function guildView(c, tab, day, page) {
+        if (page === void 0) {
+          page = 0;
+        }
+        var tabs = GUILD_TABS.map(function (id) {
+          return {
+            id: id,
+            label: t('guild.tab.' + id),
+            selected: id === tab
+          };
+        });
+        var base = {
+          title: t('guild.title'),
+          sub: t('house.sub', {
+            gold: c.gold
+          }),
+          tabs: tabs,
+          records: recordLines(c)
+        };
+        if (tab === 'quests') {
+          var _rows = questLines(c, day).map(function (l) {
+            return _extends({
+              text: t('guild.questLine', {
+                what: t('guild.q.' + l.def.count),
+                have: l.have,
+                need: l.def.need
+              })
+            }, button(l.reward, l.done, l.claimed), {
+              done: l.done,
+              press: {
+                kind: 'quest',
+                id: l.def.id
+              }
+            });
+          });
+          return _extends({}, base, {
+            note: t('guild.questsNote'),
+            rows: _rows,
+            page: 0,
+            pages: 1,
+            pageLine: ''
+          });
+        }
+        var all = achievementLines(c);
+        var pg = pageOf(all, page, ACH_PER_PAGE);
+        var rows = pg.items.map(function (l) {
+          var what = l.def.count === 'homeLevel' ? t('guild.a.homeLevel', {
+            level: t('house.level.' + HOME_LEVELS[Math.min(HOME_LEVELS.length - 1, l.def.need)].id)
+          }) : t('guild.a.' + l.def.count, {
+            need: l.def.need
+          });
+          return _extends({
+            text: t('guild.achLine', {
+              what: what,
+              have: l.have,
+              need: l.def.need
+            })
+          }, button(l.def.reward, l.done, l.claimed), {
+            done: l.done,
+            press: {
+              kind: 'ach',
+              id: l.def.id
+            }
+          });
+        });
+        return _extends({}, base, {
+          note: t('guild.achNote'),
+          rows: rows,
+          page: pg.page,
+          pages: pg.pages,
+          pageLine: t('common.page', {
+            n: pg.page + 1,
+            of: pg.pages
+          })
+        });
+      }
+      function pressGuild(c, p, day) {
+        var r = p.kind === 'quest' ? claimQuest(c, p.id, day) : claimAchievement(c, p.id);
+        return r.ok ? {
+          ok: true,
+          value: {
+            character: r.value.character,
+            message: t('guild.got', {
+              gold: r.value.gold
+            })
+          }
+        } : r;
+      }
+
+      // ---------------- leaderboard ----------------
+
+      function boardView(c) {
+        var rows = leaderboard(c).map(function (e) {
+          return {
+            rank: e.rank,
+            name: e.rival === null ? t('board.you', {
+              name: c.name
+            }) : t('board.sample', {
+              name: t('board.rival.' + e.rival)
+            }),
+            floor: t('board.floor', {
+              n: e.deepest
+            }),
+            you: e.rival === null
+          };
+        });
+        var best = TRAINING.map(function (d) {
+          return trainingName(d.id) + ' ' + c.home.best[d.id];
+        }).join(' · ');
+        return {
+          title: t('board.title'),
+          sub: t('board.sub'),
+          note: t('board.sampleNote'),
+          rows: rows,
+          recordsTitle: t('board.records'),
+          records: [].concat(recordLines(c), [t('board.training', {
+            list: best
+          })])
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/guild-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './day.ts', './hit.ts', './ui-page.ts', './guild-model.ts'], function (exports) {
+  var _inheritsLoose, _createClass, cclegacy, t, language, localDay, wrapText, UI, UiPage, pressGuild, guildView;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      t = module.t;
+      language = module.language;
+    }, function (module) {
+      localDay = module.localDay;
+    }, function (module) {
+      wrapText = module.wrapText;
+    }, function (module) {
+      UI = module.UI;
+      UiPage = module.UiPage;
+    }, function (module) {
+      pressGuild = module.pressGuild;
+      guildView = module.guildView;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "7d099f8tQ9FF7lOXrh+uoAw", "guild-page", undefined); // The guild hall (outline 7: "daily quests, achievements"): Today's three quests and the Achievements, each paid
+      var GuildPage = exports('GuildPage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(GuildPage, _UiPage);
+        function GuildPage(c, on, notice) {
+          var _this;
+          if (notice === void 0) {
+            notice = '';
+          }
+          _this = _UiPage.call(this) || this;
+          _this.tab = 'quests';
+          _this.page = 0;
+          _this.message = '';
+          _this.c = c;
+          _this.on = on;
+          _this.notice = notice;
+          return _this;
+        }
+
+        /** Debug handles for browser checks. */
+        var _proto = GuildPage.prototype;
+        _proto.showTab = function showTab(tab) {
+          this.tab = tab;
+          this.page = 0;
+          this.message = '';
+          this.refresh();
+        };
+        _proto.press = function press(p) {
+          var r = pressGuild(this.c, p, localDay());
+          if (!r.ok) {
+            this.message = r.reason;
+            this.refresh();
+            return false;
+          }
+          this.c = r.value.character;
+          this.message = r.value.message;
+          this.notice = this.on.changed(this.c) ? '' : t('common.saveFailed');
+          this.refresh();
+          return true;
+        };
+        _proto.build = function build() {
+          var _this2 = this;
+          var v = guildView(this.c, this.tab, localDay(), this.page);
+          this.page = v.page;
+          var zh = language() === 'zh';
+          this.label(v.title, 44, 0, 600, UI.gold);
+          this.label(v.sub, 26, 0, 552, UI.gold);
+          v.tabs.forEach(function (tb, i) {
+            return _this2.button(i === 0 ? -140 : 140, 486, 260, 88, tb.label, function () {
+              return _this2.showTab(tb.id);
+            }, {
+              selected: tb.selected,
+              size: 28
+            });
+          });
+          var noteBottom = this.block(wrapText(v.note, zh ? 54 : 60), 20, 428, UI.dim, 0);
+          var top = Math.min(340, noteBottom - 50);
+          v.rows.forEach(function (r, i) {
+            var y = top - i * 100;
+            var l = _this2.leftLabel(wrapText(r.text, zh ? 36 : 40), 22, -345, y, r.done ? UI.green : UI.text);
+            l.lineHeight = 26;
+            _this2.button(255, y, 190, 88, r.button, function () {
+              return _this2.press(r.press);
+            }, {
+              enabled: r.enabled,
+              primary: r.enabled,
+              size: 22
+            });
+          });
+          if (v.pages > 1) {
+            this.button(-220, -280, 120, 88, '<', function () {
+              _this2.page -= 1;
+              _this2.message = '';
+              _this2.refresh();
+            }, {
+              enabled: v.page > 0
+            });
+            this.label(v.pageLine, 22, 0, -280, UI.text);
+            this.button(220, -280, 120, 88, '>', function () {
+              _this2.page += 1;
+              _this2.message = '';
+              _this2.refresh();
+            }, {
+              enabled: v.page < v.pages - 1
+            });
+          }
+          v.records.forEach(function (line, i) {
+            return _this2.label(wrapText(line, zh ? 56 : 62), 20, 0, -360 - i * 34, UI.dim);
+          });
+          if (this.message) this.label(wrapText(this.message, 54), 24, 0, -450, UI.cyan);
+          this.button(0, -528, 360, 88, t('common.backToTown'), function () {
+            return _this2.on.back();
+          }, {
+            primary: true,
+            size: 26
+          });
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -592, UI.red);
+        };
+        _createClass(GuildPage, [{
+          key: "character",
+          get: function get() {
+            return this.c;
+          }
+        }, {
+          key: "view",
+          get: function get() {
+            return guildView(this.c, this.tab, localDay(), this.page);
+          }
+        }]);
+        return GuildPage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/guild.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "17a429gmZpLGrjM1xQfJyt5", "guild", undefined); // Guild hall and leaderboard numbers (outline section 7: "Guild Hall: daily quests, achievements" and "Leaderboard
+      // board: deepest floor reached among WeChat friends"). Which quests, which achievements, the rewards and the sample
+      // rivals are an agent's guesses (games/karaya/docs/guesses.md, section 二十三). Texts by id: guild.quest.<id>,
+      // guild.ach.<id>, board.rival.<n>.
+      /** What a daily quest counts (the guild's counts of the day, core/guild.ts). */
+      /** The pool; each day offers GUILD.questsPerDay of them, picked from the day number (the same all day). */
+      var QUESTS = exports('QUESTS', [{
+        id: 'win5',
+        count: 'duelsWon',
+        need: 5,
+        rewardScale: 4
+      }, {
+        id: 'win12',
+        count: 'duelsWon',
+        need: 12,
+        rewardScale: 8
+      }, {
+        id: 'floors2',
+        count: 'floorsCleared',
+        need: 2,
+        rewardScale: 5
+      }, {
+        id: 'floors5',
+        count: 'floorsCleared',
+        need: 5,
+        rewardScale: 10
+      }, {
+        id: 'run1',
+        count: 'runs',
+        need: 1,
+        rewardScale: 3
+      }, {
+        id: 'train2',
+        count: 'trainings',
+        need: 2,
+        rewardScale: 4
+      }, {
+        id: 'train5',
+        count: 'trainings',
+        need: 5,
+        rewardScale: 8
+      }]);
+
+      /** What an achievement checks (core/guild.ts achievementProgress). */
+
+      var ACHIEVEMENTS = exports('ACHIEVEMENTS', [{
+        id: 'floor10',
+        count: 'deepestFloor',
+        need: 10,
+        reward: 200
+      }, {
+        id: 'floor25',
+        count: 'deepestFloor',
+        need: 25,
+        reward: 500
+      }, {
+        id: 'floor50',
+        count: 'deepestFloor',
+        need: 50,
+        reward: 1500
+      }, {
+        id: 'floor100',
+        count: 'deepestFloor',
+        need: 100,
+        reward: 5000
+      }, {
+        id: 'floor250',
+        count: 'deepestFloor',
+        need: 250,
+        reward: 50000
+      }, {
+        id: 'level10',
+        count: 'level',
+        need: 10,
+        reward: 200
+      }, {
+        id: 'level25',
+        count: 'level',
+        need: 25,
+        reward: 800
+      }, {
+        id: 'level50',
+        count: 'level',
+        need: 50,
+        reward: 3000
+      }, {
+        id: 'duels100',
+        count: 'totalDuelsWon',
+        need: 100,
+        reward: 300
+      }, {
+        id: 'duels1000',
+        count: 'totalDuelsWon',
+        need: 1000,
+        reward: 3000
+      }, {
+        id: 'house',
+        count: 'homeLevel',
+        need: 1,
+        reward: 300
+      }, {
+        id: 'manor',
+        count: 'homeLevel',
+        need: 2,
+        reward: 1500
+      }, {
+        id: 'comfort100',
+        count: 'comfort',
+        need: 100,
+        reward: 300
+      }, {
+        id: 'comfort300',
+        count: 'comfort',
+        need: 300,
+        reward: 1500
+      }, {
+        id: 'trained10',
+        count: 'trained',
+        need: 10,
+        reward: 300
+      }]);
+      var GUILD = exports('GUILD', {
+        questsPerDay: 3,
+        /** Gold a quest pays per rewardScale on floor 1 (agent: a floor-1 duel pays 10). */
+        rewardFloorGold: 10
+      });
+
+      /**
+       * The leaderboard's sample adventurers (outline: "among WeChat friends"; there is no server and no friend list yet,
+       * so the board shows these fixed entries, always labelled as samples). Names are texts board.rival.<i>.
+       */
+      var SAMPLE_RIVALS = exports('SAMPLE_RIVALS', [{
+        deepest: 3
+      }, {
+        deepest: 7
+      }, {
+        deepest: 12
+      }, {
+        deepest: 18
+      }, {
+        deepest: 26
+      }, {
+        deepest: 34
+      }, {
+        deepest: 47
+      }, {
+        deepest: 61
+      }, {
+        deepest: 88
+      }]);
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/guild2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './guild.ts', './floors.ts', './home-state.ts', './rng.ts', './run.ts'], function (exports) {
+  var _extends, cclegacy, addGold, copyCharacter, QUESTS, ACHIEVEMENTS, GUILD, SAMPLE_RIVALS, FLOORS, trainedTotal, comfortOf, nextInt, seedRng, checkpointFloors;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      addGold = module.addGold;
+      copyCharacter = module.copyCharacter;
+    }, function (module) {
+      QUESTS = module.QUESTS;
+      ACHIEVEMENTS = module.ACHIEVEMENTS;
+      GUILD = module.GUILD;
+      SAMPLE_RIVALS = module.SAMPLE_RIVALS;
+    }, function (module) {
+      FLOORS = module.FLOORS;
+    }, function (module) {
+      trainedTotal = module.trainedTotal;
+      comfortOf = module.comfortOf;
+    }, function (module) {
+      nextInt = module.nextInt;
+      seedRng = module.seedRng;
+    }, function (module) {
+      checkpointFloors = module.checkpointFloors;
+    }],
+    execute: function () {
+      exports({
+        achievementLines: achievementLines,
+        achievementProgress: achievementProgress,
+        claimAchievement: claimAchievement,
+        claimQuest: claimQuest,
+        dailyQuests: dailyQuests,
+        guildOnDay: guildOnDay,
+        guildRewardsWaiting: guildRewardsWaiting,
+        isAchievementId: isAchievementId,
+        isQuestId: isQuestId,
+        leaderboard: leaderboard,
+        noteRunEnd: noteRunEnd,
+        noteTrainingInPlace: noteTrainingInPlace,
+        questLines: questLines,
+        questReward: questReward
+      });
+      cclegacy._RF.push({}, "8058fVQBB1LK5/7WHl9KtYn", "guild", undefined);
+      var fail = function fail(reason) {
+        return {
+          ok: false,
+          reason: reason
+        };
+      };
+      var ok = function ok(value) {
+        return {
+          ok: true,
+          value: value
+        };
+      };
+      function isQuestId(id) {
+        return QUESTS.some(function (q) {
+          return q.id === id;
+        });
+      }
+      function isAchievementId(id) {
+        return ACHIEVEMENTS.some(function (a) {
+          return a.id === id;
+        });
+      }
+      function validDay(day) {
+        return Number.isInteger(day) && day >= 0;
+      }
+
+      /** The guild with its counts of `day`: a different day starts at zero (agent: any other day, also an earlier one). */
+      function guildOnDay(g, day) {
+        if (g.day === day) return g;
+        return _extends({}, g, {
+          day: day,
+          today: {
+            duelsWon: 0,
+            floorsCleared: 0,
+            runs: 0,
+            trainings: 0
+          },
+          claimed: [],
+          records: _extends({}, g.records),
+          achievements: g.achievements.slice()
+        });
+      }
+
+      /** The day's quests: GUILD.questsPerDay different ones from the pool, the same all day. */
+      function dailyQuests(day) {
+        var rng = {
+          rng: seedRng(Math.max(0, Math.floor(day)) * 2654435761 ^ 0x5bd1e995)
+        };
+        var pool = QUESTS.slice();
+        var out = [];
+        while (out.length < GUILD.questsPerDay && pool.length > 0) out.push(pool.splice(nextInt(rng, 0, pool.length - 1), 1)[0]);
+        return out;
+      }
+
+      /** A quest's gold: grows with the deepest checkpoint like duel gold (outline 4.3: gold x 1.03^(floor - 1)). */
+      function questReward(c, q) {
+        var cps = checkpointFloors(c);
+        var cp = cps[cps.length - 1];
+        return Math.round(GUILD.rewardFloorGold * q.rewardScale * Math.pow(FLOORS.goldGrowth, cp - 1));
+      }
+      function questLines(c, day) {
+        var g = guildOnDay(c.guild, day);
+        return dailyQuests(day).map(function (def) {
+          var have = Math.min(def.need, g.today[def.count]);
+          return {
+            def: def,
+            have: have,
+            done: have >= def.need,
+            claimed: g.claimed.includes(def.id),
+            reward: questReward(c, def)
+          };
+        });
+      }
+
+      /** Takes a finished quest's gold (once a day each; in town only). */
+      function claimQuest(c, id, day) {
+        if (!validDay(day)) return fail('bad day');
+        if (c.run) return fail('not during a run');
+        var line = questLines(c, day).find(function (l) {
+          return l.def.id === id;
+        });
+        if (!line) return fail('not a quest today');
+        if (line.claimed) return fail('already claimed');
+        if (!line.done) return fail('not done yet');
+        var out = addGold(copyCharacter(c), line.reward);
+        out.guild = guildOnDay(out.guild, day);
+        out.guild.claimed = out.guild.claimed.concat(id);
+        return ok({
+          character: out,
+          gold: out.gold - c.gold
+        });
+      }
+
+      /** Counts a finished run (any end: left, died, gave up) for today's quests and the records. */
+      function noteRunEnd(c, run, day) {
+        if (!validDay(day)) return c;
+        var out = copyCharacter(c);
+        var g = guildOnDay(out.guild, day);
+        var floors = Math.max(0, Math.floor(run.floorsCleared) || 0),
+          duels = Math.max(0, Math.floor(run.duelsWon) || 0);
+        g.today = _extends({}, g.today, {
+          duelsWon: g.today.duelsWon + duels,
+          floorsCleared: g.today.floorsCleared + floors,
+          runs: g.today.runs + 1
+        });
+        g.records = _extends({}, g.records, {
+          bestRunFloors: Math.max(g.records.bestRunFloors, floors),
+          bestRunDuels: Math.max(g.records.bestRunDuels, duels),
+          totalDuelsWon: g.records.totalDuelsWon + duels,
+          totalRuns: g.records.totalRuns + 1
+        });
+        out.guild = g;
+        return out;
+      }
+
+      /** Counts a finished training session (core/home.ts finishTraining calls this). Changes `c`. */
+      function noteTrainingInPlace(c, day) {
+        var g = guildOnDay(c.guild, day);
+        g.today = _extends({}, g.today, {
+          trainings: g.today.trainings + 1
+        });
+        g.records = _extends({}, g.records, {
+          totalTrainings: g.records.totalTrainings + 1
+        });
+        c.guild = g;
+      }
+
+      // ---------------- achievements ----------------
+
+      function achievementProgress(c, a) {
+        switch (a.count) {
+          case 'deepestFloor':
+            return c.highestFloorCleared;
+          case 'level':
+            return c.level;
+          case 'totalDuelsWon':
+            return c.guild.records.totalDuelsWon;
+          case 'homeLevel':
+            return c.home.level;
+          case 'comfort':
+            return comfortOf(c.home);
+          case 'trained':
+            return trainedTotal(c.home);
+        }
+      }
+      function achievementLines(c) {
+        return ACHIEVEMENTS.map(function (def) {
+          var have = Math.min(def.need, achievementProgress(c, def));
+          return {
+            def: def,
+            have: have,
+            done: have >= def.need,
+            claimed: c.guild.achievements.includes(def.id)
+          };
+        });
+      }
+
+      /** Takes a reached achievement's gold (once ever; in town only). */
+      function claimAchievement(c, id) {
+        if (c.run) return fail('not during a run');
+        var line = achievementLines(c).find(function (l) {
+          return l.def.id === id;
+        });
+        if (!line) return fail('no such achievement');
+        if (line.claimed) return fail('already claimed');
+        if (!line.done) return fail('not reached yet');
+        var out = addGold(copyCharacter(c), line.def.reward);
+        out.guild.achievements = out.guild.achievements.concat(id);
+        return ok({
+          character: out,
+          gold: out.gold - c.gold
+        });
+      }
+
+      /** Quests and achievements that are done but not yet claimed (the town shows a mark on the guild's button). */
+      function guildRewardsWaiting(c, day) {
+        return questLines(c, day).filter(function (l) {
+          return l.done && !l.claimed;
+        }).length + achievementLines(c).filter(function (l) {
+          return l.done && !l.claimed;
+        }).length;
+      }
+
+      // ---------------- leaderboard ----------------
+
+      /** The deepest floors, highest first: the player among the sample adventurers (on a tie the player is first). */
+      function leaderboard(c) {
+        var rows = SAMPLE_RIVALS.map(function (r, i) {
+          return {
+            rival: i,
+            deepest: r.deepest
+          };
+        });
+        rows.push({
+          rival: null,
+          deepest: c.highestFloorCleared
+        });
+        rows.sort(function (a, b) {
+          return b.deepest - a.deepest || (a.rival === null ? -1 : b.rival === null ? 1 : a.rival - b.rival);
+        });
+        return rows.map(function (r, i) {
+          return _extends({}, r, {
+            rank: i + 1
+          });
+        });
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/hint-model.ts", ['cc', './config.ts', './i18n.ts'], function (exports) {
   var cclegacy, FIGHT_LAYOUT, t;
   return {
@@ -11850,6 +13498,1354 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
           }
         };
         return HomePage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/home-state.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './home2.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, START_FLOOR, FURNITURE, HOME_LEVELS, WELL_RESTED, TRAINING_RULES, TRAINING_IDS, FURNITURE_SETS;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      START_FLOOR = module.START_FLOOR;
+      FURNITURE = module.FURNITURE;
+      HOME_LEVELS = module.HOME_LEVELS;
+      WELL_RESTED = module.WELL_RESTED;
+      TRAINING_RULES = module.TRAINING_RULES;
+      TRAINING_IDS = module.TRAINING_IDS;
+      FURNITURE_SETS = module.FURNITURE_SETS;
+    }],
+    execute: function () {
+      exports({
+        comfortOf: comfortOf,
+        copyGuild: copyGuild,
+        copyHome: copyHome,
+        emptyGuild: emptyGuild,
+        emptyHome: emptyHome,
+        furnitureDef: furnitureDef,
+        homeSlots: homeSlots,
+        nextWellRested: nextWellRested,
+        ownsFurniture: ownsFurniture,
+        readGuild: readGuild,
+        readHome: readHome,
+        trainedTotal: trainedTotal,
+        wellRestedShare: wellRestedShare
+      });
+      cclegacy._RF.push({}, "572b8dS9x5Hrq/S/VKhjzuy", "home-state", undefined); // The shape of the player's home (outline 6) and of the guild's records (outline 7), kept on the character and in
+      var perTraining = function perTraining(v) {
+        var o = {};
+        for (var _iterator = _createForOfIteratorHelperLoose(TRAINING_IDS), _step; !(_step = _iterator()).done;) {
+          var t = _step.value;
+          o[t] = v;
+        }
+        return o;
+      };
+      function emptyHome() {
+        return {
+          level: 0,
+          owned: [],
+          placed: [],
+          floor: START_FLOOR,
+          equipment: perTraining(0),
+          trained: {
+            str: 0,
+            agi: 0,
+            vit: 0,
+            end: 0,
+            "int": 0
+          },
+          day: -1,
+          sessions: perTraining(0),
+          best: perTraining(0)
+        };
+      }
+      function emptyGuild() {
+        return {
+          day: -1,
+          today: {
+            duelsWon: 0,
+            floorsCleared: 0,
+            runs: 0,
+            trainings: 0
+          },
+          claimed: [],
+          achievements: [],
+          records: {
+            bestRunFloors: 0,
+            bestRunDuels: 0,
+            totalDuelsWon: 0,
+            totalRuns: 0,
+            totalTrainings: 0
+          }
+        };
+      }
+      function copyHome(h) {
+        return _extends({}, h, {
+          owned: h.owned.slice(),
+          placed: h.placed.slice(),
+          equipment: _extends({}, h.equipment),
+          trained: _extends({}, h.trained),
+          sessions: _extends({}, h.sessions),
+          best: _extends({}, h.best)
+        });
+      }
+      function copyGuild(g) {
+        return _extends({}, g, {
+          today: _extends({}, g.today),
+          claimed: g.claimed.slice(),
+          achievements: g.achievements.slice(),
+          records: _extends({}, g.records)
+        });
+      }
+      function furnitureDef(id) {
+        return FURNITURE.find(function (f) {
+          return f.id === id;
+        });
+      }
+
+      /** Owned: bought, the start floor, or found (its floor cleared). */
+      function ownsFurniture(h, highestFloorCleared, id) {
+        var f = furnitureDef(id);
+        if (!f) return false;
+        if (id === START_FLOOR) return true;
+        if (f.foundFloor !== undefined) return highestFloorCleared >= f.foundFloor;
+        return h.owned.includes(id);
+      }
+      function homeSlots(h) {
+        return HOME_LEVELS[Math.max(0, Math.min(HOME_LEVELS.length - 1, h.level))].slots;
+      }
+
+      /** Total Comfort (outline 6.1): placed pieces, the floor style, and each full set's bonus. */
+      function comfortOf(h) {
+        var n = 0;
+        var placed = h.placed.map(furnitureDef).filter(function (f) {
+          return !!f;
+        });
+        for (var _iterator2 = _createForOfIteratorHelperLoose(placed), _step2; !(_step2 = _iterator2()).done;) {
+          var f = _step2.value;
+          n += f.comfort;
+        }
+        var floor = furnitureDef(h.floor);
+        if (floor && floor.kind === 'floor') n += floor.comfort;
+        var _loop = function _loop() {
+          var set = _arr[_i];
+          var pieces = FURNITURE.filter(function (f) {
+            return f.set === set;
+          });
+          if (pieces.length > 0 && pieces.every(function (p) {
+            return h.placed.includes(p.id);
+          })) n += FURNITURE_SETS[set].bonus;
+        };
+        for (var _i = 0, _arr = Object.keys(FURNITURE_SETS); _i < _arr.length; _i++) {
+          _loop();
+        }
+        return n;
+      }
+
+      /** The Well Rested bonus (share of max HP) this much Comfort gives: the highest step reached, else 0. */
+      function wellRestedShare(comfort) {
+        var s = 0;
+        for (var _iterator3 = _createForOfIteratorHelperLoose(WELL_RESTED), _step3; !(_step3 = _iterator3()).done;) {
+          var w = _step3.value;
+          if (comfort >= w.comfort) s = w.hpShare;
+        }
+        return s;
+      }
+
+      /** The next Well Rested step above this Comfort, or null at the top. */
+      function nextWellRested(comfort) {
+        return WELL_RESTED.find(function (w) {
+          return comfort < w.comfort;
+        }) || null;
+      }
+
+      /** Stat points from training, all stats together. */
+      function trainedTotal(h) {
+        var n = 0;
+        for (var _i2 = 0, _arr2 = Object.keys(h.trained); _i2 < _arr2.length; _i2++) {
+          var _k = _arr2[_i2];
+          n += h.trained[_k];
+        }
+        return n;
+      }
+
+      // ---------------- reading a stored home and guild (never throws; anything wrong is dropped or clamped) ----------------
+
+      function isObj(v) {
+        return typeof v === 'object' && v !== null && !Array.isArray(v);
+      }
+      function _int(v, min, max, dflt) {
+        if (typeof v !== 'number' || !Number.isFinite(v)) return dflt;
+        var i = Math.floor(v);
+        return i < min ? min : i > max ? max : i;
+      }
+      var ID_LIST_MAX = 200;
+      function idList(v, ok) {
+        if (!Array.isArray(v)) return [];
+        var out = [];
+        for (var _iterator4 = _createForOfIteratorHelperLoose(v.slice(0, ID_LIST_MAX)), _step4; !(_step4 = _iterator4()).done;) {
+          var x = _step4.value;
+          if (typeof x === 'string' && ok(x) && !out.includes(x)) out.push(x);
+        }
+        return out;
+      }
+
+      /** The home of a loaded character: an unknown piece is dropped, a piece not owned is taken off, counts clamped. */
+      function readHome(d, highestFloorCleared) {
+        var h = emptyHome();
+        if (!isObj(d)) return h;
+        h.level = _int(d.level, 0, HOME_LEVELS.length - 1, 0);
+        h.owned = idList(d.owned, function (id) {
+          var f = furnitureDef(id);
+          return !!f && f.price !== null && id !== START_FLOOR;
+        });
+        var placed = idList(d.placed, function (id) {
+          var f = furnitureDef(id);
+          return !!f && f.kind === 'piece' && f.minHome <= h.level && ownsFurniture(h, highestFloorCleared, id);
+        });
+        h.placed = placed.slice(0, homeSlots(h));
+        var floor = typeof d.floor === 'string' ? furnitureDef(d.floor) : undefined;
+        h.floor = floor && floor.kind === 'floor' && floor.minHome <= h.level && ownsFurniture(h, highestFloorCleared, floor.id) ? floor.id : START_FLOOR;
+        var tiers = TRAINING_RULES.tiers.length;
+        var eq = isObj(d.equipment) ? d.equipment : {};
+        var ses = isObj(d.sessions) ? d.sessions : {};
+        var best = isObj(d.best) ? d.best : {};
+        for (var _iterator5 = _createForOfIteratorHelperLoose(TRAINING_IDS), _step5; !(_step5 = _iterator5()).done;) {
+          var t = _step5.value;
+          h.equipment[t] = _int(eq[t], 0, tiers, 0);
+          h.sessions[t] = _int(ses[t], 0, TRAINING_RULES.sessionsPerDay, 0);
+          h.best[t] = _int(best[t], 0, 1000, 0);
+        }
+        var tr = isObj(d.trained) ? d.trained : {};
+        for (var _i3 = 0, _arr3 = Object.keys(h.trained); _i3 < _arr3.length; _i3++) {
+          var s = _arr3[_i3];
+          h.trained[s] = _int(tr[s], 0, TRAINING_RULES.trainedMax, 0);
+        }
+        h.day = _int(d.day, -1, 1e7, -1);
+        return h;
+      }
+      var BIG = 1e9;
+      function readGuild(d, okQuest, okAchievement) {
+        var g = emptyGuild();
+        if (!isObj(d)) return g;
+        g.day = _int(d.day, -1, 1e7, -1);
+        var t = isObj(d.today) ? d.today : {};
+        g.today = {
+          duelsWon: _int(t.duelsWon, 0, BIG, 0),
+          floorsCleared: _int(t.floorsCleared, 0, BIG, 0),
+          runs: _int(t.runs, 0, BIG, 0),
+          trainings: _int(t.trainings, 0, BIG, 0)
+        };
+        g.claimed = idList(d.claimed, okQuest);
+        g.achievements = idList(d.achievements, okAchievement);
+        var r = isObj(d.records) ? d.records : {};
+        g.records = {
+          bestRunFloors: _int(r.bestRunFloors, 0, 250, 0),
+          bestRunDuels: _int(r.bestRunDuels, 0, BIG, 0),
+          totalDuelsWon: _int(r.totalDuelsWon, 0, BIG, 0),
+          totalRuns: _int(r.totalRuns, 0, BIG, 0),
+          totalTrainings: _int(r.totalTrainings, 0, BIG, 0)
+        };
+        return g;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/home.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './home2.ts', './guild2.ts', './home-state.ts', './training.ts'], function (exports) {
+  var _extends, cclegacy, copyCharacter, HOME_LEVELS, START_FLOOR, FURNITURE, TRAINING, TRAINING_RULES, noteTrainingInPlace, furnitureDef, ownsFurniture, homeSlots, playTraining, trainingShare;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      copyCharacter = module.copyCharacter;
+    }, function (module) {
+      HOME_LEVELS = module.HOME_LEVELS;
+      START_FLOOR = module.START_FLOOR;
+      FURNITURE = module.FURNITURE;
+      TRAINING = module.TRAINING;
+      TRAINING_RULES = module.TRAINING_RULES;
+    }, function (module) {
+      noteTrainingInPlace = module.noteTrainingInPlace;
+    }, function (module) {
+      furnitureDef = module.furnitureDef;
+      ownsFurniture = module.ownsFurniture;
+      homeSlots = module.homeSlots;
+    }, function (module) {
+      playTraining = module.playTraining;
+      trainingShare = module.trainingShare;
+    }],
+    execute: function () {
+      exports({
+        buyEquipment: buyEquipment,
+        buyFurniture: buyFurniture,
+        cannotTrain: cannotTrain,
+        finishTraining: finishTraining,
+        furnitureList: furnitureList,
+        furnitureState: furnitureState,
+        nextEquipmentTier: nextEquipmentTier,
+        nextHomeLevel: nextHomeLevel,
+        placeFurniture: placeFurniture,
+        removeFurniture: removeFurniture,
+        sessionsLeft: sessionsLeft,
+        trainingDef: trainingDef,
+        trainingGain: trainingGain,
+        upgradeHome: upgradeHome
+      });
+      cclegacy._RF.push({}, "53201nM+YFKCZhEg3aXE8DI", "home", undefined);
+      var fail = function fail(reason) {
+        return {
+          ok: false,
+          reason: reason
+        };
+      };
+      var ok = function ok(value) {
+        return {
+          ok: true,
+          value: value
+        };
+      };
+      function inTown(c) {
+        return c.run ? 'not during a run' : null;
+      }
+
+      // ---------------- the home's level ----------------
+
+      /** The next level's cost, or null at the manor. */
+      function nextHomeLevel(h) {
+        var n = h.level + 1;
+        return n < HOME_LEVELS.length ? {
+          level: n,
+          cost: HOME_LEVELS[n].cost
+        } : null;
+      }
+      function upgradeHome(c) {
+        var why = inTown(c);
+        if (why) return fail(why);
+        var next = nextHomeLevel(c.home);
+        if (!next) return fail('already a manor');
+        if (c.gold < next.cost) return fail('not enough gold');
+        var out = copyCharacter(c);
+        out.gold -= next.cost;
+        out.home.level = next.level;
+        return ok(out);
+      }
+
+      // ---------------- furniture ----------------
+
+      /** How a piece stands for this character: placed / laid (the floor in use) / owned / for sale / needs a bigger home
+       * (locked) / found in the Abyss but not yet (notFound). */
+      function furnitureState(c, id) {
+        var f = furnitureDef(id);
+        if (!f) return 'notFound';
+        var own = ownsFurniture(c.home, c.highestFloorCleared, id);
+        if (f.kind === 'floor' && c.home.floor === id) return 'laid';
+        if (f.kind === 'piece' && c.home.placed.includes(id)) return 'placed';
+        if (own) return f.minHome > c.home.level ? 'locked' : 'owned';
+        if (f.price === null) return 'notFound';
+        return f.minHome > c.home.level ? 'locked' : 'forSale';
+      }
+      function buyFurniture(c, id) {
+        var why = inTown(c);
+        if (why) return fail(why);
+        var f = furnitureDef(id);
+        if (!f || f.price === null || id === START_FLOOR) return fail('not for sale');
+        if (ownsFurniture(c.home, c.highestFloorCleared, id)) return fail('already owned');
+        if (f.minHome > c.home.level) return fail('needs a bigger home');
+        if (c.gold < f.price) return fail('not enough gold');
+        var out = copyCharacter(c);
+        out.gold -= f.price;
+        out.home.owned.push(id);
+        // A new piece goes straight into a free place, a new floor is laid (agent: one press less).
+        if (f.kind === 'floor') out.home.floor = id;else if (out.home.placed.length < homeSlots(out.home)) out.home.placed.push(id);
+        return ok(out);
+      }
+
+      /** Places an owned piece (needs a free place), or lays an owned floor style (replacing the one laid). */
+      function placeFurniture(c, id) {
+        var why = inTown(c);
+        if (why) return fail(why);
+        var f = furnitureDef(id);
+        if (!f) return fail('no such piece');
+        if (!ownsFurniture(c.home, c.highestFloorCleared, id)) return fail('not owned');
+        if (f.minHome > c.home.level) return fail('needs a bigger home');
+        var out = copyCharacter(c);
+        if (f.kind === 'floor') {
+          if (c.home.floor === id) return fail('already laid');
+          out.home.floor = id;
+          return ok(out);
+        }
+        if (c.home.placed.includes(id)) return fail('already placed');
+        if (c.home.placed.length >= homeSlots(c.home)) return fail('no free place');
+        out.home.placed.push(id);
+        return ok(out);
+      }
+
+      /** Puts a placed piece away (it stays owned). Floors are replaced, never taken up. */
+      function removeFurniture(c, id) {
+        var why = inTown(c);
+        if (why) return fail(why);
+        if (!c.home.placed.includes(id)) return fail('not placed');
+        var out = copyCharacter(c);
+        out.home.placed = out.home.placed.filter(function (p) {
+          return p !== id;
+        });
+        return ok(out);
+      }
+
+      /** Every piece in the home page's order. */
+      function furnitureList() {
+        return FURNITURE;
+      }
+
+      // ---------------- training equipment ----------------
+
+      function trainingDef(id) {
+        return TRAINING.find(function (t) {
+          return t.id === id;
+        });
+      }
+
+      /** The next tier's price and the home level it needs, or null at the best tier. */
+      function nextEquipmentTier(c, id) {
+        var tier = c.home.equipment[id] + 1;
+        var def = TRAINING_RULES.tiers[tier - 1];
+        return def ? {
+          tier: tier,
+          price: def.price,
+          minHome: def.minHome
+        } : null;
+      }
+
+      /** Buys the equipment (tier 1) or improves it by one tier. */
+      function buyEquipment(c, id) {
+        var why = inTown(c);
+        if (why) return fail(why);
+        if (!trainingDef(id)) return fail('no such equipment');
+        var next = nextEquipmentTier(c, id);
+        if (!next) return fail('already the best');
+        if (next.minHome > c.home.level) return fail('needs a bigger home');
+        if (c.gold < next.price) return fail('not enough gold');
+        var out = copyCharacter(c);
+        out.gold -= next.price;
+        out.home.equipment[id] = next.tier;
+        return ok(out);
+      }
+
+      /** The home with its session counts of `day` (another day starts at zero). */
+      function homeOnDay(h, day) {
+        if (h.day === day) return h;
+        var sessions = _extends({}, h.sessions);
+        for (var _i = 0, _arr = Object.keys(sessions); _i < _arr.length; _i++) {
+          var k = _arr[_i];
+          sessions[k] = 0;
+        }
+        return _extends({}, h, {
+          day: day,
+          sessions: sessions
+        });
+      }
+
+      /** Sessions left today on this equipment (outline 6.2: limited per day). */
+      function sessionsLeft(c, id, day) {
+        return Math.max(0, TRAINING_RULES.sessionsPerDay - homeOnDay(c.home, day).sessions[id]);
+      }
+
+      /** Why a session cannot start now, or null. */
+      function cannotTrain(c, id, day) {
+        if (c.run) return 'not during a run';
+        if (!Number.isInteger(day) || day < 0) return 'bad day';
+        if (!trainingDef(id)) return 'no such equipment';
+        if (c.home.equipment[id] < 1) return 'no equipment';
+        if (sessionsLeft(c, id, day) < 1) return 'no sessions left today';
+        return null;
+      }
+
+      /** Stat points a session with this score share gives on equipment of this tier (data/home.ts TRAINING_RULES). */
+      function trainingGain(tier, share) {
+        var t = TRAINING_RULES.tiers[tier - 1];
+        if (!t || !(share >= TRAINING_RULES.goodShare)) return 0;
+        return Math.max(1, Math.round(t.maxGain * Math.min(1, share)));
+      }
+      /**
+       * A finished session: the game is played again from `seed` and the recorded `inputs` (the page's own count is not
+       * used), the stat gets its points (capped at TRAINING_RULES.trainedMax), the day's session is used up, the best
+       * score and the guild's count are kept.
+       */
+      function finishTraining(c, id, day, seed, inputs) {
+        var _extends2;
+        var why = cannotTrain(c, id, day);
+        if (why) return fail(why);
+        var def = trainingDef(id);
+        var game = playTraining(def.game, seed, inputs);
+        var share = trainingShare(game);
+        var out = copyCharacter(c);
+        out.home = homeOnDay(out.home, day);
+        out.home.sessions = _extends({}, out.home.sessions, (_extends2 = {}, _extends2[id] = out.home.sessions[id] + 1, _extends2));
+        var before = out.home.trained[def.stat];
+        out.home.trained[def.stat] = Math.min(TRAINING_RULES.trainedMax, before + trainingGain(c.home.equipment[id], share));
+        out.home.best[id] = Math.max(out.home.best[id], game.score);
+        noteTrainingInPlace(out, day);
+        return ok({
+          character: out,
+          game: game,
+          share: share,
+          gain: out.home.trained[def.stat] - before
+        });
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/home2.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "b6e26nqnANIaYypvYF2+ueT", "home", undefined); // Home numbers (outline section 6, Home Development): the home's levels, furniture and its Comfort, the "Well
+      // Rested" buff, the training equipment and its three mini games. "outline" = Eric's Karaya outline v0.2 section 6;
+      // everything else is an agent's guess (games/karaya/docs/guesses.md, section 二十三) and only a starting value.
+      // Names and descriptions are texts by id: home.level.<id>, furniture.<id>.name, training.<id>.name ...
+      /** outline 6: "starts as a small room, upgradable to a house and a manor". `slots` = furniture pieces placed at once
+       * (agent); `cost` = gold to move up to this level (agent). */
+      var HOME_LEVELS = exports('HOME_LEVELS', [{
+        id: 'room',
+        slots: 4,
+        cost: 0
+      }, {
+        id: 'house',
+        slots: 8,
+        cost: 1500
+      }, {
+        id: 'manor',
+        slots: 12,
+        cost: 8000
+      }]);
+      /** outline 6.1: "Well Rested" for the Abyss runs: +5% max HP at 100 Comfort, +10% at 300 (the outline's example). */
+      var WELL_RESTED = exports('WELL_RESTED', [{
+        comfort: 100,
+        hpShare: 0.05
+      }, {
+        comfort: 300,
+        hpShare: 0.1
+      }]);
+      /** Every piece, in the order the home page lists them. Each is owned once (agent). */
+      var FURNITURE = exports('FURNITURE', [{
+        id: 'stool',
+        kind: 'piece',
+        comfort: 5,
+        price: 40,
+        minHome: 0
+      }, {
+        id: 'candleShelf',
+        kind: 'piece',
+        comfort: 8,
+        price: 70,
+        minHome: 0
+      }, {
+        id: 'rug',
+        kind: 'piece',
+        comfort: 10,
+        price: 90,
+        minHome: 0
+      }, {
+        id: 'woodenBed',
+        kind: 'piece',
+        comfort: 15,
+        price: 120,
+        minHome: 0
+      }, {
+        id: 'armchair',
+        kind: 'piece',
+        comfort: 20,
+        price: 300,
+        minHome: 0
+      }, {
+        id: 'bookcase',
+        kind: 'piece',
+        comfort: 20,
+        price: 350,
+        minHome: 1
+      }, {
+        id: 'fireplace',
+        kind: 'piece',
+        comfort: 30,
+        price: 600,
+        minHome: 1
+      },
+      // outline 6.1: "Sets (e.g. 4 pieces of "Elven Garden") give a bonus".
+      {
+        id: 'elvenBench',
+        kind: 'piece',
+        comfort: 15,
+        price: 400,
+        minHome: 1,
+        set: 'elvenGarden'
+      }, {
+        id: 'elvenPlanter',
+        kind: 'piece',
+        comfort: 15,
+        price: 400,
+        minHome: 1,
+        set: 'elvenGarden'
+      }, {
+        id: 'elvenArch',
+        kind: 'piece',
+        comfort: 15,
+        price: 400,
+        minHome: 1,
+        set: 'elvenGarden'
+      }, {
+        id: 'elvenFountain',
+        kind: 'piece',
+        comfort: 15,
+        price: 400,
+        minHome: 1,
+        set: 'elvenGarden'
+      }, {
+        id: 'bathtub',
+        kind: 'piece',
+        comfort: 40,
+        price: 1200,
+        minHome: 2
+      }, {
+        id: 'canopyBed',
+        kind: 'piece',
+        comfort: 50,
+        price: 2000,
+        minHome: 2
+      },
+      // Found in the Abyss: the first clear of these boss floors (agent).
+      {
+        id: 'wardenBanner',
+        kind: 'piece',
+        comfort: 25,
+        price: null,
+        foundFloor: 10,
+        minHome: 0
+      }, {
+        id: 'thornTrophy',
+        kind: 'piece',
+        comfort: 30,
+        price: null,
+        foundFloor: 25,
+        minHome: 0
+      }, {
+        id: 'glowcapLamp',
+        kind: 'piece',
+        comfort: 35,
+        price: null,
+        foundFloor: 50,
+        minHome: 0
+      }, {
+        id: 'drownedChest',
+        kind: 'piece',
+        comfort: 40,
+        price: null,
+        foundFloor: 75,
+        minHome: 0
+      }, {
+        id: 'frostCrystal',
+        kind: 'piece',
+        comfort: 45,
+        price: null,
+        foundFloor: 100,
+        minHome: 0
+      },
+      // Floor styles (outline 6.1: "oak, hickory, stone tile"). Bare planks are every home's own floor.
+      {
+        id: 'planks',
+        kind: 'floor',
+        comfort: 0,
+        price: 0,
+        minHome: 0
+      }, {
+        id: 'oak',
+        kind: 'floor',
+        comfort: 10,
+        price: 150,
+        minHome: 0
+      }, {
+        id: 'hickory',
+        kind: 'floor',
+        comfort: 20,
+        price: 400,
+        minHome: 1
+      }, {
+        id: 'stoneTile',
+        kind: 'floor',
+        comfort: 30,
+        price: 900,
+        minHome: 1
+      }]);
+
+      /** The floor every home starts with (owned by everyone, free). */
+      var START_FLOOR = exports('START_FLOOR', 'planks');
+
+      /** A set's bonus Comfort when all its pieces are placed (agent's amount). */
+      var FURNITURE_SETS = exports('FURNITURE_SETS', {
+        elvenGarden: {
+          bonus: 60
+        }
+      });
+
+      // ---------------- training equipment (outline 6.2) ----------------
+
+      /** outline 6.2's table: the equipment built so far (three of the five; the weight rack (VIT) and the rope (END) are
+       * not built yet: agent). `game` = the mini game it opens. */
+      var TRAINING = exports('TRAINING', [{
+        id: 'dummy',
+        stat: 'str',
+        game: 'swipe'
+      }, {
+        id: 'fencing',
+        stat: 'agi',
+        game: 'stab'
+      }, {
+        id: 'desk',
+        stat: 'int',
+        game: 'memory'
+      }]);
+      var TRAINING_IDS = exports('TRAINING_IDS', TRAINING.map(function (t) {
+        return t.id;
+      }));
+      var TRAINING_RULES = exports('TRAINING_RULES', {
+        /** outline 6.2: "e.g. 3 sessions per equipment per day". */
+        sessionsPerDay: 3,
+        /** outline 6.2 "Better equipment = higher max gain": tier 1, 2, 3 (index 0 = tier 1). `maxGain` = stat points
+         * a perfect session gives; `price` gold; `minHome` the home level it needs (all agent). */
+        tiers: [{
+          price: 100,
+          minHome: 0,
+          maxGain: 1
+        }, {
+          price: 800,
+          minHome: 1,
+          maxGain: 2
+        }, {
+          price: 4000,
+          minHome: 2,
+          maxGain: 3
+        }],
+        /** outline "Good scores give permanent stat points": a session below this share of the best score gives none;
+         * at or above it gives max(1, round(maxGain x share)) (agent). */
+        goodShare: 0.5,
+        /** The most points one stat can have from training (a ceiling for broken saves; agent). */
+        trainedMax: 999
+      });
+
+      /** The three mini games (agent: the outline asks 30 to 60 s; these are 10 to 20 s, touch-first, and use the
+       * fight's own inputs: a swipe = a slash in that direction, a tap = a stab). Times in ms. */
+      var TRAIN_GAMES = exports('TRAIN_GAMES', {
+        /** Training dummy (STR), outline "swipe the arrows as they appear (rhythm)": an arrow appears on every beat; swipe
+         * its way before the next beat. Fast = 2 points, in time = 1, wrong way or missed = 0. */
+        swipe: {
+          arrows: 12,
+          firstAtMs: 800,
+          beatMs: 1100,
+          lastBeatMs: 850,
+          fastMs: 550,
+          fastPoints: 2,
+          okPoints: 1
+        },
+        /** Fencing target (AGI), outline "tap the moving bullseye (stab timing)": the bullseye swings across the target;
+         * tap (stab) as it passes the middle. Its distance from the middle (share of the swing) gives the points. */
+        stab: {
+          rounds: 8,
+          firstPeriodMs: 1600,
+          lastPeriodMs: 900,
+          roundMaxMs: 2200,
+          gapMs: 450,
+          grades: [{
+            within: 0.08,
+            points: 3
+          }, {
+            within: 0.2,
+            points: 2
+          }, {
+            within: 0.4,
+            points: 1
+          }]
+        },
+        /** Study desk (INT), outline "memorize and repeat combo sequences": a combo is shown, then hidden; repeat it
+         * (swipes and taps). A whole correct combo scores its length; one wrong input ends that round with 0. */
+        memory: {
+          lengths: [3, 3, 4, 4, 5],
+          showBaseMs: 500,
+          showPerInputMs: 300,
+          answerBaseMs: 800,
+          answerPerInputMs: 500,
+          gapMs: 450
+        }
+      });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/house-model.ts", ['cc', './home2.ts', './home.ts', './home-state.ts', './i18n.ts', './names.ts', './gear-view.ts'], function (exports) {
+  var cclegacy, HOME_LEVELS, TRAINING, FURNITURE, TRAINING_RULES, FURNITURE_SETS, nextHomeLevel, nextEquipmentTier, sessionsLeft, cannotTrain, buyEquipment, removeFurniture, placeFurniture, buyFurniture, upgradeHome, furnitureState, comfortOf, homeSlots, furnitureDef, wellRestedShare, nextWellRested, t, statShort, pageOf;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      HOME_LEVELS = module.HOME_LEVELS;
+      TRAINING = module.TRAINING;
+      FURNITURE = module.FURNITURE;
+      TRAINING_RULES = module.TRAINING_RULES;
+      FURNITURE_SETS = module.FURNITURE_SETS;
+    }, function (module) {
+      nextHomeLevel = module.nextHomeLevel;
+      nextEquipmentTier = module.nextEquipmentTier;
+      sessionsLeft = module.sessionsLeft;
+      cannotTrain = module.cannotTrain;
+      buyEquipment = module.buyEquipment;
+      removeFurniture = module.removeFurniture;
+      placeFurniture = module.placeFurniture;
+      buyFurniture = module.buyFurniture;
+      upgradeHome = module.upgradeHome;
+      furnitureState = module.furnitureState;
+    }, function (module) {
+      comfortOf = module.comfortOf;
+      homeSlots = module.homeSlots;
+      furnitureDef = module.furnitureDef;
+      wellRestedShare = module.wellRestedShare;
+      nextWellRested = module.nextWellRested;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      statShort = module.statShort;
+    }, function (module) {
+      pageOf = module.pageOf;
+    }],
+    execute: function () {
+      exports({
+        houseView: houseView,
+        pressHouse: pressHouse,
+        trainedList: trainedList
+      });
+      cclegacy._RF.push({}, "c9f15Kd6m5Oc7edz87BIjOp", "house-model", undefined); // The home page without the engine (outline 6): three tabs. Home: the home's level and places, Comfort and Well
+      var HOUSE_TABS = exports('HOUSE_TABS', ['home', 'furniture', 'training']);
+      var FURNITURE_PER_PAGE = exports('FURNITURE_PER_PAGE', 7);
+      var levelName = exports('levelName', function levelName(level) {
+        return t('house.level.' + HOME_LEVELS[Math.max(0, Math.min(HOME_LEVELS.length - 1, level))].id);
+      });
+      var furnitureName = exports('furnitureName', function furnitureName(id) {
+        return t('furniture.' + id + '.name');
+      });
+      var trainingName = exports('trainingName', function trainingName(id) {
+        return t('training.' + id + '.name');
+      });
+      /** "STR +2 · AGI +1 · INT +0" for the stats the equipment trains (only those). */
+      function trainedList(c) {
+        var stats = TRAINING.map(function (x) {
+          return x.stat;
+        });
+        if (stats.every(function (s) {
+          return c.home.trained[s] === 0;
+        })) return '';
+        return stats.map(function (s) {
+          return statShort(s) + ' +' + c.home.trained[s];
+        }).join(' · ');
+      }
+      function homeLines(c) {
+        var h = c.home;
+        var comfort = comfortOf(h);
+        var share = wellRestedShare(comfort);
+        var next = nextWellRested(comfort);
+        var list = trainedList(c);
+        return [t('house.levelLine', {
+          level: levelName(h.level),
+          used: h.placed.length,
+          slots: homeSlots(h)
+        }), t('house.comfort', {
+          n: comfort
+        }), share > 0 ? t('house.rested', {
+          pct: Math.round(share * 100)
+        }) : t('house.notRested'), next ? t('house.nextRested', {
+          need: next.comfort - comfort,
+          pct: Math.round(next.hpShare * 100)
+        }) : t('house.maxRested'), list ? t('house.trained', {
+          list: list
+        }) : t('house.trainedNone')];
+      }
+      function needsLabel(f) {
+        return t(f.minHome >= 2 ? 'house.needs.manor' : 'house.needs.house');
+      }
+      function furnitureRow(c, f) {
+        var state = furnitureState(c, f.id);
+        var text = t(f.kind === 'floor' ? 'house.floorRow' : 'house.furnRow', {
+          name: furnitureName(f.id),
+          comfort: f.comfort
+        });
+        if (f.set) {
+          var n = FURNITURE.filter(function (x) {
+            return x.set === f.set;
+          }).length;
+          text += ' · ' + t('house.setTag', {
+            set: t('furnitureSet.' + f.set),
+            n: n,
+            bonus: FURNITURE_SETS[f.set].bonus
+          });
+        }
+        if (f.foundFloor !== undefined) text += ' · ' + t('house.foundTag', {
+          floor: f.foundFloor
+        });
+        var row = function row(button, enabled, press, inUse) {
+          if (inUse === void 0) {
+            inUse = false;
+          }
+          return {
+            text: text,
+            button: button,
+            enabled: enabled,
+            press: press,
+            inUse: inUse
+          };
+        };
+        switch (state) {
+          case 'laid':
+            return row(t('house.laid'), false, null, true);
+          case 'placed':
+            return row(t('house.remove'), true, {
+              kind: 'remove',
+              id: f.id
+            }, true);
+          case 'owned':
+            if (f.kind === 'floor') return row(t('house.lay'), true, {
+              kind: 'place',
+              id: f.id
+            });
+            return row(t('house.place'), c.home.placed.length < homeSlots(c.home), {
+              kind: 'place',
+              id: f.id
+            });
+          case 'forSale':
+            return row(t('house.buy', {
+              gold: f.price
+            }), c.gold >= f.price, {
+              kind: 'buy',
+              id: f.id
+            });
+          case 'locked':
+            return row(needsLabel(f), false, null);
+          case 'notFound':
+            return row(t('house.floorButton', {
+              floor: f.foundFloor || 0
+            }), false, null);
+        }
+      }
+      function trainingRows(c, day) {
+        return TRAINING.map(function (d) {
+          var tier = c.home.equipment[d.id];
+          var next = nextEquipmentTier(c, d.id);
+          var tierText = tier > 0 ? t('house.tier', {
+            n: tier,
+            gain: TRAINING_RULES.tiers[tier - 1].maxGain
+          }) : t('house.noTier');
+          var left = t('house.left', {
+            n: sessionsLeft(c, d.id, day),
+            max: TRAINING_RULES.sessionsPerDay
+          });
+          var buy = !next ? {
+            label: t('house.eqTop'),
+            enabled: false
+          } : next.minHome > c.home.level ? {
+            label: needsLabel(next),
+            enabled: false
+          } : {
+            label: t(tier === 0 ? 'house.buyEq' : 'house.improveEq', {
+              gold: next.price
+            }),
+            enabled: c.gold >= next.price
+          };
+          return {
+            id: d.id,
+            text: t('house.trainRow', {
+              name: trainingName(d.id),
+              stat: statShort(d.stat),
+              tier: tierText,
+              left: left
+            }),
+            train: {
+              label: t('house.train'),
+              enabled: cannotTrain(c, d.id, day) === null
+            },
+            buy: buy
+          };
+        });
+      }
+
+      /** `day` = today (pages/common/day.ts localDay). */
+      function houseView(c, tab, day, page) {
+        if (page === void 0) {
+          page = 0;
+        }
+        var next = nextHomeLevel(c.home);
+        var pg = pageOf(FURNITURE, tab === 'furniture' ? page : 0, FURNITURE_PER_PAGE);
+        var comfort = comfortOf(c.home);
+        return {
+          title: t('house.title'),
+          sub: t('house.sub', {
+            gold: c.gold
+          }),
+          tabs: HOUSE_TABS.map(function (id) {
+            return {
+              id: id,
+              label: t('house.tab.' + id),
+              selected: id === tab
+            };
+          }),
+          lines: tab === 'home' ? homeLines(c) : [],
+          upgrade: tab !== 'home' ? null : next ? {
+            label: t('house.upgrade', {
+              level: levelName(next.level),
+              gold: next.cost
+            }),
+            enabled: c.gold >= next.cost
+          } : {
+            label: t('house.upgradeTop'),
+            enabled: false
+          },
+          note: tab === 'home' ? t('house.homeNote') : tab === 'furniture' ? t('house.furnNote', {
+            used: c.home.placed.length,
+            slots: homeSlots(c.home),
+            comfort: comfort
+          }) : t('house.trainNote', {
+            n: TRAINING_RULES.sessionsPerDay
+          }),
+          rows: tab === 'furniture' ? pg.items.map(function (f) {
+            return furnitureRow(c, f);
+          }) : [],
+          training: tab === 'training' ? trainingRows(c, day) : [],
+          page: tab === 'furniture' ? pg.page : 0,
+          pages: tab === 'furniture' ? pg.pages : 1,
+          pageLine: tab === 'furniture' ? t('common.page', {
+            n: pg.page + 1,
+            of: pg.pages
+          }) : '',
+          level: c.home.level
+        };
+      }
+
+      /** Does one press; returns the new character and the line to show, or a line saying why not. */
+      function pressHouse(c, p) {
+        var say = function say(r, msg) {
+          return r.ok ? {
+            ok: true,
+            value: {
+              character: r.value,
+              message: msg(r.value)
+            }
+          } : {
+            ok: false,
+            reason: failText(r.reason)
+          };
+        };
+        switch (p.kind) {
+          case 'upgrade':
+            return say(upgradeHome(c), function (n) {
+              return t('house.upgraded', {
+                level: levelName(n.home.level)
+              });
+            });
+          case 'buy':
+            return say(buyFurniture(c, p.id), function () {
+              return t('house.bought', {
+                what: furnitureName(p.id)
+              });
+            });
+          case 'place':
+            {
+              var f = furnitureDef(p.id);
+              return say(placeFurniture(c, p.id), function () {
+                return t(f && f.kind === 'floor' ? 'house.laidMsg' : 'house.placedMsg', {
+                  what: furnitureName(p.id)
+                });
+              });
+            }
+          case 'remove':
+            return say(removeFurniture(c, p.id), function () {
+              return t('house.removedMsg', {
+                what: furnitureName(p.id)
+              });
+            });
+          case 'equipment':
+            return say(buyEquipment(c, p.id), function (n) {
+              return t('house.eqBought', {
+                what: trainingName(p.id),
+                n: n.home.equipment[p.id]
+              });
+            });
+        }
+      }
+
+      /** The core's reasons in the player's words (the ones a press can meet; the buttons hide the rest). */
+      function failText(reason) {
+        if (reason === 'not enough gold') return t('house.noGold');
+        if (reason === 'no free place') return t('house.noPlace');
+        if (reason === 'needs a bigger home') return t('house.needs.house');
+        return reason;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/house-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './day.ts', './hit.ts', './ui-page.ts', './house-model.ts'], function (exports) {
+  var _inheritsLoose, _createClass, cclegacy, t, language, localDay, wrapText, UI, rgba, UiPage, pressHouse, houseView;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      t = module.t;
+      language = module.language;
+    }, function (module) {
+      localDay = module.localDay;
+    }, function (module) {
+      wrapText = module.wrapText;
+    }, function (module) {
+      UI = module.UI;
+      rgba = module.rgba;
+      UiPage = module.UiPage;
+    }, function (module) {
+      pressHouse = module.pressHouse;
+      houseView = module.houseView;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "807b6ihNwRPM5WW0PjemHnt", "house-page", undefined); // The player's home (outline 6): Home (level, Comfort, Well Rested, moving up, a small drawing of the home),
+      /** Layout (design px, centre origin; agent's). */
+      var LAYOUT = {
+        tabsY: 486,
+        tabW: 220,
+        tabH: 88,
+        noteTop: 428,
+        rowTop: 300,
+        rowStep: 96,
+        rowH: 88,
+        pagerY: -380,
+        messageY: -450,
+        backY: -528,
+        noticeY: -592
+      };
+      var HousePage = exports('HousePage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(HousePage, _UiPage);
+        function HousePage(c, on, notice, tab) {
+          var _this;
+          if (notice === void 0) {
+            notice = '';
+          }
+          if (tab === void 0) {
+            tab = 'home';
+          }
+          _this = _UiPage.call(this) || this;
+          _this.message = '';
+          _this.page = 0;
+          _this.c = c;
+          _this.on = on;
+          _this.notice = notice;
+          _this.tab = tab;
+          return _this;
+        }
+
+        /** Debug handles for browser checks. */
+        var _proto = HousePage.prototype;
+        _proto.showTab = function showTab(tab) {
+          this.tab = tab;
+          this.page = 0;
+          this.message = '';
+          this.refresh();
+        };
+        _proto.press = function press(p) {
+          var r = pressHouse(this.c, p);
+          if (!r.ok) {
+            this.message = r.reason;
+            this.refresh();
+            return false;
+          }
+          this.c = r.value.character;
+          this.message = r.value.message;
+          this.notice = this.on.changed(this.c) ? '' : t('common.saveFailed');
+          this.refresh();
+          return true;
+        };
+        _proto.build = function build() {
+          var _this2 = this;
+          var v = houseView(this.c, this.tab, localDay(), this.page);
+          this.page = v.page;
+          var zh = language() === 'zh';
+          var L = LAYOUT;
+          this.label(v.title, 44, 0, 600, UI.gold);
+          this.label(v.sub, 26, 0, 552, UI.gold);
+          v.tabs.forEach(function (tb, i) {
+            return _this2.button((i - 1) * (L.tabW + 15), L.tabsY, L.tabW, L.tabH, tb.label, function () {
+              return _this2.showTab(tb.id);
+            }, {
+              selected: tb.selected,
+              size: 28
+            });
+          });
+          var noteBottom = this.block(wrapText(v.note, zh ? 54 : 60), 20, L.noteTop, UI.dim, 0);
+          if (this.tab === 'home') {
+            // The drawing sits between the note and the lines (drawExtra); the lines below it.
+            var y = 100;
+            v.lines.forEach(function (line, i) {
+              _this2.label(wrapText(line, zh ? 50 : 54), i === 0 ? 28 : 24, 0, y, i === 2 ? UI.green : i === 0 ? UI.gold : UI.text);
+              y -= i === 0 ? 54 : 46;
+            });
+            if (v.upgrade) this.button(0, -220, 620, 88, v.upgrade.label, function () {
+              return _this2.press({
+                kind: 'upgrade'
+              });
+            }, {
+              enabled: v.upgrade.enabled,
+              primary: v.upgrade.enabled,
+              size: 26
+            });
+          } else if (this.tab === 'furniture') {
+            var top = Math.min(L.rowTop, noteBottom - 50);
+            v.rows.forEach(function (r, i) {
+              var y = top - i * L.rowStep;
+              var l = _this2.leftLabel(wrapText(r.text, zh ? 38 : 42), 20, -345, y, r.inUse ? UI.gold : UI.text);
+              l.lineHeight = 24;
+              var press = r.press;
+              _this2.button(258, y, 188, L.rowH, r.button, function () {
+                if (press) _this2.press(press);
+              }, {
+                enabled: r.enabled,
+                size: 22
+              });
+            });
+            if (v.pages > 1) {
+              this.button(-220, L.pagerY, 120, L.rowH, '<', function () {
+                _this2.page -= 1;
+                _this2.message = '';
+                _this2.refresh();
+              }, {
+                enabled: v.page > 0
+              });
+              this.label(v.pageLine, 22, 0, L.pagerY, UI.text);
+              this.button(220, L.pagerY, 120, L.rowH, '>', function () {
+                _this2.page += 1;
+                _this2.message = '';
+                _this2.refresh();
+              }, {
+                enabled: v.page < v.pages - 1
+              });
+            }
+          } else {
+            v.training.forEach(function (r, i) {
+              var y = Math.min(260, noteBottom - 90) - i * 160;
+              var l = _this2.leftLabel(wrapText(r.text, zh ? 30 : 33), 22, -345, y, UI.text);
+              l.lineHeight = 28;
+              _this2.button(120, y, 145, L.rowH, r.train.label, function () {
+                return _this2.on.train(r.id);
+              }, {
+                enabled: r.train.enabled,
+                primary: r.train.enabled,
+                size: 24
+              });
+              _this2.button(275, y, 145, L.rowH, wrapText(r.buy.label, zh ? 10 : 11), function () {
+                return _this2.press({
+                  kind: 'equipment',
+                  id: r.id
+                });
+              }, {
+                enabled: r.buy.enabled,
+                size: 20
+              });
+            });
+          }
+          if (this.message) this.label(wrapText(this.message, 54), 22, 0, L.messageY, UI.cyan);
+          this.button(0, L.backY, 360, 88, t('common.backToTown'), function () {
+            return _this2.on.back();
+          }, {
+            primary: true,
+            size: 26
+          });
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, L.noticeY, UI.red);
+        }
+
+        /** Home tab: a small drawing of the home (a room, a house with a roof, a manor with two wings). */;
+        _proto.drawExtra = function drawExtra(g) {
+          if (this.tab !== 'home') return;
+          var lvl = this.c.home.level;
+          var cy = 215,
+            wall = rgba(120, 92, 66),
+            roof = rgba(150, 60, 50),
+            dark = rgba(40, 30, 26),
+            lit = rgba(255, 210, 110);
+          var box = function box(x, y, w, h) {
+            g.fillColor = wall;
+            g.rect(x - w / 2, y - h / 2, w, h);
+            g.fill();
+          };
+          var window = function window(x, y) {
+            g.fillColor = lit;
+            g.rect(x - 12, y - 12, 24, 24);
+            g.fill();
+          };
+          var roofOver = function roofOver(x, y, w, h) {
+            g.fillColor = roof;
+            g.moveTo(x - w / 2 - 14, y);
+            g.lineTo(x, y + h);
+            g.lineTo(x + w / 2 + 14, y);
+            g.close();
+            g.fill();
+          };
+          // Ground line.
+          g.fillColor = rgba(50, 60, 40);
+          g.rect(-220, cy - 72, 440, 8);
+          g.fill();
+          if (lvl >= 2) {
+            for (var _i = 0, _arr = [-1, 1]; _i < _arr.length; _i++) {
+              var sx = _arr[_i];
+              box(sx * 150, cy - 24, 100, 88);
+              window(sx * 150, cy - 18);
+              roofOver(sx * 150, cy + 20, 100, 30);
+            }
+          }
+          var w = lvl === 0 ? 150 : lvl === 1 ? 200 : 220,
+            h = lvl === 0 ? 92 : lvl === 1 ? 112 : 136;
+          box(0, cy - 68 + h / 2, w, h);
+          if (lvl >= 1) roofOver(0, cy - 68 + h, w, 56);else {
+            g.fillColor = dark;
+            g.rect(-w / 2 - 6, cy - 68 + h, w + 12, 10);
+            g.fill();
+          }
+          g.fillColor = dark;
+          g.rect(-18, cy - 68, 36, 58);
+          g.fill(); // the door
+          window(-w / 2 + 34, cy - 68 + h - 36);
+          window(w / 2 - 34, cy - 68 + h - 36);
+        };
+        _createClass(HousePage, [{
+          key: "character",
+          get: function get() {
+            return this.c;
+          }
+        }, {
+          key: "view",
+          get: function get() {
+            return houseView(this.c, this.tab, localDay(), this.page);
+          }
+        }]);
+        return HousePage;
       }(UiPage));
       cclegacy._RF.pop();
     }
@@ -13279,9 +16275,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './climb2.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './hint-model.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-view.ts', './pause-menu.ts', './player-pose.ts', './player-view.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './home-model.ts', './home-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './climb2.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './hint-model.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-view.ts', './pause-menu.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
@@ -19218,6 +22214,90 @@ System.register("chunks:///_virtual/portrait.ts", ['cc'], function (exports) {
   };
 });
 
+System.register("chunks:///_virtual/practice-list.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './floors.ts', './monsters.ts', './floors2.ts', './i18n.ts', './names.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, ZONES, FLOOR_MONSTERS, MONSTERS, zoneOf, t, zoneName, monsterName;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      ZONES = module.ZONES;
+    }, function (module) {
+      FLOOR_MONSTERS = module.FLOOR_MONSTERS;
+      MONSTERS = module.MONSTERS;
+    }, function (module) {
+      zoneOf = module.zoneOf;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      zoneName = module.zoneName;
+      monsterName = module.monsterName;
+    }],
+    execute: function () {
+      exports({
+        practiceGroupOf: practiceGroupOf,
+        practiceGroups: practiceGroups,
+        practiceMostButtons: practiceMostButtons
+      });
+      cclegacy._RF.push({}, "01b45atbxVIEprKPdimQfsL", "practice-list", undefined);
+      /** The groups in zone order; texts in the current language (build again after a language switch). */
+      function practiceGroups() {
+        var out = [];
+        var _loop = function _loop() {
+          var z = _step.value;
+          var ids = FLOOR_MONSTERS.filter(function (id) {
+            return zoneOf(MONSTERS[id].floor).id === z.id;
+          }).sort(function (a, b) {
+            return MONSTERS[a].floor - MONSTERS[b].floor;
+          });
+          if (!ids.length) return 1; // continue
+          out.push({
+            zone: z.id,
+            title: t('fight.pickZone', {
+              n: z.id,
+              name: zoneName(z.id),
+              from: z.fromFloor,
+              to: z.toFloor
+            }),
+            buttons: ids.map(function (id) {
+              return {
+                monsterId: id,
+                label: t('fight.pickButton', {
+                  floor: MONSTERS[id].floor,
+                  name: monsterName(id)
+                })
+              };
+            })
+          });
+        };
+        for (var _iterator = _createForOfIteratorHelperLoose(ZONES), _step; !(_step = _iterator()).done;) {
+          if (_loop()) continue;
+        }
+        return out;
+      }
+
+      /** The index (into practiceGroups()) of the group that lists this monster; 0 if none does. */
+      function practiceGroupOf(groups, monsterId) {
+        var i = groups.findIndex(function (g) {
+          return g.buttons.some(function (b) {
+            return b.monsterId === monsterId;
+          });
+        });
+        return i < 0 ? 0 : i;
+      }
+
+      /** The most buttons any group has (the page keeps "Back to town" below the longest list, so it never moves). */
+      function practiceMostButtons(groups) {
+        return Math.max.apply(Math, [0].concat(groups.map(function (g) {
+          return g.buttons.length;
+        })));
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/rarity-color.ts", ['cc', './gear-view.ts'], function (exports) {
   var cclegacy, Color, RARITY_RGB;
   return {
@@ -20913,8 +23993,8 @@ System.register("chunks:///_virtual/save-slot.ts", ['cc', './save.ts', './storag
   };
 });
 
-System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './combat.ts', './gear.ts', './run.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, cleanName, statPointsSpent, statPointsEarned, perkPointsSpent, APPEARANCE_KEYS, xpToNext, PERK_IDS, perkPointsEarned, SAVE_VERSION, GENDERS, RACES, CHARACTER, STAT_IDS, SKILL_UNLOCKS, PERKS, readInventory, readPiece, readRun;
+System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './combat.ts', './gear.ts', './home-state.ts', './guild2.ts', './run.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, cleanName, statPointsSpent, statPointsEarned, perkPointsSpent, APPEARANCE_KEYS, xpToNext, PERK_IDS, perkPointsEarned, SAVE_VERSION, GENDERS, RACES, CHARACTER, STAT_IDS, SKILL_UNLOCKS, PERKS, readInventory, readPiece, readHome, readGuild, emptyHome, emptyGuild, isAchievementId, isQuestId, readRun;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -20942,6 +24022,14 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
     }, function (module) {
       readInventory = module.readInventory;
       readPiece = module.readPiece;
+    }, function (module) {
+      readHome = module.readHome;
+      readGuild = module.readGuild;
+      emptyHome = module.emptyHome;
+      emptyGuild = module.emptyGuild;
+    }, function (module) {
+      isAchievementId = module.isAchievementId;
+      isQuestId = module.isQuestId;
     }, function (module) {
       readRun = module.readRun;
     }],
@@ -20975,6 +24063,13 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
               potions: 0
             },
             run: null
+          }) : old;
+        },
+        // 3 -> 4: the home and the guild hall arrive; an old character has a bare room and no records.
+        3: function _(old) {
+          return isObject(old) ? _extends({}, old, {
+            home: emptyHome(),
+            guild: emptyGuild()
           }) : old;
         }
       };
@@ -21083,6 +24178,9 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
         if (goldN === null) return bad('gold');
         var gold = clampInt(goldN, 0, CHARACTER.goldMax);
         var inventory = readInventory(d.inventory);
+        // The home and the guild (version 4) are read gently: anything wrong is dropped or clamped, never the character.
+        var home = readHome(d.home, highestFloorCleared);
+        var guild = readGuild(d.guild, isQuestId, isAchievementId);
         var c = {
           name: name,
           gender: d.gender,
@@ -21098,7 +24196,9 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
           highestFloorCleared: highestFloorCleared,
           gold: gold,
           inventory: inventory,
-          run: null
+          run: null,
+          home: home,
+          guild: guild
         };
         c.run = readRun(d.run, c, readPieceSpec);
         return {
@@ -21622,8 +24722,8 @@ System.register("chunks:///_virtual/scene-projection.ts", ['cc'], function (expo
   };
 });
 
-System.register("chunks:///_virtual/scene-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './scene-model.ts', './scene-projection.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Graphics, Color, Node, Layers, UITransform, FIGHT_SCENE, FIGHT_LAYOUT, layerShift, LAYER_DEPTH, skyBands, backdropLayers, floorBands, floorLines, horizonY;
+System.register("chunks:///_virtual/scene-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './arena-looks.ts', './config.ts', './scene-model.ts', './scene-projection.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Graphics, Color, Node, Layers, UITransform, sceneForZone, arenaProps, FIGHT_SCENE, FIGHT_LAYOUT, layerShift, LAYER_DEPTH, skyBands, backdropLayers, floorBands, floorLines, horizonY;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -21636,6 +24736,9 @@ System.register("chunks:///_virtual/scene-view.ts", ['./rollupPluginModLoBabelHe
       Node = module.Node;
       Layers = module.Layers;
       UITransform = module.UITransform;
+    }, function (module) {
+      sceneForZone = module.sceneForZone;
+      arenaProps = module.arenaProps;
     }, function (module) {
       FIGHT_SCENE = module.FIGHT_SCENE;
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
@@ -21727,10 +24830,19 @@ System.register("chunks:///_virtual/scene-view.ts", ['./rollupPluginModLoBabelHe
           this.vignette = void 0;
           this.level = null;
           this.lastCam = null;
+          /** The scene with the zone's colours (arena-looks.ts); the zone's props are drawn with the walls. */
+          this.sc = FIGHT_SCENE;
+          this.zone = 0;
         }
         var _proto = SceneView.prototype;
-        /** `parent` = the arena (it shakes); `top` = the page root, for the vignette over the arena and under the labels. */
-        _proto.build = function build(parent, top) {
+        /** `parent` = the arena (it shakes); `top` = the page root, for the vignette over the arena and under the labels.
+         * `zone` = the Abyss zone whose look the arena takes (0 = the plain cave: practice, the tutorial). */
+        _proto.build = function build(parent, top, zone) {
+          if (zone === void 0) {
+            zone = 0;
+          }
+          this.zone = zone;
+          this.sc = sceneForZone(FIGHT_SCENE, zone);
           // Back to front: sky, far ridge, floor, the walls standing on the floor, vignette.
           this.sky = graphicsNode(parent, 'scene-sky');
           this.layers.push({
@@ -21762,7 +24874,7 @@ System.register("chunks:///_virtual/scene-view.ts", ['./rollupPluginModLoBabelHe
           }
           for (var _iterator = _createForOfIteratorHelperLoose(this.layers), _step; !(_step = _iterator()).done;) {
             var l = _step.value;
-            var s = layerShift(FIGHT_SCENE, LAYER_DEPTH[l.name], cam);
+            var s = layerShift(this.sc, LAYER_DEPTH[l.name], cam);
             l.g.node.setPosition(s.x, s.y, 0);
           }
           var last = this.lastCam;
@@ -21781,24 +24893,27 @@ System.register("chunks:///_virtual/scene-view.ts", ['./rollupPluginModLoBabelHe
         };
         _proto.drawSky = function drawSky() {
           var g = this.sky,
-            hz = horizonY(FIGHT_SCENE);
+            hz = horizonY(this.sc);
           g.clear();
           // Overscan: the arena shakes and the camera bobs, so the sky reaches a little past the edges.
           // Exactly the design height (a tall phone shows the page's dark bands above and below, as on every page).
-          this.fillBands(g, skyBands(FIGHT_SCENE, hz - 30, FIGHT_LAYOUT.halfH), FIGHT_LAYOUT.halfW + 40);
+          this.fillBands(g, skyBands(this.sc, hz - 30, FIGHT_LAYOUT.halfH), FIGHT_LAYOUT.halfW + 40);
           // A faint glow over the abyss at the horizon.
           for (var i = 0; i < 5; i++) {
-            g.fillColor = rgba(FIGHT_SCENE.colors.glow, 18 - i * 3);
+            g.fillColor = rgba(this.sc.colors.glow, 18 - i * 3);
             g.ellipse(0, hz, 160 + i * 70, 22 + i * 12);
             g.fill();
           }
         };
         _proto.drawLayers = function drawLayers(level) {
+          var _this = this;
           var polys = {};
-          for (var _iterator3 = _createForOfIteratorHelperLoose(backdropLayers(FIGHT_SCENE, level)), _step3; !(_step3 = _iterator3()).done;) {
+          for (var _iterator3 = _createForOfIteratorHelperLoose(backdropLayers(this.sc, level)), _step3; !(_step3 = _iterator3()).done;) {
             var l = _step3.value;
             polys[l.name] = l.polys;
           }
+          // The zone's props stand with the walls (only at 'full', like the walls; drawn once per level, never per frame).
+          if (polys.walls) polys.walls = polys.walls.concat(arenaProps(this.sc, this.zone));
           var _loop = function _loop() {
             var l = _step4.value;
             var g = l.g;
@@ -21816,7 +24931,7 @@ System.register("chunks:///_virtual/scene-view.ts", ['./rollupPluginModLoBabelHe
             }
             // A lighter rim along the ridge top reads as rock lit from the abyss below the horizon.
             if (l.name === 'ridge' && polys.ridge) {
-              g.strokeColor = rgba(FIGHT_SCENE.colors.glow, 70);
+              g.strokeColor = rgba(_this.sc.colors.glow, 70);
               g.lineWidth = 2;
               var pts = polys.ridge[0].pts;
               for (var i = 1; i < pts.length - 1; i++) i === 1 ? g.moveTo(pts[i].x, pts[i].y) : g.lineTo(pts[i].x, pts[i].y);
@@ -21830,14 +24945,14 @@ System.register("chunks:///_virtual/scene-view.ts", ['./rollupPluginModLoBabelHe
         _proto.drawFloor = function drawFloor(cam, level) {
           var g = this.floor;
           g.clear();
-          this.fillBands(g, floorBands(FIGHT_SCENE, cam, -FIGHT_LAYOUT.halfH), FIGHT_LAYOUT.halfW + 40);
+          this.fillBands(g, floorBands(this.sc, cam, -FIGHT_LAYOUT.halfH), FIGHT_LAYOUT.halfW + 40);
           g.lineWidth = 2;
-          for (var _iterator6 = _createForOfIteratorHelperLoose(floorLines(FIGHT_SCENE, cam, level)), _step6; !(_step6 = _iterator6()).done;) {
+          for (var _iterator6 = _createForOfIteratorHelperLoose(floorLines(this.sc, cam, level)), _step6; !(_step6 = _iterator6()).done;) {
             var s = _step6.value;
             if (s.alpha <= 0.01) continue;
             var c = clipToScreen(s.x0, s.y0, s.x1, s.y1);
             if (!c) continue;
-            g.strokeColor = rgba(FIGHT_SCENE.colors.floorLine, 255 * s.alpha * 0.8);
+            g.strokeColor = rgba(this.sc.colors.floorLine, 255 * s.alpha * 0.8);
             g.moveTo(c[0], c[1]);
             g.lineTo(c[2], c[3]);
             g.stroke();
@@ -21852,7 +24967,7 @@ System.register("chunks:///_virtual/scene-view.ts", ['./rollupPluginModLoBabelHe
             w = 22;
           for (var i = 0; i < steps; i++) {
             var inset = i * w + w / 2;
-            g.strokeColor = rgba(FIGHT_SCENE.colors.vignette, 70 * Math.pow(1 - i / steps, 1.6));
+            g.strokeColor = rgba(this.sc.colors.vignette, 70 * Math.pow(1 - i / steps, 1.6));
             g.lineWidth = w;
             g.rect(-FIGHT_LAYOUT.halfW + inset, -FIGHT_LAYOUT.halfH + inset, (FIGHT_LAYOUT.halfW - inset) * 2, (FIGHT_LAYOUT.halfH - inset) * 2);
             g.stroke();
@@ -23135,7 +26250,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "town.character": "Character",
         "town.characterPoints": "Character (points to spend)",
         "town.practice": "Practice",
-        "town.home": "Home",
+        "town.home": "Title screen",
         // ---- Abyss gate page (pages/gate) ----
         "gate.title": "The Abyss gate",
         "gate.startAt": "Start at floor {floor}",
@@ -23471,7 +26586,151 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "tutorial.done.town.text": "Well done! That is all you need for floor 1.\nThe Abyss gate is in the town.\nHow to play on the home page shows this again.",
         "tutorial.done.town.button": "To the town",
         "tutorial.done.home.text": "Well done! That is every move there is.\nHow to play shows this again any time.",
-        "tutorial.done.home.button": "Back to the title"
+        "tutorial.done.home.button": "Back to the title",
+        // ---- Practice list by zone (pages/fight/practice-list.ts; the arrows change the zone) ----
+        "fight.pickTitleZones": "or pick a monster (arrows change the zone):",
+        "fight.pickZone": "Zone {n}: {name} (floors {from} to {to})",
+        // ---- Home, training, guild hall, leaderboard (outline 6 and 7; pages/house, pages/guild) ----
+        "town.house": "Your home",
+        "town.guild": "Guild hall",
+        "town.guildRewards": "Guild hall ({n} to take)",
+        "town.board": "Leaderboard",
+        "house.title": "Your home",
+        "house.sub": "Gold {gold}",
+        "house.tab.home": "Home",
+        "house.tab.furniture": "Furniture",
+        "house.tab.training": "Training",
+        "house.level.room": "Small room",
+        "house.level.house": "House",
+        "house.level.manor": "Manor",
+        "house.levelLine": "{level} · {used}/{slots} places used",
+        "house.comfort": "Comfort {n}",
+        "house.rested": "Well Rested: +{pct}% max HP on your Abyss runs",
+        "house.notRested": "Not Well Rested yet",
+        "house.nextRested": "{need} more Comfort: +{pct}% max HP",
+        "house.maxRested": "The best rest there is.",
+        "house.trained": "From training: {list}",
+        "house.trainedNone": "From training: nothing yet",
+        "house.upgrade": "Move to a {level}: {gold} gold",
+        "house.upgradeTop": "Your manor is the finest home in Karaya.",
+        "house.upgraded": "You moved into your {level}.",
+        "house.homeNote": "Furniture gives Comfort. At 100 and 300 Comfort you start every run Well Rested. A bigger home has more places and finer pieces.",
+        "house.furnNote": "Places {used}/{slots} · Comfort {comfort}. The merchant delivers; some pieces are only found in the Abyss.",
+        "house.furnRow": "{name} · Comfort +{comfort}",
+        "house.floorRow": "{name} (floor) · Comfort +{comfort}",
+        "house.setTag": "{set} ({n} pieces: +{bonus})",
+        "house.foundTag": "found by clearing floor {floor}",
+        "house.buy": "{gold} gold",
+        "house.place": "Place",
+        "house.remove": "Put away",
+        "house.lay": "Lay",
+        "house.laid": "Laid",
+        "house.needs.house": "Needs a house",
+        "house.needs.manor": "Needs a manor",
+        "house.floorButton": "Floor {floor}",
+        "house.bought": "Bought: {what}",
+        "house.placedMsg": "{what} is placed.",
+        "house.removedMsg": "{what} is put away.",
+        "house.laidMsg": "{what} is laid.",
+        "house.noPlace": "No free place: put a piece away first.",
+        "house.noGold": "Not enough gold.",
+        "house.trainNote": "Each piece opens a short game (10 to 20 seconds). Half the best score or more gives permanent stat points; {n} sessions a day each.",
+        "house.tier": "Tier {n} (up to +{gain})",
+        "house.noTier": "Not bought yet",
+        "house.left": "{n}/{max} left today",
+        "house.trainRow": "{name} · {stat}\n{tier}\n{left}",
+        "house.train": "Train",
+        "house.buyEq": "Buy {gold}",
+        "house.improveEq": "Up {gold}",
+        "house.eqTop": "Best",
+        "house.eqBought": "{what}: tier {n}.",
+        "furniture.stool.name": "Stool",
+        "furniture.candleShelf.name": "Candle shelf",
+        "furniture.rug.name": "Woven rug",
+        "furniture.woodenBed.name": "Wooden bed",
+        "furniture.armchair.name": "Armchair",
+        "furniture.bookcase.name": "Bookcase",
+        "furniture.fireplace.name": "Fireplace",
+        "furniture.elvenBench.name": "Elven bench",
+        "furniture.elvenPlanter.name": "Elven planter",
+        "furniture.elvenArch.name": "Elven arch",
+        "furniture.elvenFountain.name": "Elven fountain",
+        "furniture.bathtub.name": "Bathtub",
+        "furniture.canopyBed.name": "Canopy bed",
+        "furniture.wardenBanner.name": "Warden's banner",
+        "furniture.thornTrophy.name": "Thornback trophy",
+        "furniture.glowcapLamp.name": "Glowcap lamp",
+        "furniture.drownedChest.name": "Drowned chest",
+        "furniture.frostCrystal.name": "Frost crystal",
+        "furniture.planks.name": "Bare planks",
+        "furniture.oak.name": "Oak floor",
+        "furniture.hickory.name": "Hickory floor",
+        "furniture.stoneTile.name": "Stone tile floor",
+        "furnitureSet.elvenGarden": "Elven Garden",
+        "training.dummy.name": "Training dummy",
+        "training.fencing.name": "Fencing target",
+        "training.desk.name": "Study desk",
+        "train.how.swipe": "Swipe the way each arrow points, before the next one comes. Fast = 2 points.",
+        "train.how.stab": "The bullseye swings across. Tap when it is in the middle (a stab).",
+        "train.how.memory": "Remember the combo. When it hides, repeat it: swipe the arrows, ● = tap the middle.",
+        "train.start": "Start",
+        "train.stop": "Stop",
+        "train.stopNote": "Stop ends the session: it counts.",
+        "train.score": "Score {score} / {max}",
+        "train.great": "Great!",
+        "train.good": "Good",
+        "train.ok": "OK",
+        "train.miss": "Miss",
+        "train.watch": "Remember it!",
+        "train.yourTurn": "Your turn",
+        "train.result": "Score {score} / {max} ({pct}%)",
+        "train.gain": "{stat} +{n} for good",
+        "train.noGain": "No stat point this time: {need} points or more gives one.",
+        "train.best": "Best {n}",
+        "train.again": "Again ({n} left)",
+        "train.back": "Back home",
+        "train.noSessions": "No sessions left today on this one.",
+        "guild.title": "Guild hall",
+        "guild.tab.quests": "Today",
+        "guild.tab.ach": "Achievements",
+        "guild.questsNote": "Three new quests every day. Runs and training count when they end.",
+        "guild.achNote": "Each achievement pays once.",
+        "guild.q.duelsWon": "Win duels",
+        "guild.q.floorsCleared": "Clear floors",
+        "guild.q.runs": "Finish runs",
+        "guild.q.trainings": "Training sessions",
+        "guild.questLine": "{what}: {have}/{need}",
+        "guild.a.deepestFloor": "Clear floor {need}",
+        "guild.a.level": "Reach level {need}",
+        "guild.a.totalDuelsWon": "Win {need} duels in all",
+        "guild.a.homeLevel": "Move into a {level}",
+        "guild.a.comfort": "Reach {need} Comfort",
+        "guild.a.trained": "Earn {need} stat points by training",
+        "guild.achLine": "{what} ({have}/{need})",
+        "guild.take": "Take {gold}",
+        "guild.reward": "{gold} gold",
+        "guild.taken": "Taken",
+        "guild.got": "+{gold} gold",
+        "guild.records": "Runs {runs} · duels won {duels} · training {trainings}",
+        "guild.bestRun": "Best run: {floors} floors, {duels} duels",
+        "board.title": "Leaderboard",
+        "board.sub": "Deepest floor cleared",
+        "board.sampleNote": "WeChat friends will show here. Until then these are sample adventurers, not real players.",
+        "board.you": "{name} (you)",
+        "board.sample": "{name} · sample",
+        "board.floor": "Floor {n}",
+        "board.records": "Your records",
+        "board.training": "Best training: {list}",
+        "board.rival.0": "Brann",
+        "board.rival.1": "Sela",
+        "board.rival.2": "Odo",
+        "board.rival.3": "Mirelle",
+        "board.rival.4": "Tavish",
+        "board.rival.5": "Yuna",
+        "board.rival.6": "Korrin",
+        "board.rival.7": "Isolde",
+        "board.rival.8": "Dagna",
+        "sheet.statTitleTrained": "{stat} {n} (+{trained} from training)"
       });
       cclegacy._RF.pop();
     }
@@ -24357,15 +27616,159 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "tutorial.done.town.text": "干得好！第 1 层需要的都学会了。\n深渊之门在城镇里。\n首页的“怎么玩”可以再看一遍。",
         "tutorial.done.town.button": "去城镇",
         "tutorial.done.home.text": "干得好！所有招式都学会了。\n“怎么玩”随时可以再看。",
-        "tutorial.done.home.button": "回到首页"
+        "tutorial.done.home.button": "回到首页",
+        // ---- Practice list by zone (pages/fight/practice-list.ts; the arrows change the zone) ----
+        "fight.pickTitleZones": "或选一个对手（箭头切换区域）：",
+        "fight.pickZone": "区域 {n}：{name}（第 {from} 到 {to} 层）",
+        // ---- 家、训练、公会大厅、排行榜（大纲第 6、7 节；pages/house、pages/guild） ----
+        "town.house": "我的家",
+        "town.guild": "公会大厅",
+        "town.guildRewards": "公会大厅（{n} 个奖励可领）",
+        "town.board": "排行榜",
+        "house.title": "我的家",
+        "house.sub": "金币 {gold}",
+        "house.tab.home": "住所",
+        "house.tab.furniture": "家具",
+        "house.tab.training": "训练",
+        "house.level.room": "小屋",
+        "house.level.house": "房子",
+        "house.level.manor": "庄园",
+        "house.levelLine": "{level} · 已摆 {used}/{slots} 件",
+        "house.comfort": "舒适度 {n}",
+        "house.rested": "休息充足：下潜时生命上限 +{pct}%",
+        "house.notRested": "还没有休息充足",
+        "house.nextRested": "再要 {need} 舒适度：生命上限 +{pct}%",
+        "house.maxRested": "已经休息得最好了。",
+        "house.trained": "训练得到：{list}",
+        "house.trainedNone": "训练得到：还没有",
+        "house.upgrade": "搬进{level}：{gold} 金币",
+        "house.upgradeTop": "你的庄园是 Karaya 最好的家。",
+        "house.upgraded": "你搬进了{level}。",
+        "house.homeNote": "家具带来舒适度。舒适度到 100 和 300 时，每次下潜都休息充足。家越大，能摆的家具越多、越好。",
+        "house.furnNote": "已摆 {used}/{slots} 件 · 舒适度 {comfort}。商人送货上门；有些家具只能在深渊里找到。",
+        "house.furnRow": "{name} · 舒适度 +{comfort}",
+        "house.floorRow": "{name}（地板）· 舒适度 +{comfort}",
+        "house.setTag": "{set}（{n} 件齐：+{bonus}）",
+        "house.foundTag": "打通第 {floor} 层后得到",
+        "house.buy": "{gold} 金币",
+        "house.place": "摆上",
+        "house.remove": "收起",
+        "house.lay": "铺上",
+        "house.laid": "已铺",
+        "house.needs.house": "要房子",
+        "house.needs.manor": "要庄园",
+        "house.floorButton": "第 {floor} 层",
+        "house.bought": "买了：{what}",
+        "house.placedMsg": "{what}摆好了。",
+        "house.removedMsg": "{what}收起来了。",
+        "house.laidMsg": "{what}铺好了。",
+        "house.noPlace": "没有空位：先收起一件。",
+        "house.noGold": "金币不够。",
+        "house.trainNote": "每件器材是一个小游戏（10 到 20 秒）。得到最高分的一半或更多，就有永久的属性点；每件每天 {n} 次。",
+        "house.tier": "{n} 级（最多 +{gain}）",
+        "house.noTier": "还没买",
+        "house.left": "今天还剩 {n}/{max} 次",
+        "house.trainRow": "{name} · {stat}\n{tier}\n{left}",
+        "house.train": "训练",
+        "house.buyEq": "买 {gold}",
+        "house.improveEq": "升级 {gold}",
+        "house.eqTop": "最好",
+        "house.eqBought": "{what}：{n} 级。",
+        "furniture.stool.name": "凳子",
+        "furniture.candleShelf.name": "烛台架",
+        "furniture.rug.name": "编织地毯",
+        "furniture.woodenBed.name": "木床",
+        "furniture.armchair.name": "扶手椅",
+        "furniture.bookcase.name": "书柜",
+        "furniture.fireplace.name": "壁炉",
+        "furniture.elvenBench.name": "精灵长椅",
+        "furniture.elvenPlanter.name": "精灵花架",
+        "furniture.elvenArch.name": "精灵拱门",
+        "furniture.elvenFountain.name": "精灵喷泉",
+        "furniture.bathtub.name": "浴缸",
+        "furniture.canopyBed.name": "四柱床",
+        "furniture.wardenBanner.name": "守卫的旗帜",
+        "furniture.thornTrophy.name": "荆背战利品",
+        "furniture.glowcapLamp.name": "荧光菇灯",
+        "furniture.drownedChest.name": "沉水宝箱",
+        "furniture.frostCrystal.name": "霜冻水晶",
+        "furniture.planks.name": "旧木板",
+        "furniture.oak.name": "橡木地板",
+        "furniture.hickory.name": "山核桃木地板",
+        "furniture.stoneTile.name": "石砖地板",
+        "furnitureSet.elvenGarden": "精灵花园",
+        "training.dummy.name": "训练假人",
+        "training.fencing.name": "击剑靶",
+        "training.desk.name": "书桌",
+        "train.how.swipe": "按每个箭头的方向划，要在下一个出来之前。快 = 2 分。",
+        "train.how.stab": "靶心左右摆动。它到正中间时点一下（刺击）。",
+        "train.how.memory": "记住连招。它藏起来后照着做：箭头就划，● 就点中间。",
+        "train.start": "开始",
+        "train.stop": "停止",
+        "train.stopNote": "停止就结束这一次：会算一次。",
+        "train.score": "得分 {score} / {max}",
+        "train.great": "漂亮！",
+        "train.good": "不错",
+        "train.ok": "还行",
+        "train.miss": "失误",
+        "train.watch": "记住！",
+        "train.yourTurn": "轮到你",
+        "train.result": "得分 {score} / {max}（{pct}%）",
+        "train.gain": "{stat} 永久 +{n}",
+        "train.noGain": "这次没有属性点：要 {need} 分或更多。",
+        "train.best": "最好 {n}",
+        "train.again": "再来（还剩 {n} 次）",
+        "train.back": "回家",
+        "train.noSessions": "这件器材今天的次数用完了。",
+        "guild.title": "公会大厅",
+        "guild.tab.quests": "今日任务",
+        "guild.tab.ach": "成就",
+        "guild.questsNote": "每天三个新任务。下潜和训练结束时才算。",
+        "guild.achNote": "每个成就只领一次奖励。",
+        "guild.q.duelsWon": "打赢战斗",
+        "guild.q.floorsCleared": "打通楼层",
+        "guild.q.runs": "完成下潜",
+        "guild.q.trainings": "训练次数",
+        "guild.questLine": "{what}：{have}/{need}",
+        "guild.a.deepestFloor": "打通第 {need} 层",
+        "guild.a.level": "达到 {need} 级",
+        "guild.a.totalDuelsWon": "一共打赢 {need} 场",
+        "guild.a.homeLevel": "搬进{level}",
+        "guild.a.comfort": "舒适度达到 {need}",
+        "guild.a.trained": "训练得到 {need} 个属性点",
+        "guild.achLine": "{what}（{have}/{need}）",
+        "guild.take": "领 {gold}",
+        "guild.reward": "{gold} 金币",
+        "guild.taken": "已领取",
+        "guild.got": "+{gold} 金币",
+        "guild.records": "下潜 {runs} 次 · 打赢 {duels} 场 · 训练 {trainings} 次",
+        "guild.bestRun": "最好的一次下潜：{floors} 层，{duels} 场",
+        "board.title": "排行榜",
+        "board.sub": "打通的最深层",
+        "board.sampleNote": "以后这里显示微信好友。现在是示例冒险者，不是真人。",
+        "board.you": "{name}（你）",
+        "board.sample": "{name} · 示例",
+        "board.floor": "第 {n} 层",
+        "board.records": "你的记录",
+        "board.training": "训练最好成绩：{list}",
+        "board.rival.0": "布兰",
+        "board.rival.1": "塞拉",
+        "board.rival.2": "奥多",
+        "board.rival.3": "米蕾尔",
+        "board.rival.4": "塔维什",
+        "board.rival.5": "尤娜",
+        "board.rival.6": "科林",
+        "board.rival.7": "伊索尔德",
+        "board.rival.8": "达格娜",
+        "sheet.statTitleTrained": "{stat} {n}（训练 +{trained}）"
       });
       cclegacy._RF.pop();
     }
   };
 });
 
-System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './character2.ts', './names.ts', './gear2.ts', './gear-view.ts', './town-text.ts'], function (exports) {
-  var cclegacy, xpToNext, CHARACTER, raceName, genderName, SLOT_IDS, GEAR, fightNumbers, TOWN_TEXT;
+System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './character2.ts', './names.ts', './gear2.ts', './gear-view.ts', './guild2.ts', './town-text.ts'], function (exports) {
+  var cclegacy, xpToNext, CHARACTER, raceName, genderName, SLOT_IDS, GEAR, fightNumbers, guildRewardsWaiting, TOWN_TEXT;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -24382,12 +27785,19 @@ System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './
     }, function (module) {
       fightNumbers = module.fightNumbers;
     }, function (module) {
+      guildRewardsWaiting = module.guildRewardsWaiting;
+    }, function (module) {
       TOWN_TEXT = module.TOWN_TEXT;
     }],
     execute: function () {
       exports('townView', townView);
       cclegacy._RF.push({}, "baaeavJ37FLv7zW/TSwvSCC", "town-model", undefined);
-      function townView(c) {
+      /** `day` = today (pages/common/day.ts localDay): the guild hall's button counts the rewards waiting. */
+      function townView(c, day) {
+        if (day === void 0) {
+          day = 0;
+        }
+        var waiting = guildRewardsWaiting(c, day);
         var next = xpToNext(c.level);
         var atCap = c.level >= CHARACTER.levelCap;
         var nums = fightNumbers(c);
@@ -24431,10 +27841,21 @@ System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './
             id: 'character',
             label: points ? TOWN_TEXT.characterPoints : TOWN_TEXT.character,
             primary: !!points
+          }, {
+            id: 'house',
+            label: TOWN_TEXT.house,
+            primary: false
+          }, {
+            id: 'guild',
+            label: waiting > 0 ? TOWN_TEXT.guildRewards(waiting) : TOWN_TEXT.guild,
+            primary: waiting > 0
           }],
           small: [{
             id: 'practice',
             label: TOWN_TEXT.practice
+          }, {
+            id: 'board',
+            label: TOWN_TEXT.board
           }, {
             id: 'home',
             label: TOWN_TEXT.home
@@ -24446,14 +27867,18 @@ System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './
   };
 });
 
-System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './hit.ts', './portrait.ts', './ui-page.ts', './town-model.ts'], function (exports) {
-  var _inheritsLoose, _createClass, cclegacy, wrapText, drawPortrait, UI, rgba, UiPage, townView;
+System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './day.ts', './hit.ts', './portrait.ts', './ui-page.ts', './town-model.ts'], function (exports) {
+  var _inheritsLoose, _createClass, cclegacy, language, localDay, wrapText, drawPortrait, UI, rgba, UiPage, townView;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
       _createClass = module.createClass;
     }, function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      language = module.language;
+    }, function (module) {
+      localDay = module.localDay;
     }, function (module) {
       wrapText = module.wrapText;
     }, function (module) {
@@ -24488,7 +27913,7 @@ System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHel
         };
         _proto.build = function build() {
           var _this2 = this;
-          var v = townView(this.c);
+          var v = townView(this.c, localDay());
           this.label(v.title, 56, 0, 600, UI.gold);
           this.label(v.subtitle, 24, 0, 552, UI.dim);
           this.leftLabel(v.nameLine, 24, -150, 490, UI.text);
@@ -24498,22 +27923,34 @@ System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHel
           this.leftLabel(v.purseLine, 22, -150, 316, UI.gold);
           this.leftLabel(v.deepestLine, 20, -150, 280, UI.dim);
           if (v.pointsLine) this.label(v.pointsLine, 22, 0, 222, UI.cyan);
-          v.places.forEach(function (p, i) {
-            return _this2.button(0, 150 - i * 100, 500, 86, p.label, function () {
+          // The gate full width; the other places in two columns (a long label wraps inside its button); the small row.
+          var _v$places = v.places,
+            gate = _v$places[0],
+            rest = _v$places.slice(1);
+          this.button(0, 150, 500, 88, gate.label, function () {
+            return _this2.press(gate.id);
+          }, {
+            primary: gate.primary,
+            size: 30
+          });
+          rest.forEach(function (p, i) {
+            var x = i % 2 === 0 ? -182 : 182,
+              y = 50 - Math.floor(i / 2) * 100;
+            _this2.button(x, y, 348, 88, wrapText(p.label, language() === 'zh' ? 24 : 26), function () {
               return _this2.press(p.id);
             }, {
               primary: p.primary,
-              size: 28
+              size: 24
             });
           });
           v.small.forEach(function (p, i) {
-            return _this2.button(i === 0 ? -130 : 130, -360, 230, 70, p.label, function () {
+            return _this2.button((i - 1) * 240, -272, 226, 88, p.label, function () {
               return _this2.press(p.id);
             }, {
               size: 24
             });
           });
-          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -450, UI.red);
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -370, UI.red);
         };
         _proto.drawExtra = function drawExtra(g) {
           var v = townView(this.c);
@@ -24533,7 +27970,7 @@ System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHel
         _createClass(TownPage, [{
           key: "view",
           get: function get() {
-            return townView(this.c);
+            return townView(this.c, localDay());
           }
         }]);
         return TownPage;
@@ -24642,6 +28079,20 @@ System.register("chunks:///_virtual/town-text.ts", ['cc', './i18n.ts'], function
         },
         get home() {
           return t('town.home');
+        },
+        get house() {
+          return t('town.house');
+        },
+        get guild() {
+          return t('town.guild');
+        },
+        guildRewards: function guildRewards(n) {
+          return t('town.guildRewards', {
+            n: n
+          });
+        },
+        get board() {
+          return t('town.board');
         }
       });
       cclegacy._RF.pop();
@@ -24817,6 +28268,929 @@ System.register("chunks:///_virtual/town.ts", ['./rollupPluginModLoBabelHelpers.
         out.gold -= MERCHANT.potionPrice;
         out.inventory.potions += 1;
         return ok(out);
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/training-model.ts", ['cc', './home2.ts', './home.ts', './i18n.ts', './names.ts', './training.ts', './house-model.ts'], function (exports) {
+  var cclegacy, TRAINING, TRAINING_RULES, sessionsLeft, t, statShort, memoryPhase, trainingName;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      TRAINING = module.TRAINING;
+      TRAINING_RULES = module.TRAINING_RULES;
+    }, function (module) {
+      sessionsLeft = module.sessionsLeft;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      statShort = module.statShort;
+    }, function (module) {
+      memoryPhase = module.memoryPhase;
+    }, function (module) {
+      trainingName = module.trainingName;
+    }],
+    execute: function () {
+      exports({
+        againLabel: againLabel,
+        feedbackWord: feedbackWord,
+        memoryHint: memoryHint,
+        memorySlots: memorySlots,
+        resultLines: resultLines,
+        scoreForPoint: scoreForPoint,
+        trainHow: trainHow,
+        trainTitle: trainTitle,
+        trainingDefOf: trainingDefOf
+      });
+      cclegacy._RF.push({}, "31ebeyDQUtKiLn0H2yQ6yku", "training-model", undefined); // The training page's words and what it shows, without the engine (tested by games/karaya/tests/house-pages.test.ts):
+      var TRAIN_GLYPH = exports('TRAIN_GLYPH', {
+        N: '↑',
+        NE: '↗',
+        E: '→',
+        SE: '↘',
+        S: '↓',
+        SW: '↙',
+        W: '←',
+        NW: '↖',
+        C: '●'
+      });
+
+      /** Where the game is drawn (design px, centre origin; agent's). */
+      var TRAIN_LAYOUT = exports('TRAIN_LAYOUT', {
+        centreX: 0,
+        centreY: 80,
+        /** Fencing target: half the bullseye's swing. */
+        swingPx: 280,
+        /** Memory: the combo's symbols, this far apart. */
+        symbolGap: 120,
+        /** Touches that start below this y belong to the buttons, never to the game. */
+        buttonsBelowY: -430
+      });
+      function trainingDefOf(id) {
+        return TRAINING.find(function (x) {
+          return x.id === id;
+        });
+      }
+      function trainTitle(id) {
+        return trainingName(id) + ' · ' + statShort(trainingDefOf(id).stat);
+      }
+      function trainHow(id) {
+        return t('train.how.' + trainingDefOf(id).game);
+      }
+      function feedbackWord(f) {
+        return f.grade === 'step' ? '' : t('train.' + f.grade);
+      }
+
+      /** The memory game's hint line now ('' when nothing to say). */
+      function memoryHint(s) {
+        if (s.game !== 'memory' || s.done) return '';
+        var r = s.rounds[s.round];
+        if (!r) return '';
+        var ph = memoryPhase(r, s.timeMs);
+        return ph === 'show' ? t('train.watch') : ph === 'answer' ? t('train.yourTurn') : '';
+      }
+
+      /** What the memory game's symbol slots show now: the combo while shown, then the right inputs so far and '?'. */
+      function memorySlots(s) {
+        if (s.game !== 'memory' || s.done) return [];
+        var r = s.rounds[s.round];
+        if (!r) return [];
+        var ph = memoryPhase(r, s.timeMs);
+        if (ph === 'wait') return [];
+        if (ph === 'show') return r.seq.map(function (x) {
+          return TRAIN_GLYPH[x];
+        });
+        return r.seq.map(function (x, i) {
+          return i < r.entered ? TRAIN_GLYPH[x] : '?';
+        });
+      }
+
+      /** The score a session needs for one stat point (half the best, rounded up). */
+      function scoreForPoint(maxScore) {
+        return Math.ceil(maxScore * TRAINING_RULES.goodShare);
+      }
+
+      /** The lines after a session: the score, what it gave, the best. */
+      function resultLines(o, id) {
+        var g = o.game;
+        var lines = [t('train.result', {
+          score: g.score,
+          max: g.maxScore,
+          pct: Math.round(o.share * 100)
+        })];
+        lines.push(o.gain > 0 ? t('train.gain', {
+          stat: statShort(trainingDefOf(id).stat),
+          n: o.gain
+        }) : t('train.noGain', {
+          need: scoreForPoint(g.maxScore)
+        }));
+        lines.push(t('train.best', {
+          n: o.character.home.best[id]
+        }));
+        return lines;
+      }
+
+      /** "Again (2 left)" or null when today's sessions are used up. */
+      function againLabel(c, id, day) {
+        var n = sessionsLeft(c, id, day);
+        return n > 0 ? t('train.again', {
+          n: n
+        }) : null;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/training-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './home2.ts', './home.ts', './i18n.ts', './training.ts', './day.ts', './hit.ts', './ui-page.ts', './upright-cover.ts', './config.ts', './gestures.ts', './training-model.ts'], function (exports) {
+  var _inheritsLoose, _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, input, Input, TRAINING_RULES, sessionsLeft, finishTraining, t, language, startTraining, trainingLongestMs, stepTraining, stabSwing, TRAIN_DIRS, localDay, wrapText, UI, rgba, UiPage, uprightShown, FIGHT_INPUT, Gestures, dirVector, trainingDefOf, TRAIN_LAYOUT, feedbackWord, trainTitle, trainHow, resultLines, againLabel, memoryHint, memorySlots, TRAIN_GLYPH;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _extends = module.extends;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+      input = module.input;
+      Input = module.Input;
+    }, function (module) {
+      TRAINING_RULES = module.TRAINING_RULES;
+    }, function (module) {
+      sessionsLeft = module.sessionsLeft;
+      finishTraining = module.finishTraining;
+    }, function (module) {
+      t = module.t;
+      language = module.language;
+    }, function (module) {
+      startTraining = module.startTraining;
+      trainingLongestMs = module.trainingLongestMs;
+      stepTraining = module.stepTraining;
+      stabSwing = module.stabSwing;
+      TRAIN_DIRS = module.TRAIN_DIRS;
+    }, function (module) {
+      localDay = module.localDay;
+    }, function (module) {
+      wrapText = module.wrapText;
+    }, function (module) {
+      UI = module.UI;
+      rgba = module.rgba;
+      UiPage = module.UiPage;
+    }, function (module) {
+      uprightShown = module.uprightShown;
+    }, function (module) {
+      FIGHT_INPUT = module.FIGHT_INPUT;
+    }, function (module) {
+      Gestures = module.Gestures;
+      dirVector = module.dirVector;
+    }, function (module) {
+      trainingDefOf = module.trainingDefOf;
+      TRAIN_LAYOUT = module.TRAIN_LAYOUT;
+      feedbackWord = module.feedbackWord;
+      trainTitle = module.trainTitle;
+      trainHow = module.trainHow;
+      resultLines = module.resultLines;
+      againLabel = module.againLabel;
+      memoryHint = module.memoryHint;
+      memorySlots = module.memorySlots;
+      TRAIN_GLYPH = module.TRAIN_GLYPH;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "a6c80ejxOdHdrxiYGLFqgCg", "training-page", undefined);
+      /** How long a feedback word stays (ms). */
+      var FEEDBACK_MS = 600;
+      var TrainingPage = exports('TrainingPage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(TrainingPage, _UiPage);
+        function TrainingPage(c, id, on, notice) {
+          var _this;
+          if (notice === void 0) {
+            notice = '';
+          }
+          _this = _UiPage.call(this) || this;
+          _this.phase = 'ready';
+          _this.state = null;
+          _this.seed = 1;
+          _this.day = 0;
+          _this.clockMs = 0;
+          _this.inputs = [];
+          _this.pending = [];
+          _this.gestures = null;
+          _this.outcome = null;
+          _this.message = '';
+          _this.feedback = '';
+          _this.feedbackAt = -1e9;
+          _this.scoreLabel = null;
+          _this.feedbackLabel = null;
+          _this.hintLabel = null;
+          _this.slotLabels = [];
+          _this.longestMs = 1;
+          _this.c = c;
+          _this.id = id;
+          _this.on = on;
+          _this.notice = notice;
+          return _this;
+        }
+
+        /** Debug handles for browser checks. */
+        var _proto = TrainingPage.prototype;
+        _proto.enter = function enter(root) {
+          _UiPage.prototype.enter.call(this, root);
+          input.on(Input.EventType.TOUCH_START, this.onGameDown, this);
+          input.on(Input.EventType.TOUCH_MOVE, this.onGameMove, this);
+          input.on(Input.EventType.TOUCH_END, this.onGameUp, this);
+          input.on(Input.EventType.TOUCH_CANCEL, this.onGameCancel, this);
+        };
+        _proto.exit = function exit() {
+          input.off(Input.EventType.TOUCH_START, this.onGameDown, this);
+          input.off(Input.EventType.TOUCH_MOVE, this.onGameMove, this);
+          input.off(Input.EventType.TOUCH_END, this.onGameUp, this);
+          input.off(Input.EventType.TOUCH_CANCEL, this.onGameCancel, this);
+          _UiPage.prototype.exit.call(this);
+        }
+
+        /** Start (or Again): a new seed, a new game. */;
+        _proto.start = function start() {
+          this.day = localDay();
+          if (sessionsLeft(this.c, this.id, this.day) < 1) {
+            this.message = t('train.noSessions');
+            this.refresh();
+            return;
+          }
+          this.seed = Math.floor(Math.random() * 0x7ffffffe) + 1 | 0;
+          var game = trainingDefOf(this.id).game;
+          this.state = startTraining(game, this.seed);
+          this.longestMs = trainingLongestMs(game);
+          this.clockMs = 0;
+          this.inputs = [];
+          this.pending = [];
+          this.outcome = null;
+          this.message = '';
+          this.feedback = '';
+          // The fight's gestures around the game's centre; the fencing target and the study desk (● = a tap) take a tap
+          // anywhere (their circle is the screen): nothing on the desk marks where "the middle" ends.
+          var cfg = game === 'stab' || game === 'memory' ? _extends({}, FIGHT_INPUT, {
+            centreRadius: 2000
+          }) : FIGHT_INPUT;
+          this.gestures = new Gestures(cfg, TRAIN_LAYOUT.centreX, TRAIN_LAYOUT.centreY, 100000);
+          this.phase = 'play';
+          this.refresh();
+        }
+
+        /** Stop, or the game ran out: the session is scored by the core and saved. */;
+        _proto.finish = function finish() {
+          if (this.phase !== 'play') return;
+          var r = finishTraining(this.c, this.id, this.day, this.seed, this.inputs);
+          this.phase = 'done';
+          this.gestures = null;
+          if (!r.ok) {
+            this.message = r.reason;
+            this.refresh();
+            return;
+          }
+          this.outcome = r.value;
+          this.c = r.value.character;
+          this.notice = this.on.changed(this.c) ? '' : t('common.saveFailed');
+          this.refresh();
+        };
+        _proto.update = function update(dt) {
+          if (this.phase === 'play' && this.state && !this.news.isOpen) {
+            this.clockMs += Math.min(100, dt * 1000);
+            var fb = stepTraining(this.state, this.pending, this.clockMs);
+            this.pending = [];
+            for (var _iterator = _createForOfIteratorHelperLoose(fb), _step; !(_step = _iterator()).done;) {
+              var f = _step.value;
+              var w = feedbackWord(f);
+              if (w) {
+                this.feedback = w;
+                this.feedbackAt = this.clockMs;
+              }
+            }
+            this.showLive();
+            if (this.state.done) {
+              this.finish();
+              return;
+            }
+            this.redrawSoon();
+          }
+          _UiPage.prototype.update.call(this, dt);
+        };
+        _proto.build = function build() {
+          var _this2 = this;
+          var zh = language() === 'zh';
+          this.scoreLabel = null;
+          this.feedbackLabel = null;
+          this.hintLabel = null;
+          this.slotLabels = [];
+          this.label(trainTitle(this.id), 40, 0, 600, UI.gold);
+          if (this.phase === 'ready') {
+            this.block(wrapText(trainHow(this.id), zh ? 40 : 44), 26, 420, UI.text, 0);
+            this.label(t('house.left', {
+              n: sessionsLeft(this.c, this.id, localDay()),
+              max: TRAINING_RULES.sessionsPerDay
+            }), 22, 0, 200, UI.dim);
+            this.label(t('train.best', {
+              n: this.c.home.best[this.id]
+            }), 22, 0, 160, UI.dim);
+            this.label(wrapText(t('train.stopNote'), zh ? 50 : 56), 20, 0, 110, UI.dim);
+            this.button(0, -150, 420, 104, t('train.start'), function () {
+              return _this2.start();
+            }, {
+              primary: true,
+              enabled: sessionsLeft(this.c, this.id, localDay()) > 0
+            });
+            this.button(0, -300, 360, 88, t('train.back'), function () {
+              return _this2.on.back();
+            }, {
+              size: 26
+            });
+          } else if (this.phase === 'play') {
+            this.scoreLabel = this.label('', 28, 0, 520, UI.text);
+            this.hintLabel = this.label('', 30, 0, 400, UI.cyan);
+            this.feedbackLabel = this.label('', 44, 0, -250, UI.gold);
+            if (this.state && this.state.game === 'memory') {
+              for (var i = 0; i < 5; i++) this.slotLabels.push(this.label('', 64, 0, TRAIN_LAYOUT.centreY, UI.text));
+            }
+            this.button(0, -520, 300, 88, t('train.stop'), function () {
+              return _this2.finish();
+            }, {
+              size: 26
+            });
+            this.showLive();
+          } else {
+            var y = 380;
+            var lines = this.outcome ? resultLines(this.outcome, this.id) : [];
+            lines.forEach(function (line, i) {
+              _this2.label(wrapText(line, zh ? 40 : 46), i === 1 ? 32 : 26, 0, y, i === 1 ? _this2.outcome && _this2.outcome.gain > 0 ? UI.green : UI.text : UI.text);
+              y -= 80;
+            });
+            var again = againLabel(this.c, this.id, localDay());
+            if (again) this.button(0, -60, 420, 104, again, function () {
+              return _this2.start();
+            }, {
+              primary: true
+            });
+            this.button(0, -210, 360, 88, t('train.back'), function () {
+              return _this2.on.back();
+            }, {
+              size: 26
+            });
+          }
+          if (this.message) this.label(wrapText(this.message, 54), 22, 0, -380, UI.cyan);
+          if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, -592, UI.red);
+        }
+
+        /** The labels that change while playing (set only when their text changes). */;
+        _proto.showLive = function showLive() {
+          var s = this.state;
+          if (!s) return;
+          var set = function set(l, text) {
+            if (l && l.string !== text) l.string = text;
+          };
+          set(this.scoreLabel, t('train.score', {
+            score: s.score,
+            max: s.maxScore
+          }));
+          set(this.hintLabel, memoryHint(s));
+          set(this.feedbackLabel, this.clockMs - this.feedbackAt < FEEDBACK_MS ? this.feedback : '');
+          var slots = memorySlots(s);
+          this.slotLabels.forEach(function (l, i) {
+            set(l, i < slots.length ? slots[i] : '');
+            var x = (i - (slots.length - 1) / 2) * TRAIN_LAYOUT.symbolGap;
+            if (l.node.position.x !== x) l.node.setPosition(x, TRAIN_LAYOUT.centreY, 0);
+          });
+        };
+        _proto.drawExtra = function drawExtra(g) {
+          var s = this.state;
+          if (this.phase !== 'play' || !s) return;
+          var cx = TRAIN_LAYOUT.centreX,
+            cy = TRAIN_LAYOUT.centreY;
+          // Time bar under the score: the most the game can still take.
+          var left = Math.max(0, 1 - this.clockMs / this.longestMs);
+          g.fillColor = rgba(45, 45, 58);
+          g.roundRect(-300, 462, 600, 12, 6);
+          g.fill();
+          g.fillColor = rgba(90, 200, 170);
+          if (left > 0) {
+            g.roundRect(-300, 462, 600 * left, 12, 6);
+            g.fill();
+          }
+          if (s.game === 'swipe') {
+            // The dummy: a post and a straw body, the 8 sides as faint ticks.
+            g.fillColor = rgba(110, 80, 50);
+            g.rect(cx - 12, cy - 260, 24, 260);
+            g.fill();
+            g.fillColor = rgba(190, 160, 100);
+            g.circle(cx, cy, 80);
+            g.fill();
+            g.strokeColor = rgba(90, 90, 110);
+            g.lineWidth = 4;
+            for (var _iterator2 = _createForOfIteratorHelperLoose(TRAIN_DIRS), _step2; !(_step2 = _iterator2()).done;) {
+              var d = _step2.value;
+              var _v = dirVector(d);
+              g.moveTo(cx + _v.x * 200, cy + _v.y * 200);
+              g.lineTo(cx + _v.x * 225, cy + _v.y * 225);
+              g.stroke();
+            }
+            var a = s.arrows.find(function (x) {
+              return !x.answered && x.atMs <= s.timeMs && s.timeMs < x.endMs;
+            });
+            if (a) {
+              var v = dirVector(a.dir),
+                p = (s.timeMs - a.atMs) / (a.endMs - a.atMs);
+              var col = p < 0.5 ? rgba(255, 215, 70) : rgba(255, 140, 60);
+              var tipX = cx + v.x * 230,
+                tipY = cy + v.y * 230;
+              g.strokeColor = col;
+              g.lineWidth = 18;
+              g.moveTo(cx - v.x * 150, cy - v.y * 150);
+              g.lineTo(cx + v.x * 170, cy + v.y * 170);
+              g.stroke();
+              g.fillColor = col;
+              g.moveTo(tipX, tipY);
+              g.lineTo(cx + v.x * 160 - v.y * 50, cy + v.y * 160 + v.x * 50);
+              g.lineTo(cx + v.x * 160 + v.y * 50, cy + v.y * 160 - v.x * 50);
+              g.close();
+              g.fill();
+            }
+          } else if (s.game === 'stab') {
+            var A = TRAIN_LAYOUT.swingPx;
+            g.fillColor = rgba(60, 50, 40);
+            g.roundRect(cx - A - 40, cy - 8, 2 * A + 80, 16, 8);
+            g.fill();
+            // The scoring rings around the middle (3, 2, 1 points).
+            g.lineWidth = 4;
+            g.strokeColor = rgba(110, 110, 130);
+            g.circle(cx, cy, 0.4 * A);
+            g.stroke();
+            g.strokeColor = rgba(90, 200, 110);
+            g.circle(cx, cy, 0.2 * A);
+            g.stroke();
+            g.strokeColor = rgba(255, 215, 70);
+            g.circle(cx, cy, 0.08 * A);
+            g.stroke();
+            var r = s.rounds[s.round];
+            if (r && r.startMs !== null && s.timeMs >= r.startMs) {
+              var x = cx + stabSwing(r, s.timeMs - r.startMs) * A;
+              g.fillColor = rgba(220, 50, 50);
+              g.circle(x, cy, 34);
+              g.fill();
+              g.fillColor = rgba(245, 245, 245);
+              g.circle(x, cy, 22);
+              g.fill();
+              g.fillColor = rgba(220, 50, 50);
+              g.circle(x, cy, 10);
+              g.fill();
+            }
+          } else {
+            // The desk: a dark board behind the combo.
+            g.fillColor = rgba(40, 34, 30);
+            g.roundRect(cx - 330, cy - 70, 660, 140, 16);
+            g.fill();
+          }
+        }
+
+        // ---------------- touches: the fight's gestures (a swipe = a direction, a tap = a stab) ----------------
+        ;
+
+        _proto.gamePos = function gamePos(e) {
+          var p = e.getUILocation();
+          return {
+            x: p.x - UI.halfW,
+            y: p.y - UI.halfH
+          };
+        };
+        _proto.take = function take(cmds) {
+          for (var _iterator3 = _createForOfIteratorHelperLoose(cmds), _step3; !(_step3 = _iterator3()).done;) {
+            var _c = _step3.value;
+            if (_c.kind === 'slash') this.record({
+              kind: 'swipe',
+              dir: _c.dir,
+              atMs: this.clockMs
+            });else if (_c.kind === 'stab') this.record({
+              kind: 'tap',
+              atMs: this.clockMs
+            });
+          }
+        };
+        _proto.record = function record(i) {
+          this.inputs.push(i);
+          this.pending.push(i);
+        };
+        _proto.onGameDown = function onGameDown(e) {
+          if (this.phase !== 'play' || !this.gestures || this.news.isOpen || uprightShown()) return;
+          var p = this.gamePos(e);
+          if (p.y < TRAIN_LAYOUT.buttonsBelowY) return;
+          this.take(this.gestures.down(e.getID() || 0, p.x, p.y, this.clockMs));
+        };
+        _proto.onGameMove = function onGameMove(e) {
+          if (this.phase !== 'play' || !this.gestures) return;
+          var p = this.gamePos(e);
+          this.take(this.gestures.move(e.getID() || 0, p.x, p.y, this.clockMs));
+        };
+        _proto.onGameUp = function onGameUp(e) {
+          if (this.phase !== 'play' || !this.gestures) return;
+          var p = this.gamePos(e);
+          this.take(this.gestures.up(e.getID() || 0, p.x, p.y, this.clockMs));
+        };
+        _proto.onGameCancel = function onGameCancel(e) {
+          if (!this.gestures) return;
+          var p = this.gamePos(e);
+          this.gestures.up(e.getID() || 0, p.x, p.y, this.clockMs);
+        }
+
+        /** Debug handle: the glyph of each symbol (browser checks read the memory combo). */;
+        _createClass(TrainingPage, [{
+          key: "character",
+          get: function get() {
+            return this.c;
+          }
+        }, {
+          key: "game",
+          get: function get() {
+            return this.state;
+          }
+        }, {
+          key: "glyphs",
+          get: function get() {
+            return TRAIN_GLYPH;
+          }
+        }]);
+        return TrainingPage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './home2.ts', './rng.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, TRAIN_GAMES, nextRandom, nextInt, seedRng;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      TRAIN_GAMES = module.TRAIN_GAMES;
+    }, function (module) {
+      nextRandom = module.nextRandom;
+      nextInt = module.nextInt;
+      seedRng = module.seedRng;
+    }],
+    execute: function () {
+      exports({
+        memoryAnswerMs: memoryAnswerMs,
+        memoryPhase: memoryPhase,
+        memoryShowMs: memoryShowMs,
+        playTraining: playTraining,
+        stabPoints: stabPoints,
+        stabSwing: stabSwing,
+        startTraining: startTraining,
+        stepTraining: stepTraining,
+        trainingLongestMs: trainingLongestMs,
+        trainingShare: trainingShare
+      });
+      cclegacy._RF.push({}, "fe5285r819HUIMO0TdkeoKW", "training", undefined);
+
+      /** One shown input: a direction to swipe, or 'C' = tap the centre (a stab). */
+
+      var TRAIN_DIRS = exports('TRAIN_DIRS', ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']);
+      var SYMBOLS = [].concat(TRAIN_DIRS, ['C']);
+
+      /** What just happened, for the page to show. `step` = one right input of a combo (no points yet). */
+
+      var lerp = function lerp(a, b, k) {
+        return a + (b - a) * k;
+      };
+
+      /** A direction different from the last one (a repeat looks like a stuck arrow). */
+      function freshSymbol(rng, list, last) {
+        if (last === null) return list[nextInt(rng, 0, list.length - 1)];
+        var i = nextInt(rng, 0, list.length - 2);
+        var li = list.indexOf(last);
+        return list[i >= li ? i + 1 : i];
+      }
+
+      /** A new game from its seed (the page draws the seed; the core never does). */
+      function startTraining(game, seed) {
+        var rng = {
+          rng: seedRng(seed)
+        };
+        if (game === 'swipe') {
+          var _G = TRAIN_GAMES.swipe;
+          var arrows = [];
+          var at = _G.firstAtMs;
+          var last = null;
+          for (var i = 0; i < _G.arrows; i++) {
+            var beat = Math.round(lerp(_G.beatMs, _G.lastBeatMs, _G.arrows > 1 ? i / (_G.arrows - 1) : 0));
+            var dir = freshSymbol(rng, TRAIN_DIRS, last);
+            last = dir;
+            arrows.push({
+              dir: dir,
+              atMs: at,
+              endMs: at + beat,
+              answered: false
+            });
+            at += beat;
+          }
+          return {
+            game: game,
+            seed: seed,
+            timeMs: 0,
+            score: 0,
+            maxScore: _G.arrows * _G.fastPoints,
+            done: false,
+            arrows: arrows
+          };
+        }
+        if (game === 'stab') {
+          var _G2 = TRAIN_GAMES.stab;
+          var _rounds = [];
+          for (var _i = 0; _i < _G2.rounds; _i++) {
+            _rounds.push({
+              side: nextRandom(rng) < 0.5 ? -1 : 1,
+              periodMs: Math.round(lerp(_G2.firstPeriodMs, _G2.lastPeriodMs, _G2.rounds > 1 ? _i / (_G2.rounds - 1) : 0)),
+              startMs: null,
+              points: null
+            });
+          }
+          return {
+            game: game,
+            seed: seed,
+            timeMs: 0,
+            score: 0,
+            maxScore: _G2.rounds * _G2.grades[0].points,
+            done: false,
+            rounds: _rounds,
+            round: 0,
+            nextStartMs: _G2.gapMs
+          };
+        }
+        var G = TRAIN_GAMES.memory;
+        var rounds = G.lengths.map(function (len) {
+          var seq = [];
+          for (var _i2 = 0; _i2 < len; _i2++) seq.push(freshSymbol(rng, SYMBOLS, _i2 > 0 ? seq[_i2 - 1] : null));
+          return {
+            seq: seq,
+            startMs: null,
+            entered: 0,
+            points: null
+          };
+        });
+        return {
+          game: game,
+          seed: seed,
+          timeMs: 0,
+          score: 0,
+          maxScore: G.lengths.reduce(function (a, b) {
+            return a + b;
+          }, 0),
+          done: false,
+          rounds: rounds,
+          round: 0,
+          nextStartMs: G.gapMs
+        };
+      }
+
+      // ---------------- the fencing target's swing ----------------
+
+      /** Where the bullseye is in a round `tau` ms after it began: -1 (left end) .. 1 (right end); 0 = the middle. */
+      function stabSwing(r, tauMs) {
+        return -r.side * Math.cos(2 * Math.PI * Math.max(0, tauMs) / r.periodMs);
+      }
+
+      /** The points of a tap this far from the middle (share of the swing). */
+      function stabPoints(distance) {
+        for (var _iterator = _createForOfIteratorHelperLoose(TRAIN_GAMES.stab.grades), _step; !(_step = _iterator()).done;) {
+          var g = _step.value;
+          if (distance <= g.within) return g.points;
+        }
+        return 0;
+      }
+
+      /** The memory round's phase at game time t. */
+      function memoryPhase(r, t) {
+        if (r.startMs === null || t < r.startMs) return 'wait';
+        return t < r.startMs + memoryShowMs(r) ? 'show' : 'answer';
+      }
+      function memoryShowMs(r) {
+        var G = TRAIN_GAMES.memory;
+        return G.showBaseMs + G.showPerInputMs * r.seq.length;
+      }
+      function memoryAnswerMs(r) {
+        var G = TRAIN_GAMES.memory;
+        return G.answerBaseMs + G.answerPerInputMs * r.seq.length;
+      }
+      var gradeOf = function gradeOf(points, best) {
+        return points <= 0 ? 'miss' : points >= best ? 'great' : points >= best - 1 ? 'good' : 'ok';
+      };
+
+      // ---------------- stepping ----------------
+
+      /** Moves the game to time t (timeouts, new rounds); feedback for what ran out. */
+      function advance(s, t, out) {
+        if (s.done) {
+          s.timeMs = Math.max(s.timeMs, t);
+          return;
+        }
+        if (s.game === 'swipe') {
+          for (var i = 0; i < s.arrows.length; i++) {
+            var a = s.arrows[i];
+            if (!a.answered && a.endMs <= t) {
+              a.answered = true;
+              out.push({
+                grade: 'miss',
+                points: 0,
+                index: i,
+                atMs: a.endMs
+              });
+            }
+          }
+          if (t >= s.arrows[s.arrows.length - 1].endMs) s.done = true;
+        } else if (s.game === 'stab') {
+          var G = TRAIN_GAMES.stab;
+          while (s.round < s.rounds.length) {
+            var r = s.rounds[s.round];
+            if (r.startMs === null) {
+              if (t < s.nextStartMs) break;
+              r.startMs = s.nextStartMs;
+            }
+            var end = r.startMs + G.roundMaxMs;
+            if (t < end) break;
+            r.points = 0;
+            out.push({
+              grade: 'miss',
+              points: 0,
+              index: s.round,
+              atMs: end
+            });
+            s.round += 1;
+            s.nextStartMs = end + G.gapMs;
+          }
+          if (s.round >= s.rounds.length) s.done = true;
+        } else {
+          var _G3 = TRAIN_GAMES.memory;
+          while (s.round < s.rounds.length) {
+            var _r = s.rounds[s.round];
+            if (_r.startMs === null) {
+              if (t < s.nextStartMs) break;
+              _r.startMs = s.nextStartMs;
+            }
+            var _end = _r.startMs + memoryShowMs(_r) + memoryAnswerMs(_r);
+            if (t < _end) break;
+            _r.points = 0;
+            out.push({
+              grade: 'miss',
+              points: 0,
+              index: s.round,
+              atMs: _end
+            });
+            s.round += 1;
+            s.nextStartMs = _end + _G3.gapMs;
+          }
+          if (s.round >= s.rounds.length) s.done = true;
+        }
+        s.timeMs = Math.max(s.timeMs, t);
+      }
+
+      /** One input at its time (the state is already advanced to it). */
+      function apply(s, input, out) {
+        if (s.done) return;
+        var t = s.timeMs;
+        if (s.game === 'swipe') {
+          if (input.kind !== 'swipe') return;
+          var i = s.arrows.findIndex(function (a) {
+            return !a.answered && a.atMs <= t && t < a.endMs;
+          });
+          if (i < 0) return; // between arrows or already answered: nothing
+          var a = s.arrows[i];
+          a.answered = true;
+          var G = TRAIN_GAMES.swipe;
+          var points = input.dir !== a.dir ? 0 : t - a.atMs <= G.fastMs ? G.fastPoints : G.okPoints;
+          s.score += points;
+          out.push({
+            grade: points === 0 ? 'miss' : points >= G.fastPoints ? 'great' : 'good',
+            points: points,
+            index: i,
+            atMs: t
+          });
+          if (s.arrows.every(function (x) {
+            return x.answered;
+          })) s.done = true;
+          return;
+        }
+        if (s.game === 'stab') {
+          if (input.kind !== 'tap') return;
+          var _r2 = s.rounds[s.round];
+          if (!_r2 || _r2.startMs === null || t < _r2.startMs) return; // in the gap between rounds
+          var _points = stabPoints(Math.abs(stabSwing(_r2, t - _r2.startMs)));
+          _r2.points = _points;
+          s.score += _points;
+          out.push({
+            grade: gradeOf(_points, TRAIN_GAMES.stab.grades[0].points),
+            points: _points,
+            index: s.round,
+            atMs: t
+          });
+          s.round += 1;
+          s.nextStartMs = t + TRAIN_GAMES.stab.gapMs;
+          if (s.round >= s.rounds.length) s.done = true;
+          return;
+        }
+        var r = s.rounds[s.round];
+        if (!r || memoryPhase(r, t) !== 'answer') return; // while the combo is shown, inputs do nothing
+        var sym = input.kind === 'tap' ? 'C' : input.dir;
+        var end = function end() {
+          s.round += 1;
+          s.nextStartMs = t + TRAIN_GAMES.memory.gapMs;
+          if (s.round >= s.rounds.length) s.done = true;
+        };
+        if (sym !== r.seq[r.entered]) {
+          r.points = 0;
+          out.push({
+            grade: 'miss',
+            points: 0,
+            index: s.round,
+            atMs: t
+          });
+          return end();
+        }
+        r.entered += 1;
+        if (r.entered < r.seq.length) {
+          out.push({
+            grade: 'step',
+            points: 0,
+            index: s.round,
+            atMs: t
+          });
+          return;
+        }
+        r.points = r.seq.length;
+        s.score += r.points;
+        out.push({
+          grade: 'great',
+          points: r.points,
+          index: s.round,
+          atMs: t
+        });
+        end();
+      }
+
+      /**
+       * Applies the inputs in time order (an input earlier than the state's time counts at that time) and moves the game
+       * to `toMs`. Changes `s`; returns what happened. Inputs after the game is over do nothing.
+       */
+      function stepTraining(s, inputs, toMs) {
+        var out = [];
+        var sorted = inputs.filter(validInput).slice().sort(function (a, b) {
+          return a.atMs - b.atMs;
+        });
+        for (var _iterator2 = _createForOfIteratorHelperLoose(sorted), _step2; !(_step2 = _iterator2()).done;) {
+          var inp = _step2.value;
+          if (inp.atMs > toMs) break;
+          advance(s, Math.max(s.timeMs, inp.atMs), out);
+          apply(s, inp, out);
+        }
+        advance(s, Math.max(s.timeMs, toMs), out);
+        return out;
+      }
+      function validInput(i) {
+        if (!i || typeof i.atMs !== 'number' || !Number.isFinite(i.atMs) || i.atMs < 0) return false;
+        if (i.kind === 'tap') return true;
+        return i.kind === 'swipe' && TRAIN_DIRS.includes(i.dir);
+      }
+
+      /** The game played from its seed with these inputs to the end: the one score that counts. */
+      function playTraining(game, seed, inputs) {
+        var s = startTraining(game, seed);
+        stepTraining(s, inputs, Number.MAX_SAFE_INTEGER);
+        return s;
+      }
+
+      /** Score as a share of the best possible (0..1). */
+      function trainingShare(s) {
+        return s.maxScore > 0 ? Math.max(0, Math.min(1, s.score / s.maxScore)) : 0;
+      }
+
+      /** The game time when it will be over at the latest if nobody touches anything (for the page's time bar). */
+      function trainingLongestMs(game) {
+        if (game === 'swipe') {
+          var s = startTraining('swipe', 1);
+          return s.arrows[s.arrows.length - 1].endMs;
+        }
+        if (game === 'stab') {
+          var _G4 = TRAIN_GAMES.stab;
+          return _G4.rounds * (_G4.gapMs + _G4.roundMaxMs);
+        }
+        var G = TRAIN_GAMES.memory;
+        var t = 0;
+        for (var _iterator3 = _createForOfIteratorHelperLoose(G.lengths), _step3; !(_step3 = _iterator3()).done;) {
+          var len = _step3.value;
+          t += G.gapMs + G.showBaseMs + G.showPerInputMs * len + G.answerBaseMs + G.answerPerInputMs * len;
+        }
+        return t;
       }
       cclegacy._RF.pop();
     }
@@ -26627,6 +31001,8 @@ System.register("chunks:///_virtual/ui-page.ts", ['./rollupPluginModLoBabelHelpe
         text: rgba(235, 235, 240),
         dim: rgba(140, 140, 155),
         faint: rgba(80, 80, 95),
+        /** The label of a button that cannot be pressed now: dimmer than text, still readable on the button. */
+        off: rgba(130, 130, 148),
         gold: rgba(255, 215, 70),
         red: rgba(255, 90, 80),
         green: rgba(90, 200, 110),
@@ -26723,7 +31099,7 @@ System.register("chunks:///_virtual/ui-page.ts", ['./rollupPluginModLoBabelHelpe
             opts = {};
           }
           var enabled = opts.enabled !== false;
-          var label = this.label(text, opts.size || (h >= 80 ? 34 : 26), x, y, enabled ? UI.text : UI.faint);
+          var label = this.label(text, opts.size || (h >= 80 ? 34 : 26), x, y, enabled ? UI.text : UI.off);
           var b = {
             x: x,
             y: y,
