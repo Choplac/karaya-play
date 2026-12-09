@@ -643,6 +643,7 @@ System.register("chunks:///_virtual/audio-settings.ts", ['./rollupPluginModLoBab
         saveAudioSettings: saveAudioSettings,
         snapVolume: snapVolume,
         soundLabel: soundLabel,
+        voiceFree: voiceFree,
         volumeAtFraction: volumeAtFraction
       });
       cclegacy._RF.push({}, "060c9MgoJ5LF4l5B3Vsw1QB", "audio-settings", undefined);
@@ -730,6 +731,17 @@ System.register("chunks:///_virtual/audio-settings.ts", ['./rollupPluginModLoBab
         banked: {
           files: ['win'],
           gain: 0.6
+        },
+        // Test version (build 49): the low thud of the heavy strike, the perfect counter and the kill, made here by
+        // synthesis (tools/make-thud.py), loud so it reads as a deep hit on a phone speaker (guess 299).
+        thud: {
+          files: ['thud'],
+          gain: 1
+        },
+        // Test version (build 49): a perfect dodge's own sound, the level-up jingle softly (an existing file; guess 299).
+        perfectDodge: {
+          files: ['level_up'],
+          gain: 0.45
         }
       });
 
@@ -738,6 +750,11 @@ System.register("chunks:///_virtual/audio-settings.ts", ['./rollupPluginModLoBab
       var AUDIO_RULES = exports('AUDIO_RULES', {
         /** At most this many sounds at once; a new one stops the oldest (browser) or is skipped (elsewhere). */
         maxVoices: 6,
+        /**
+         * Voices kept for priority plays (the test version's thud, build 49) where a full cap skips new sounds (WeChat's
+         * one-shots cannot be stopped): a priority play may use up to maxVoices + this; others stop at maxVoices.
+         */
+        priorityVoices: 1,
         /** The same sound again within this many real ms is skipped (a skill that hits eight sides in one frame). */
         sameSoundGapMs: 35,
         /** Playback speed range for the slight pitch change per play (1 = as recorded). */
@@ -802,6 +819,11 @@ System.register("chunks:///_virtual/audio-settings.ts", ['./rollupPluginModLoBab
         return Math.max(0, Math.min(1, v));
       }
 
+      /** Whether a new play gets a voice with `playing` sounds running (WeChat's rule: a full cap skips the new sound). */
+      function voiceFree(playing, priority) {
+        return playing < AUDIO_RULES.maxVoices + (priority ? AUDIO_RULES.priorityVoices : 0);
+      }
+
       /** One of the sound's files; rand() in [0, 1). */
       function pickFile(name, rand) {
         var files = SOUNDS[name].files;
@@ -834,7 +856,7 @@ System.register("chunks:///_virtual/audio-settings.ts", ['./rollupPluginModLoBab
 });
 
 System.register("chunks:///_virtual/audio.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './storage.ts', './audio-settings.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, cclegacy, director, Node, AudioSource, resources, AudioClip, storage, snapVolume, saveAudioSettings, allSoundFiles, jitterRate, pickFile, finalVolume, AUDIO_RULES, loadAudioSettings, AUDIO_FOLDER;
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, director, Node, AudioSource, resources, AudioClip, storage, snapVolume, saveAudioSettings, allSoundFiles, jitterRate, pickFile, finalVolume, AUDIO_RULES, voiceFree, loadAudioSettings, AUDIO_FOLDER;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -856,6 +878,7 @@ System.register("chunks:///_virtual/audio.ts", ['./rollupPluginModLoBabelHelpers
       pickFile = module.pickFile;
       finalVolume = module.finalVolume;
       AUDIO_RULES = module.AUDIO_RULES;
+      voiceFree = module.voiceFree;
       loadAudioSettings = module.loadAudioSettings;
       AUDIO_FOLDER = module.AUDIO_FOLDER;
     }],
@@ -1076,7 +1099,7 @@ System.register("chunks:///_virtual/audio.ts", ['./rollupPluginModLoBabelHelpers
           }
           lastPlayAt[name] = t;
           dropEnded(t);
-          if (backend === 'webaudio' && ctx && buffers[file]) playWeb(buffers[file], volume, rate, t);else if (!playCocos(clip, volume, t)) {
+          if (backend === 'webaudio' && ctx && buffers[file]) playWeb(buffers[file], volume, rate, t);else if (!playCocos(clip, volume, t, !!opts.priority)) {
             rec('full', volume);
             return;
           }
@@ -1113,8 +1136,8 @@ System.register("chunks:///_virtual/audio.ts", ['./rollupPluginModLoBabelHelpers
       }
 
       /** Cocos's one-shot (no pitch). False when the voice cap is full (one-shots cannot be stopped early). */
-      function playCocos(clip, volume, t) {
-        if (voices.length >= AUDIO_RULES.maxVoices) return false;
+      function playCocos(clip, volume, t, priority) {
+        if (!voiceFree(voices.length, priority)) return false;
         var source = cocosAudioSource();
         if (!source) return false;
         source.playOneShot(clip, volume);
@@ -4071,6 +4094,13 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- Hit feel of the test version: impact at the blade, thud, re-ranked numbers (helper of 2026-12-09) ----
+      {
+        build: 49,
+        date: '2026-12-09 14:57',
+        text: 'Test version: a hit lands when the blade reaches the monster; heavy strikes, perfect counters and kills have a deep thud, longer hit pauses and bigger numbers; shake pushes along the cut; a kill slows down a moment.',
+        zh: '测试版：剑砍到怪物时才出命中效果；重击、完美反击和击杀有低沉的闷响、更长的停顿和更大的数字；震屏顺着刀的方向推；击杀时画面慢放一下。'
+      },
       // ---- Leftovers of build 47: deep fight lengths, the Myconid Queen, a revive in a rest (helper of 2026-12-09) ----
       {
         build: 48,
@@ -8373,6 +8403,145 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
         /** Tune panel ranges for the two feel sliders (x the numbers above; 0 = off). */
         sliderMax: 2
       });
+
+      /**
+       * The test version's hit feel (build 49; games/karaya/docs/design-notes/hit-feel-analysis-zh.md sections 7 and 8).
+       * Only "v0.3 test" fights read this block; "v0.3" keeps FIGHT_FEEL above exactly. Presentation only: the core result
+       * of a strike stays instant (the fight log, damage and timing of the core do not change); what is seen and heard of a
+       * strike's impact is held until the knight's blade reaches the monster (impact-hold.ts, the contact times come from
+       * knight-pose.ts). Times are real ms (page clock). Numbers from the analysis' table (section 8) unless a guess number
+       * says otherwise (docs/guesses.md 299).
+       */
+      var FIGHT_FEEL_TEST = exports('FIGHT_FEEL_TEST', {
+        /** Hit pause from the moment of contact (before the tune panel's Hit pause slider). */
+        hitStop: {
+          light: 60,
+          /** Crits and skill hits keep v0.3's formula (FIGHT_FEEL.hitStop) but never under `light`. */
+          heavy: 160,
+          counter: 70,
+          perfectCounter: 180,
+          guarded: 30,
+          block: 35,
+          hurt: 50,
+          guardBreak: 90,
+          kill: 150,
+          /** Nothing pauses longer than this (before the slider). */
+          maxMs: 200
+        },
+        /** Screen shake (px, real ms): pushed along the strike's line, or away from the side you were hit from, then it
+         * springs back (one swing every springMs, dying out as in v0.3). Shakes with no direction swing as v0.3's. */
+        shake: {
+          light: {
+            px: 4,
+            ms: 100
+          },
+          crit: {
+            px: 9,
+            ms: 170
+          },
+          skill: {
+            px: 11,
+            ms: 200
+          },
+          guarded: {
+            px: 3,
+            ms: 90
+          },
+          heavy: {
+            px: 13,
+            ms: 260
+          },
+          counter: {
+            px: 5,
+            ms: 110
+          },
+          perfectCounter: {
+            px: 9,
+            ms: 200
+          },
+          block: {
+            px: 5,
+            ms: 110
+          },
+          hurt: {
+            px: 14,
+            ms: 260
+          },
+          guardBreak: {
+            px: 20,
+            ms: 320
+          },
+          kill: {
+            px: 12,
+            ms: 280
+          },
+          springMs: 90
+        },
+        /** A perfect counter: v0.3's slow motion after its hit pause, its knock-back, and a camera push toward the monster. */
+        perfectCounter: {
+          slowScale: 0.3,
+          slowMs: 280,
+          recoilPx: 40,
+          recoilMs: 260,
+          squash: 0.2,
+          awayM: 1.1,
+          zoom: 0.06,
+          zoomInMs: 60,
+          zoomOutMs: 300
+        },
+        /** The kill: after its hit pause, everything on screen runs at slowScale for slowMs real ms (a boss: bossSlowMs).
+         * The result screen comes at most that much later than before (0.7 x slowMs). */
+        kill: {
+          slowScale: 0.3,
+          slowMs: 400,
+          bossSlowMs: 600
+        },
+        /** Damage numbers (px; colour rgb): the heavy third strike, the counters. Others as v0.3. */
+        numbers: {
+          heavy: {
+            size: 64,
+            rgb: [255, 150, 40],
+            pop: 2
+          },
+          perfectCounter: {
+            size: 72,
+            rgb: [255, 215, 70],
+            pop: 2
+          },
+          counter: {
+            size: 44,
+            rgb: [235, 235, 240],
+            pop: 1.7
+          }
+        },
+        /**
+         * How a body takes your hit (analysis 6.1; never the core's stagger): heavy bodies move less and stop longer,
+         * floaters fly further, soft ones squash more. A boss's knock-back is bossRecoil of it (with its body's factor).
+         */
+        body: {
+          heavy: {
+            shapes: ['golem', 'knight', 'crab', 'warden'],
+            recoil: 0.6,
+            stopMs: 20,
+            squash: 1
+          },
+          floater: {
+            shapes: ['bat', 'wraith', 'elemental'],
+            recoil: 1.4,
+            stopMs: 0,
+            squash: 1
+          },
+          soft: {
+            shapes: ['shroom', 'toad'],
+            recoil: 1,
+            stopMs: 0,
+            squash: 1.5
+          },
+          bossRecoil: 0.4
+        },
+        /** The white crescent of a slash reaches the monster at the blade's contact, then fades over fadeMs. */
+        crescentFadeMs: 160
+      });
       cclegacy._RF.pop();
     }
   };
@@ -9417,8 +9586,8 @@ System.register("chunks:///_virtual/dodge-buttons.ts", ['cc', './combat.ts', './
   };
 });
 
-System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './gestures.ts', './player-pose.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _createClass, cclegacy, FIGHT_LAYOUT, FIGHT_SCENE, FIGHT_FEEL, dirVector, guardPoint;
+System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './gestures.ts', './player-pose.ts', './impact-hold.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _createClass, cclegacy, FIGHT_LAYOUT, FIGHT_FEEL_TEST, FIGHT_SCENE, FIGHT_FEEL, dirVector, guardPoint, bodyReaction, counterZoom, testMomentStopMs, killSlowMs, hurtPush, testHitOf, strikePush, testHitStopMs, pushShake;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -9427,12 +9596,23 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
       cclegacy = module.cclegacy;
     }, function (module) {
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
+      FIGHT_FEEL_TEST = module.FIGHT_FEEL_TEST;
       FIGHT_SCENE = module.FIGHT_SCENE;
       FIGHT_FEEL = module.FIGHT_FEEL;
     }, function (module) {
       dirVector = module.dirVector;
     }, function (module) {
       guardPoint = module.guardPoint;
+    }, function (module) {
+      bodyReaction = module.bodyReaction;
+      counterZoom = module.counterZoom;
+      testMomentStopMs = module.testMomentStopMs;
+      killSlowMs = module.killSlowMs;
+      hurtPush = module.hurtPush;
+      testHitOf = module.testHitOf;
+      strikePush = module.strikePush;
+      testHitStopMs = module.testHitStopMs;
+      pushShake = module.pushShake;
     }],
     execute: function () {
       exports({
@@ -9554,6 +9734,8 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
 
       /** What the monster view applies this frame. */
 
+      /** A shake; `vec` (test version) = the way the screen is pushed first, then springs back. */
+
       var GOLD = [255, 215, 70];
       var WHITE = [255, 250, 235];
       var CYAN = [150, 235, 255];
@@ -9591,8 +9773,37 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           this.monsterFlash = null;
           this.nextDropAtMs = 0;
           this.seq = 0;
+          /**
+           * The test version (build 49, FIGHT_FEEL_TEST): its own numbers, directional shake, body reactions, the perfect
+           * counter's camera push and the kill's slow motion. Its events come here at the blade's contact (impact-hold.ts);
+           * v0.3 (test = false) takes none of this.
+           */
+          this.test = false;
+          this.monsterId = '';
+          this.body = {
+            recoil: 1,
+            squash: 1,
+            stopMs: 0
+          };
+          /** The counter whose strike comes next (a 'countered' comes just before its strike). */
+          this.counterNext = null;
+          /** The way your last strike pushed the screen (the kill's shake follows it). */
+          this.lastPush = null;
+          /** The perfect counter's camera push began (page clock), and the kill's slow motion (page clock, from .. to). */
+          this.zoomAtMs = null;
+          this.killSlow = null;
         }
         var _proto = FightFeel.prototype;
+        /** Which fight this is: the test version's feel and the monster whose body takes the hits. */
+        _proto.setFight = function setFight(test, monsterId) {
+          this.test = test;
+          this.monsterId = monsterId;
+          this.body = test ? bodyReaction(monsterId) : {
+            recoil: 1,
+            squash: 1,
+            stopMs: 0
+          };
+        };
         _proto.reset = function reset() {
           this.stopUntilMs = 0;
           this.slowUntilMs = 0;
@@ -9608,6 +9819,24 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           this.vignette = null;
           this.clang = null;
           this.nextDropAtMs = 0;
+          this.counterNext = null;
+          this.lastPush = null;
+          this.zoomAtMs = null;
+          this.killSlow = null;
+        }
+
+        /**
+         * Test version: how fast everything on screen runs now (the kill's slow motion: the page feeds its clock this share of
+         * real time; the fight is over then, so no input is judged on it). 1 = normal.
+         */;
+        _proto.viewScale = function viewScale(nowMs) {
+          var k = this.killSlow;
+          return k && nowMs >= k.fromMs && nowMs < k.toMs ? FIGHT_FEEL_TEST.kill.slowScale : 1;
+        }
+
+        /** Test version: the arena's scale now (the perfect counter's push toward the monster); 1 = none. */;
+        _proto.zoom = function zoom(nowMs) {
+          return this.zoomAtMs === null ? 1 : counterZoom(nowMs - this.zoomAtMs);
         }
 
         /** How fast game time runs now (x the game speed): 0 in a hit pause, slow after a counter, else 1. */;
@@ -9617,6 +9846,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           return 1;
         };
         _proto.onEvent = function onEvent(e, nowMs) {
+          if (this.test && this.onTestEvent(e, nowMs)) return;
           switch (e.type) {
             case 'strike':
               {
@@ -9756,9 +9986,162 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           }
         }
 
-        /** Once per frame: measure the frame, move particles, drip bleed. */;
-        _proto.frame = function frame(frameMs, nowMs, f) {
-          this.emaMs = frameEma(this.emaMs, frameMs);
+        /**
+         * The test version's moments (FIGHT_FEEL_TEST). True = handled; false = as v0.3 (bleed, dodges, the fight's end).
+         * A strike comes here at its blade's contact, so its hit pause starts then.
+         */;
+        _proto.onTestEvent = function onTestEvent(e, nowMs) {
+          var T = FIGHT_FEEL_TEST,
+            M = FF.monster;
+          switch (e.type) {
+            case 'strike':
+              {
+                var counter = this.counterNext;
+                this.counterNext = null;
+                var hit = testHitOf(e, counter);
+                var at = impactPoint(e.input);
+                var vec = strikePush(e.input);
+                this.lastPush = vec;
+                this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testHitStopMs(e, hit, this.body, this.pauseStrength));
+                if (hit === 'guarded') {
+                  this.addShake(T.shake.guarded, nowMs, vec);
+                  this.clang = {
+                    x: at.x,
+                    y: at.y,
+                    atMs: nowMs
+                  };
+                  this.burst('spark', at, FF.impact.clangSparks, FF.impact.sparkSpeed, FF.impact.clangMs, WHITE, 4, 0);
+                  return true;
+                }
+                var B = this.body,
+                  H = FF.heavy;
+                var tier = strikeTier(e);
+                if (hit === 'heavy') {
+                  // As build 48's heavy strike (a boss gets bossShare of the extra), shaken along the cut, the body's factors on top.
+                  var k = e.heavy === 'boss' ? H.bossShare : 1;
+                  var mix = function mix(plain, heavy) {
+                    return plain + (heavy - plain) * k;
+                  };
+                  this.addShake({
+                    px: mix(T.shake.light.px, T.shake.heavy.px),
+                    ms: mix(T.shake.light.ms, T.shake.heavy.ms)
+                  }, nowMs, vec);
+                  this.hit = {
+                    startMs: this.stopUntilMs,
+                    vec: recoilVector(e.input),
+                    ms: mix(M.recoilMs.hit, H.recoilMs),
+                    px: mix(M.recoilPx.hit, H.recoilPx) * B.recoil,
+                    squash: mix(M.squash.hit, H.squash) * B.squash,
+                    away: mix(FIGHT_SCENE.recoilAwayM.hit, H.awayM) * B.recoil
+                  };
+                  this.monsterFlash = {
+                    atMs: nowMs,
+                    ms: this.stopUntilMs - nowMs + mix(M.flashMs, H.flashMs)
+                  };
+                  this.flash = {
+                    rgb: GOLD,
+                    atMs: nowMs,
+                    ms: H.screenFlashMs,
+                    alpha: Math.round(H.screenFlashAlpha * k)
+                  };
+                  this.burst('spark', at, Math.round(mix(FF.impact.sparks, H.sparks)), FF.impact.sparkSpeed * mix(1, H.sparkSpeed / FF.impact.sparkSpeed), FF.impact.sparkMs, GOLD, 6, 0);
+                  return true;
+                }
+                var P = T.perfectCounter;
+                var perfect = hit === 'perfectCounter';
+                var shake = perfect ? T.shake.perfectCounter : hit === 'counter' ? T.shake.counter : hit === 'light' ? T.shake.light : hit === 'crit' ? T.shake.crit : T.shake.skill;
+                this.addShake(shake, nowMs, vec);
+                this.hit = {
+                  startMs: this.stopUntilMs,
+                  vec: recoilVector(e.input),
+                  ms: perfect ? P.recoilMs : M.recoilMs[tier],
+                  px: (perfect ? P.recoilPx : M.recoilPx[tier]) * B.recoil,
+                  squash: (perfect ? P.squash : M.squash[tier]) * B.squash,
+                  away: (perfect ? P.awayM : FIGHT_SCENE.recoilAwayM[tier]) * B.recoil
+                };
+                this.monsterFlash = {
+                  atMs: nowMs,
+                  ms: this.stopUntilMs - nowMs + (tier === 'hit' && !perfect ? M.flashMs : M.critFlashMs)
+                };
+                if (perfect) {
+                  // The slow motion runs after this hit's own pause; the camera pushes in toward the monster at contact.
+                  this.perfectSlow = false;
+                  this.slowUntilMs = this.stopUntilMs + P.slowMs;
+                  this.zoomAtMs = nowMs;
+                }
+                var n = tier === 'hit' ? FF.impact.sparks : FF.impact.critSparks;
+                this.burst('spark', at, n, FF.impact.sparkSpeed * (tier === 'hit' ? 1 : 1.4), FF.impact.sparkMs, tier === 'hit' ? WHITE : GOLD, tier === 'hit' ? 4 : 6, 0);
+                return true;
+              }
+            case 'countered':
+              {
+                // Its strike follows at once (same contact): the pause, shake and slow motion come with that strike.
+                this.counterNext = e.perfect ? 'perfect' : 'normal';
+                if (e.perfect) {
+                  this.flash = {
+                    rgb: [255, 240, 180],
+                    atMs: nowMs,
+                    ms: FF.counter.flashMs,
+                    alpha: FF.counter.flashAlpha
+                  };
+                  this.burst('spark', blockPoint(e.dir), FF.block.sparks + 4, FF.impact.sparkSpeed * 1.5, FF.block.sparkMs, GOLD, 6, 0);
+                } else this.burst('spark', blockPoint(e.dir), FF.block.sparks, FF.impact.sparkSpeed, FF.block.sparkMs, GOLD, 4, 0);
+                return true;
+              }
+            case 'blocked':
+              if (e.wall) return false;
+              this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('block', this.pauseStrength));
+              this.addShake(T.shake.block, nowMs, hurtPush(e.dir));
+              this.burst('spark', blockPoint(e.dir), FF.block.sparks, FF.impact.sparkSpeed, FF.block.sparkMs, CYAN, 4, 0);
+              return true;
+            case 'monsterHit':
+              this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('hurt', this.pauseStrength));
+              this.addShake(T.shake.hurt, nowMs, hurtPush(e.dir));
+              this.vignette = {
+                atMs: nowMs,
+                ms: FF.hurt.vignetteMs,
+                alpha: FF.hurt.vignetteAlpha
+              };
+              this.clawAtMs = nowMs;
+              return true;
+            case 'guardBreak':
+              this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('guardBreak', this.pauseStrength));
+              this.addShake(T.shake.guardBreak, nowMs, hurtPush(e.dir));
+              this.vignette = {
+                atMs: nowMs,
+                ms: FF.hurt.breakVignetteMs,
+                alpha: FF.hurt.vignetteAlpha
+              };
+              this.clawAtMs = nowMs;
+              this.burst('shard', blockPoint(e.dir), FF.block.shards, FF.impact.sparkSpeed * 0.9, FF.block.shardMs, CYAN, 9, 0.0012);
+              return true;
+            case 'death':
+              {
+                if (e.who !== 'monster') return false;
+                // The kill: its pause, a shake along your last cut, then everything on screen in slow motion (viewScale).
+                this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('kill', this.pauseStrength));
+                this.addShake(T.shake.kill, nowMs, this.lastPush || undefined);
+                var from = this.stopUntilMs;
+                this.killSlow = {
+                  fromMs: from,
+                  toMs: from + killSlowMs(this.monsterId) * T.kill.slowScale
+                };
+                return true;
+              }
+            default:
+              return false;
+          }
+        }
+
+        /**
+         * Once per frame: measure the frame, move particles, drip bleed. `frameMs` = the page clock's step; `realMs` = the
+         * real frame (they differ only in the test version's kill slow motion), which the effects level is measured on.
+         */;
+        _proto.frame = function frame(frameMs, nowMs, f, realMs) {
+          if (realMs === void 0) {
+            realMs = frameMs;
+          }
+          this.emaMs = frameEma(this.emaMs, realMs);
           this.measuredLevel = nextEffectsLevel(this.measuredLevel, this.emaMs);
           var dt = Math.max(0, Math.min(100, frameMs));
           this.particles = this.particles.filter(function (p) {
@@ -9791,10 +10174,20 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           this.shakes = this.shakes.filter(function (s) {
             return nowMs < s.atMs + s.ms;
           });
+          // Test version: the strongest shake now decides; a pushed one moves the screen along its way and back.
+          var top = null;
           for (var _iterator = _createForOfIteratorHelperLoose(this.shakes), _step; !(_step = _iterator()).done;) {
             var s = _step.value;
             var k = decay(s.atMs, nowMs, s.ms);
+            if (s.px * k * k > amp) top = s;
             amp = Math.max(amp, s.px * k * k);
+          }
+          if (top && top.vec) {
+            var o = pushShake(top.vec, top.px * this.shakeStrength, top.ms, nowMs - top.atMs);
+            return {
+              x: o.x,
+              y: o.y
+            };
           }
           amp *= this.shakeStrength;
           if (amp <= 0) return {
@@ -9905,8 +10298,13 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           };
           this.burst('spark', at, Math.round(mix(FF.impact.sparks, H.sparks)), FF.impact.sparkSpeed * mix(1, H.sparkSpeed / FF.impact.sparkSpeed), FF.impact.sparkMs, GOLD, 6, 0);
         };
-        _proto.addShake = function addShake(s, nowMs) {
-          this.shakes.push({
+        _proto.addShake = function addShake(s, nowMs, vec) {
+          this.shakes.push(vec ? {
+            px: s.px,
+            ms: s.ms,
+            atMs: nowMs,
+            vec: vec
+          } : {
             px: s.px,
             ms: s.ms,
             atMs: nowMs
@@ -10207,8 +10605,8 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './fight-sounds.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playFightEvent, playCues, darkTellOf, darkTellNow, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerViewFor, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
+System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './fight-sounds.ts', './impact-hold.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, planImpacts, testNumberStyle, testHitOf, ImpactQueue, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerViewFor, Player3DView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -10260,11 +10658,17 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       fightNameFit = module.fightNameFit;
       COMBO_ARROW = module.COMBO_ARROW;
     }, function (module) {
-      playFightEvent = module.playFightEvent;
       playCues = module.playCues;
+      playFightEvent = module.playFightEvent;
     }, function (module) {
+      testFightSounds = module.testFightSounds;
       darkTellOf = module.darkTellOf;
       darkTellNow = module.darkTellNow;
+    }, function (module) {
+      planImpacts = module.planImpacts;
+      testNumberStyle = module.testNumberStyle;
+      testHitOf = module.testHitOf;
+      ImpactQueue = module.ImpactQueue;
     }, function (module) {
       Gestures = module.Gestures;
       dirVector = module.dirVector;
@@ -10276,6 +10680,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       PlayerView = module.PlayerView;
     }, function (module) {
       playerViewFor = module.playerViewFor;
+      Player3DView = module.Player3DView;
     }, function (module) {
       playerHitPoint = module.playerHitPoint;
     }, function (module) {
@@ -10420,6 +10825,13 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.restsSeen = 0;
           /** Test version: a pose that started dark, whose warning sound plays when it shows (fight-sounds.ts darkTellOf). */
           this.darkTell = null;
+          /**
+           * Test version (build 49): this fight is "v0.3 test" (its own hit feel), the impacts waiting for the knight's blade
+           * (impact-hold.ts), and the counter whose strike comes next (its damage number).
+           */
+          this.test = false;
+          this.impacts = new ImpactQueue();
+          this.counterNext = null;
           this.flash = null;
           this.popups = [];
           this.eventLines = [];
@@ -10613,6 +11025,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.endCallAtMs = null;
           this.endCall = null;
           this.endingUntilMs = null;
+          this.impacts.clear();
           input.off(Input.EventType.TOUCH_START, this.onTouchStart, this);
           input.off(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
           input.off(Input.EventType.TOUCH_END, this.onTouchEnd, this);
@@ -10717,6 +11130,11 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.popups = [];
           this.flash = null;
           this.feel.reset();
+          this.test = isTestRules(this.fight.rules);
+          this.feel.setFight(this.test, monsterId);
+          this.impacts.clear();
+          this.counterNext = null;
+          if (this.test) this.arena.setScale(1, 1, 1);
           this.endingUntilMs = null;
           this.endCallAtMs = null;
           this.endCall = null;
@@ -10738,6 +11156,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           if (this.news) this.news.setRules(fightStampRules(this.fight.rules));
         };
         _proto.update = function update(dtSeconds) {
+          var _this2 = this;
           if (this.left) return;
           var dt = dtSeconds * this.debugClockScale;
           // Holds are judged on the page clock of the frame START, the moment step() applies the commands
@@ -10755,18 +11174,27 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.frameStrikes = 0;
           if (!this.fight.winner && !this.picking && !this.tune.isOpen && !this.news.isOpen && !this.pause.isOpen && !sideways) {
             var _events = runFightFrame(this.fight, this.gestures, this.pending, this.log, this.clockMs, dt * 1000, tv.gameSpeed * this.feel.timeScale(this.clockMs), FIGHT_LAYOUT.maxFrameMs);
-            for (var _iterator2 = _createForOfIteratorHelperLoose(_events), _step2; !(_step2 = _iterator2()).done;) {
-              var e = _step2.value;
-              this.onEvent(e);
-            }
+            // Test version: what is seen and heard of your strike's impact waits for the knight's blade (impact-hold.ts).
+            var plan = this.test ? planImpacts(_events) : null;
+            _events.forEach(function (e, i) {
+              if (plan && plan.held[i]) _this2.holdImpact(e, plan.delayMs);else _this2.onEvent(e);
+            });
             this.playDarkTell();
             if (this.opts.onEvents && _events.length) this.opts.onEvents(_events);
             if (this.opts.onFrame && !this.left) this.opts.onFrame(this.fight, _events, this.clockMs);
           }
-          this.clockMs += dt * 1000;
-          this.feel.frame(dt * 1000, this.clockMs, this.fight);
+          // Test version: the kill's slow motion runs the page clock slower (the fight is over: no input is judged on it).
+          var viewDt = this.test ? dt * this.feel.viewScale(this.clockMs) : dt;
+          this.clockMs += viewDt * 1000;
+          if (this.test) {
+            for (var _iterator2 = _createForOfIteratorHelperLoose(this.impacts.take(this.clockMs)), _step2; !(_step2 = _iterator2()).done;) {
+              var e = _step2.value;
+              this.onEvent(e, 'impact');
+            }
+          }
+          this.feel.frame(viewDt * 1000, this.clockMs, this.fight, dt * 1000);
           if (this.endingUntilMs !== null && this.clockMs >= this.endingUntilMs) this.finishEnding();
-          this.draw(dt * 1000);
+          this.draw(viewDt * 1000);
           if (this.endCallAtMs !== null && this.clockMs >= this.endCallAtMs && this.endCall) {
             // Last: the opener may show another page (this one's exit runs then).
             var call = this.endCall;
@@ -10937,16 +11365,31 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         }
 
         // ---------------- events -> text, popups, flashes ----------------
-        ;
 
-        _proto.onEvent = function onEvent(e) {
+        /**
+         * Test version: an event that waits for the blade (planImpacts). Your strike's swing and its whoosh start now (input
+         * is never held back); the rest of it shows at contact (onEvent with 'impact').
+         */;
+        _proto.holdImpact = function holdImpact(e, delayMs) {
+          if (e.type === 'strike') {
+            this.playerView.onEvent(e, this.clockMs);
+            playCues(testFightSounds(e, 'swing'));
+          }
+          this.impacts.hold(e, this.clockMs + delayMs);
+        }
+
+        /** One fight event shown: 'all' at once, or 'impact' = a held one at its blade's contact (test version). */;
+        _proto.onEvent = function onEvent(e, part) {
+          if (part === void 0) {
+            part = 'all';
+          }
           var m = MONSTERS[this.monsterId];
           var roarMs = e.type === 'stageChange' && m.stages[e.stage] ? m.stages[e.stage].introMs : 0;
           this.linesView.onEvent(e, this.clockMs, roarMs);
           this.monsterView.onEvent(e, this.clockMs);
-          this.playerView.onEvent(e, this.clockMs);
+          if (part !== 'impact' || e.type !== 'strike') this.playerView.onEvent(e, this.clockMs);else if (this.playerView instanceof Player3DView) this.playerView.onImpact(e, this.clockMs);
           this.feel.onEvent(e, this.clockMs);
-          playFightEvent(e);
+          if (this.test) playCues(testFightSounds(e, part));else playFightEvent(e);
           var dark = darkTellOf(e, isTestRules(this.fight.rules));
           if (dark) this.darkTell = dark;
           switch (e.type) {
@@ -10957,11 +11400,20 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
                 var tier = strikeTier(e);
                 var color = tier === 'guarded' ? C_DIM : tier === 'hit' ? C_TEXT : C_GOLD;
                 var size = tier === 'guarded' ? N.guardedSize : tier === 'skill' ? N.skillSize : tier === 'crit' ? N.critSize : N.size;
+                var pop = tier === 'guarded' ? 1.2 : N.popScale;
+                // Test version: the heavy third strike's number is big and orange, a counter's sized by its kind.
+                var style = this.test ? testNumberStyle(testHitOf(e, this.counterNext)) : null;
+                this.counterNext = null;
+                if (style) {
+                  color = rgba(style.rgb[0], style.rgb[1], style.rgb[2]);
+                  size = style.size;
+                  pop = style.pop;
+                }
                 // Several hits at one spot in one frame (Piercing Thrust) fan out sideways.
                 var n = this.frameStrikes++;
                 var fan = [0, -70, 70][n % 3],
                   rise = n % 3 * 30;
-                this.popup(e.crit ? e.damage + '!' : String(e.damage), at.x + fan, at.y + 20 + rise, color, size, tier === 'guarded' ? 1.2 : N.popScale);
+                this.popup(e.crit ? e.damage + '!' : String(e.damage), at.x + fan, at.y + 20 + rise, color, size, pop);
                 if (e.blocked && !e.skillId) this.say(t('fight.ev.guarded'), C_DIM);else if (e.crit && !e.skillId) this.say(t('fight.ev.critical'), C_GOLD);
                 break;
               }
@@ -10973,6 +11425,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
                 break;
               }
             case 'countered':
+              this.counterNext = e.perfect ? 'perfect' : 'normal';
               this.say(t(e.perfect ? 'fight.ev.perfectCounter' : 'fight.ev.countered'), e.perfect ? C_GOLD : C_CYAN);
               break;
             case 'counterMiss':
@@ -11200,7 +11653,12 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.drawBar(g, 0, FIGHT_LAYOUT.monsterBarY, FIGHT_LAYOUT.barWidth, 30, f.monster.hp / f.monster.maxHp, rgba(200, 60, 60));
           this.monsterHpText.string = Math.ceil(f.monster.hp) + ' / ' + f.monster.maxHp;
           var sh = this.feel.shake(this.clockMs);
-          this.arena.setPosition(sh.x, sh.y, 0);
+          if (this.test) {
+            // The perfect counter's camera push: the arena grows around the monster (1 = none).
+            var z = this.feel.zoom(this.clockMs);
+            this.arena.setScale(z, z, 1);
+            this.arena.setPosition(sh.x + FIGHT_LAYOUT.monsterX * (1 - z), sh.y + FIGHT_LAYOUT.monsterY * (1 - z), 0);
+          } else this.arena.setPosition(sh.x, sh.y, 0);
           // The camera: a slow breathing bob, and it follows a share of your dodge step (the floor and walls slide).
           this.sceneView.update(cameraNow(FIGHT_SCENE, this.clockMs, this.playerView.offsetX / FIGHT_FEEL.dodge.travelPx), this.feel.level);
           this.monsterView.update(f, this.clockMs, this.feel.monster(this.clockMs), {
@@ -11399,7 +11857,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
 
         /** The speed row, top right: the current speed is a gold button with dark text. */;
         _proto.drawSpeed = function drawSpeed(g) {
-          var _this2 = this;
+          var _this3 = this;
           FIGHT_SPEED.choices.forEach(function (speed, i) {
             var r = speedButtonDrawRect(i);
             var on = speed === tuneValues().gameSpeed;
@@ -11409,7 +11867,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             g.roundRect(r.x - r.w / 2, r.y - r.h / 2, r.w, r.h, 12);
             g.fill();
             g.stroke();
-            _this2.speedLabels[i].color = on ? rgba(40, 30, 0) : C_DIM;
+            _this3.speedLabels[i].color = on ? rgba(40, 30, 0) : C_DIM;
           });
         };
         _proto.drawPopups = function drawPopups(frameMs) {
@@ -11457,7 +11915,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
 
         /** The end screen lists the monsters of group i (one zone): its title, and its buttons in place of the last ones. */;
         _proto.showPickZone = function showPickZone(i) {
-          var _this3 = this;
+          var _this4 = this;
           var P = FIGHT_PICKER;
           var group = this.pickGroups[i];
           if (!group || !this.pickZoneLabel) return;
@@ -11476,13 +11934,13 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             var inRow = Math.min(P.columns, n - row * P.columns);
             var x = (col - (inRow - 1) / 2) * (P.buttonW + P.gapX);
             var y = P.firstRowY - row * (P.buttonH + P.gapY);
-            var b = _this3.makeButton(x, y, P.buttonW, P.buttonH, wrap(pb.label, P.buttonChars), function () {
-              return _this3.startFight(pb.monsterId);
+            var b = _this4.makeButton(x, y, P.buttonW, P.buttonH, wrap(pb.label, P.buttonChars), function () {
+              return _this4.startFight(pb.monsterId);
             });
             b.label.fontSize = P.buttonFont;
             b.label.lineHeight = Math.round(P.buttonFont * 1.2);
             b.monsterId = pb.monsterId;
-            _this3.buttons.push(b);
+            _this4.buttons.push(b);
           });
         };
         _proto.makeButton = function makeButton(x, y, w, h, text, action) {
@@ -11549,7 +12007,8 @@ System.register("chunks:///_virtual/fight-sounds-view.ts", ['./rollupPluginModLo
           var c = _step.value;
           playSound(c.name, {
             volume: c.volume,
-            rate: c.rate
+            rate: c.rate,
+            priority: c.priority
           });
         }
       }
@@ -11571,7 +12030,8 @@ System.register("chunks:///_virtual/fight-sounds.ts", ['./rollupPluginModLoBabel
         darkTellNow: darkTellNow,
         darkTellOf: darkTellOf,
         fightSounds: fightSounds,
-        hitVolume: hitVolume
+        hitVolume: hitVolume,
+        testFightSounds: testFightSounds
       });
       cclegacy._RF.push({}, "ac0f8S84GtD/51qlhLF+MAM", "fight-sounds", undefined); // Which sounds a fight event makes, without the engine (tested by games/karaya/tests/fight-sounds.test.ts).
       // fight-sounds-view.ts plays them. Stronger hits are louder; the pitch is varied per play by platform/audio.ts.
@@ -11632,14 +12092,29 @@ System.register("chunks:///_virtual/fight-sounds.ts", ['./rollupPluginModLoBabel
       });
 
       /** The test version's heavy third strike (R-20261209-0746): the hit sounds lower and fuller, with a dull thud; on a
-       * boss about a third of the extra. */
+       * boss quieter (build 49: the thud is its own low file, tools/make-thud.py, in place of the monster's hurt sound; a boss
+       * keeps build 48's share of it, 0.3 / 0.75 = 0.4). The thud plays first and with priority, so a full voice cap
+       * (6 sounds) never drops it. */
       var HEAVY_STRIKE_SOUND = exports('HEAVY_STRIKE_SOUND', {
         rate: 0.78,
         thud: {
-          name: 'monsterStagger',
-          volume: 0.75,
-          bossVolume: 0.3,
-          rate: 0.85
+          name: 'thud',
+          volume: 1,
+          bossVolume: 0.4,
+          rate: 1
+        }
+      });
+
+      /**
+       * Test version (build 49, hit-feel analysis items 3, 6 and 8): the thud also under the perfect counter and the kill,
+       * and a perfect dodge's own sound (an existing file). Agent's choices (guess 299).
+       */
+      var TEST_SOUNDS = exports('TEST_SOUNDS', {
+        counterThud: 0.9,
+        killThud: 1,
+        perfectDodge: {
+          volume: 1,
+          rate: 1.15
         }
       });
 
@@ -11653,7 +12128,9 @@ System.register("chunks:///_virtual/fight-sounds.ts", ['./rollupPluginModLoBabel
               if (e.heavy) {
                 var H = HEAVY_STRIKE_SOUND;
                 var boss = e.heavy === 'boss';
-                return [swing, cue('hitFlesh', 1, boss ? 0.9 : H.rate), cue(H.thud.name, boss ? H.thud.bossVolume : H.thud.volume, H.thud.rate)];
+                return [swing, _extends({}, cue(H.thud.name, boss ? H.thud.bossVolume : H.thud.volume, H.thud.rate), {
+                  priority: true
+                }), cue('hitFlesh', 1, boss ? 0.9 : H.rate)];
               }
               // A crit sounds a little lower and heavier as well as louder.
               return [swing, cue('hitFlesh', hitVolume(e.damage, e.crit), e.crit ? 0.9 : 1)];
@@ -11704,6 +12181,38 @@ System.register("chunks:///_virtual/fight-sounds.ts", ['./rollupPluginModLoBabel
             return [cue(e.winner === 'player' ? 'win' : 'lose')];
           default:
             return [];
+        }
+      }
+
+      /**
+       * Test version (build 49): the sounds of an event in the test version, split for the held impact (fight-page.ts):
+       * 'swing' = what plays at the swipe (a strike's whoosh), 'impact' = what plays when the blade reaches the monster (the
+       * hit, the thud), 'all' = both. Other events: as fightSounds, plus the thud under a perfect counter and a kill and a
+       * perfect dodge's own sound.
+       */
+      function testFightSounds(e, part) {
+        if (part === void 0) {
+          part = 'all';
+        }
+        var all = testSoundsOf(e);
+        if (e.type !== 'strike' || part === 'all') return part === 'swing' ? [] : all;
+        return part === 'swing' ? all.slice(0, 1) : all.slice(1);
+      }
+      function testSoundsOf(e) {
+        var thud = function thud(volume) {
+          return _extends({}, cue('thud', volume), {
+            priority: true
+          });
+        };
+        switch (e.type) {
+          case 'countered':
+            return e.perfect ? [thud(TEST_SOUNDS.counterThud), cue('counter')] : fightSounds(e);
+          case 'death':
+            return e.who === 'monster' ? [thud(TEST_SOUNDS.killThud)] : fightSounds(e);
+          case 'dodged':
+            return e.perfect ? [cue('perfectDodge', TEST_SOUNDS.perfectDodge.volume, TEST_SOUNDS.perfectDodge.rate)] : fightSounds(e);
+          default:
+            return fightSounds(e);
         }
       }
 
@@ -17473,6 +17982,233 @@ System.register("chunks:///_virtual/i18n.ts", ['./rollupPluginModLoBabelHelpers.
   };
 });
 
+System.register("chunks:///_virtual/impact-hold.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './monsters.ts', './burst.ts', './config.ts', './gestures.ts', './knight-pose.ts'], function (exports) {
+  var _createClass, cclegacy, MONSTERS, isBossMonster, FIGHT_FEEL, FIGHT_FEEL_TEST, dirVector, stabContactMs, slashContactMs;
+  return {
+    setters: [function (module) {
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      MONSTERS = module.MONSTERS;
+    }, function (module) {
+      isBossMonster = module.isBossMonster;
+    }, function (module) {
+      FIGHT_FEEL = module.FIGHT_FEEL;
+      FIGHT_FEEL_TEST = module.FIGHT_FEEL_TEST;
+    }, function (module) {
+      dirVector = module.dirVector;
+    }, function (module) {
+      stabContactMs = module.stabContactMs;
+      slashContactMs = module.slashContactMs;
+    }],
+    execute: function () {
+      exports({
+        bodyReaction: bodyReaction,
+        contactDelayMs: contactDelayMs,
+        counterZoom: counterZoom,
+        heavyShare: heavyShare,
+        hurtPush: hurtPush,
+        killSlowMs: killSlowMs,
+        planImpacts: planImpacts,
+        pushShake: pushShake,
+        strikePush: strikePush,
+        testHitOf: testHitOf,
+        testHitStopMs: testHitStopMs,
+        testMomentStopMs: testMomentStopMs,
+        testNumberStyle: testNumberStyle
+      });
+      cclegacy._RF.push({}, "989d1cg5tdI/aeH/9AAFSkx", "impact-hold", undefined); // The test version's held impact and its feel numbers, without the engine (tested by
+      /** The knight's swing share of a strike's heaviness (knight-pose.ts lastAttack.heavy): 1, a boss's less, else 0. */
+      function heavyShare(e) {
+        return e.heavy ? e.heavy === 'boss' ? FIGHT_FEEL.heavy.bossShare : 1 : 0;
+      }
+
+      /** Real ms from the strike (the swipe or tap read) to the blade reaching the monster. */
+      function contactDelayMs(e) {
+        return Math.round(e.attack === 'stab' || e.input === 'C' ? stabContactMs() : slashContactMs(heavyShare(e)));
+      }
+
+      /** Event types whose showing waits for the blade when they come in the same frame as your strike. */
+      var HELD = {
+        strike: true,
+        countered: true,
+        death: true,
+        fightOver: true,
+        reflected: true
+      };
+
+      /**
+       * Which of one frame's events wait for the blade, and how long: none unless the frame has your strike; then the
+       * strike itself, a counter's 'countered' before it, the monster's (or your) death and the fight's end it brings, a
+       * reflected hit, and a perfect counter's stagger. Everything else (wind-ups, blocks, the chain's pause, ...) shows at
+       * once. The delay is the first strike's contact.
+       */
+      function planImpacts(events) {
+        var first = events.find(function (e) {
+          return e.type === 'strike';
+        });
+        if (!first) return {
+          held: events.map(function () {
+            return false;
+          }),
+          delayMs: 0
+        };
+        var held = events.map(function (e) {
+          return !!HELD[e.type] || e.type === 'staggerStart' && e.reason === 'counter';
+        });
+        return {
+          held: held,
+          delayMs: contactDelayMs(first)
+        };
+      }
+
+      /** Events waiting for their moment (page clock, real ms), shown in the order they came. */
+      var ImpactQueue = exports('ImpactQueue', /*#__PURE__*/function () {
+        function ImpactQueue() {
+          this.items = [];
+        }
+        var _proto = ImpactQueue.prototype;
+        _proto.hold = function hold(e, dueMs) {
+          this.items.push({
+            e: e,
+            dueMs: dueMs
+          });
+        }
+
+        /** The events due by nowMs, oldest first (an event never jumps ahead of one held before it). */;
+        _proto.take = function take(nowMs) {
+          var n = 0;
+          while (n < this.items.length && this.items[n].dueMs <= nowMs) n++;
+          return n ? this.items.splice(0, n).map(function (i) {
+            return i.e;
+          }) : [];
+        }
+
+        /** Everything still waiting, at once (a new fight drops them instead: clear). */;
+        _proto.flush = function flush() {
+          return this.items.splice(0).map(function (i) {
+            return i.e;
+          });
+        };
+        _proto.clear = function clear() {
+          this.items = [];
+        };
+        _createClass(ImpactQueue, [{
+          key: "size",
+          get: function get() {
+            return this.items.length;
+          }
+        }]);
+        return ImpactQueue;
+      }());
+
+      /** How the monster's body takes a hit (FIGHT_FEEL_TEST.body): knock-back and squash factors, extra hit pause. */
+
+      function bodyReaction(monsterId) {
+        var B = FIGHT_FEEL_TEST.body;
+        var t = MONSTERS[monsterId];
+        var shape = t ? t.looks.shape : '';
+        var kind = [B.heavy, B.floater, B.soft].find(function (k) {
+          return k.shapes.indexOf(shape) >= 0;
+        });
+        var boss = isBossMonster(monsterId) ? B.bossRecoil : 1;
+        return {
+          recoil: (kind ? kind.recoil : 1) * boss,
+          squash: kind ? kind.squash : 1,
+          stopMs: kind ? kind.stopMs : 0
+        };
+      }
+
+      /** What kind of hit a strike is, for the test version's numbers ('counter' kinds: the strike after a 'countered'). */
+
+      function testHitOf(e, counter) {
+        if (e.blocked) return 'guarded';
+        if (counter) return counter === 'perfect' ? 'perfectCounter' : 'counter';
+        if (e.heavy) return 'heavy';
+        if (e.skillId) return 'skill';
+        return e.crit ? 'crit' : 'light';
+      }
+
+      /**
+       * Real ms of a strike's hit pause from contact (before the Hit pause slider `pause`): the analysis' table; crits and
+       * skill hits keep v0.3's formula but never under the light one; a boss's heavy strike keeps build 48's share of the
+       * extra; a heavy body adds its stop to every hit that lands; never above maxMs.
+       */
+      function testHitStopMs(e, hit, body, pause) {
+        var H = FIGHT_FEEL_TEST.hitStop,
+          V = FIGHT_FEEL.hitStop;
+        var ms;
+        if (hit === 'guarded') ms = H.guarded;else if (hit === 'crit' || hit === 'skill') ms = Math.max(H.light, Math.min(V.maxMs, (V.baseMs + V.perDamageMs * Math.max(0, e.damage)) * (hit === 'crit' ? V.critScale : V.skillScale)));else if (hit === 'heavy') ms = H.light + (H.heavy - H.light) * (e.heavy === 'boss' ? FIGHT_FEEL.heavy.bossShare : 1);else ms = hit === 'perfectCounter' ? H.perfectCounter : hit === 'counter' ? H.counter : H.light;
+        if (hit !== 'guarded') ms += body.stopMs;
+        return Math.round(Math.min(H.maxMs, ms) * Math.max(0, pause));
+      }
+
+      /** The hit pause of the monster's moments on you (block, hit, guard break) and of a kill, before the slider. */
+      function testMomentStopMs(moment, pause) {
+        return Math.round(Math.min(FIGHT_FEEL_TEST.hitStop.maxMs, FIGHT_FEEL_TEST.hitStop[moment]) * Math.max(0, pause));
+      }
+
+      /** The damage number of a strike in the test version: size (px), colour and pop, or null = v0.3's. */
+      function testNumberStyle(hit) {
+        var N = FIGHT_FEEL_TEST.numbers;
+        if (hit === 'heavy') return N.heavy;
+        if (hit === 'perfectCounter') return N.perfectCounter;
+        if (hit === 'counter') return N.counter;
+        return null;
+      }
+
+      /** The way a strike pushes the screen: along its line (a stab: up, into the picture). Unit length. */
+      function strikePush(input) {
+        return input === 'C' ? {
+          x: 0,
+          y: 1
+        } : dirVector(input);
+      }
+
+      /** The way a monster's hit from side `dir` pushes the screen: away from that side. Unit length. */
+      function hurtPush(dir) {
+        var v = dirVector(dir);
+        return {
+          x: -v.x,
+          y: -v.y
+        };
+      }
+
+      /**
+       * A directional shake's offset `ageMs` after it began: pushed `px` along `vec` at once, then springing back and forth
+       * (one swing every springMs), dying out as v0.3's shake does ((1 - age / ms)^2). 0 after `ms`.
+       */
+      function pushShake(vec, px, ms, ageMs) {
+        if (ageMs < 0 || ageMs >= ms || px <= 0) return {
+          x: 0,
+          y: 0
+        };
+        var k = 1 - ageMs / ms;
+        var a = px * k * k * Math.cos(ageMs / FIGHT_FEEL_TEST.shake.springMs * Math.PI * 2);
+        return {
+          x: vec.x * a,
+          y: vec.y * a
+        };
+      }
+
+      /** The perfect counter's camera push: the arena's scale `ageMs` after contact (1 = none). */
+      function counterZoom(ageMs) {
+        var P = FIGHT_FEEL_TEST.perfectCounter;
+        if (ageMs < 0 || ageMs >= P.zoomInMs + P.zoomOutMs) return 1;
+        var k = ageMs < P.zoomInMs ? 1 - (1 - ageMs / P.zoomInMs) * (1 - ageMs / P.zoomInMs) : 1 - (ageMs - P.zoomInMs) / P.zoomOutMs;
+        return 1 + P.zoom * k;
+      }
+
+      /** The kill's slow motion: how long it lasts in real ms (a boss's longer). */
+      function killSlowMs(monsterId) {
+        return isBossMonster(monsterId) ? FIGHT_FEEL_TEST.kill.bossSlowMs : FIGHT_FEEL_TEST.kill.slowMs;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/inventory-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './gear2.ts', './gear.ts', './town.ts', './gear-text.ts', './gear-view.ts', './inventory-text.ts'], function (exports) {
   var _createForOfIteratorHelperLoose, cclegacy, SLOT_IDS, GEAR, findPiece, unequip, equip, GEAR_TEXT, pieceShort, numberChanges, pieceView, INVENTORY_TEXT;
   return {
@@ -18052,7 +18788,9 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
         recoverMsOf: recoverMsOf,
         resetKnightBlend: resetKnightBlend,
         restPose: restPose,
-        slashMsOf: slashMsOf
+        slashContactMs: slashContactMs,
+        slashMsOf: slashMsOf,
+        stabContactMs: stabContactMs
       });
       cclegacy._RF.push({}, "af86cGNyVNKTp0WwQrDFGYc", "knight-pose", undefined);
       /** Numbers of the 3D figure. All agent's choices (docs/guesses.md 260-267), tuned on screen against the drawn figure. */
@@ -18129,14 +18867,16 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
          * the HP bar (build 44's S cut ended 140 px under its top edge; now every blade point stays above it), and a
          * cut with an up or down part runs `sideM` x its steepness to the side (S and N on the sword's side, screen right),
          * so his back does not hide the blade (it is in front of him, he is between it and the camera).
+         * Build 49 (hit-feel analysis item 1): a quicker start, so the blade reaches the monster (slashContactMs, about 45 ms)
+         * soon after the swipe: wound back by 8 % of the swing (was 18 %), the cut over by 55 % (was 65 %).
          */
         slash: {
           centre: [-0.1, 1.55, 0.42],
           reach: 0.36,
           forward: 0.3,
           backAngle: 2.45,
-          windTo: 0.18,
-          cutTo: 0.65,
+          windTo: 0.08,
+          cutTo: 0.55,
           follow: 0.2,
           recoverMs: 160,
           yaw: 0.35,
@@ -18168,10 +18908,11 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
          * line, stun, the bounce, a hit, the end of the fight) the figure moves from where it was shown to the new pose's
          * targets over this many ms, eased in and out, instead of snapping. Display only: the fight's clock and hits are not
          * touched, and every strike is exactly the unblended one from 70 ms on (early in its cut), so it reaches the end of
-         * its cut at the same moment.
+         * its cut at the same moment. Build 49: an attack blends in 36 ms (was 70), so the quicker cut reaches its contact
+         * (about 45 ms) as the unblended cut.
          */
         blend: {
-          attack: 70,
+          attack: 36,
           block: 80,
           guard: 100,
           stunned: 110,
@@ -18186,14 +18927,16 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
          * reach the blade points up the screen at the monster and into the picture (`blade`): build 44's pointed almost
          * straight into the picture and looked short (67 px against 178 at rest); this one shows about 150 px. The body
          * leans to the left (`roll`) and steps that way (`sideM`, the pelvis), so the blade goes forward beside the helmet.
+         * Build 49: drawn back until 12 % (was 25 %), out by 30 % (was 42 %): the tip reaches the monster about 52 ms after
+         * the tap (stabContactMs).
          */
         stab: {
           hand: [-0.38, 1.5, 0.55],
           blade: [0.12, 1.6, 1],
           chamberHand: [-0.46, 1.12, -0.02],
           chamberBlade: [0.1, 0.8, 1],
-          chamberTo: 0.25,
-          outTo: 0.42,
+          chamberTo: 0.12,
+          outTo: 0.3,
           holdTo: 0.62,
           lean: 0.12,
           roll: 0.12,
@@ -18296,6 +19039,30 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
       /** A slash's length (real ms): longer for the heavy third strike, as the drawn figure's. */
       function slashMsOf(heavy) {
         return FIGHT_FIGURE.slashMs * (1 + (FIGHT_FEEL.heavy.swingTimeScale - 1) * heavy);
+      }
+
+      /**
+       * Real ms from a slash's start to its blade reaching the monster (test version's held impact, build 49): the moment in
+       * the cut the blade points straight at the monster (its angle from the line, wound back at backAngle, passes pi/2).
+       * About 45 ms for a plain slash, 160 for the heavy third strike (its wind-back and hold come first).
+       */
+      function slashContactMs(heavy) {
+        var S = K.slash,
+          H = K.heavy;
+        var windTo = lerp(S.windTo, H.windTo, heavy),
+          cutTo = lerp(S.cutTo, H.cutTo, heavy),
+          backAngle = lerp(S.backAngle, H.backAngle, heavy);
+        // In the cut the angle is backAngle x (1 - ease(x)); ease(x) = 1 - (1 - x)^2.
+        var k = Math.max(0, 1 - Math.PI / 2 / backAngle);
+        var x = 1 - Math.sqrt(1 - k);
+        return slashMsOf(heavy) * (windTo + x * (cutTo - windTo));
+      }
+
+      /** Real ms from a stab's start to its tip reaching the monster: the thrust at 90 % of its reach (about 52 ms). */
+      function stabContactMs() {
+        var S = K.stab;
+        var x = 1 - Math.cbrt(0.1);
+        return FIGHT_FIGURE.stabMs * (S.chamberTo + x * (S.outTo - S.chamberTo));
       }
 
       /** A slash's settle back to the guard after its swing (real ms): shorter for the heavy strike (it lands and stops). */
@@ -20236,9 +21003,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './hint-model.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './hint-model.ts', './impact-hold.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
@@ -28609,8 +29376,8 @@ System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './feel-model.ts', './gestures.ts', './combat.ts', './player-pose.ts', './player-look.ts', './scene-projection.ts', './player-view.ts', './knight-model-data.ts', './knight-pose.ts'], function (exports) {
-  var _createClass, cclegacy, MeshRenderer, utils, Node, Layers, UITransform, Sprite, Color, Graphics, Camera, RenderTexture, SpriteFrame, Material, FIGHT_LAYOUT, FIGHT_FIGURE, FIGHT_FEEL, FIGHT_LINES, FIGHT_SCENE, approach, dirVector, PLAYER_TIMING, chainReadiness, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint, PlayerView, KNIGHT_PARTS, SWORD_PART, KNIGHT_PALETTE, KNIGHT_3D, partOffset, resetKnightBlend, knightPose, PART_COUNT, bladeOnScreen, pipRadius, knightCropShare, createKnightPose, createKnightBlend, KNIGHT_CAMERA_ROTATION;
+System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './feel-model.ts', './impact-hold.ts', './gestures.ts', './combat.ts', './player-pose.ts', './player-look.ts', './scene-projection.ts', './player-view.ts', './knight-model-data.ts', './knight-pose.ts'], function (exports) {
+  var _createClass, cclegacy, MeshRenderer, utils, Node, Layers, UITransform, Sprite, Color, Graphics, Camera, RenderTexture, SpriteFrame, Material, FIGHT_LAYOUT, FIGHT_FIGURE, FIGHT_FEEL, FIGHT_FEEL_TEST, FIGHT_SCENE, approach, contactDelayMs, dirVector, PLAYER_TIMING, chainReadiness, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint, PlayerView, KNIGHT_PARTS, SWORD_PART, KNIGHT_PALETTE, KNIGHT_3D, partOffset, resetKnightBlend, knightPose, PART_COUNT, bladeOnScreen, pipRadius, knightCropShare, createKnightPose, createKnightBlend, KNIGHT_CAMERA_ROTATION;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -28632,10 +29399,12 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
       FIGHT_FIGURE = module.FIGHT_FIGURE;
       FIGHT_FEEL = module.FIGHT_FEEL;
-      FIGHT_LINES = module.FIGHT_LINES;
+      FIGHT_FEEL_TEST = module.FIGHT_FEEL_TEST;
       FIGHT_SCENE = module.FIGHT_SCENE;
     }, function (module) {
       approach = module.approach;
+    }, function (module) {
+      contactDelayMs = module.contactDelayMs;
     }, function (module) {
       dirVector = module.dirVector;
     }, function (module) {
@@ -28798,6 +29567,8 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
             outcome: null
           };
           this.lastAttack = null;
+          /** Real ms from the last strike to its blade's contact (the crescent arrives then; impact-hold.ts). */
+          this.contactMs = 0;
           this.hitAtMs = null;
           this.counterAtMs = null;
           this.blockHitAtMs = null;
@@ -28962,12 +29733,23 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
             };
             // Test version: the chain's heavy third strike swings bigger (a boss's about a third more), as the drawn figure.
             if (e.heavy) this.lastAttack.heavy = e.heavy === 'boss' ? FIGHT_FEEL.heavy.bossShare : 1;
-            this.bounceAtMs = e.blocked && !e.skillId ? realMs : null;
+            // Build 49: the swing starts at once; a guarded strike bounces off at its blade's contact (onImpact).
+            this.contactMs = contactDelayMs(e);
+            this.bounceAtMs = null;
             this.trailN = 0;
           } else if (e.type === 'monsterHit' || e.type === 'guardBreak') this.hitAtMs = realMs;else if (e.type === 'countered') this.counterAtMs = realMs;else if (e.type === 'blocked') this.blockHitAtMs = realMs;else if (e.type === 'fightOver') this.outcome = {
             won: e.winner === 'player',
             atMs: realMs
           };
+        }
+
+        /**
+         * The test version's held impact (fight-page.ts, impact-hold.ts): the strike's blade has reached the monster. A
+         * strike into a covered side bounces off now.
+         */;
+        _proto.onImpact = function onImpact(e, realMs) {
+          if (this.fallback) return;
+          if (e.type === 'strike' && e.blocked && !e.skillId) this.bounceAtMs = realMs;
         };
         _proto.c = function c(r, g, b, a) {
           if (a === void 0) {
@@ -29134,8 +29916,11 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
         _proto.drawStrikeFx = function drawStrikeFx(g, realMs) {
           var a = this.lastAttack;
           if (!a) return;
-          var t = (realMs - a.atMs) / FIGHT_LINES.playerFxMs;
-          if (t < 0 || t >= 1) return;
+          // Build 49: it flies from the sword and reaches the monster at the blade's contact, then fades out there.
+          var age = realMs - a.atMs,
+            reach = Math.max(1, this.contactMs);
+          if (age < 0 || age >= reach + FIGHT_FEEL_TEST.crescentFadeMs) return;
+          var t = Math.min(1, age / reach);
           var from = {
             x: FIGHT_FIGURE.x,
             y: FIGHT_FIGURE.y + FIGHT_FIGURE.swingCentre.y * FIGHT_FIGURE.size
@@ -29146,9 +29931,9 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           };
           var dm = monsterDepth(FIGHT_SCENE),
             dp = playerDepth(FIGHT_SCENE);
-          var q = travel(from, dp, to, dm, Math.min(1, t * 1.4), axisPoint(FIGHT_SCENE));
+          var q = travel(from, dp, to, dm, t, axisPoint(FIGHT_SCENE));
           var k = dp / q.depth;
-          var fade = 1 - t;
+          var fade = age <= reach ? 1 : 1 - (age - reach) / FIGHT_FEEL_TEST.crescentFadeMs;
           if (a.kind === 'stab' || !a.dir) {
             g.fillColor = this.c(255, 255, 255, 220 * fade);
             g.circle(q.x, q.y, 6 + 26 * k);
