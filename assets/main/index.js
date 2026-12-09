@@ -3219,8 +3219,8 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
   };
 });
 
-System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './curve.ts', './combat.ts', './floors.ts', './monsters.ts', './rules-test.ts', './rng.ts', './rules.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _objectWithoutPropertiesLoose, _extends, cclegacy, levelCurveMs, MONSTER_TIMING, DARKNESS, PERKS, ZONES, MONSTERS, HIT_RULE, HIT_TYPE_OVERRIDES, TEST_HOLD, DARK_TYPE_ORDER, REST, WHOLE_PATTERN, MONSTER_PATTERNS, FALLBACK_PATTERNS, BURST_MAX_HITS, LATER_TELL, IN_BURST_GAP_MS, RETYPED_DAMAGE, THIRD_STRIKE, BURST_SIZES, PATTERNS, nextRandom, isTestRules;
+System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './curve.ts', './combat.ts', './character2.ts', './floors.ts', './monsters.ts', './rules-test.ts', './rng.ts', './rules.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _objectWithoutPropertiesLoose, _extends, cclegacy, levelCurveMs, MONSTER_TIMING, DARKNESS, PERKS, CHARACTER, ZONES, MONSTERS, HIT_RULE, HIT_TYPE_OVERRIDES, TEST_HOLD, DARK_TYPE_ORDER, REST, WHOLE_PATTERN, MONSTER_PATTERNS, FALLBACK_PATTERNS, IN_BURST_GAP_DEPTH, BURST_MAX_HITS, LATER_TELL, RETYPED_DAMAGE, THIRD_STRIKE, TEST_ZONE_SCALE, TEST_TUNING, BURST_SIZES, IN_BURST_GAP_MS, PATTERNS, nextRandom, isTestRules;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -3235,6 +3235,8 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
       DARKNESS = module.DARKNESS;
       PERKS = module.PERKS;
     }, function (module) {
+      CHARACTER = module.CHARACTER;
+    }, function (module) {
       ZONES = module.ZONES;
     }, function (module) {
       MONSTERS = module.MONSTERS;
@@ -3247,12 +3249,15 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
       WHOLE_PATTERN = module.WHOLE_PATTERN;
       MONSTER_PATTERNS = module.MONSTER_PATTERNS;
       FALLBACK_PATTERNS = module.FALLBACK_PATTERNS;
+      IN_BURST_GAP_DEPTH = module.IN_BURST_GAP_DEPTH;
       BURST_MAX_HITS = module.BURST_MAX_HITS;
       LATER_TELL = module.LATER_TELL;
-      IN_BURST_GAP_MS = module.IN_BURST_GAP_MS;
       RETYPED_DAMAGE = module.RETYPED_DAMAGE;
       THIRD_STRIKE = module.THIRD_STRIKE;
+      TEST_ZONE_SCALE = module.TEST_ZONE_SCALE;
+      TEST_TUNING = module.TEST_TUNING;
       BURST_SIZES = module.BURST_SIZES;
+      IN_BURST_GAP_MS = module.IN_BURST_GAP_MS;
       PATTERNS = module.PATTERNS;
     }, function (module) {
       nextRandom = module.nextRandom;
@@ -3269,6 +3274,7 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         depthHoldFactor: depthHoldFactor,
         followerIds: followerIds,
         hitTypeOf: hitTypeOf,
+        inBurstGapMs: inBurstGapMs,
         isBossMonster: isBossMonster,
         isTestFight: isTestFight,
         knockBack: knockBack,
@@ -3286,8 +3292,10 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         startRest: startRest,
         stringLength: stringLength,
         takeNextHit: takeNextHit,
+        testMonsterScale: testMonsterScale,
         testPlainHoldMs: testPlainHoldMs,
         testPose: testPose,
+        testZoneOf: testZoneOf,
         typeHoldMs: typeHoldMs,
         wholePatternRule: wholePatternRule,
         windupPlan: windupPlan
@@ -3399,6 +3407,35 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         };
       }
 
+      /** The zone of a monster's floor, from its level (a floor's monster has level = floor x
+       * CHARACTER.monsterLevelPerFloor; a monster on its own floor has its own level, which is the same). */
+      function testZoneOf(level) {
+        var floor = Math.round(level / CHARACTER.monsterLevelPerFloor);
+        for (var _iterator3 = _createForOfIteratorHelperLoose(ZONES), _step3; !(_step3 = _iterator3()).done;) {
+          var z = _step3.value;
+          if (floor >= z.fromFloor && floor <= z.toFloor) return z.id;
+        }
+        return floor < ZONES[0].fromFloor ? ZONES[0].id : ZONES[ZONES.length - 1].id;
+      }
+
+      /** The test version's factors on a monster's HP and hit damage at its level: its zone's (TEST_ZONE_SCALE) x its own
+       * light tune (TEST_TUNING "id@zone", else "id"). */
+      function testMonsterScale(monsterId, level) {
+        var zone = testZoneOf(level);
+        var z = TEST_ZONE_SCALE[zone] || {
+          hp: 1,
+          damage: 1
+        };
+        var t = TEST_TUNING[monsterId + '@' + zone] || TEST_TUNING[monsterId] || {
+          hp: 1,
+          damage: 1
+        };
+        return {
+          hp: z.hp * t.hp,
+          damage: z.damage * t.damage
+        };
+      }
+
       // ---------------- bursts and rests ----------------
 
       /** The chances of a burst of 1..4 hits at a level (BURST_SIZES, a straight line between two points). */
@@ -3440,9 +3477,9 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         return c.length;
       }
 
-      /** The rest's middle at a level (untuned, before the stage's scale and spread). */
+      /** The rest's middle at a level (untuned, before the stage's scale and spread), never under REST.minMs. */
       function restBaseMs(level) {
-        return levelCurveMs(REST.anchors, level);
+        return Math.max(REST.minMs, levelCurveMs(REST.anchors, level));
       }
 
       /** The shortest rest at a level: a three-strike chain (two chain gaps) plus the pause after it at the Quick Hands
@@ -3467,7 +3504,7 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
 
       /** One rest of this fight's monster (fight ms): REST, x the stage's gapScale, spread by its gapJitter, held between
        * the level's need and its cap (restCapMs), then `addedHits` x the rest's share of one hit (the rest / the level's
-       * mean burst size: WHOLE_PATTERN's added hits keep the attacks per second), x the tune's gap share. `long`: before a
+       * mean burst size: WHOLE_PATTERN's added hits), never past the cap, x the tune's gap share. `long`: before a
        * "pause -> sudden stab" burst. */
       function restMs(f, st, _long2, addedHits) {
         if (addedHits === void 0) {
@@ -3477,8 +3514,9 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         var ms = restBaseMs(level) * st.gapScale * (_long2 ? REST.longScale : 1);
         if (st.gapJitter > 0) ms *= 1 + st.gapJitter * (nextRandom(f) - 0.5);
         var lo = Math.max(REST.minMs, restNeedMs(level, f.tuning.playerChainGapMs, f.tuning.playerChainPauseMs));
-        ms = Math.max(lo, Math.min(restCapMs(level, _long2), ms));
-        if (addedHits > 0) ms += addedHits * ms / meanBurstSize(level);
+        var cap = restCapMs(level, _long2);
+        ms = Math.max(lo, Math.min(cap, ms));
+        if (addedHits > 0) ms = Math.min(cap, ms + addedHits * ms / meanBurstSize(level));
         return Math.max(1, Math.round(ms * gapTune(f)));
       }
 
@@ -3515,15 +3553,15 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
       /** Attacks that are a later link of a string in this stage (some attack's `then`). */
       function followerIds(st) {
         var out = [];
-        for (var _iterator3 = _createForOfIteratorHelperLoose(st.attacks), _step3; !(_step3 = _iterator3()).done;) {
-          var a = _step3.value;
+        for (var _iterator4 = _createForOfIteratorHelperLoose(st.attacks), _step4; !(_step4 = _iterator4()).done;) {
+          var a = _step4.value;
           if (a.then && out.indexOf(a.then) < 0) out.push(a.then);
         }
         return out;
       }
       function attackIn(st, id) {
-        for (var _iterator4 = _createForOfIteratorHelperLoose(st.attacks), _step4; !(_step4 = _iterator4()).done;) {
-          var a = _step4.value;
+        for (var _iterator5 = _createForOfIteratorHelperLoose(st.attacks), _step5; !(_step5 = _iterator5()).done;) {
+          var a = _step5.value;
           if (a.id === id) return a;
         }
         throw new Error('unknown attack: ' + id);
@@ -3541,19 +3579,19 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
       }
       function weighted(f, list) {
         var total = 0;
-        for (var _iterator5 = _createForOfIteratorHelperLoose(list), _step5; !(_step5 = _iterator5()).done;) {
-          var a = _step5.value;
+        for (var _iterator6 = _createForOfIteratorHelperLoose(list), _step6; !(_step6 = _iterator6()).done;) {
+          var a = _step6.value;
           total += a.weight > 0 ? a.weight : 0;
         }
         if (total <= 0) return list[Math.floor(nextRandom(f) * list.length)];
         var r = nextRandom(f) * total;
-        for (var _iterator6 = _createForOfIteratorHelperLoose(list), _step6; !(_step6 = _iterator6()).done;) {
-          var _a2 = _step6.value;
+        for (var _iterator7 = _createForOfIteratorHelperLoose(list), _step7; !(_step7 = _iterator7()).done;) {
+          var _a2 = _step7.value;
           if (_a2.weight <= 0) continue;
           if ((r -= _a2.weight) < 0) return _a2;
         }
-        for (var _iterator7 = _createForOfIteratorHelperLoose(list), _step7; !(_step7 = _iterator7()).done;) {
-          var _a3 = _step7.value;
+        for (var _iterator8 = _createForOfIteratorHelperLoose(list), _step8; !(_step8 = _iterator8()).done;) {
+          var _a3 = _step8.value;
           if (_a3.weight > 0) return _a3;
         }
         return list[0];
@@ -3570,8 +3608,8 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
       function nearest(f, dirs, want) {
         var best = 9;
         var list = [];
-        for (var _iterator8 = _createForOfIteratorHelperLoose(dirs), _step8; !(_step8 = _iterator8()).done;) {
-          var d = _step8.value;
+        for (var _iterator9 = _createForOfIteratorHelperLoose(dirs), _step9; !(_step9 = _iterator9()).done;) {
+          var d = _step9.value;
           var k = ringDist(d, want);
           if (k < best) {
             best = k;
@@ -3663,8 +3701,8 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
                 as: null
               };
               var best = list[0];
-              for (var _iterator9 = _createForOfIteratorHelperLoose(list), _step9; !(_step9 = _iterator9()).done;) {
-                var a = _step9.value;
+              for (var _iterator10 = _createForOfIteratorHelperLoose(list), _step10; !(_step10 = _iterator10()).done;) {
+                var a = _step10.value;
                 if (a.damage < best.damage) best = a;
               }
               return {
@@ -3743,6 +3781,13 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         }
       }
 
+      /** The gap before a hit of a burst at a level (untuned): IN_BURST_GAP_MS, shrinking with depth like the holds
+       * (IN_BURST_GAP_DEPTH). */
+      function inBurstGapMs(level, gap) {
+        var ms = IN_BURST_GAP_MS[gap];
+        return IN_BURST_GAP_DEPTH.followsHolds ? Math.round(ms * depthHoldFactor(level)) : ms;
+      }
+
       /** The tell share of a step when it is hit 2+ (LATER_TELL). */
       function tellOf(step) {
         return step.tell === 'quick' ? LATER_TELL.quick : step.tell === 'full' ? LATER_TELL.full : LATER_TELL["short"];
@@ -3780,7 +3825,7 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
             dir: dir,
             hitType: hitType,
             tell: tellOf(step),
-            gapMs: hits.length === 0 ? 0 : IN_BURST_GAP_MS[step.gap || 'beat'],
+            gapMs: hits.length === 0 ? 0 : inBurstGapMs(f.monster.level, step.gap || 'beat'),
             feint: step.feint ? a.dirs.length > 1 : null,
             damageMult: hitType === own ? 1 : RETYPED_DAMAGE[hitType]
           });
@@ -3992,6 +4037,20 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- The 3D knight's poses (helper of 2026-12-09) ----
+      {
+        build: 46,
+        date: '2026-12-09 11:25',
+        text: 'Test version knight: poses blend smoothly instead of snapping; the heavy third strike winds back, holds a moment, then cuts fast; the downward cut stays above the HP bar; the stab thrusts a long blade at the monster.',
+        zh: '测试版骑士：姿势之间平滑过渡，不再一下跳过去；第三下重击先收剑、停一下，再快速砍下；往下砍整刀都在血条上面；刺先往回收，再把长长的剑刺向怪物。'
+      },
+      // ---- Third pass of the v0.3 test version: deep balance, rest cap, Warden, rest sign (helper of 2026-12-09) ----
+      {
+        build: 45,
+        date: '2026-12-09 11:20',
+        text: 'Test version: the deeper zones are as hard as in v0.3 again; rests last at most 2 s (except the pause before a sudden stab); the Warden\'s everyday cut can be dodged; the rest sign is a green hourglass.',
+        zh: '测试版：深层区域重新和 v0.3 一样难；休息最多 2 秒（突刺前的停顿除外）；守门人平常的砍可以闪避；休息标记改成绿色沙漏。'
+      },
       // ---- Second pass of the v0.3 test version (helper of 2026-12-09) ----
       {
         build: 44,
@@ -6339,7 +6398,7 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
 });
 
 System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat.ts', './skills.ts', './tuning.ts', './burst.ts', './rules-test.ts', './rules.ts', './monster.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, PLAYER_TIMING, COMBAT, ZONE_EFFECTS, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, isBossMonster, knockBack, TEST_TUNING, THIRD_STRIKE, isTestRules, monsterType, guardSetOf, startGap, checkStage, onPlayerStrike, windupAttack, poseHoldMs, fightPerfectMs, restoreGuardAfterAttack, currentStage, setGuard, stripGuard, feintSwitch, gapEnd, gapMiddle, afterAttack, naturalGuard, seedRng, nextRandom;
+  var _createForOfIteratorHelperLoose, cclegacy, PLAYER_TIMING, COMBAT, ZONE_EFFECTS, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, testMonsterScale, isBossMonster, knockBack, THIRD_STRIKE, isTestRules, monsterType, guardSetOf, startGap, checkStage, onPlayerStrike, windupAttack, poseHoldMs, fightPerfectMs, restoreGuardAfterAttack, currentStage, setGuard, stripGuard, feintSwitch, gapEnd, gapMiddle, afterAttack, naturalGuard, seedRng, nextRandom;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -6356,10 +6415,10 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
     }, function (module) {
       resolveTuning = module.resolveTuning;
     }, function (module) {
+      testMonsterScale = module.testMonsterScale;
       isBossMonster = module.isBossMonster;
       knockBack = module.knockBack;
     }, function (module) {
-      TEST_TUNING = module.TEST_TUNING;
       THIRD_STRIKE = module.THIRD_STRIKE;
     }, function (module) {
       isTestRules = module.isTestRules;
@@ -6496,8 +6555,9 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         var maxStamina = Math.max(1, Math.round(opt(opts.maxStamina, COMBAT.player.maxStamina)));
         var ms = opts.monster || {};
         var test = isTestRules(opts.rules);
-        // The test version's light tune (data/rules-test.ts TEST_TUNING), only in a test-version fight.
-        var tt = test ? TEST_TUNING[type.id] : undefined;
+        // The test version's zone factors and light tune (data/rules-test.ts TEST_ZONE_SCALE, TEST_TUNING; core/burst.ts
+        // testMonsterScale), only in a test-version fight.
+        var tt = test ? testMonsterScale(type.id, Math.max(1, opt(ms.level, type.level))) : undefined;
         var monsterHp = Math.max(1, Math.round(type.maxHp * opt(ms.hpScale, 1) * (tt ? tt.hp : 1)));
         var f = {
           timeMs: 0,
@@ -10097,7 +10157,7 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
 });
 
 System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerViewFor, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restCueShown, restCueBars, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerViewFor, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -10173,7 +10233,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
     }, function (module) {
       restWordsShown = module.restWordsShown;
       restCueShown = module.restCueShown;
-      restCueBars = module.restCueBars;
+      restCueShape = module.restCueShape;
       REST_CUE = module.REST_CUE;
     }, function (module) {
       TunePanel = module.TunePanel;
@@ -10957,7 +11017,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               this.say(t('fight.ev.regenStopped'), C_GOLD);
               break;
             // Test version: the burst is over, the monster rests: the player's turn. In words for the first three rests;
-            // the pause sign above the monster (drawRestCue) shows every rest.
+            // the hourglass above the monster (drawRestCue) shows every rest.
             case 'restStart':
               this.restsSeen++;
               if (restWordsShown(this.restsSeen)) this.say(t('fight.ev.rest'), C_GOLD);
@@ -11192,25 +11252,32 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.tagsLabel.node.active = !this.overlay.active && this.monsterId === this.opts.monsterId;
         }
 
-        /** Test version: a steady pause sign above the resting monster (rest-cue.ts); not while a state word shows there. */;
+        /** Test version: a steady hourglass above the resting monster (rest-cue.ts); not while a state word shows there. */;
         _proto.drawRestCue = function drawRestCue(g, f) {
           if (this.overlay.active || !restCueShown(f) || this.monsterState.string) return;
-          var bars = restCueBars(FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY);
+          var s = restCueShape(FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY);
           var p = REST_CUE.plate,
             c = REST_CUE.color;
-          var x0 = bars[0].x - 9,
-            y0 = bars[0].y - 8,
-            w = bars[1].x + bars[1].w - bars[0].x + 18,
-            h = REST_CUE.barH + 16;
           g.fillColor = rgba(p[0], p[1], p[2], p[3]);
-          g.roundRect(x0, y0, w, h, 10);
+          g.circle(s.plate.x, s.plate.y, s.plate.r);
           g.fill();
-          g.fillColor = rgba(c[0], c[1], c[2], c[3]);
-          for (var _iterator5 = _createForOfIteratorHelperLoose(bars), _step5; !(_step5 = _iterator5()).done;) {
-            var b = _step5.value;
-            g.roundRect(b.x, b.y, b.w, b.h, 3);
+          var col = rgba(c[0], c[1], c[2], c[3]);
+          g.strokeColor = col;
+          g.lineWidth = 2.5;
+          g.moveTo(s.glass[0].x, s.glass[0].y);
+          for (var i = 1; i < s.glass.length; i++) g.lineTo(s.glass[i].x, s.glass[i].y);
+          g.close();
+          g.stroke();
+          g.fillColor = col;
+          for (var _iterator5 = _createForOfIteratorHelperLoose(s.caps), _step5; !(_step5 = _iterator5()).done;) {
+            var r = _step5.value;
+            g.rect(r.x, r.y, r.w, r.h);
             g.fill();
           }
+          g.moveTo(s.sand[0].x, s.sand[0].y);
+          for (var _i = 1; _i < s.sand.length; _i++) g.lineTo(s.sand[_i].x, s.sand[_i].y);
+          g.close();
+          g.fill();
         }
 
         /**
@@ -17860,12 +17927,15 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
     execute: function () {
       exports({
         bladeOnScreen: bladeOnScreen,
+        createKnightBlend: createKnightBlend,
         createKnightPose: createKnightPose,
         knightPose: knightPose,
         partOffset: partOffset,
         pipRadius: pipRadius,
         projectToScreen: projectToScreen,
         qFromBasis: qFromBasis,
+        recoverMsOf: recoverMsOf,
+        resetKnightBlend: resetKnightBlend,
         restPose: restPose,
         slashMsOf: slashMsOf
       });
@@ -17939,7 +18009,11 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
          * "pointing at the monster" to along the line, tilted `forward`. So a downward (S) cut starts with the sword raised
          * over the head and chops down; an upward (N) one starts low and rises; no cut arcs off to one side. Shares of the
          * swing: wind back until `windTo`, the cut until `cutTo`, then the follow-through, then `recoverMs` back to the
-         * guard. The torso turns (yaw) and bends (pitch) with the line.
+         * guard. The torso turns (yaw) and bends (pitch) with the line. Build 45: the low end of a cut is shorter
+         * (`lowSquash`) and a blade pointing down tips toward the monster (`lowForward`), so no cut's blade goes behind
+         * the HP bar (build 44's S cut ended 140 px under its top edge; now every blade point stays above it), and a
+         * cut with an up or down part runs `sideM` x its steepness to the side (S and N on the sword's side, screen right),
+         * so his back does not hide the blade (it is in front of him, he is between it and the camera).
          */
         slash: {
           centre: [-0.1, 1.55, 0.42],
@@ -17951,31 +18025,61 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
           follow: 0.2,
           recoverMs: 160,
           yaw: 0.35,
-          pitch: 0.15
+          pitch: 0.15,
+          lowSquash: 0.6,
+          lowForward: 1.6,
+          sideM: 0.4
         },
         /**
          * The heavy third strike (test version): wider, further wound back (longer wind share), a bigger body turn and a
          * step in, at the full heavy share (a boss's is FIGHT_FEEL.heavy.bossShare of the extra). Its length is the drawn
-         * figure's: FIGHT_FEEL.heavy.swingTimeScale.
+         * figure's: FIGHT_FEEL.heavy.swingTimeScale. Build 45: it reads heavy by its rhythm: wound back fully after
+         * (1 - hold) of its wind share and held still for the rest (the anticipation), a fast cut (cutTo - windTo: about
+         * 77 ms against a plain cut's 122) and a shorter settle back to the guard (recoverMs).
          */
         heavy: {
           reachScale: 1.3,
           backAngle: 2.8,
-          windTo: 0.3,
-          cutTo: 0.7,
+          windTo: 0.4,
+          hold: 0.3,
+          cutTo: 0.62,
           yawScale: 1.6,
           stepM: 0.18,
-          follow: 0.35
+          follow: 0.35,
+          recoverMs: 120
         },
         /**
-         * A stab: the hand thrusts to this point, out to the right of the shoulder and above it with the elbow raised
-         * (`elbow`: the elbow's hint, up and out), the blade pointing at the monster and a little in and up, and the body
-         * leans to the left (`roll`) and steps that way (`sideM`, the pelvis): seen from behind the blade goes forward
-         * beside the helmet instead of behind it (build 44).
+         * Build 45: blending between poses (real ms). When the pose changes (a new strike, block on or off or to another
+         * line, stun, the bounce, a hit, the end of the fight) the figure moves from where it was shown to the new pose's
+         * targets over this many ms, eased in and out, instead of snapping. Display only: the fight's clock and hits are not
+         * touched, and every strike is exactly the unblended one from 70 ms on (early in its cut), so it reaches the end of
+         * its cut at the same moment.
+         */
+        blend: {
+          attack: 70,
+          block: 80,
+          guard: 100,
+          stunned: 110,
+          bounce: 60,
+          hurt: 50,
+          end: 140
+        },
+        /**
+         * A stab: the hand is drawn back and down (`chamberHand`, the blade already aimed forward and up, `chamberBlade`)
+         * until `chamberTo` of the stab, thrusts until `outTo` to `hand`, out to the right of the shoulder with the elbow
+         * raised (`elbow`: the elbow's hint, up and out), holds there until `holdTo`, then goes back to the guard. At full
+         * reach the blade points up the screen at the monster and into the picture (`blade`): build 44's pointed almost
+         * straight into the picture and looked short (67 px against 178 at rest); this one shows about 150 px. The body
+         * leans to the left (`roll`) and steps that way (`sideM`, the pelvis), so the blade goes forward beside the helmet.
          */
         stab: {
-          hand: [-0.5, 1.66, 0.66],
-          blade: [0.2, 0.2, 1],
+          hand: [-0.38, 1.5, 0.55],
+          blade: [0.12, 1.6, 1],
+          chamberHand: [-0.46, 1.12, -0.02],
+          chamberBlade: [0.1, 0.8, 1],
+          chamberTo: 0.25,
+          outTo: 0.42,
+          holdTo: 0.62,
           lean: 0.12,
           roll: 0.12,
           sideM: 0.06,
@@ -18064,6 +18168,11 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
       /** A slash's length (real ms): longer for the heavy third strike, as the drawn figure's. */
       function slashMsOf(heavy) {
         return FIGHT_FIGURE.slashMs * (1 + (FIGHT_FEEL.heavy.swingTimeScale - 1) * heavy);
+      }
+
+      /** A slash's settle back to the guard after its swing (real ms): shorter for the heavy strike (it lands and stops). */
+      function recoverMsOf(heavy) {
+        return lerp(K.slash.recoverMs, K.heavy.recoverMs, heavy);
       }
 
       // ---------------- small vector and quaternion helpers (into preallocated arrays) ----------------
@@ -18326,8 +18435,11 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
           phi,
           cut,
           wind = 1;
+        // The heavy strike is fully wound back after (1 - hold) of its wind share and holds there (the anticipation),
+        // then cuts in a shorter share than a plain one: slow, held, fast.
+        var windMove = windTo * (1 - H.hold * heavy);
         if (u < windTo) {
-          var k = smooth(u / windTo);
+          var k = smooth(u / windMove);
           along = lerp(-0.2, back, k);
           phi = backAngle;
           wind = k;
@@ -18346,15 +18458,25 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
         setRest(nowMs);
         var mx = -vx,
           my = vy;
-        want.hand[0] = S.centre[0] + mx * reach * along;
-        want.hand[1] = S.centre[1] + my * reach * along;
+        // Build 45: the low end of a cut (the end of a downward one, the start of an upward one) is shorter, so the hand
+        // and blade stay above the HP bar (build 44's S cut ended behind it): the hand's travel on that side is cut by
+        // lowSquash x how steep the line is.
+        var low = my * along < 0 ? 1 - S.lowSquash * Math.abs(my) : 1;
+        // A cut with an up or down part runs beside the body, not behind it (seen from behind, his back hides a blade in
+        // front of it): moved sideways by sideM x how steep the line is, to the sword's side (screen right) for N and S,
+        // else to the side the line leans to.
+        var side = S.sideM * Math.abs(my) * (vx < -0.1 ? -1 : 1);
+        want.hand[0] = S.centre[0] - side + mx * reach * along * low;
+        want.hand[1] = S.centre[1] + my * reach * along * low;
         // The arc bulges toward the monster in the middle of the cut, and the hand comes back nearer the body at the ends.
-        want.hand[2] = S.centre[2] + 0.18 * (1 - along * along * 0.6) - (u < windTo ? 0.15 * heavy * smooth(u / windTo) : 0);
+        want.hand[2] = S.centre[2] + 0.18 * (1 - along * along * 0.6) - (u < windTo ? 0.15 * heavy * smooth(u / windMove) : 0);
         // The blade in the plane of the line (model mx, my, 0) and the depth (0, 0, 1); while winding back it turns there
         // from the guard.
         var c = Math.cos(phi),
           sn = Math.sin(phi);
-        set3(want.blade, mx * c, my * c, sn + S.forward);
+        // A blade pointing down tips further toward the monster (lowForward x how far down it points): seen from behind
+        // it then reaches into the picture instead of down behind the bars.
+        set3(want.blade, mx * c, my * c, sn + S.forward + S.lowForward * Math.max(0, -my * c));
         norm3(want.blade);
         if (wind < 1) {
           var r = K.restBlade,
@@ -18386,8 +18508,11 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
         return cut;
       }
 
-      /** The pose for this moment (deterministic: the same input gives the same pose). Writes into `out`. */
-      function knightPose(i, out) {
+      /**
+       * The pose for this moment (deterministic: the same input gives the same pose). Writes into `out`. With `blend`
+       * (the figure on screen), a change of pose is blended in from what that figure showed last (blendWant).
+       */
+      function knightPose(i, out, blend) {
         var now = i.nowMs;
         var a = i.lastAttack;
         var since = a ? now - a.atMs : Infinity;
@@ -18459,14 +18584,14 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
           norm3(want.blade);
           want.pitch -= 0.1 * bounce;
           out.state = 'bounce';
-        } else if (a && a.kind === 'slash' && a.dir && since >= 0 && since < slashMs + K.slash.recoverMs) {
+        } else if (a && a.kind === 'slash' && a.dir && since >= 0 && since < slashMs + recoverMsOf(heavy)) {
           var _vx = dirX(a.dir),
             _vy = dirY(a.dir);
           if (since < slashMs) {
             out.swing = setSlash(_vx, _vy, since / slashMs, heavy, now);
           } else {
             // Back to the guard: from the follow-through's end to the rest pose.
-            var _k4 = smooth((since - slashMs) / K.slash.recoverMs);
+            var _k4 = smooth((since - slashMs) / recoverMsOf(heavy));
             setSlash(_vx, _vy, 1, heavy, now);
             var hx = want.hand[0],
               hy = want.hand[1],
@@ -18495,17 +18620,32 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
           }
           out.state = heavy > 0 ? 'heavy' : 'slash';
         } else if (a && a.kind === 'stab' && since >= 0 && since < FIGHT_FIGURE.stabMs) {
-          var t = since / FIGHT_FIGURE.stabMs;
-          var _k5 = t < 0.4 ? ease(t / 0.4) : 1 - ease((t - 0.4) / 0.6),
+          // Build 45: drawn back (chamber) first, then a fast thrust, a short hold at full reach and back to the guard.
+          var t = since / FIGHT_FIGURE.stabMs,
             S = K.stab;
-          set3(want.hand, lerp(K.restHand[0], S.hand[0], _k5), lerp(K.restHand[1], S.hand[1], _k5), lerp(K.restHand[2], S.hand[2], _k5));
-          set3(want.blade, lerp(K.restBlade[0], S.blade[0], _k5), lerp(K.restBlade[1], S.blade[1], _k5), lerp(K.restBlade[2], S.blade[2], _k5));
+          var _k5 = 0,
+            c = 0;
+          if (t < S.chamberTo) c = smooth(t / S.chamberTo);else if (t < S.outTo) {
+            var e = 1 - Math.pow(1 - (t - S.chamberTo) / (S.outTo - S.chamberTo), 3);
+            c = 1 - e;
+            _k5 = e;
+          } else if (t < S.holdTo) _k5 = 1;else _k5 = 1 - smooth((t - S.holdTo) / (1 - S.holdTo));
+          var r = 1 - _k5 - c,
+            rh = K.restHand,
+            rb = K.restBlade,
+            ch = S.chamberHand,
+            cb = S.chamberBlade;
+          set3(want.hand, rh[0] * r + ch[0] * c + S.hand[0] * _k5, rh[1] * r + ch[1] * c + S.hand[1] * _k5, rh[2] * r + ch[2] * c + S.hand[2] * _k5);
+          set3(want.blade, rb[0] * r + cb[0] * c + S.blade[0] * _k5, rb[1] * r + cb[1] * c + S.blade[1] * _k5, rb[2] * r + cb[2] * c + S.blade[2] * _k5);
           norm3(want.blade);
-          set3(want.edge, 0, 1, 0);
+          want.rootZ -= 0.04 * c;
+          want.yaw += 0.12 * c;
+          // The blade's flat faces the camera (build 44's edge-on blade read as a thin stick).
+          set3(want.edge, 1, 0, 0);
           want.pitch += S.lean * _k5;
           want.yaw = lerp(want.yaw, 0.3, _k5);
           want.rootYaw = lerp(want.rootYaw, 0.25, _k5);
-          want.rootZ = 0.06 * _k5;
+          want.rootZ += 0.06 * _k5;
           // The raised elbow, and the body out of the blade's way (to the left: the knight's +x).
           set3(want.armPole, lerp(ARM_POLE_R[0], S.elbow[0], _k5), lerp(ARM_POLE_R[1], S.elbow[1], _k5), lerp(ARM_POLE_R[2], S.elbow[2], _k5));
           norm3(want.armPole);
@@ -18548,8 +18688,160 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
         out.offsetY = (hurt > 0 ? -hurt * FIGHT_FEEL.hurt.recoilPx : 0) - push - slump * 30;
         out.counterFlash = fade(i.counterAtMs, now, FIGHT_FIGURE.counterFlashMs);
         out.hurt = hurt;
+        if (blend) blendWant(blend, i, out.state);
         solve(out);
         return out;
+      }
+
+      // ---------------- blending between poses (build 45) ----------------
+
+      /** What the figure last showed and where a blend started; one per figure (player-3d-view.ts), reset per fight. */
+      var WANT_N = 32;
+      var packed = new Float64Array(WANT_N);
+      function createKnightBlend() {
+        return {
+          has: false,
+          shown: new Float64Array(WANT_N),
+          from: new Float64Array(WANT_N),
+          atMs: 0,
+          ms: 0,
+          state: 'idle',
+          attackAt: -1,
+          blockDir: null,
+          hitAt: -1,
+          k: 1
+        };
+      }
+
+      /** Forget what was shown (a new fight): the next pose is shown at once. */
+      function resetKnightBlend(b) {
+        b.has = false;
+        b.k = 1;
+      }
+      function packWant(o) {
+        o.set(want.hand, 0);
+        o.set(want.blade, 3);
+        o.set(want.edge, 6);
+        o.set(want.off, 9);
+        o.set(want.footL, 12);
+        o.set(want.footR, 15);
+        o.set(want.armPole, 18);
+        o[21] = want.rootX;
+        o[22] = want.rootY;
+        o[23] = want.rootZ;
+        o[24] = want.rootPitch;
+        o[25] = want.rootRoll;
+        o[26] = want.rootYaw;
+        o[27] = want.pitch;
+        o[28] = want.yaw;
+        o[29] = want.roll;
+        o[30] = want.headPitch;
+        o[31] = want.headYaw;
+      }
+      function unpackWant(o) {
+        for (var k = 0; k < 3; k++) {
+          want.hand[k] = o[k];
+          want.blade[k] = o[3 + k];
+          want.edge[k] = o[6 + k];
+          want.off[k] = o[9 + k];
+          want.footL[k] = o[12 + k];
+          want.footR[k] = o[15 + k];
+          want.armPole[k] = o[18 + k];
+        }
+        want.rootX = o[21];
+        want.rootY = o[22];
+        want.rootZ = o[23];
+        want.rootPitch = o[24];
+        want.rootRoll = o[25];
+        want.rootYaw = o[26];
+        want.pitch = o[27];
+        want.yaw = o[28];
+        want.roll = o[29];
+        want.headPitch = o[30];
+        want.headYaw = o[31];
+      }
+
+      /** The blend's length for a change into `state` (a hit's own, shorter one when a hit starts it). */
+      function blendMs(state, hit) {
+        var B = K.blend;
+        if (hit) return B.hurt;
+        switch (state) {
+          case 'slash':
+          case 'heavy':
+          case 'stab':
+            return B.attack;
+          case 'block':
+            return B.block;
+          case 'stunned':
+            return B.stunned;
+          case 'bounce':
+            return B.bounce;
+          case 'won':
+          case 'lost':
+            return B.end;
+          default:
+            return B.guard;
+        }
+      }
+
+      /** o[at..at+2] = the direction share k of the way from f[at..] to o[at..] along the great circle (both unit). */
+      function slerpDir(f, o, at, k) {
+        var d = Math.max(-1, Math.min(1, f[at] * o[at] + f[at + 1] * o[at + 1] + f[at + 2] * o[at + 2])),
+          th = Math.acos(d),
+          sn = Math.sin(th);
+        if (sn < 1e-3) {
+          if (d < 0 && k < 1) {
+            /* opposite: keep the old one until the end */o[at] = f[at];
+            o[at + 1] = f[at + 1];
+            o[at + 2] = f[at + 2];
+          }
+          return;
+        }
+        var a = Math.sin((1 - k) * th) / sn,
+          b = Math.sin(k * th) / sn;
+        for (var n = at; n < at + 3; n++) o[n] = f[n] * a + o[n] * b;
+      }
+
+      /**
+       * Moves `want` (this moment's targets) part of the way from where the figure was shown when the pose last changed,
+       * eased in and out over blendMs, and remembers what is shown. The blade's and the elbow hint's directions are mixed and
+       * set back to unit length (a mix that nearly cancels takes the new direction).
+       */
+      function blendWant(b, i, state) {
+        var now = i.nowMs,
+          a = i.lastAttack;
+        var attackAt = a ? a.atMs : -1,
+          blockDir = i.blockDir || null,
+          hitAt = i.hitAtMs === null || i.hitAtMs === undefined ? -1 : i.hitAtMs;
+        if (!b.has) {
+          b.has = true;
+          b.ms = 0;
+        } else {
+          var hit = hitAt !== b.hitAt && hitAt >= 0;
+          if (state !== b.state || attackAt !== b.attackAt || blockDir !== b.blockDir || hit) {
+            b.from.set(b.shown);
+            b.atMs = now;
+            b.ms = blendMs(state, hit);
+          }
+        }
+        b.state = state;
+        b.attackAt = attackAt;
+        b.blockDir = blockDir;
+        b.hitAt = hitAt;
+        var t = b.ms > 0 ? (now - b.atMs) / b.ms : 1;
+        b.k = t >= 1 || t < 0 ? 1 : smooth(t);
+        if (b.k < 1) {
+          packWant(packed);
+          var f = b.from,
+            k = b.k;
+          for (var n = 0; n < WANT_N; n++) if (n < 3 || n > 5) packed[n] = f[n] + (packed[n] - f[n]) * k;
+          // The blade turns at an even rate (a straight mix of two far-apart directions would swing it all in the middle).
+          slerpDir(f, packed, 3, k);
+          unpackWant(packed);
+          norm3(want.blade);
+          norm3(want.armPole);
+        }
+        packWant(b.shown);
       }
 
       /** World rotation and joint position of part i from its parent's (or the root's) and its local rotation. */
@@ -23360,8 +23652,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
   };
 });
 
-System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './burst.ts', './curve.ts', './combat.ts', './floors.ts', './monsters.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, isTestFight, startRest, startOwnBurst, takeNextHit, windupPlan, testPose, nextAfterHit, betweenHits, levelCurveMs, DODGE, MONSTER_TIMING, DARKNESS, DEEP_GUARD, MONSTERS, nextRandom, pick, nextInt;
+System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './burst.ts', './curve.ts', './combat.ts', './floors.ts', './rules-test.ts', './monsters.ts', './rng.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, isTestFight, startRest, startOwnBurst, takeNextHit, windupPlan, testPose, nextAfterHit, betweenHits, levelCurveMs, DODGE, MONSTER_TIMING, DARKNESS, DEEP_GUARD, SWEEP_PLAYED_NORMAL, MONSTERS, nextRandom, pick, nextInt;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -23384,6 +23676,8 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
       DARKNESS = module.DARKNESS;
     }, function (module) {
       DEEP_GUARD = module.DEEP_GUARD;
+    }, function (module) {
+      SWEEP_PLAYED_NORMAL = module.SWEEP_PLAYED_NORMAL;
     }, function (module) {
       MONSTERS = module.MONSTERS;
     }, function (module) {
@@ -23423,6 +23717,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         startAttack: startAttack,
         startGap: startGap,
         stripGuard: stripGuard,
+        testDodgeClass: testDodgeClass,
         widenGuard: widenGuard,
         windupAttack: windupAttack
       });
@@ -23479,6 +23774,14 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         if (d === 'sweep') return 'none';
         if (d === 'byDir') return DODGE.byDir[dir];
         return d;
+      }
+
+      /** Which dodge beats a test-version wind-up: as dodgeClassOf, except that a sweep played as a normal hit (the
+       * Mossgate Warden's everyday cut, data/rules-test.ts HIT_TYPE_OVERRIDES) is dodged from its side
+       * (SWEEP_PLAYED_NORMAL): only a sweep with the long heavy tell is one that no dodge beats. */
+      function testDodgeClass(a, dir, hitType) {
+        if (SWEEP_PLAYED_NORMAL.dodgeBySide && a.dodge === 'sweep' && a.kind !== 'counterOnly' && hitType !== undefined && hitType !== 'heavy') return DODGE.byDir[dir];
+        return dodgeClassOf(a, dir);
       }
 
       /** Strike gap of a monster level (untuned): the gap table. */
@@ -23816,7 +24119,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         var hitAtMs = strikeAtMs + strike;
         m.phase = 'windup';
         m.phaseUntilMs = hitAtMs;
-        var dodge = dodgeClassOf(a, side);
+        var dodge = testDodgeClass(a, side, p.hitType);
         var shownAtMs = now + pose.darkMs;
         m.windup = {
           attackId: a.id,
@@ -23862,7 +24165,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         });
         var from = w.dir;
         w.dir = others.length ? pick(f, others) : w.dir;
-        w.dodge = dodgeClassOf(a, w.dir);
+        w.dodge = w.hitType !== undefined ? testDodgeClass(a, w.dir, w.hitType) : dodgeClassOf(a, w.dir);
         w.feintAtMs = null;
         w.shownAtMs = w.darkMs !== undefined ? f.timeMs + w.darkMs : poseShownAtMs(f, f.timeMs, a);
         events.push({
@@ -28170,7 +28473,7 @@ System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHe
 });
 
 System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './feel-model.ts', './gestures.ts', './combat.ts', './player-pose.ts', './player-look.ts', './scene-projection.ts', './player-view.ts', './knight-model-data.ts', './knight-pose.ts'], function (exports) {
-  var _createClass, cclegacy, MeshRenderer, utils, Node, Layers, UITransform, Sprite, Color, Graphics, Camera, RenderTexture, SpriteFrame, Material, FIGHT_LAYOUT, FIGHT_FIGURE, FIGHT_FEEL, FIGHT_LINES, FIGHT_SCENE, approach, dirVector, PLAYER_TIMING, chainReadiness, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint, PlayerView, KNIGHT_PARTS, SWORD_PART, KNIGHT_PALETTE, KNIGHT_3D, partOffset, knightPose, PART_COUNT, bladeOnScreen, pipRadius, createKnightPose, KNIGHT_CAMERA_ROTATION;
+  var _createClass, cclegacy, MeshRenderer, utils, Node, Layers, UITransform, Sprite, Color, Graphics, Camera, RenderTexture, SpriteFrame, Material, FIGHT_LAYOUT, FIGHT_FIGURE, FIGHT_FEEL, FIGHT_LINES, FIGHT_SCENE, approach, dirVector, PLAYER_TIMING, chainReadiness, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint, PlayerView, KNIGHT_PARTS, SWORD_PART, KNIGHT_PALETTE, KNIGHT_3D, partOffset, resetKnightBlend, knightPose, PART_COUNT, bladeOnScreen, pipRadius, createKnightPose, createKnightBlend, KNIGHT_CAMERA_ROTATION;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -28219,11 +28522,13 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
     }, function (module) {
       KNIGHT_3D = module.KNIGHT_3D;
       partOffset = module.partOffset;
+      resetKnightBlend = module.resetKnightBlend;
       knightPose = module.knightPose;
       PART_COUNT = module.PART_COUNT;
       bladeOnScreen = module.bladeOnScreen;
       pipRadius = module.pipRadius;
       createKnightPose = module.createKnightPose;
+      createKnightBlend = module.createKnightBlend;
       KNIGHT_CAMERA_ROTATION = module.KNIGHT_CAMERA_ROTATION;
     }],
     execute: function () {
@@ -28335,6 +28640,8 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           this.swordNode = void 0;
           this.g = void 0;
           this.pose = createKnightPose();
+          /** What the figure showed last, so a change of pose is blended in (knight-pose.ts blendWant). */
+          this.blend = createKnightBlend();
           this.look = DEFAULT_LOOK;
           this.col = new Color();
           this.bladeCol = new Color(255, 255, 255, 255);
@@ -28496,6 +28803,7 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           this.outcome = null;
           this.dodgeX = 0;
           this.trailN = 0;
+          resetKnightBlend(this.blend);
         };
         _proto.onEvent = function onEvent(e, realMs) {
           if (this.fallback) {
@@ -28550,7 +28858,7 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           pi.blockHitAtMs = this.blockHitAtMs;
           pi.bounceAtMs = this.bounceAtMs;
           pi.outcome = this.outcome;
-          var pose = knightPose(pi, this.pose);
+          var pose = knightPose(pi, this.pose, this.blend);
           // The puppet.
           var rt = pose.root;
           this.rootNode.setPosition(rt[0], rt[1], rt[2]);
@@ -30100,7 +30408,7 @@ System.register("chunks:///_virtual/rest-cue.ts", ['cc', './rules.ts'], function
     }],
     execute: function () {
       exports({
-        restCueBars: restCueBars,
+        restCueShape: restCueShape,
         restCueShown: restCueShown,
         restWordsShown: restWordsShown
       });
@@ -30108,15 +30416,22 @@ System.register("chunks:///_virtual/rest-cue.ts", ['cc', './rules.ts'], function
       var REST_CUE = exports('REST_CUE', {
         /** The first rests of a fight that also say it in words. */
         wordRests: 3,
-        /** The pause sign above the monster (design px, from the monster's centre): two bars w x h, gap apart. */
+        /** The hourglass above the monster (design px, from the monster's centre): its waist dy up, w wide, h tall. */
         dy: 150,
-        barW: 10,
-        barH: 30,
-        gap: 10,
-        /** A soft blue-grey, half seen: the colour of nothing that strikes. */
-        color: [170, 190, 215, 140],
-        /** A dark plate behind it so it reads on a light cave. */
-        plate: [12, 14, 22, 110]
+        w: 24,
+        h: 32,
+        /** Half the width of its waist (where the two glasses meet). */
+        waist: 2,
+        /** The caps at its top and bottom: w + 2 x capOver wide, capH tall. */
+        capOver: 3,
+        capH: 4,
+        /** The sand: the lower glass filled to this share of its height. */
+        sandShare: 0.45,
+        /** A soft green (the colour of a breath; no button and no tell on the fight page is green), mostly seen. */
+        color: [125, 210, 150, 210],
+        /** A round dark plate behind it (radius) so it reads on a light cave; round, unlike the Pause button's box. */
+        plateR: 27,
+        plate: [12, 14, 22, 120]
       });
 
       /** True while this fight's monster rests between bursts (test version): the player's turn. */
@@ -30131,22 +30446,71 @@ System.register("chunks:///_virtual/rest-cue.ts", ['cc', './rules.ts'], function
       function restWordsShown(nthRest) {
         return nthRest >= 1 && nthRest <= REST_CUE.wordRests;
       }
-
-      /** The pause sign's two bars (design px rectangles x, y = lower left), centred above (cx, cy). */
-      function restCueBars(cx, cy) {
+      /** The hourglass centred above (cx, cy), in design px (y up). */
+      function restCueShape(cx, cy) {
         var c = REST_CUE;
-        var y = cy + c.dy - c.barH / 2;
-        return [{
-          x: cx - c.gap / 2 - c.barW,
-          y: y,
-          w: c.barW,
-          h: c.barH
+        var mx = cx;
+        var my = cy + c.dy;
+        var hw = c.w / 2;
+        var hh = c.h / 2;
+        var glass = [{
+          x: mx - hw,
+          y: my + hh
         }, {
-          x: cx + c.gap / 2,
-          y: y,
-          w: c.barW,
-          h: c.barH
+          x: mx + hw,
+          y: my + hh
+        }, {
+          x: mx + c.waist,
+          y: my
+        }, {
+          x: mx + hw,
+          y: my - hh
+        }, {
+          x: mx - hw,
+          y: my - hh
+        }, {
+          x: mx - c.waist,
+          y: my
         }];
+        var capW = c.w + 2 * c.capOver;
+        var caps = [{
+          x: mx - capW / 2,
+          y: my + hh,
+          w: capW,
+          h: c.capH
+        }, {
+          x: mx - capW / 2,
+          y: my - hh - c.capH,
+          w: capW,
+          h: c.capH
+        }];
+        // The lower glass narrows from hw at its bottom to the waist at its top: the sand's top edge is that wide there,
+        // inset 2 px so the outline shows around it.
+        var k = c.sandShare;
+        var topHalf = hw + (c.waist - hw) * k - 2;
+        var sand = [{
+          x: mx - hw + 2,
+          y: my - hh + 1
+        }, {
+          x: mx + hw - 2,
+          y: my - hh + 1
+        }, {
+          x: mx + topHalf,
+          y: my - hh + hh * k
+        }, {
+          x: mx - topHalf,
+          y: my - hh + hh * k
+        }];
+        return {
+          plate: {
+            x: mx,
+            y: my,
+            r: c.plateR
+          },
+          glass: glass,
+          caps: caps,
+          sand: sand
+        };
       }
       cclegacy._RF.pop();
     }
@@ -30635,6 +30999,16 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
       });
 
       /**
+       * A sweep played as a normal hit (today only the Mossgate Warden's everyday cut, the override above) is dodged from
+       * its side like any red cut (core/monster.ts testDodgeClass); played heavy (a wide sweep at a pattern's end, the long
+       * tell) it stays the sweep no dodge beats. Build 45 (guess 281): Eric's review of build 44 asked that every normal hit
+       * have an answer of its own kind.
+       */
+      var SWEEP_PLAYED_NORMAL = exports('SWEEP_PLAYED_NORMAL', {
+        dodgeBySide: true
+      });
+
+      /**
        * When a pattern plays an attack as another hit type (a normal bite as the jab of jab -> cross; a normal cut as
        * the overhead finisher), its damage is x this (outline 3.4: light = low, heavy = high damage). An attack whose own
        * type it is keeps its damage: its data already says how hard it is.
@@ -30663,12 +31037,15 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
       }, {
         level: 25,
         chance: [0.1, 0.35, 0.4, 0.15]
-      }, {
+      },
+      // Build 45 (guess 280): deeper bursts lean to 3-4 hits (were 0 / 0.3 / 0.45 / 0.25 at 50 and 0 / 0.2 / 0.45 / 0.35
+      // at 125): the test version's deep monsters attacked about half as often as v0.3's.
+      {
         level: 50,
-        chance: [0, 0.3, 0.45, 0.25]
+        chance: [0, 0.25, 0.45, 0.3]
       }, {
         level: 125,
-        chance: [0, 0.2, 0.45, 0.35]
+        chance: [0, 0.1, 0.4, 0.5]
       }]);
 
       /** The most hits in one burst (outline: 2-4); a monster's string never makes it longer than this when another
@@ -30687,6 +31064,12 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         "break": 600
       });
 
+      /** Build 45 (guess 280): the gaps inside a burst shrink with depth by the same factor as the holds (core/burst.ts
+       * depthHoldFactor: 1 at level 1, about 0.46 at level 100), so a deep burst is quicker, as a deep v0.3 monster is. */
+      var IN_BURST_GAP_DEPTH = exports('IN_BURST_GAP_DEPTH', {
+        followsHolds: true
+      });
+
       /**
        * The rest after a burst (outline 3.6: 1-2 s, the player's turn), by monster level through these points (the same
        * factor per level in between, like v0.3's tables), x the stage's gapScale, spread by its gapJitter around the middle
@@ -30694,6 +31077,8 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
        * three-strike chain (2 gaps of the chain) plus the pause after it at that level's Quick Hands rank (one rank every
        * quickHandsEveryLevels levels, PERKS.quickHands). The tune panel's level-1 gap stretches all of it in proportion
        * (the slow tutorial lessons). longScale: the rest before a "pause -> sudden stab" burst (pattern 6: "still 1-2 s").
+       * maxMs caps every ordinary rest on every floor, the share WHOLE_PATTERN adds included (Eric, build 44's review:
+       * rests in a 1-2 s band; on floor 2 they had reached 3.6 s); only the long rest before the stab goes past it.
        */
       var REST = exports('REST', {
         anchors: [{
@@ -30711,12 +31096,14 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         }, {
           level: 50,
           ms: 1300
-        }, {
+        },
+        // Build 45 (guess 280): 1000 ms from level 100 on (was 1100 at 100, 1050 at 125), the band's lower end.
+        {
           level: 100,
-          ms: 1100
+          ms: 1000
         }, {
           level: 125,
-          ms: 1050
+          ms: 1000
         }],
         minMs: 1000,
         maxMs: 2000,
@@ -30732,8 +31119,8 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
        * floor 1, which keeps Eric's "mostly 1-2 hits"), a burst that follows one that did not play its pattern whole gets
        * at least the pattern's whole length (PatternDef.whole), so the signature shows at least every second burst. Each
        * hit added that way lengthens the rest before it by the rest's share of one hit at that level (the rest / the mean
-       * burst size there), so the attacks per second by level stay where they were. everyBursts 0 = off (tools compare
-       * with it off).
+       * burst size there), but never past REST.maxMs (build 45: the cap wins, so near floor 1, where the rest is already
+       * 2 s, a whole pattern adds its hits without a longer rest). everyBursts 0 = off (tools compare with it off).
        */
       var WHOLE_PATTERN = exports('WHOLE_PATTERN', {
         everyBursts: 2,
@@ -31059,12 +31446,57 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
       });
 
       /**
+       * The test version's monster HP and hit damage by zone (build 45, guess 282): a deep test-version monster attacks less
+       * often than a v0.3 one (bursts, then a rest of at least 1 s; v0.3's gap is 0.1 s at level 100) and every rest gives
+       * the player a free three-strike chain, so deep fights were short and safe (the average player won 100 % in zone 7).
+       * The zone is the one of the monster's floor, found from its level (level = floor / 2; core/burst.ts testZoneOf).
+       * Zones 1 and 2 (and any zone not listed) are x1. Measured with tools/compare-rules.ts --zones 3-10
+       * (docs/design-notes/v03-test-compare.md, build 45).
+       */
+      var TEST_ZONE_SCALE = exports('TEST_ZONE_SCALE', {
+        3: {
+          hp: 1,
+          damage: 1
+        },
+        4: {
+          hp: 1,
+          damage: 1.25
+        },
+        5: {
+          hp: 1.25,
+          damage: 1
+        },
+        6: {
+          hp: 1,
+          damage: 1.5
+        },
+        7: {
+          hp: 1.5,
+          damage: 1.5
+        },
+        8: {
+          hp: 1.4,
+          damage: 1.6
+        },
+        9: {
+          hp: 1.6,
+          damage: 1.5
+        },
+        10: {
+          hp: 1.6,
+          damage: 1.5
+        }
+      });
+
+      /**
        * The test version's light tune (only where a monster falls far outside its existing targets under the test rules;
-       * v0.3 is never retuned): its HP and hit damage x these, on top of everything else. Measured with the bots
+       * v0.3 is never retuned): its HP and hit damage x these, on top of everything else (TEST_ZONE_SCALE included). A key
+       * "id@zone" is that monster met again in a deeper zone (the floor bosses of zones 2 to 5 on zones 6 to 10's tenth
+       * floors); without one it uses its plain "id" row there too. Measured with the bots
        * (games/karaya/docs/design-notes/v03-test-compare.md).
        */
       var TEST_TUNING = exports('TEST_TUNING', {
-        // Measured 2026-12-09 (400 fights each, test version before the tune -> after; targets data/targets.ts):
+        // Build 42 (2026-12-09, 400 fights each, test version before the tune -> after; targets data/targets.ts):
         tunnelSpider: {
           hp: 1,
           damage: 1.4
@@ -31090,10 +31522,137 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
           damage: 1
         },
         // expert 23 % -> ~61 % (50-85 %)
+        // Build 45 (guess 284): found by bisection with tools/compare-rules.ts (150 fights a deep cell, 400 on floors 1-10),
+        // on top of TEST_ZONE_SCALE; the cell aimed at in brackets (target):
+        deepSerpent: {
+          hp: 1,
+          damage: 1.35
+        },
+        // beginner 44 % -> 22 % (10-30 %)
+        mouldblade: {
+          hp: 1,
+          damage: 0.79
+        },
+        // expert 82 % -> 94 % (90-100 %)
+        fungalBrute: {
+          hp: 1,
+          damage: 1.04
+        },
+        // average 61 % -> 46 % (25-60 %)
+        myconidQueen: {
+          hp: 1,
+          damage: 0.61
+        },
+        // expert 13 % -> 55 % (50-85 %), average 26 % (0-30 %)
+        tideHag: {
+          hp: 1,
+          damage: 0.77
+        },
+        // expert 83 % -> 93 % (88-100 %)
+        drownedKing: {
+          hp: 1,
+          damage: 0.49
+        },
+        // expert 13 % -> 69 % (50-85 %)
+        frostTroll: {
+          hp: 1,
+          damage: 1.19
+        },
+        // average 91 % -> 77 % (60-90 %)
+        glacierSentinel: {
+          hp: 1,
+          damage: 1.3
+        },
+        // average 72 % -> 43 % (25-60 %)
+        cinderImp: {
+          hp: 1,
+          damage: 0.96
+        },
+        // average 84 % -> 93 % (85-100 %)
+        slagGolem: {
+          hp: 1,
+          damage: 1.24
+        },
+        // average 93 % -> 75 % (60-90 %)
         forgemaster: {
           hp: 1,
-          damage: 1.55
-        } // average 100 % -> ~55 % (25-60 %): its rests give the average player too much
+          damage: 1.07
+        },
+        // average 3 % -> 45 % (25-60 %); was x1.55 before TEST_ZONE_SCALE
+        ashenTyrant: {
+          hp: 1,
+          damage: 0.71
+        },
+        // expert 43 % -> 67 % (50-85 %)
+        'fungalBrute@6': {
+          hp: 1,
+          damage: 1.14
+        },
+        // floor 140: average 73 % -> 41 % (25-60 %)
+        bogHydra: {
+          hp: 1,
+          damage: 0.6
+        },
+        // expert 19 % -> 71 % (50-85 %)
+        duskCutthroat: {
+          hp: 1,
+          damage: 1.68
+        },
+        // floor 162: average 100 % -> 77 % (70-95 %)
+        umbralKnight: {
+          hp: 1,
+          damage: 2.18
+        },
+        // floor 163: average 99 % -> 77 % (60-90 %)
+        gloomBat: {
+          hp: 1,
+          damage: 0.82
+        },
+        // floor 164: average 71 % -> 92 % (85-100 %)
+        'brineKnight@7': {
+          hp: 1,
+          damage: 1.41
+        },
+        // floor 170: average 85 % -> 46 % (25-60 %)
+        'glacierSentinel@8': {
+          hp: 1,
+          damage: 1.27
+        },
+        // floor 190: average 75 % -> 45 % (25-60 %)
+        crystalColossus: {
+          hp: 0.6,
+          damage: 1.48
+        },
+        // expert 0 % (fights past 2.5 min) -> 67 % (50-85 %)
+        'forgemaster@9': {
+          hp: 1,
+          damage: 1.4
+        },
+        // floor 220: average 62 % -> 45 % (25-60 %)
+        boneMonarch: {
+          hp: 0.75,
+          damage: 1.24
+        },
+        // expert 1 % (fights past 2 min) -> 66 % (50-85 %)
+        abyssWatcher: {
+          hp: 1,
+          damage: 1.68
+        },
+        // floor 238: average 98 % -> 75 % (60-90 %)
+        'glacierSentinel@10': {
+          hp: 1,
+          damage: 2.28
+        },
+        // floor 230: average 89 % -> 47 % (25-60 %)
+        'forgemaster@10': {
+          hp: 1,
+          damage: 1.66
+        },
+        // floor 240: average 91 % -> 44 % (25-60 %)
+        abyssalOne: {
+          hp: 1,
+          damage: 0.68
+        } // expert 5 % -> 67 % (50-85 %)
       });
 
       cclegacy._RF.pop();
