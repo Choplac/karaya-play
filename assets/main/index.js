@@ -3203,6 +3203,699 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
   };
 });
 
+System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './curve.ts', './combat.ts', './floors.ts', './monsters.ts', './rules-test.ts', './rng.ts', './rules.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, levelCurveMs, MONSTER_TIMING, DARKNESS, PERKS, ZONES, MONSTERS, HIT_RULE, HIT_TYPE_OVERRIDES, TEST_HOLD, REST, MONSTER_PATTERNS, FALLBACK_PATTERNS, LATER_TELL, IN_BURST_GAP_MS, RETYPED_DAMAGE, THIRD_STRIKE, BURST_SIZES, PATTERNS, BURST_MAX_HITS, nextRandom, isTestRules;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      levelCurveMs = module.levelCurveMs;
+    }, function (module) {
+      MONSTER_TIMING = module.MONSTER_TIMING;
+      DARKNESS = module.DARKNESS;
+      PERKS = module.PERKS;
+    }, function (module) {
+      ZONES = module.ZONES;
+    }, function (module) {
+      MONSTERS = module.MONSTERS;
+    }, function (module) {
+      HIT_RULE = module.HIT_RULE;
+      HIT_TYPE_OVERRIDES = module.HIT_TYPE_OVERRIDES;
+      TEST_HOLD = module.TEST_HOLD;
+      REST = module.REST;
+      MONSTER_PATTERNS = module.MONSTER_PATTERNS;
+      FALLBACK_PATTERNS = module.FALLBACK_PATTERNS;
+      LATER_TELL = module.LATER_TELL;
+      IN_BURST_GAP_MS = module.IN_BURST_GAP_MS;
+      RETYPED_DAMAGE = module.RETYPED_DAMAGE;
+      THIRD_STRIKE = module.THIRD_STRIKE;
+      BURST_SIZES = module.BURST_SIZES;
+      PATTERNS = module.PATTERNS;
+      BURST_MAX_HITS = module.BURST_MAX_HITS;
+    }, function (module) {
+      nextRandom = module.nextRandom;
+    }, function (module) {
+      isTestRules = module.isTestRules;
+    }],
+    execute: function () {
+      exports({
+        betweenHits: betweenHits,
+        buildSteps: buildSteps,
+        burstSizeChances: burstSizeChances,
+        chooseSide: chooseSide,
+        depthHoldFactor: depthHoldFactor,
+        followerIds: followerIds,
+        hitTypeOf: hitTypeOf,
+        isBossMonster: isBossMonster,
+        isTestFight: isTestFight,
+        knockBack: knockBack,
+        meanBurstSize: meanBurstSize,
+        nextAfterHit: nextAfterHit,
+        patternsOf: patternsOf,
+        planBurst: planBurst,
+        restBaseMs: restBaseMs,
+        restMs: restMs,
+        restNeedMs: restNeedMs,
+        ruleHitType: ruleHitType,
+        stageRefDamage: stageRefDamage,
+        startOwnBurst: startOwnBurst,
+        startRest: startRest,
+        stringLength: stringLength,
+        takeNextHit: takeNextHit,
+        testPlainHoldMs: testPlainHoldMs,
+        testPose: testPose,
+        typeHoldMs: typeHoldMs,
+        windupPlan: windupPlan
+      });
+      cclegacy._RF.push({}, "ec2707Gyr5A67o3dSgfuAQW", "burst", undefined);
+      var RING = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      var HIGH = ['N', 'NE', 'NW'];
+      var LOW = ['S', 'SE', 'SW'];
+
+      /** True for a fight played by the test version's rules. */
+      function isTestFight(f) {
+        return isTestRules(f.rules);
+      }
+      function stageOf(f) {
+        return MONSTERS[f.monster.typeId].stages[f.monster.stage];
+      }
+
+      // ---------------- hit types ----------------
+
+      /** The stage's reference damage: the largest of the red attacks it picks on its own (sweeps included); else of all. */
+      function stageRefDamage(st) {
+        var ref = 0;
+        for (var _iterator = _createForOfIteratorHelperLoose(st.attacks), _step; !(_step = _iterator()).done;) {
+          var a = _step.value;
+          if (a.weight > 0 && a.kind === 'normal' && a.damage > ref) ref = a.damage;
+        }
+        if (ref > 0) return ref;
+        for (var _iterator2 = _createForOfIteratorHelperLoose(st.attacks), _step2; !(_step2 = _iterator2()).done;) {
+          var _a = _step2.value;
+          if (_a.damage > ref) ref = _a.damage;
+        }
+        return Math.max(1, ref);
+      }
+
+      /** The hit type of an attack by the rule (data/rules-test.ts HIT_RULE), before any override. */
+      function ruleHitType(st, a) {
+        var ref = stageRefDamage(st);
+        if (a.dodge === 'sweep' || a.kind === 'counterOnly') return 'heavy';
+        if (a.kind === 'unblockable' && a.damage >= HIT_RULE.bigPurpleShare * ref) return 'heavy';
+        if (a.kind === 'normal' && (a.holdScale || 1) >= HIT_RULE.slowHoldScale && (a.blockCostScale || 1) >= HIT_RULE.costlyBlockScale) return 'heavy';
+        if (a.damage <= HIT_RULE.lightShare * ref) return 'light';
+        return 'normal';
+      }
+
+      /** The hit type of an attack of this monster's stage: its override (HIT_TYPE_OVERRIDES), else the rule. */
+      function hitTypeOf(monsterId, st, a) {
+        var o = HIT_TYPE_OVERRIDES[monsterId + '.' + a.id];
+        return o || ruleHitType(st, a);
+      }
+
+      // ---------------- holds ----------------
+
+      /** How much of the level-1 hold is left at this level: v0.3's hold table (MONSTER_TIMING.holdAnchors) as a share. */
+      function depthHoldFactor(level) {
+        return levelCurveMs(MONSTER_TIMING.holdAnchors, level) / MONSTER_TIMING.holdAnchors[0].ms;
+      }
+
+      /** A hit type's full hold at a level (untuned, hit 1): the level-1 hold along the depth factor, never under minMs. */
+      function typeHoldMs(type, level) {
+        return Math.max(TEST_HOLD.minMs, TEST_HOLD.lv1Ms[type] * depthHoldFactor(level));
+      }
+
+      /**
+       * One pose's hold before darkness: the type's hold at the monster's level x the tuning's level-1 hold share, x the
+       * attack's own holdScale (a light or normal one only: a zone lesson like the Gloom Bat's long glides; a heavy tell
+       * is long already), x the later-hit tell (hits 2+ only, never under LATER_TELL.min), never under TEST_HOLD.minMs;
+       * then x the wind-up scale (the slow tutorial lessons).
+       */
+      function testPlainHoldMs(f, a, type, hitIndex, tell) {
+        var tune = f.tuning.monsterHoldLv1Ms / MONSTER_TIMING.holdAnchors[0].ms;
+        var lesson = type === 'heavy' ? 1 : a.holdScale === undefined ? 1 : a.holdScale;
+        var later = hitIndex > 0 ? Math.max(LATER_TELL.min, Math.min(1, tell)) : 1;
+        var ms = Math.max(TEST_HOLD.minMs, TEST_HOLD.lv1Ms[type] * depthHoldFactor(f.monster.level) * tune * lesson * later);
+        return Math.max(0, Math.round(ms * f.tuning.monsterWindupScale));
+      }
+
+      /** One pose: its hold and its dark first part (darkness: the shown part is never under DARKNESS's minimums, the hold
+       * grows instead, as in v0.3's attackHoldMs). */
+      function testPose(f, a, type, hitIndex, tell) {
+        var plain = testPlainHoldMs(f, a, type, hitIndex, tell);
+        var share = f.monster.tellShownShare;
+        if (share >= 1) return {
+          holdMs: plain,
+          darkMs: 0
+        };
+        var dark = Math.round(plain * (1 - share));
+        var min = a.kind === 'counterOnly' ? DARKNESS.minShownWhiteMs : DARKNESS.minShownMs;
+        return {
+          holdMs: dark + Math.max(plain - dark, min),
+          darkMs: dark
+        };
+      }
+
+      // ---------------- bursts and rests ----------------
+
+      /** The chances of a burst of 1..4 hits at a level (BURST_SIZES, a straight line between two points). */
+      function burstSizeChances(level) {
+        var pts = BURST_SIZES;
+        if (level <= pts[0].level) return pts[0].chance.slice();
+        var _loop = function _loop() {
+            var a = pts[i - 1];
+            var b = pts[i];
+            if (level <= b.level) {
+              var k = (level - a.level) / (b.level - a.level);
+              return {
+                v: a.chance.map(function (c, j) {
+                  return c + (b.chance[j] - c) * k;
+                })
+              };
+            }
+          },
+          _ret;
+        for (var i = 1; i < pts.length; i++) {
+          _ret = _loop();
+          if (_ret) return _ret.v;
+        }
+        return pts[pts.length - 1].chance.slice();
+      }
+
+      /** The mean burst size at a level. */
+      function meanBurstSize(level) {
+        return burstSizeChances(level).reduce(function (s, c, i) {
+          return s + c * (i + 1);
+        }, 0);
+      }
+      function drawBurstSize(f) {
+        var c = burstSizeChances(f.monster.level);
+        var r = nextRandom(f) * c.reduce(function (s, x) {
+          return s + x;
+        }, 0);
+        for (var i = 0; i < c.length; i++) if ((r -= c[i]) < 0) return i + 1;
+        return c.length;
+      }
+
+      /** The rest's middle at a level (untuned, before the stage's scale and spread). */
+      function restBaseMs(level) {
+        return levelCurveMs(REST.anchors, level);
+      }
+
+      /** The shortest rest at a level: a three-strike chain (two chain gaps) plus the pause after it at the Quick Hands
+       * rank a character of that level has (one rank every REST.quickHandsEveryLevels levels). */
+      function restNeedMs(level, chainGapMs, chainPauseMs) {
+        var q = PERKS.quickHands;
+        var rank = Math.max(0, Math.min(q.maxRank, Math.floor(level / REST.quickHandsEveryLevels)));
+        var pause = rank === 0 ? chainPauseMs : Math.max(Math.min(q.minPauseMs, chainPauseMs), chainPauseMs - rank * q.pausePerRankMs);
+        return 2 * chainGapMs + pause;
+      }
+
+      /** The tune panel's gap share (its level-1 gap over v0.3's): rests and in-burst gaps stretch with it. */
+      function gapTune(f) {
+        return f.tuning.monsterGapLv1Ms / MONSTER_TIMING.gapAnchors[0].ms;
+      }
+
+      /** One rest of this fight's monster (fight ms): REST, x the stage's gapScale, spread by its gapJitter, held between
+       * the level's need and REST.maxMs, x the tune's gap share. `long`: before a "pause -> sudden stab" burst. */
+      function restMs(f, st, _long) {
+        var level = f.monster.level;
+        var ms = restBaseMs(level) * st.gapScale * (_long ? REST.longScale : 1);
+        if (st.gapJitter > 0) ms *= 1 + st.gapJitter * (nextRandom(f) - 0.5);
+        var lo = Math.max(REST.minMs, restNeedMs(level, f.tuning.playerChainGapMs, f.tuning.playerChainPauseMs));
+        ms = Math.max(lo, Math.min(REST.maxMs, ms));
+        return Math.max(1, Math.round(ms * gapTune(f)));
+      }
+
+      // ---------------- patterns ----------------
+
+      /** A monster's signature patterns (MONSTER_PATTERNS; FALLBACK_PATTERNS without a row). */
+      function patternsOf(monsterId) {
+        return MONSTER_PATTERNS[monsterId] || FALLBACK_PATTERNS;
+      }
+
+      /** The steps of a burst of n hits of a pattern: head, then loop over and over, then tail (a burst shorter than the
+       * tail keeps its last hits). */
+      function buildSteps(p, n) {
+        if (n <= 0) return [];
+        if (n <= p.tail.length) return p.tail.slice(p.tail.length - n);
+        var body = n - p.tail.length;
+        var out = [];
+        for (var i = 0; i < body; i++) {
+          if (i < p.head.length) out.push(p.head[i]);else if (p.loop.length > 0) out.push(p.loop[(i - p.head.length) % p.loop.length]);else out.push({
+            role: 'any'
+          });
+        }
+        return out.concat(p.tail);
+      }
+
+      /** Attacks that are a later link of a string in this stage (some attack's `then`). */
+      function followerIds(st) {
+        var out = [];
+        for (var _iterator3 = _createForOfIteratorHelperLoose(st.attacks), _step3; !(_step3 = _iterator3()).done;) {
+          var a = _step3.value;
+          if (a.then && out.indexOf(a.then) < 0) out.push(a.then);
+        }
+        return out;
+      }
+      function attackIn(st, id) {
+        for (var _iterator4 = _createForOfIteratorHelperLoose(st.attacks), _step4; !(_step4 = _iterator4()).done;) {
+          var a = _step4.value;
+          if (a.id === id) return a;
+        }
+        throw new Error('unknown attack: ' + id);
+      }
+
+      /** How many hits the attack makes with its string. */
+      function stringLength(st, a) {
+        var n = 1;
+        var x = a;
+        while (x.then && n < 16) {
+          x = attackIn(st, x.then);
+          n++;
+        }
+        return n;
+      }
+      function weighted(f, list) {
+        var total = 0;
+        for (var _iterator5 = _createForOfIteratorHelperLoose(list), _step5; !(_step5 = _iterator5()).done;) {
+          var a = _step5.value;
+          total += a.weight > 0 ? a.weight : 0;
+        }
+        if (total <= 0) return list[Math.floor(nextRandom(f) * list.length)];
+        var r = nextRandom(f) * total;
+        for (var _iterator6 = _createForOfIteratorHelperLoose(list), _step6; !(_step6 = _iterator6()).done;) {
+          var _a2 = _step6.value;
+          if (_a2.weight <= 0) continue;
+          if ((r -= _a2.weight) < 0) return _a2;
+        }
+        for (var _iterator7 = _createForOfIteratorHelperLoose(list), _step7; !(_step7 = _iterator7()).done;) {
+          var _a3 = _step7.value;
+          if (_a3.weight > 0) return _a3;
+        }
+        return list[0];
+      }
+      var ringDist = function ringDist(a, b) {
+        var d = Math.abs(RING.indexOf(a) - RING.indexOf(b));
+        return Math.min(d, 8 - d);
+      };
+      var opposite = function opposite(d) {
+        return RING[(RING.indexOf(d) + 4) % 8];
+      };
+
+      /** The attack's side nearest to `want` (ties: by the fight's RNG). */
+      function nearest(f, dirs, want) {
+        var best = 9;
+        var list = [];
+        for (var _iterator8 = _createForOfIteratorHelperLoose(dirs), _step8; !(_step8 = _iterator8()).done;) {
+          var d = _step8.value;
+          var k = ringDist(d, want);
+          if (k < best) {
+            best = k;
+            list = [d];
+          } else if (k === best) list.push(d);
+        }
+        return list.length === 1 ? list[0] : list[Math.floor(nextRandom(f) * list.length)];
+      }
+      function anyOf(f, dirs) {
+        return dirs[Math.floor(nextRandom(f) * dirs.length)];
+      }
+
+      /** The side a step wants, from the attack's own sides. */
+      function chooseSide(f, dirs, side, prev) {
+        if (dirs.length === 1) return dirs[0];
+        switch (side) {
+          case 'straight':
+            if (dirs.indexOf('N') >= 0) return 'N';
+            if (dirs.indexOf('S') >= 0) return 'S';
+            return anyOf(f, dirs);
+          case 'high':
+          case 'low':
+            {
+              var band = side === 'high' ? HIGH : LOW;
+              var inBand = dirs.filter(function (d) {
+                return band.indexOf(d) >= 0;
+              });
+              return inBand.length ? anyOf(f, inBand) : nearest(f, dirs, side === 'high' ? 'N' : 'S');
+            }
+          case 'W':
+          case 'E':
+          case 'N':
+            return nearest(f, dirs, side);
+          case 'opposite':
+            return prev ? nearest(f, dirs, opposite(prev)) : anyOf(f, dirs);
+          case 'same':
+            return prev ? nearest(f, dirs, prev) : anyOf(f, dirs);
+          default:
+            return anyOf(f, dirs);
+        }
+      }
+      /** The attack a step picks (data/rules-test.ts StepRole), preferring one whose string fits in `slots` hits. */
+      function pickForRole(f, st, step, slots, prev) {
+        var id = f.monster.typeId;
+        var type = function type(a) {
+          return hitTypeOf(id, st, a);
+        };
+        var followers = followerIds(st);
+        var own = st.attacks.filter(function (a) {
+          return a.weight > 0;
+        });
+        var pool = own.length ? own : st.attacks.filter(function (a) {
+          return followers.indexOf(a.id) < 0;
+        });
+        var fit = function fit(list) {
+          var ok = list.filter(function (a) {
+            return stringLength(st, a) <= slots;
+          });
+          return ok.length ? ok : list;
+        };
+        var byWeight = function byWeight(list) {
+          return weighted(f, fit(list.length ? list : pool));
+        };
+        switch (step.role) {
+          case 'same':
+            if (prev) return {
+              attack: attackIn(st, prev.attackId),
+              as: null
+            };
+            return {
+              attack: byWeight(pool.filter(function (a) {
+                return type(a) !== 'heavy';
+              })),
+              as: null
+            };
+          case 'jab':
+            {
+              var starters = fit(st.attacks.filter(function (a) {
+                return followers.indexOf(a.id) < 0;
+              }));
+              var list = starters.filter(function (a) {
+                return type(a) !== 'heavy' && a.kind === 'normal';
+              });
+              if (!list.length) list = starters.filter(function (a) {
+                return type(a) !== 'heavy';
+              });
+              if (!list.length) return {
+                attack: byWeight(pool),
+                as: null
+              };
+              var best = list[0];
+              for (var _iterator9 = _createForOfIteratorHelperLoose(list), _step9; !(_step9 = _iterator9()).done;) {
+                var a = _step9.value;
+                if (a.damage < best.damage) best = a;
+              }
+              return {
+                attack: best,
+                as: 'light'
+              };
+            }
+          case 'cross':
+            return {
+              attack: byWeight(pool.filter(function (a) {
+                return type(a) !== 'heavy';
+              })),
+              as: null
+            };
+          case 'heavy':
+            {
+              var heavy = pool.filter(function (a) {
+                return type(a) === 'heavy';
+              });
+              if (heavy.length) return {
+                attack: byWeight(heavy),
+                as: 'heavy'
+              };
+              return {
+                attack: byWeight(pool.filter(function (a) {
+                  return a.kind === 'normal';
+                })),
+                as: 'heavy'
+              };
+            }
+          case 'sweep':
+            {
+              var sweeps = pool.filter(function (a) {
+                return a.dodge === 'sweep';
+              });
+              if (sweeps.length) return {
+                attack: byWeight(sweeps),
+                as: 'heavy'
+              };
+              return pickForRole(f, st, _extends({}, step, {
+                role: 'heavy'
+              }), slots, prev);
+            }
+          case 'finisher':
+            {
+              var high = function high(a) {
+                return a.dirs.some(function (d) {
+                  return HIGH.indexOf(d) >= 0;
+                });
+              };
+              var _list = pool.filter(function (a) {
+                return type(a) === 'heavy' && high(a);
+              });
+              if (!_list.length) _list = pool.filter(function (a) {
+                return a.kind === 'normal' && high(a);
+              });
+              if (!_list.length) _list = pool.filter(function (a) {
+                return type(a) === 'heavy';
+              });
+              return {
+                attack: byWeight(_list),
+                as: 'heavy'
+              };
+            }
+          default:
+            {
+              // 'any': the stage's own weights; a feint step prefers an attack with more than one side.
+              var _list2 = step.feint ? pool.filter(function (a) {
+                return a.dirs.length > 1;
+              }) : pool;
+              return {
+                attack: byWeight(_list2),
+                as: null
+              };
+            }
+        }
+      }
+
+      /** The tell share of a step when it is hit 2+ (LATER_TELL). */
+      function tellOf(step) {
+        return step.tell === 'quick' ? LATER_TELL.quick : step.tell === 'full' ? LATER_TELL.full : LATER_TELL["short"];
+      }
+
+      /** Plans the next burst of this fight's monster in its current stage: a pattern of its own (equally likely), a burst
+       * size from its level, then each step's attack and side; a string an attack starts is planned in full (each link a
+       * hit of the burst, at once after the one before, as in v0.3). Advances the fight's RNG. */
+      function planBurst(f) {
+        var st = stageOf(f);
+        var id = f.monster.typeId;
+        var pats = patternsOf(id);
+        var pattern = pats[Math.floor(nextRandom(f) * pats.length)];
+        var def = PATTERNS[pattern];
+        var n = drawBurstSize(f);
+        var steps = buildSteps(def, n);
+        var hits = [];
+        var prevDir = null;
+        for (var i = 0; i < steps.length && hits.length < n; i++) {
+          var step = steps[i];
+          var slots = Math.max(1, Math.min(n, BURST_MAX_HITS) - hits.length);
+          var prev = hits.length ? hits[hits.length - 1] : null;
+          var p = pickForRole(f, st, step, slots, prev);
+          var a = p.attack;
+          var own = hitTypeOf(id, st, a);
+          var hitType = p.as || own;
+          var dir = chooseSide(f, a.dirs, step.side, prevDir);
+          hits.push({
+            attackId: a.id,
+            dir: dir,
+            hitType: hitType,
+            tell: tellOf(step),
+            gapMs: hits.length === 0 ? 0 : IN_BURST_GAP_MS[step.gap || 'beat'],
+            feint: step.feint ? a.dirs.length > 1 : null,
+            damageMult: hitType === own ? 1 : RETYPED_DAMAGE[hitType]
+          });
+          prevDir = dir;
+          // Its string, link by link (each its own attack and a side of its own, at once after the one before).
+          var x = a;
+          while (x.then) {
+            x = attackIn(st, x.then);
+            var d = anyOf(f, x.dirs);
+            hits.push({
+              attackId: x.id,
+              dir: d,
+              hitType: hitTypeOf(id, st, x),
+              tell: LATER_TELL["short"],
+              gapMs: 0,
+              feint: null,
+              damageMult: 1
+            });
+            prevDir = d;
+          }
+        }
+        return {
+          stage: f.monster.stage,
+          pattern: pattern,
+          hits: hits,
+          next: 0,
+          count: 0,
+          inPlan: true,
+          waiting: 'rest',
+          longRest: def.restBefore === 'long'
+        };
+      }
+
+      /**
+       * The monster rests (test version: the gap of v0.3): the next burst is planned now (its pattern may want the long
+       * rest), the rest's first half is 'recover' and the second 'idle' (the guard may move in its middle, as in a v0.3
+       * gap). Tells the screen: 'restStart' (the player's turn).
+       */
+      function startRest(f, events) {
+        var m = f.monster;
+        var st = stageOf(f);
+        var plan = planBurst(f);
+        m.burst = plan;
+        var total = restMs(f, st, plan.longRest);
+        var half = Math.floor(total / 2);
+        m.phase = 'recover';
+        m.phaseUntilMs = f.timeMs + half;
+        m.gapRestMs = total - half;
+        if (events) events.push({
+          type: 'restStart',
+          atMs: f.timeMs,
+          untilMs: f.timeMs + total
+        });
+      }
+
+      /** The end of a rest or of a gap inside a burst: the burst's next planned hit (a fresh plan when the stage changed,
+       * or the burst was broken off by a revive or a stage change). */
+      function takeNextHit(f) {
+        var m = f.monster;
+        var b = m.burst;
+        var fresh = !b || b.stage !== m.stage || !(b.waiting === 'between' && b.next < b.hits.length || b.waiting === 'rest' && b.next === 0 && b.hits.length > 0);
+        if (fresh) b = m.burst = planBurst(f);
+        var plan = b;
+        plan.inPlan = true;
+        if (plan.next === 0) plan.count = 0;
+        plan.waiting = null;
+        return plan.hits[plan.next++];
+      }
+
+      /** A scripted attack (the tutorial) or a riposte is a burst of its own: it and its string, then a rest. */
+      function startOwnBurst(f) {
+        var m = f.monster;
+        if (!m.burst) m.burst = {
+          stage: m.stage,
+          pattern: 'burstRest',
+          hits: [],
+          next: 0,
+          count: 0,
+          inPlan: false,
+          waiting: null,
+          longRest: false
+        };
+        m.burst.inPlan = false;
+        m.burst.count = 0;
+        m.burst.waiting = null;
+      }
+      /** What follows a hit that landed (or was blocked, dodged, countered without a stun): the burst's next hit (at once,
+       * or after its gap), a riposte's or a scripted attack's string, or the rest. */
+      function nextAfterHit(f, landed) {
+        var m = f.monster;
+        var b = m.burst;
+        if (!b) return {
+          kind: 'rest'
+        };
+        if (!b.inPlan) return landed && landed.then ? {
+          kind: 'then',
+          attackId: landed.then
+        } : {
+          kind: 'rest'
+        };
+        if (b.stage !== m.stage || b.next >= b.hits.length) return {
+          kind: 'rest'
+        };
+        var h = b.hits[b.next];
+        var gap = Math.round(h.gapMs * gapTune(f));
+        if (gap <= 0) {
+          b.next++;
+          b.waiting = null;
+          return {
+            kind: 'now',
+            hit: h
+          };
+        }
+        b.waiting = 'between';
+        return {
+          kind: 'wait',
+          ms: gap
+        };
+      }
+
+      /** The wind-up numbers of the next attack: its hit type, the tell share, the damage factor, whether it feints (null:
+       * by its own feint chance) and the burst position (0 = hit 1). Counts the wind-up in the burst. */
+      function windupPlan(f, a, planned) {
+        var m = f.monster;
+        if (!m.burst) startOwnBurst(f);
+        var b = m.burst;
+        var hitIndex = b.count;
+        b.count++;
+        b.waiting = null;
+        if (planned) return {
+          hitType: planned.hitType,
+          tell: planned.tell,
+          damageMult: planned.damageMult,
+          feint: planned.feint,
+          hitIndex: hitIndex
+        };
+        return {
+          hitType: hitTypeOf(m.typeId, stageOf(f), a),
+          tell: LATER_TELL["short"],
+          damageMult: 1,
+          feint: null,
+          hitIndex: hitIndex
+        };
+      }
+
+      /** A floor boss or a zone boss (data/floors.ts ZONES): the heavy third strike knocks it back less. */
+      function isBossMonster(monsterId) {
+        return ZONES.some(function (z) {
+          return z.zoneBoss === monsterId || z.bosses.indexOf(monsterId) >= 0;
+        });
+      }
+
+      /**
+       * The heavy third strike's knock-back (THIRD_STRIKE): resting or between two hits, the monster's next attack starts
+       * pushMs later (a boss bossPushMs); staggered, the stagger lasts at least that long from now (the longer of the two);
+       * winding up, nothing (the wind-up and its counter stay as they are). Returns the ms pushed (0 = none).
+       */
+      function knockBack(f) {
+        var m = f.monster;
+        var ms = isBossMonster(m.typeId) ? THIRD_STRIKE.bossPushMs : THIRD_STRIKE.pushMs;
+        if (m.phase === 'windup' || ms <= 0) return 0;
+        if (m.phase === 'staggered') {
+          var was = m.phaseUntilMs;
+          m.phaseUntilMs = Math.max(m.phaseUntilMs, f.timeMs + ms);
+          return m.phaseUntilMs - was;
+        }
+        m.phaseUntilMs += ms;
+        return ms;
+      }
+
+      /** True while the monster waits between two hits of a burst (no riposte, no guard read then: the burst goes on). */
+      function betweenHits(f) {
+        var b = f.monster.burst;
+        return !!b && b.waiting === 'between';
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
   var cclegacy;
   return {
@@ -3215,6 +3908,25 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- On-screen pass of build 40 (helper of 2026-12-09) ----
+      {
+        build: 41,
+        date: '2026-12-09 08:20',
+        text: 'The monster details from the Next box read easier: left-aligned, floor effects in blue and traits in red, in a box that ends under the text with Back right below it.',
+        zh: '“下一场”方框打开的怪物详情更好读了：左对齐，本层效果蓝色、特性红色，方框到文字下面就结束，“返回”紧挨在下面。'
+      },
+      // ---- Review 5 of build 38 (helper of 2026-12-09) ----
+      {
+        build: 40,
+        date: '2026-12-09 07:05',
+        text: 'Tap the Next box on the run page for the whole monster: every trait and all its advice. A mixed floor names its two effects; a used revive says so. COUNTER no longer sits on its arrowhead.',
+        zh: '跑图页点“下一场”方框能看到怪物的全部：每个特性和完整的说明。混合层写出本层的两种效果；复活用过了会写“复活已用”。“反击”字不再盖住箭头。'
+      }, {
+        build: 39,
+        date: '2026-12-09 07:05',
+        text: 'In the dark every wind-up shows long enough to answer (white ones longest). Monsters always leave three lines open. Training holds half your level per stat. A clock once set ahead no longer locks training.',
+        zh: '黑暗里每个蓄力都露出够长的时间，来得及应对（白色的最长）。怪物总会留三条线不防守。训练的点每个属性最多是等级的一半。时钟拨到将来过，也不会再锁住训练和任务。'
+      },
       // ---- On-screen pass of build 37 (helper of 2026-12-09) ----
       {
         build: 38,
@@ -3226,8 +3938,8 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       {
         build: 37,
         date: '2026-12-09 06:10',
-        text: 'Floors 126-249 have their own monsters: 20 new ones, four per zone, each fighting to its zone (poison, darkness, mirrors, the risen dead, the Heart). All in Practice.',
-        zh: '第 126 到 249 层有了自己的怪物：20 只新怪，每个区域四只，各自配合区域效果（中毒、黑暗、镜子、复活的死者、深渊之心）。练习里都能打。'
+        text: 'Zones 6 to 10 (floors 126-250) have their own monsters: 20 new ones, four per zone, each fighting to its zone (Poison Marsh, Shadow Labyrinth, Crystal Spires, Bone Kingdom, Heart of the Abyss). All in Practice.',
+        zh: '第 6 到第 10 区域（第 126 到 250 层）有了自己的怪物：20 只新怪，每个区域四只，各自配合区域（毒沼、暗影迷宫、水晶尖塔、白骨王国、深渊之心）。练习里都能打。'
       },
       // ---- Leftovers of build 35 (fight screen, furniture; helper of 2026-12-09) ----
       {
@@ -5503,6 +6215,18 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
           everyMs: 500,
           pauseMs: 3000
         }
+      });
+
+      /**
+       * Darkness (Shadow Labyrinth, and the dark floors of the Abyssal Heart): the first part of each pose is dark
+       * (data/floors.ts tellShownShare), but the part that shows is never shorter than these: a white (counter-only)
+       * attack can only be answered by a counter, so it shows longest. When the shown part of a pose would be shorter,
+       * the hold is made longer (the dark part stays as it was). Agent, guesses.md 224 (review 5: the Abyss Watcher's
+       * dive showed for 180 ms and the average bot countered 1% of them).
+       */
+      var DARKNESS = exports('DARKNESS', {
+        minShownWhiteMs: 400,
+        minShownMs: 250
       });
       cclegacy._RF.pop();
     }
@@ -8153,6 +8877,35 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
   };
 });
 
+System.register("chunks:///_virtual/curve.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      exports('levelCurveMs', levelCurveMs);
+      cclegacy._RF.push({}, "2756asBBm5EWqwz89TcapZF", "curve", undefined); // A time that shrinks with the level along a table of points (data/combat.ts MONSTER_TIMING, data/rules-test.ts):
+      // through each point, the same factor per level in between, the last factor past the last point. Shared by the
+      // monster brain (core/monster.ts) and the test version's bursts (core/burst.ts). Plain math, no game numbers.
+      /** The time at `level` from a table of points in increasing level order (at least two points). */
+      function levelCurveMs(pts, level) {
+        if (level <= pts[0].level) return pts[0].ms;
+        for (var i = 1; i < pts.length; i++) {
+          var a = pts[i - 1];
+          var b = pts[i];
+          if (level <= b.level || i === pts.length - 1) {
+            var perLevel = Math.pow(b.ms / a.ms, 1 / (b.level - a.level));
+            return a.ms * Math.pow(perLevel, level - a.level);
+          }
+        }
+        return pts[pts.length - 1].ms;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/day.ts", ['cc'], function (exports) {
   var cclegacy;
   return {
@@ -9956,6 +10709,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               break;
             case 'revived':
               this.risingUntilMs = e.untilMs;
+              if (this.opts.tagsRevived) this.setTags(this.opts.tagsRevived);
               this.say(t('fight.ev.revived'), C_RED);
               this.flashScreen(C_RED);
               this.popup('+' + e.hp, FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY - 80, C_POISON, 40, 1.3);
@@ -11357,6 +12111,7 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
             look: character,
             title: texts.title,
             tags: texts.tags,
+            tagsRevived: texts.tagsRevived,
             // The zone's own arena look (pages/fight/arena-looks.ts).
             zone: zoneOf(d.floor).id,
             onFrame: onFrame,
@@ -13443,8 +14198,8 @@ System.register("chunks:///_virtual/guild.ts", ['cc'], function (exports) {
   };
 });
 
-System.register("chunks:///_virtual/guild2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './guild.ts', './floors.ts', './home-state.ts', './rng.ts', './run.ts'], function (exports) {
-  var _extends, cclegacy, addGold, copyCharacter, RACES, QUESTS, ACHIEVEMENTS, GUILD, SAMPLE_RIVALS, FLOORS, trainedTotal, comfortOf, nextInt, seedRng, checkpointFloors;
+System.register("chunks:///_virtual/guild2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './guild.ts', './floors.ts', './home2.ts', './home-state.ts', './rng.ts', './run.ts'], function (exports) {
+  var _extends, cclegacy, addGold, copyCharacter, RACES, QUESTS, ACHIEVEMENTS, GUILD, SAMPLE_RIVALS, FLOORS, DAY_RULES, trainedTotal, comfortOf, nextInt, seedRng, checkpointFloors;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -13462,6 +14217,8 @@ System.register("chunks:///_virtual/guild2.ts", ['./rollupPluginModLoBabelHelper
       SAMPLE_RIVALS = module.SAMPLE_RIVALS;
     }, function (module) {
       FLOORS = module.FLOORS;
+    }, function (module) {
+      DAY_RULES = module.DAY_RULES;
     }, function (module) {
       trainedTotal = module.trainedTotal;
       comfortOf = module.comfortOf;
@@ -13517,9 +14274,10 @@ System.register("chunks:///_virtual/guild2.ts", ['./rollupPluginModLoBabelHelper
       }
 
       /** The guild on `day`: a day later than any seen before starts the day's counts and claims at zero; the same or an
-       * earlier day (the clock set back) keeps the latest day's, so moving the clock back and forth gives nothing. */
+       * earlier day (the clock set back) keeps the latest day's, so moving the clock back and forth gives nothing. A stored
+       * day more than DAY_RULES.maxDaysAhead ahead of `day` (the clock once set forward, a damaged save) counts as today. */
       function guildOnDay(g, day) {
-        if (day <= g.day) return g;
+        if (day <= g.day && g.day - day <= DAY_RULES.maxDaysAhead) return g;
         return _extends({}, g, {
           day: day,
           today: {
@@ -14538,9 +15296,10 @@ System.register("chunks:///_virtual/home-state.ts", ['./rollupPluginModLoBabelHe
         }) || null;
       }
 
-      /** The most training points one stat can hold at this character level (data/home.ts TRAINING_RULES). */
+      /** The most training points one stat can hold at this character level: floor(level / levelsPerTrainedPoint), at
+       * least trainedMinCap (data/home.ts TRAINING_RULES). */
       function trainedCap(level) {
-        return Math.max(0, Math.floor(level)) * TRAINING_RULES.trainedPerLevel;
+        return Math.max(TRAINING_RULES.trainedMinCap, Math.floor(Math.max(0, Math.floor(level)) / TRAINING_RULES.levelsPerTrainedPoint));
       }
 
       /** Stat points from training, all stats together. */
@@ -14672,7 +15431,7 @@ System.register("chunks:///_virtual/home-state.ts", ['./rollupPluginModLoBabelHe
 });
 
 System.register("chunks:///_virtual/home.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './home2.ts', './guild2.ts', './home-state.ts', './training.ts'], function (exports) {
-  var _extends, cclegacy, copyCharacter, HOME_LEVELS, START_FLOOR, FURNITURE, TRAINING, TRAINING_RULES, noteTrainingInPlace, furnitureDef, ownsFurniture, homeSlots, trainedCap, playTraining, trainingShare;
+  var _extends, cclegacy, copyCharacter, HOME_LEVELS, START_FLOOR, FURNITURE, TRAINING, TRAINING_RULES, DAY_RULES, noteTrainingInPlace, furnitureDef, ownsFurniture, homeSlots, trainedCap, playTraining, trainingShare;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -14686,6 +15445,7 @@ System.register("chunks:///_virtual/home.ts", ['./rollupPluginModLoBabelHelpers.
       FURNITURE = module.FURNITURE;
       TRAINING = module.TRAINING;
       TRAINING_RULES = module.TRAINING_RULES;
+      DAY_RULES = module.DAY_RULES;
     }, function (module) {
       noteTrainingInPlace = module.noteTrainingInPlace;
     }, function (module) {
@@ -14857,9 +15617,10 @@ System.register("chunks:///_virtual/home.ts", ['./rollupPluginModLoBabelHelpers.
       }
 
       /** The home on `day`: a day later than any seen before starts the session counts at zero; the same or an earlier
-       * day (the clock set back) keeps the latest day's counts, so moving the clock back and forth gives nothing. */
+       * day (the clock set back) keeps the latest day's counts, so moving the clock back and forth gives nothing. A stored
+       * day more than DAY_RULES.maxDaysAhead ahead of `day` (the clock once set forward, a damaged save) counts as today. */
       function homeOnDay(h, day) {
-        if (day <= h.day) return h;
+        if (day <= h.day && h.day - day <= DAY_RULES.maxDaysAhead) return h;
         var sessions = _extends({}, h.sessions);
         for (var _i = 0, _arr = Object.keys(sessions); _i < _arr.length; _i++) {
           var k = _arr[_i];
@@ -15274,6 +16035,14 @@ System.register("chunks:///_virtual/home2.ts", ['cc'], function (exports) {
       var TRAINING_IDS = exports('TRAINING_IDS', TRAINING.map(function (t) {
         return t.id;
       }));
+
+      /** The day guard of the daily counts (training sessions, guild quests). Only a later day than any seen starts them
+       * again (the clock set back gives nothing), but a stored day more than `maxDaysAhead` ahead of today (the clock was
+       * once set forward, or a damaged save) counts as today: a fresh day, then the forward-only rule again (agent,
+       * guesses.md 226). One day ahead is kept as it is (a time zone change, a phone just past midnight). */
+      var DAY_RULES = exports('DAY_RULES', {
+        maxDaysAhead: 1
+      });
       var TRAINING_RULES = exports('TRAINING_RULES', {
         /** outline 6.2: "e.g. 3 sessions per equipment per day". */
         sessionsPerDay: 3,
@@ -15295,9 +16064,11 @@ System.register("chunks:///_virtual/home2.ts", ['cc'], function (exports) {
         /** outline "Good scores give permanent stat points": a session below this share of the best score gives none;
          * at or above it gives max(1, round(maxGain x share)) (agent). */
         goodShare: 0.5,
-        /** The most points one stat can have from training: this many per character level (agent, guesses.md 212: at
-         * level 10 at most +10 in each stat). Points above it are not earned. */
-        trainedPerLevel: 1
+        /** The most points one stat can have from training: one per this many character levels, at least trainedMinCap
+         * (agent, guesses.md 212 and 225: level 10 holds +5 in each stat, level 125 holds +62). Points above it are not
+         * earned; a save above it is clamped down on load. */
+        levelsPerTrainedPoint: 2,
+        trainedMinCap: 1
       });
 
       /** The five mini games (agent: the outline asks 30 to 60 s; these are 10 to 20 s, touch-first, and use the
@@ -15652,7 +16423,8 @@ System.register("chunks:///_virtual/house-model.ts", ['cc', './home2.ts', './hom
             slots: homeSlots(c.home),
             comfort: comfort
           }) : t('house.trainNote', {
-            n: TRAINING_RULES.sessionsPerDay
+            n: TRAINING_RULES.sessionsPerDay,
+            cap: trainedCap(c.level)
           }),
           rows: tab === 'furniture' ? pg.items.map(function (f) {
             return furnitureRow(c, f);
@@ -17245,14 +18017,47 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
         return Math.round(font * 1.25) / 2;
       });
 
+      /** The arrowhead of the line being placed (tagSpots), FIGHT_LINES.sideGap around it, and the last spot tried. */
+      var HEAD = {
+        x0: 0,
+        x1: 0,
+        y0: 0,
+        y1: 0
+      };
+      var SPOT = {
+        x: 0,
+        y: 0
+      };
+
+      /** Puts a label of half size hw x hh at (x, y) kept on screen (keepTagInside) and above the message band; writes
+       * SPOT and says whether it is then clear of HEAD and of the other label (ox, oy, half size ow x oh; ow 0 = none). */
+      function trySpot(x, y, hw, hh, ox, oy, ow, oh) {
+        var L = FIGHT_LAYOUT;
+        SPOT.x = keepTagInside(x, hw, L.halfW);
+        SPOT.y = Math.max(y, L.messageBandTop + FIGHT_LINES.bandGap + hh);
+        if (!(SPOT.x + hw <= HEAD.x0 || SPOT.x - hw >= HEAD.x1 || SPOT.y + hh <= HEAD.y0 || SPOT.y - hh >= HEAD.y1)) return false;
+        return ow <= 0 || Math.abs(SPOT.x - ox) >= hw + ow || Math.abs(SPOT.y - oy) >= hh + oh;
+      }
+
+      /** From (x, y), the first spot along the moves (dx, dy) in turn, 2 px a step, that trySpot finds clear; false when
+       * none within 300 px (SPOT then holds the start). */
+      function searchSpot(x, y, hw, hh, ox, oy, ow, oh, moves) {
+        for (var m = 0; m < moves.length; m += 2) {
+          for (var d = 0; d <= 300; d += 2) if (trySpot(x + moves[m] * d, y + moves[m + 1] * d, hw, hh, ox, oy, ow, oh)) return true;
+        }
+        trySpot(x, y, hw, hh, ox, oy, ow, oh);
+        return false;
+      }
+
       /**
        * The word ("COUNTER ↓") and the dodge tag ("← dodge →") of an attack line on side `dir`: past the arrowhead at
-       * wordRadius, the tag under the word, both kept on screen (keepTagInside). Never inside the message band
-       * (FIGHT_LAYOUT.messageBandTop..messageBandBottom, the big event line): where they would reach into it (the low
-       * line, S) they go up beside the arrowhead instead, just above the band, the word right of the line's end and the
-       * tag left of it (build 36: on deep floors "Purple: can't be blocked: counter or dodge!" lay over "COUNTER ↓").
-       * `wordHalfW` / `tagHalfW` = half the drawn widths (0 = that label is not shown). Writes into `out` (no new object
-       * per frame) and returns it.
+       * wordRadius, the tag under the word, both kept on screen (keepTagInside) and never inside the message band
+       * (FIGHT_LAYOUT.messageBandTop..messageBandBottom, the big event line; build 36). Neither ever covers the line's
+       * arrowhead (review 5: "COUNTER →" on the right-hand line was pushed in over its own arrowhead by the screen edge):
+       * a label that would, moves on along the line first (as far as the screen allows), else beside the arrowhead (a
+       * side line: above it for the word, below it for the tag; the high and the low line: right of it for the word,
+       * left for the tag). `wordHalfW` / `tagHalfW` = half the drawn widths (0 = that label is not shown). Writes into
+       * `out` (no new object per frame) and returns it.
        */
       function tagSpots(dir, wordHalfW, tagHalfW, out) {
         if (out === void 0) {
@@ -17270,26 +18075,40 @@ System.register("chunks:///_virtual/lines-model.ts", ['cc', './monster.ts', './c
           hasTag = tagHalfW > 0;
         var wordH = tagHalfHeight(FL.wordFont),
           tagH = tagHalfHeight(FL.wordFont - 2);
+        // The arrowhead: its tip and the ends of its two strokes (as lines-view.ts draws them), sideGap around.
+        var ang = Math.atan2(v.y, v.x);
+        var tipX = L.monsterX + v.x * FL.length,
+          tipY = L.monsterY + v.y * FL.length;
+        var ax = Math.cos(ang + Math.PI - FL.headSpread) * FL.headLength,
+          ay = Math.sin(ang + Math.PI - FL.headSpread) * FL.headLength;
+        var bx = Math.cos(ang + Math.PI + FL.headSpread) * FL.headLength,
+          by = Math.sin(ang + Math.PI + FL.headSpread) * FL.headLength;
+        HEAD.x0 = tipX + Math.min(0, ax, bx) - FL.sideGap;
+        HEAD.x1 = tipX + Math.max(0, ax, bx) + FL.sideGap;
+        HEAD.y0 = tipY + Math.min(0, ay, by) - FL.sideGap;
+        HEAD.y1 = tipY + Math.max(0, ay, by) + FL.sideGap;
         var x = L.monsterX + v.x * FL.wordRadius,
           y = L.monsterY + v.y * FL.wordRadius;
-        out.wordX = keepTagInside(x, wordHalfW, L.halfW);
+        var upright = Math.abs(v.y) > Math.abs(v.x) + 0.01; // the high (N) and the low (S) line
+        var sx = v.x < 0 ? -1 : 1,
+          sy = v.y < 0 ? -1 : 1;
+        out.wordX = x;
         out.wordY = y;
-        out.tagX = keepTagInside(x, tagHalfW, L.halfW);
-        out.tagY = y - (hasWord ? FL.wordFont + 6 : 0);
-        var lowest = Math.min(hasWord ? out.wordY - wordH : Infinity, hasTag ? out.tagY - tagH : Infinity);
-        if (lowest >= L.messageBandTop) return out;
-        // Beside the line's end, above the band: clear of the arrowhead's two strokes (headLength x sin(headSpread)).
-        var endX = L.monsterX + v.x * FL.length;
-        var side = Math.sin(FL.headSpread) * FL.headLength + FL.sideGap;
-        var lift = L.messageBandTop + FL.bandGap;
-        out.wordX = keepTagInside(endX + side + wordHalfW, wordHalfW, L.halfW);
-        out.wordY = Math.max(out.wordY, lift + wordH);
         if (hasWord) {
-          out.tagX = keepTagInside(endX - side - tagHalfW, tagHalfW, L.halfW);
-        } else {
-          out.tagX = keepTagInside(endX + side + tagHalfW, tagHalfW, L.halfW);
+          searchSpot(x, y, wordHalfW, wordH, 0, 0, 0, 0, upright ? [0, sy, 1, 0, -1, 0] : [sx, 0, 0, 1, 0, -1]);
+          out.wordX = SPOT.x;
+          out.wordY = SPOT.y;
         }
-        out.tagY = Math.max(y, lift + tagH);
+        if (hasTag) {
+          var ty = hasWord ? out.wordY - (FL.wordFont + 6) : y;
+          var tx = hasWord ? out.wordX : x;
+          searchSpot(tx, ty, tagHalfW, tagH, out.wordX, out.wordY, hasWord ? wordHalfW : 0, wordH, upright ? [0, sy, -1, 0, 1, 0] : [sx, 0, 0, -1, 0, 1]);
+          out.tagX = SPOT.x;
+          out.tagY = SPOT.y;
+        } else {
+          out.tagX = x;
+          out.tagY = y;
+        }
         return out;
       }
 
@@ -17644,9 +18463,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './climb2.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './hint-model.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-view.ts', './pause-menu.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './hint-model.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-view.ts', './pause-menu.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
@@ -21192,7 +22011,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
 });
 
 System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat.ts', './floors.ts', './monsters.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, DODGE, MONSTER_TIMING, DEEP_GUARD, MONSTERS, nextRandom, pick, nextInt;
+  var _createForOfIteratorHelperLoose, cclegacy, DODGE, MONSTER_TIMING, DARKNESS, DEEP_GUARD, MONSTERS, nextRandom, pick, nextInt;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -21201,6 +22020,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
     }, function (module) {
       DODGE = module.DODGE;
       MONSTER_TIMING = module.MONSTER_TIMING;
+      DARKNESS = module.DARKNESS;
     }, function (module) {
       DEEP_GUARD = module.DEEP_GUARD;
     }, function (module) {
@@ -21214,6 +22034,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
       exports({
         afterAttack: afterAttack,
         attackById: attackById,
+        attackDarkMs: attackDarkMs,
         attackHoldMs: attackHoldMs,
         checkStage: checkStage,
         currentStage: currentStage,
@@ -21338,9 +22159,26 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         return Math.max(MONSTER_TIMING.perfectMinMs, levelCurveMs(MONSTER_TIMING.perfectAnchors, level));
       }
 
-      /** One pose's hold of this attack in this fight (the level's hold x the attack's holdScale x the wind-up scale). */
-      function attackHoldMs(f, a) {
+      /** One pose's hold of this attack in this fight before darkness: the level's hold x the attack's holdScale x the
+       * wind-up scale. */
+      function plainHoldMs(f, a) {
         return Math.max(0, Math.round(fightHoldMs(f) * (a.holdScale === undefined ? 1 : a.holdScale) * f.tuning.monsterWindupScale));
+      }
+
+      /** The dark first part of one pose of this attack (darkness: all but the last tellShownShare of its plain hold; else 0). */
+      function attackDarkMs(f, a) {
+        var share = f.monster.tellShownShare;
+        return share >= 1 ? 0 : Math.round(plainHoldMs(f, a) * (1 - share));
+      }
+
+      /** One pose's hold of this attack in this fight: the plain hold; in darkness made longer when the part that shows
+       * would be shorter than data/combat.ts DARKNESS (a white attack's minShownWhiteMs, any other's minShownMs). */
+      function attackHoldMs(f, a) {
+        var plain = plainHoldMs(f, a);
+        if (f.monster.tellShownShare >= 1) return plain;
+        var dark = attackDarkMs(f, a);
+        var min = a.kind === 'counterOnly' ? DARKNESS.minShownWhiteMs : DARKNESS.minShownMs;
+        return dark + Math.max(plain - dark, min);
       }
 
       /** This fight's perfect-counter window (the last part of a pose's hold): the tuning's level-1 window along the
@@ -21350,10 +22188,9 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         return Math.max(0, Math.min(holdMs, Math.round(ms)));
       }
 
-      /** When a pose of `holdMs` that begins at `atMs` shows on screen: in darkness only its last tellShownShare is shown. */
-      function poseShownAtMs(f, atMs, holdMs) {
-        var share = f.monster.tellShownShare;
-        return share >= 1 ? atMs : atMs + Math.round(holdMs * (1 - share));
+      /** When a pose of attack `a` that begins at `atMs` shows on screen: after its dark part (attackDarkMs; 0 when lit). */
+      function poseShownAtMs(f, atMs, a) {
+        return atMs + attackDarkMs(f, a);
       }
 
       /** The wind-up as the screen shows it: null while its pose is still dark (Shadow Labyrinth), else the wind-up. */
@@ -21426,9 +22263,50 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         return widenGuard(st.guardSets[i], f.monster.extraGuardSides);
       }
 
-      /** Sets the guard (less any running guard strip) and tells the screen. */
+      /** The fewest open lines (of the eight) any guard of this stage leaves by its own data (its guard sets and its
+       * attacks' guards), never more than DEEP_GUARD.minOpenSides: what a guard change may not go under. */
+      function stageMinOpen(st) {
+        var min = DEEP_GUARD.minOpenSides;
+        var check = function check(g) {
+          var open = RING.filter(function (d) {
+            return g.indexOf(d) < 0;
+          }).length;
+          if (open < min) min = open;
+        };
+        for (var _iterator4 = _createForOfIteratorHelperLoose(st.guardSets), _step4; !(_step4 = _iterator4()).done;) {
+          var g = _step4.value;
+          check(g);
+        }
+        for (var _iterator5 = _createForOfIteratorHelperLoose(st.attacks), _step5; !(_step5 = _iterator5()).done;) {
+          var a = _step5.value;
+          if (a.guardDuring) check(a.guardDuring);
+        }
+        return min;
+      }
+
+      /** A guard that leaves at least stageMinOpen lines open (review 5: a read on top of a widened guard closed a
+       * sixth line): the oldest covered lines (the first in the list) are dropped until it does. The centre stays. */
+      function keepLinesOpen(f, guard) {
+        var min = stageMinOpen(currentStage(f));
+        var out = guard.slice();
+        var open = RING.filter(function (d) {
+          return out.indexOf(d) < 0;
+        }).length;
+        while (open < min) {
+          var i = out.findIndex(function (g) {
+            return g !== 'C';
+          });
+          if (i < 0) break;
+          out.splice(i, 1);
+          open++;
+        }
+        return out;
+      }
+
+      /** Sets the guard (never closing more lines than stageMinOpen allows, less any running guard strip) and tells the
+       * screen. */
       function setGuard(f, guard, reason, events) {
-        var g = stripGuard(f, guard);
+        var g = stripGuard(f, keepLinesOpen(f, guard));
         f.monster.guard = g;
         events.push({
           type: 'guardChange',
@@ -21472,18 +22350,18 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
       function pickAttack(f) {
         var st = currentStage(f);
         var total = 0;
-        for (var _iterator4 = _createForOfIteratorHelperLoose(st.attacks), _step4; !(_step4 = _iterator4()).done;) {
-          var a = _step4.value;
+        for (var _iterator6 = _createForOfIteratorHelperLoose(st.attacks), _step6; !(_step6 = _iterator6()).done;) {
+          var a = _step6.value;
           total += a.weight;
         }
         var r = nextRandom(f) * total;
-        for (var _iterator5 = _createForOfIteratorHelperLoose(st.attacks), _step5; !(_step5 = _iterator5()).done;) {
-          var _a = _step5.value;
+        for (var _iterator7 = _createForOfIteratorHelperLoose(st.attacks), _step7; !(_step7 = _iterator7()).done;) {
+          var _a = _step7.value;
           if (_a.weight <= 0) continue;
           if ((r -= _a.weight) < 0) return _a;
         }
-        for (var _iterator6 = _createForOfIteratorHelperLoose(st.attacks), _step6; !(_step6 = _iterator6()).done;) {
-          var _a2 = _step6.value;
+        for (var _iterator8 = _createForOfIteratorHelperLoose(st.attacks), _step8; !(_step8 = _iterator8()).done;) {
+          var _a2 = _step8.value;
           if (_a2.weight > 0) return _a2;
         }
         return st.attacks[0];
@@ -21522,7 +22400,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         m.phase = 'windup';
         m.phaseUntilMs = hitAtMs;
         var dodge = dodgeClassOf(a, side);
-        var shownAtMs = poseShownAtMs(f, now, hold);
+        var shownAtMs = poseShownAtMs(f, now, a);
         m.windup = {
           attackId: a.id,
           dir: side,
@@ -21563,7 +22441,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         w.dir = others.length ? pick(f, others) : w.dir;
         w.dodge = dodgeClassOf(a, w.dir);
         w.feintAtMs = null;
-        w.shownAtMs = poseShownAtMs(f, f.timeMs, attackHoldMs(f, a));
+        w.shownAtMs = poseShownAtMs(f, f.timeMs, a);
         events.push({
           type: 'windupFeint',
           atMs: f.timeMs,
@@ -21614,8 +22492,8 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
             // strip (its set plus sides it added earlier), add the side, and strip once (a second strip on the
             // stripped guard took out more sides than the skill's).
             var base = naturalGuard(f);
-            for (var _iterator7 = _createForOfIteratorHelperLoose(m.guard), _step7; !(_step7 = _iterator7()).done;) {
-              var g = _step7.value;
+            for (var _iterator9 = _createForOfIteratorHelperLoose(m.guard), _step9; !(_step9 = _iterator9()).done;) {
+              var g = _step9.value;
               if (base.indexOf(g) < 0) base.push(g);
             }
             base.push(input);
@@ -21921,7 +22799,7 @@ System.register("chunks:///_virtual/monsters-abyss.ts", ['./rollupPluginModLoBab
         7: {
           brineKnight: {
             hp: 0.0645,
-            damage: 0.0605
+            damage: 0.066
           }
         },
         8: {
@@ -27514,8 +28392,715 @@ System.register("chunks:///_virtual/rng.ts", ['cc'], function (exports) {
   };
 });
 
-System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './i18n.ts', './names.ts', './gear2.ts', './floors2.ts', './run.ts', './gear-view.ts', './hit.ts', './run-text.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, CHARACTER, t, language, skillName$1, skillCombo, zoneName, zoneDebuff, zoneTag, MERCHANT, zoneOf, floorEffectZones, nextDuel, maxHpOf, atCheckpoint, pieceShort, wrapText, textUnits, RUN_TEXT;
+System.register("chunks:///_virtual/rules-setting.ts", ['cc', './rules.ts', './storage.ts'], function (exports) {
+  var cclegacy, isRulesVersion, DEFAULT_RULES, setRulesSetting, storage;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      isRulesVersion = module.isRulesVersion;
+      DEFAULT_RULES = module.DEFAULT_RULES;
+      setRulesSetting = module.setRulesSetting;
+    }, function (module) {
+      storage = module;
+    }],
+    execute: function () {
+      exports({
+        chooseRules: chooseRules,
+        initRules: initRules,
+        loadRules: loadRules
+      });
+      cclegacy._RF.push({}, "1ecfcozX0pCDa9GYxnPP6Tp", "rules-setting", undefined);
+      var RULES_KEY = exports('RULES_KEY', 'karaya.rules.v1');
+
+      /** The saved choice, else v0.3. */
+      function loadRules(store) {
+        if (store === void 0) {
+          store = storage;
+        }
+        var saved = store.get(RULES_KEY);
+        return isRulesVersion(saved) ? saved : DEFAULT_RULES;
+      }
+
+      /** At start (main.ts): the core takes the saved choice. */
+      function initRules(store) {
+        if (store === void 0) {
+          store = storage;
+        }
+        var v = loadRules(store);
+        setRulesSetting(v);
+        return v;
+      }
+
+      /** The player pressed one side of the toggle: applied at once and saved (false if this device did not keep it). */
+      function chooseRules(v, store) {
+        if (store === void 0) {
+          store = storage;
+        }
+        setRulesSetting(v);
+        return store.set(RULES_KEY, v) !== false;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "b3aaaEpkHxAf60BPrGO2SqT", "rules-test", undefined); // The numbers of the rules version 'v0.3-test' (core/rules.ts), from docs/design/karaya-outline-v0.3-test.md
+      // (Eric, 2026-12-09, R-20261209-0719: his Claude's fight-rhythm recommendations, accepted by him for a test):
+      //   0T.1 / 3.4  wind-up (hold) by hit type: light 0.45-0.6 s, normal 0.6-0.9 s, heavy / sweep 0.9-1.2 s on floor 1,
+      //               shrinking with depth, never below 0.3 s;
+      //   0T.2 / 3.6  monsters attack in bursts of 2-4 hits, then rest 1-2 s (floor 1 mostly 1-2 hits, one attack every
+      //               2.5 s overall); the rest is the player's window for a three-strike chain;
+      //   0T.3        inside a burst hits 2+ may have up to 30 % shorter tells, hit 1 always the full one;
+      //   0T.4 / 3.6  ten attack patterns, 2-3 signature ones per monster;
+      //   0T.5        a warning sound per hit type (pages/fight/fight-sounds.ts).
+      // The bands are Eric's (accepted); every number chosen inside them, every curve, every pattern and every table row
+      // here is an agent's guess (games/karaya/docs/guesses.md, section 二十六, items 233 on). The brain that uses them is
+      // core/burst.ts. Today's v0.3 never reads this file.
+      /** Light = a quick jab or bite, normal = side cuts and hooks, heavy = slams, sweeps, white and big purple hits. */
+      var HIT_TYPES = exports('HIT_TYPES', ['light', 'normal', 'heavy']);
+
+      /**
+       * The hold (wind-up, the tell) by hit type at level 1 (floor 1), inside Eric's accepted bands. Deeper it shrinks by
+       * the same factor as v0.3's hold table (data/combat.ts MONSTER_TIMING.holdAnchors: 0.7 s at level 1 to 0.32 s at
+       * level 100), never under minMs. The tune panel's level-1 hold and wind-up scale change it in proportion, like v0.3's.
+       */
+      var TEST_HOLD = exports('TEST_HOLD', {
+        lv1Ms: {
+          light: 550,
+          normal: 750,
+          heavy: 1050
+        },
+        /** Outline 3.4: "the floor is 0.3 s, never shorter". */
+        minMs: 300,
+        /** The bands themselves (outline 3.4), checked by tests/rules-test.test.ts. */
+        bandsLv1: {
+          light: [450, 600],
+          normal: [600, 900],
+          heavy: [900, 1200]
+        }
+      });
+
+      /**
+       * Tells of hits 2+ inside a burst (outline 0T.3: "up to 30 % shorter"; hit 1 is always full): a pattern step names
+       * 'short' (the default for hits 2+), 'quick' (the shortest allowed) or 'full' (a slow heavy finisher keeps it all).
+       */
+      var LATER_TELL = exports('LATER_TELL', {
+        "short": 0.85,
+        quick: 0.7,
+        full: 1,
+        min: 0.7
+      });
+
+      /**
+       * The rule that sorts every attack into a hit type, on its data (core/burst.ts hitTypeOf). The reference damage is
+       * the largest of its stage's red (normal-kind) attacks that it picks on its own (weight > 0), sweeps included.
+       *  - heavy: a wide sweep (no dodge), a white (counter-only) attack, a purple attack of at least bigPurpleShare of the
+       *    reference ("white/purple big hits"), or a red one marked both slow (holdScale >= slowHoldScale) and costly to
+       *    block (blockCostScale >= costlyBlockScale): the Spore Toad's slam;
+       *  - light: any other attack of at most lightShare of the reference: quick bites, jabs, pommel strikes, the light
+       *    links of a string;
+       *  - normal: the rest.
+       */
+      var HIT_RULE = exports('HIT_RULE', {
+        lightShare: 0.75,
+        bigPurpleShare: 0.9,
+        slowHoldScale: 1.3,
+        costlyBlockScale: 1.5
+      });
+
+      /** Where the rule reads wrong: 'monsterId.attackId' -> hit type. */
+      var HIT_TYPE_OVERRIDES = exports('HIT_TYPE_OVERRIDES', {
+        // The serpent's lunge is its hard hit (36 on floor 8, the stage's only red attack, so the rule calls it normal);
+        // its feints (twice the hold) already give the time a heavy tell would.
+        // (no override: kept normal; listed so the choice is visible)
+        // The Stone Golem's punch costs twice the stamina to block but is its everyday blow: normal (by the rule).
+        // The tutorial dummy's purple strike does 1 damage like its swing; the rule calls it heavy (1 >= 0.9 x 1): the
+        // lesson only gets a longer tell, kept.
+        // The Mossgate Warden's pommel riposte: light (27 of 36, exactly at the line: named here so a damage change
+        // does not flip it).
+        'mossgateWarden.pommel': 'light',
+        // The Thornback Brute's rush links (20 of 26) and the Brine Knight's twin cuts (20 of 24) are quick links of a
+        // string: light.
+        'thornbackBrute.rush1': 'light',
+        'thornbackBrute.rush2': 'light',
+        'brineKnight.twin': 'light',
+        'brineKnight.twin2': 'light'
+      });
+
+      /**
+       * When a pattern plays an attack as another hit type (a normal bite as the jab of jab -> cross; a normal cut as
+       * the overhead finisher), its damage is x this (outline 3.4: light = low, heavy = high damage). An attack whose own
+       * type it is keeps its damage: its data already says how hard it is.
+       */
+      var RETYPED_DAMAGE = exports('RETYPED_DAMAGE', {
+        light: 0.75,
+        normal: 1,
+        heavy: 1.3
+      });
+
+      /**
+       * Burst sizes by monster level: the chance of a burst of 1, 2, 3 or 4 hits (a string inside a burst counts each of
+       * its hits). Between two points the chances move in a straight line. Outline 3.6: floor 1 mostly 1-2 hits, deeper
+       * longer bursts (2-4). Level 1 = floors 1-2, 5 = floor 10, 13 = floor 25, 25 = floor 50, 50 = floor 100,
+       * 125 = floor 250. The level-1 row is what makes the Moss Rat average one attack per 2.5 s with a 2 s rest.
+       */
+      var BURST_SIZES = exports('BURST_SIZES', [{
+        level: 1,
+        chance: [0.75, 0.25, 0, 0]
+      }, {
+        level: 5,
+        chance: [0.5, 0.4, 0.1, 0]
+      }, {
+        level: 13,
+        chance: [0.2, 0.45, 0.3, 0.05]
+      }, {
+        level: 25,
+        chance: [0.1, 0.35, 0.4, 0.15]
+      }, {
+        level: 50,
+        chance: [0, 0.3, 0.45, 0.25]
+      }, {
+        level: 125,
+        chance: [0, 0.2, 0.45, 0.35]
+      }]);
+
+      /** The most hits in one burst (outline: 2-4); a monster's string never makes it longer than this when another
+       * choice fits. */
+      var BURST_MAX_HITS = exports('BURST_MAX_HITS', 4);
+
+      /**
+       * The time from one hit landing to the next pose of the same burst (fight ms, before the tune panel's gap scale):
+       * 'none' = at once (a string, a double-up), 'quick' = a combination's fast beat (jab -> cross "about 0.3 s apart":
+       * 0.1 s + the cross's short tell is the closest the 0.3 s floor allows), 'beat' = an even rhythm, 'break' = a beat held.
+       */
+      var IN_BURST_GAP_MS = exports('IN_BURST_GAP_MS', {
+        none: 0,
+        quick: 100,
+        beat: 250,
+        "break": 600
+      });
+
+      /**
+       * The rest after a burst (outline 3.6: 1-2 s, the player's turn), by monster level through these points (the same
+       * factor per level in between, like v0.3's tables), x the stage's gapScale, spread by its gapJitter around the middle
+       * (x (1 + gapJitter x (r - 0.5))), then held inside [max(minMs, chain + pause), maxMs]: never shorter than a
+       * three-strike chain (2 gaps of the chain) plus the pause after it at that level's Quick Hands rank (one rank every
+       * quickHandsEveryLevels levels, PERKS.quickHands). The tune panel's level-1 gap stretches all of it in proportion
+       * (the slow tutorial lessons). longScale: the rest before a "pause -> sudden stab" burst (pattern 6: "still 1-2 s").
+       */
+      var REST = exports('REST', {
+        anchors: [{
+          level: 1,
+          ms: 2000
+        }, {
+          level: 5,
+          ms: 1900
+        }, {
+          level: 13,
+          ms: 1700
+        }, {
+          level: 25,
+          ms: 1500
+        }, {
+          level: 50,
+          ms: 1300
+        }, {
+          level: 100,
+          ms: 1100
+        }, {
+          level: 125,
+          ms: 1050
+        }],
+        minMs: 1000,
+        maxMs: 2000,
+        longScale: 1.3,
+        quickHandsEveryLevels: 5
+      });
+
+      // ---------------- the ten patterns (outline 3.6) ----------------
+
+      // 10
+      /**
+       * What a step picks from the monster's attacks (core/burst.ts):
+       * 'any'      by the attacks' own weights (v0.3's choice; every attack keeps its place);
+       * 'jab'      its lightest attack that is not a string's later link (a riposte like a pommel may be one), played light;
+       * 'cross'    a red attack by weight, not a heavy one when it has another;
+       * 'heavy'    a heavy attack by weight (else a red one played heavy);
+       * 'sweep'    a sweep (else as 'heavy');
+       * 'finisher' a heavy attack that can come from above (else a red one from above played heavy);
+       * 'same'     the hit before, again, from the same side.
+       */
+      /** Which side a step wants (from the attack's own sides; the nearest one when it does not have it): 'straight' = the
+       * jab's line (N, else S; the outline's centre "●", since monster attacks come from the 8 sides), 'opposite' / 'same'
+       * = of the hit before. */
+      /**
+       * A pattern builds a burst of n hits: `head` first, then `loop` over and over, and `tail` as the last hits (a burst
+       * shorter than the tail keeps the tail's last hits). restBefore 'long': the rest before it is the long one.
+       */
+      var PATTERNS = exports('PATTERNS', {
+        // 1 Jab -> cross: a quick straight jab, then a fast hit from the other side (~0.3 s apart): the two-beat rhythm.
+        jabCross: {
+          no: 1,
+          head: [{
+            role: 'jab',
+            side: 'straight'
+          }],
+          loop: [{
+            role: 'cross',
+            side: 'opposite',
+            gap: 'quick',
+            tell: 'quick'
+          }, {
+            role: 'jab',
+            side: 'straight',
+            gap: 'beat'
+          }],
+          tail: []
+        },
+        // 2 Jab -> cross -> hook: fast, fast, then a slow heavy one from the other side (block the fast ones, counter it).
+        jabCrossHook: {
+          no: 2,
+          head: [{
+            role: 'jab',
+            side: 'straight'
+          }, {
+            role: 'cross',
+            side: 'W',
+            gap: 'quick',
+            tell: 'quick'
+          }],
+          loop: [{
+            role: 'cross',
+            side: 'opposite',
+            gap: 'quick',
+            tell: 'quick'
+          }],
+          tail: [{
+            role: 'heavy',
+            side: 'opposite',
+            gap: 'beat',
+            tell: 'full'
+          }]
+        },
+        // 3 Left-right alternation: an even beat, left, right, left; the rest after it is the break.
+        leftRight: {
+          no: 3,
+          head: [{
+            role: 'cross',
+            side: 'W'
+          }],
+          loop: [{
+            role: 'cross',
+            side: 'opposite',
+            gap: 'beat',
+            tell: 'short'
+          }],
+          tail: []
+        },
+        // 4 High -> low: the second hit quicker (don't relax after one block).
+        highLow: {
+          no: 4,
+          head: [],
+          loop: [{
+            role: 'any',
+            side: 'high',
+            gap: 'beat'
+          }, {
+            role: 'any',
+            side: 'low',
+            gap: 'quick',
+            tell: 'quick'
+          }],
+          tail: []
+        },
+        // 5 Double up: the same side twice; the second starts the moment the first lands, with the shortest allowed tell.
+        doubleUp: {
+          no: 5,
+          head: [],
+          loop: [{
+            role: 'cross',
+            side: 'any',
+            gap: 'beat'
+          }, {
+            role: 'same',
+            side: 'same',
+            gap: 'none',
+            tell: 'quick'
+          }],
+          tail: []
+        },
+        // 6 Pause -> sudden stab: the long rest, then a light straight stab (a light tell: short, but hit 1 keeps it whole).
+        pauseStab: {
+          no: 6,
+          head: [{
+            role: 'jab',
+            side: 'straight'
+          }],
+          loop: [{
+            role: 'any',
+            gap: 'beat'
+          }],
+          tail: [],
+          restBefore: 'long'
+        },
+        // 7 Feint: the first pose switches side halfway (don't commit too early).
+        feint: {
+          no: 7,
+          head: [{
+            role: 'any',
+            feint: true
+          }],
+          loop: [{
+            role: 'any',
+            gap: 'beat'
+          }],
+          tail: []
+        },
+        // 8 Wide sweep: a long-tell sweep ends the burst (no dodge: block or counter it).
+        wideSweep: {
+          no: 8,
+          head: [],
+          loop: [{
+            role: 'any',
+            gap: 'beat'
+          }],
+          tail: [{
+            role: 'sweep',
+            gap: 'beat',
+            tell: 'full'
+          }]
+        },
+        // 9 Overhead finisher: a heavy blow from above with the longest tell ends the burst.
+        overheadFinisher: {
+          no: 9,
+          head: [],
+          loop: [{
+            role: 'any',
+            gap: 'beat'
+          }],
+          tail: [{
+            role: 'finisher',
+            side: 'N',
+            gap: 'beat',
+            tell: 'full'
+          }]
+        },
+        // 10 Burst -> rest: any hits by the monster's own weights, then the rest (tension and release).
+        burstRest: {
+          no: 10,
+          head: [],
+          loop: [{
+            role: 'any',
+            gap: 'beat'
+          }],
+          tail: []
+        }
+      });
+
+      /**
+       * Each monster's signature patterns (outline 3.6), equally likely, for all its stages. The outline's names map to the
+       * game's: Moss Rat = Moss Rat (1, 3, 10); Rat-Knight (sword) = Hollow Knight (3, 4, 7); Brute (club / fists) = Stone
+       * Golem (8, 9, 10); Ghoul (claws / blade) = Cave Goblin (1, 5, 6); the floor-10 boss = Mossgate Warden (a mix, with
+       * feints and finishers). Every other row is an agent's choice from the monster's attacks, body and zone lesson; a
+       * monster's own feints, strings, ripostes, guards and stages work as in v0.3 inside them.
+       */
+      var MONSTER_PATTERNS = exports('MONSTER_PATTERNS', {
+        // ---- floors 1 to 10 ----
+        mossRat: ['jabCross', 'leftRight', 'burstRest'],
+        // outline
+        caveBat: ['highLow', 'doubleUp', 'burstRest'],
+        // corner swoops: NE then SW is high -> low
+        caveGoblin: ['jabCross', 'doubleUp', 'pauseStab'],
+        // outline ("Ghoul")
+        sporeToad: ['highLow', 'overheadFinisher', 'burstRest'],
+        // slam from above, spit low
+        tunnelSpider: ['jabCrossHook', 'doubleUp', 'burstRest'],
+        // light string bites, the web as the hook
+        stoneGolem: ['wideSweep', 'overheadFinisher', 'burstRest'],
+        // outline ("Brute")
+        hollowKnight: ['leftRight', 'highLow', 'feint'],
+        // outline ("Rat-Knight")
+        deepSerpent: ['pauseStab', 'feint', 'jabCrossHook'],
+        // sudden low lunges, feints, the white coil as the hook
+        abyssWraith: ['feint', 'doubleUp', 'burstRest'],
+        // mostly feints, grasps
+        mossgateWarden: ['feint', 'overheadFinisher', 'wideSweep', 'jabCrossHook'],
+        // outline: "mix of all, with feints and finishers"
+        // ---- zone 1's zone boss ----
+        thornbackBrute: ['feint', 'wideSweep', 'overheadFinisher'],
+        // ---- zone 2, Fungal Caverns ----
+        puffcap: ['doubleUp', 'highLow', 'burstRest'],
+        mycelidCrawler: ['jabCross', 'burstRest'],
+        // its lesson is the four-bite string: kept plain
+        mouldblade: ['feint', 'jabCrossHook', 'doubleUp'],
+        rotStalker: ['wideSweep', 'highLow', 'burstRest'],
+        fungalBrute: ['overheadFinisher', 'highLow', 'burstRest'],
+        myconidQueen: ['feint', 'burstRest', 'overheadFinisher'],
+        // ---- zone 3, Drowned Halls ----
+        drownedThrall: ['leftRight', 'wideSweep', 'highLow'],
+        reefCrab: ['doubleUp', 'jabCrossHook', 'overheadFinisher'],
+        drownedEel: ['pauseStab', 'wideSweep', 'feint'],
+        tideHag: ['feint', 'leftRight', 'overheadFinisher'],
+        brineKnight: ['leftRight', 'wideSweep', 'feint'],
+        drownedKing: ['wideSweep', 'overheadFinisher', 'feint'],
+        // ---- zone 4, Frost Depths ----
+        frostWolf: ['highLow', 'feint', 'jabCross'],
+        iceGolem: ['wideSweep', 'overheadFinisher', 'burstRest'],
+        rimeBat: ['highLow', 'doubleUp', 'burstRest'],
+        frostTroll: ['overheadFinisher', 'highLow', 'jabCross'],
+        glacierSentinel: ['jabCrossHook', 'overheadFinisher', 'burstRest'],
+        winterWyrm: ['pauseStab', 'wideSweep', 'highLow'],
+        // ---- zone 5, Burning Forge ----
+        cinderImp: ['jabCross', 'feint', 'highLow'],
+        magmaElemental: ['doubleUp', 'wideSweep', 'burstRest'],
+        forgeHound: ['jabCross', 'burstRest', 'highLow'],
+        slagGolem: ['wideSweep', 'overheadFinisher', 'burstRest'],
+        forgemaster: ['overheadFinisher', 'jabCrossHook', 'burstRest'],
+        ashenTyrant: ['wideSweep', 'feint', 'overheadFinisher'],
+        // ---- zone 6, Poison Marsh ----
+        mireToad: ['highLow', 'pauseStab'],
+        plagueRat: ['jabCross', 'leftRight', 'burstRest'],
+        bogLeech: ['pauseStab', 'doubleUp', 'wideSweep'],
+        marshWidow: ['feint', 'highLow', 'jabCrossHook'],
+        bogHydra: ['pauseStab', 'highLow', 'feint'],
+        // ---- zone 7, Shadow Labyrinth ----
+        gloomBat: ['doubleUp', 'highLow', 'burstRest'],
+        // only red, long glides: its 1.9x holds stay (not heavy)
+        shadowStalker: ['feint', 'wideSweep', 'pauseStab'],
+        duskCutthroat: ['leftRight', 'pauseStab', 'jabCross'],
+        umbralKnight: ['leftRight', 'highLow', 'feint'],
+        faceless: ['feint', 'doubleUp', 'pauseStab'],
+        // ---- zone 8, Crystal Spires ----
+        shardCrab: ['doubleUp', 'jabCrossHook', 'highLow'],
+        crystalWeaver: ['burstRest', 'doubleUp', 'highLow'],
+        // the fixed loom string comes through burstRest
+        mirrorKnight: ['leftRight', 'feint', 'jabCrossHook'],
+        prismElemental: ['leftRight', 'doubleUp', 'burstRest'],
+        crystalColossus: ['wideSweep', 'overheadFinisher', 'burstRest'],
+        // ---- zone 9, Bone Kingdom ----
+        rattlingSkeleton: ['jabCross', 'leftRight', 'feint'],
+        ghoulHound: ['highLow', 'doubleUp', 'pauseStab'],
+        barrowWight: ['feint', 'leftRight', 'overheadFinisher'],
+        boneGolem: ['wideSweep', 'overheadFinisher', 'burstRest'],
+        boneMonarch: ['leftRight', 'wideSweep', 'overheadFinisher'],
+        // ---- zone 10, Heart of the Abyss ----
+        voidHound: ['feint', 'jabCross', 'burstRest'],
+        heartspore: ['doubleUp', 'jabCrossHook', 'burstRest'],
+        abyssHerald: ['wideSweep', 'feint', 'overheadFinisher'],
+        abyssWatcher: ['highLow', 'pauseStab', 'burstRest'],
+        abyssalOne: ['feint', 'overheadFinisher', 'wideSweep'],
+        // ---- the tutorial's dummy (only scripted attacks; a pattern is never used) ----
+        trainingDummy: ['burstRest']
+      });
+
+      /** A monster without a row (none today; tests/rules-test.test.ts checks every monster has one). */
+      var FALLBACK_PATTERNS = exports('FALLBACK_PATTERNS', ['burstRest']);
+
+      /**
+       * The heavy third strike (Eric, 2026-12-09, R-20261209-0746: "On version 0.3 test, for player combo strike (the three
+       * strikes) please also add more animation or damge on the third strike. give the third strike a sense of heaviness.
+       * After being attacked for the third strike, the monster will experience a stronger impact sensation. For boss please
+       * make the impact sensation less"). The third plain strike of a chain that lands on an open side: damage x
+       * damageMult; the monster's next attack start is pushed back by pushMs (a floor boss or a zone boss: bossPushMs) when
+       * it is resting or between two hits of a burst; a wind-up already running is not touched; a running stun keeps the
+       * longer of the two. Into a guard: nothing. A skill fired as the third input: its own damage x skillMult (measured,
+       * docs/design-notes/v03-test-compare.md). All numbers are guesses (guesses.md 248).
+       */
+      var THIRD_STRIKE = exports('THIRD_STRIKE', {
+        damageMult: 1.5,
+        pushMs: 400,
+        bossPushMs: 150,
+        skillMult: 1
+      });
+
+      /**
+       * The test version's light tune (only where a monster falls far outside its existing targets under the test rules;
+       * v0.3 is never retuned): its HP and hit damage x these, on top of everything else. Measured with the bots
+       * (games/karaya/docs/design-notes/v03-test-compare.md).
+       */
+      var TEST_TUNING = exports('TEST_TUNING', {});
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/rules-text.ts", ['cc', './i18n.ts', './rules.ts', './hit.ts', './whats-new-text.ts'], function (exports) {
+  var cclegacy, t, RULES_VERSIONS, shownRules, textWidthEm, stampText, WHATS_NEW_LAYOUT;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      RULES_VERSIONS = module.RULES_VERSIONS;
+      shownRules = module.shownRules;
+    }, function (module) {
+      textWidthEm = module.textWidthEm;
+    }, function (module) {
+      stampText = module.stampText;
+      WHATS_NEW_LAYOUT = module.WHATS_NEW_LAYOUT;
+    }],
+    execute: function () {
+      exports({
+        fightHeaderText: fightHeaderText,
+        rulesButtons: rulesButtons,
+        rulesName: rulesName,
+        stampMaxWidth: stampMaxWidth,
+        stampWidth: stampWidth,
+        stampWithRules: stampWithRules
+      });
+      cclegacy._RF.push({}, "fedcaZUjNJET5bfJm4dWWbq", "rules-text", undefined);
+
+      /** "v0.3" / "v0.3 test" ("v0.3 测试版"). */
+      function rulesName(v) {
+        return t(v === 'v0.3-test' ? 'rules.test' : 'rules.v03');
+      }
+
+      /** The bottom row's stamp with the rules shown (the run in progress's, else the device's choice):
+       * "Karaya build 42 · 12-09 15:00 PT · v0.3 test". */
+      function stampWithRules(v) {
+        if (v === void 0) {
+          v = shownRules();
+        }
+        return stampText() + ' · ' + rulesName(v);
+      }
+
+      /** The fight header: the monster's (or the duel's) title, then the fight's rules: "Moss Rat · v0.3 test". */
+      function fightHeaderText(title, v) {
+        return title + ' · ' + rulesName(v);
+      }
+
+      /** The widest the stamp may be, in design px: from the screen's left edge (12 px kept clear) to the What's new
+       * button's touch area, around the stamp's centre. */
+      function stampMaxWidth() {
+        var W = WHATS_NEW_LAYOUT;
+        var left = W.stampX - (-375 + 12);
+        var right = W.buttonTouch.x - W.buttonTouch.w / 2 - 8 - W.stampX;
+        return 2 * Math.min(left, right);
+      }
+
+      /** The stamp's width estimate (hit.ts glyph widths) at its font size. */
+      function stampWidth(text) {
+        return textWidthEm(text) * WHATS_NEW_LAYOUT.stampFont;
+      }
+
+      /**
+       * The title screen's toggle (agent's layout, design px, centre origin): the word "Rules:" on the left, then one
+       * button per version (each 88 px tall), the chosen one drawn selected. Between the subtitle and the save line; the
+       * title and subtitle move up to make room (home-page.ts).
+       */
+      var HOME_RULES = exports('HOME_RULES', {
+        y: 300,
+        labelX: -262,
+        labelFont: 26,
+        buttonW: 210,
+        buttonH: 88,
+        /** The first button's centre and the step to the next one. */
+        buttonX0: -32,
+        buttonStep: 226,
+        font: 26,
+        /** The title and subtitle above it. */
+        titleY: 520,
+        subtitleY: 410
+      });
+
+      /** The toggle's buttons, left to right: each version, its centre x and its label. */
+      function rulesButtons() {
+        return RULES_VERSIONS.map(function (v, i) {
+          return {
+            v: v,
+            x: HOME_RULES.buttonX0 + i * HOME_RULES.buttonStep,
+            label: rulesName(v)
+          };
+        });
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/rules.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      exports({
+        isRulesVersion: isRulesVersion,
+        isTestRules: isTestRules,
+        rulesOf: rulesOf,
+        rulesSetting: rulesSetting,
+        setRulesInPlay: setRulesInPlay,
+        setRulesSetting: setRulesSetting,
+        shownRules: shownRules
+      });
+      cclegacy._RF.push({}, "83154wDnlBKbIWr0fpiGt5l", "rules", undefined); // The rules switch (Eric, 2026-12-09, R-20261209-0719: "Yes please save the previous as version 0.3 and apply your
+      // recommendation as verions "0.3 test version""; both must stay playable so he can compare). Two versions:
+      //   'v0.3'      today's rules, unchanged (a fight without `rules` is a v0.3 fight, so old replays stay the same);
+      //   'v0.3-test' v0.3 plus the test version of docs/design/karaya-outline-v0.3-test.md (sections 0T, 3.4, 3.6):
+      //               wind-up by hit type, bursts and rests, ten attack patterns, a warning sound per hit type
+      //               (core/burst.ts, core/data/rules-test.ts).
+      // Like the language (core/i18n.ts), the core only holds which version this device has chosen and which version
+      // the play on screen uses; the platform side (platform/rules-setting.ts) loads and saves the choice. A fight takes
+      // its version as createFight `rules` and keeps it; a run stores the version it started with (RunState.rules).
+      // See games/karaya/docs/components/combat/USE.md ("Rules versions").
+      /** In the order the title screen's toggle shows them. */
+      var RULES_VERSIONS = exports('RULES_VERSIONS', ['v0.3', 'v0.3-test']);
+
+      /** Today's rules: the version of a fight, a run or a device that names none. */
+      var DEFAULT_RULES = exports('DEFAULT_RULES', 'v0.3');
+      function isRulesVersion(v) {
+        return v === 'v0.3' || v === 'v0.3-test';
+      }
+
+      /** The version of a fight's or a run's `rules` value (missing or unknown = v0.3). */
+      function rulesOf(v) {
+        return isRulesVersion(v) ? v : DEFAULT_RULES;
+      }
+
+      /** True for the test version. */
+      function isTestRules(v) {
+        return v === 'v0.3-test';
+      }
+
+      /** This device's choice (the title screen's toggle; new runs, Practice and the tutorial use it). */
+      var chosen = DEFAULT_RULES;
+      /** The version of the play on screen when it is not the choice (a run in progress keeps its own); null = the choice. */
+      var inPlay = null;
+      function rulesSetting() {
+        return chosen;
+      }
+
+      /** The platform side sets the saved choice at start and when the player presses the toggle. */
+      function setRulesSetting(v) {
+        if (isRulesVersion(v)) chosen = v;
+      }
+
+      /** The game loop (flow.ts) says which version the character's run in progress uses (null: no run). */
+      function setRulesInPlay(v) {
+        inPlay = v === null ? null : rulesOf(v);
+      }
+
+      /** The version the build stamp shows: the run in progress's, else the choice. */
+      function shownRules() {
+        return inPlay === null ? chosen : inPlay;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './i18n.ts', './names.ts', './gear2.ts', './floors.ts', './floors2.ts', './run.ts', './gear-view.ts', './hit.ts', './run-text.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, CHARACTER, t, language, zoneDebuff, skillName$1, skillCombo, zoneName, zoneTag, MERCHANT, ZONES, floorEffectZones, zoneOf, nextDuel, maxHpOf, atCheckpoint, pieceShort, wrapText, textUnits, RUN_TEXT;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -27527,16 +29112,18 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
       t = module.t;
       language = module.language;
     }, function (module) {
+      zoneDebuff = module.zoneDebuff;
       skillName$1 = module.skillName;
       skillCombo = module.skillCombo;
       zoneName = module.zoneName;
-      zoneDebuff = module.zoneDebuff;
       zoneTag = module.zoneTag;
     }, function (module) {
       MERCHANT = module.MERCHANT;
     }, function (module) {
-      zoneOf = module.zoneOf;
+      ZONES = module.ZONES;
+    }, function (module) {
       floorEffectZones = module.floorEffectZones;
+      zoneOf = module.zoneOf;
     }, function (module) {
       nextDuel = module.nextDuel;
       maxHpOf = module.maxHpOf;
@@ -27552,6 +29139,7 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
     execute: function () {
       exports({
         duelFightTexts: duelFightTexts,
+        runDetailView: runDetailView,
         runMonsterLines: runMonsterLines,
         runView: runView,
         zoneEffectTag: zoneEffectTag
@@ -27587,25 +29175,50 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
        * The monster's lines under "Next: ..." on the run page (review 4: two or more traits wrapped over the Next line
        * and the description). Font size, units a line (textUnits; the 680 px inside the panel / (0.56 x size) per unit,
        * a Chinese character being 2 units) and the lines the panel holds below the Next line (top RUN_MONSTER_TOP, down
-       * to the panel's bottom at 120 + 4: 5 lines of 1.25 x size). Traits take up to `traitRows` lines with their texts
-       * (three traits fit in both languages); more traits are named without their texts. The description gets the rest.
+       * to the panel's bottom at 120 + 4: 5 lines of 1.25 x size). The traits take one line (`traitRows`): with their
+       * texts when they fit in it, else their names only ("Brutal ×3"; review 5: four traits with texts left the key
+       * advice two lines, cut). The description gets the rest; the whole of both is one tap away (runDetailView).
        */
       var RUN_MONSTER_LAYOUT = exports('RUN_MONSTER_LAYOUT', {
         en: {
           size: 18,
           chars: 66,
           rows: 5,
-          traitRows: 3
+          traitRows: 1
         },
         zh: {
           size: 20,
           chars: 60,
           rows: 5,
-          traitRows: 3
+          traitRows: 1
         }
       });
       /** The top of the traits block (the Next line is centred at 266, 24 px). */
       var RUN_MONSTER_TOP = exports('RUN_MONSTER_TOP', 250);
+
+      /** The run page's two boxes (design px, centre origin; drawn by run-page.ts drawExtra): the Next box (HP, the next
+       * duel, its traits and description; tapped, it opens the details, an 88 px target or more) and the loot box under
+       * it, `gap` apart (review 5: in Chinese with three traits they touched). The loot box is `lootH` tall with pieces,
+       * else `lootEmptyH`; its line at lootLineY and the pieces from pieceTop, pieceStep apart. */
+      var RUN_BOXES = exports('RUN_BOXES', {
+        /** The Next box: left edge, bottom, and its size (all of it is the button). */
+        nextX: -360,
+        nextBottom: 120,
+        nextButtonW: 720,
+        nextButtonH: 220,
+        lootTop: 108,
+        lootH: 164,
+        lootEmptyH: 64,
+        lootLineY: 88,
+        pieceTop: 58,
+        pieceStep: 24,
+        /** The "Details" mark at the Next box's top right (right edge at x, centred at y). */
+        detailsMark: {
+          right: 345,
+          y: 300,
+          size: 18
+        }
+      });
       /** Lays out the traits and the description in the run panel's lines (RUN_MONSTER_LAYOUT). */
       function runMonsterLines(traits, description) {
         var L = RUN_MONSTER_LAYOUT[language() === 'zh' ? 'zh' : 'en'];
@@ -27629,6 +29242,75 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
           size: L.size,
           traits: tr,
           description: lines.join('\n')
+        };
+      }
+
+      /** The details panel the Next box opens (review 5): the next duel, the floor's zone effects, every trait with its
+       * text, one a line, and the whole description; size, units a line and the lines it may take (RUN_DETAIL). */
+
+      /** The details panel's layout (design px): the panel from panelTop down to under its text (padBottom), never lower
+       * than panelLowest; the title at titleY, the body from bodyTop down to at most bodyBottom, left-aligned at bodyX
+       * (font size, units a line as RUN_MONSTER_LAYOUT counts them), the Back button (88 px) backGap under the panel, so
+       * at backY at the lowest. */
+      var RUN_DETAIL = exports('RUN_DETAIL', {
+        panelTop: 580,
+        panelLowest: -366,
+        padBottom: 26,
+        titleY: 542,
+        bodyTop: 502,
+        bodyBottom: -340,
+        bodyX: -330,
+        backGap: 22,
+        backY: -432,
+        backW: 360,
+        backH: 88,
+        en: {
+          size: 22,
+          chars: 55
+        },
+        zh: {
+          size: 22,
+          chars: 55
+        }
+      });
+
+      /** The next duel's details (null when the run has none left). */
+      function runDetailView(c) {
+        var d = nextDuel(c);
+        if (!d) return null;
+        var L = RUN_DETAIL[language() === 'zh' ? 'zh' : 'en'];
+        var D = RUN_DETAIL;
+        var sections = [];
+        var effects = floorEffectZones(d.floor).map(zoneDebuff).filter(function (x) {
+          return x;
+        });
+        if (effects.length) sections.push({
+          kind: 'zone',
+          text: wrapText(RUN_TEXT.detailZone(effects.join(t('run.detailJoin'))), L.chars)
+        });
+        if (d.monster.traits.length) sections.push({
+          kind: 'traits',
+          text: wrapText(RUN_TEXT.traits(''), L.chars).trim() + '\n' + d.monster.traits.map(function (x) {
+            return wrapText('· ' + RUN_TEXT.trait(x.name, x.text), L.chars);
+          }).join('\n')
+        });
+        if (d.monster.description.length) sections.push({
+          kind: 'description',
+          text: wrapText(d.monster.description.join(t('common.sentenceJoin')), L.chars)
+        });
+        var body = sections.map(function (s) {
+          return s.text;
+        }).join('\n\n');
+        var bodyEnd = D.bodyTop - body.split('\n').length * Math.round(L.size * 1.25);
+        var panelBottom = Math.max(D.panelLowest, bodyEnd - D.padBottom);
+        return {
+          title: (d.spec.kind === 'zoneBoss' ? RUN_TEXT.zoneBoss : d.spec.kind === 'boss' ? RUN_TEXT.boss : '') + RUN_TEXT.next(d.monster.baseName, d.monster.floorLevel, d.monster.maxHp),
+          body: body,
+          sections: sections,
+          size: L.size,
+          back: t('common.back'),
+          panelBottom: panelBottom,
+          backY: panelBottom - D.backGap - D.backH / 2
         };
       }
 
@@ -27711,10 +29393,13 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
           enabled: true,
           primary: false
         });
-        var zone = zoneOf(Math.min(run.floor, CHARACTER.floorCount));
+        var floor = d ? d.floor : Math.min(run.floor, CHARACTER.floorCount);
+        var zone = zoneOf(floor);
+        // A mixed floor (the Heart of the Abyss) names its own two effects, as the fight's tag line does (review 5).
+        var zoneLine = zone.mix ? RUN_TEXT.zoneMixed(zoneName(zone.id), zoneEffectTag(floor)) : RUN_TEXT.zone(zoneName(zone.id), zoneDebuff(zone.id));
         return {
           header: d ? RUN_TEXT.header(d.floor, d.index + 1, d.count) : RUN_TEXT.headerDone,
-          zoneLine: RUN_TEXT.zone(zoneName(zone.id), zoneDebuff(zone.id)),
+          zoneLine: zoneLine,
           outcome: outcome,
           levelBanner: last && last.levelsGained > 0 ? RUN_TEXT.levelUp(last.character.level) : '',
           banner: banner,
@@ -27738,6 +29423,13 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
           buttons: buttons
         };
       }
+
+      /** The zone whose effect is the revive (Bone Kingdom: data/floors.ts reviveHpShare). */
+      var REVIVE_ZONE = (ZONES.find(function (z) {
+        return !!z.environment.reviveHpShare;
+      }) || {
+        id: -1
+      }).id;
 
       /** The zone effect's tag of a floor ("Spore mist"; the Heart of the Abyss: its floor's two, "Poison + Darkness"), or ''. */
       function zoneEffectTag(floor) {
@@ -27767,9 +29459,19 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
         // (review 3). English may shrink (i18n USE.md "Layout in Chinese") and keeps its one form.
         var full = RUN_TEXT.fightTitle(d.floor, d.index + 1, d.count, d.monster.baseName);
         var title = language() !== 'zh' || textUnits(full) <= FIGHT_TITLE_MAX_UNITS ? full : RUN_TEXT.fightTitleShort(d.floor, d.index + 1, d.count, d.monster.baseName);
+        // After the monster has revived (Bone Kingdom, or a mixed floor with it), the line says the revive is spent
+        // (review 5): the floor's tags again with the revive's own word in place of "Revives once".
+        var revive = floorEffectZones(d.floor).indexOf(REVIVE_ZONE) >= 0;
+        var spentZone = floorEffectZones(d.floor).map(function (z) {
+          return z === REVIVE_ZONE ? RUN_TEXT.reviveSpent : zoneTag(z);
+        }).filter(function (x) {
+          return x;
+        }).join(t('zone.tagJoin'));
+        var tagsRevived = revive ? [spentZone].concat(tags.slice(zone ? 1 : 0)).join(' · ') : '';
         return {
           title: title,
-          tags: tags.join(' · ')
+          tags: tags.join(' · '),
+          tagsRevived: tagsRevived
         };
       }
 
@@ -27781,8 +29483,8 @@ System.register("chunks:///_virtual/run-model.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rarity-color.ts', './i18n.ts', './hit.ts', './audio.ts', './ui-page.ts', './run-model.ts'], function (exports) {
-  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, rarityColor, language, wrapText, textUnits, playSound, UI, rgba, UiPage, runView, RUN_NOTICE_Y, RUN_MONSTER_TOP, RUN_BUTTONS;
+System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rarity-color.ts', './i18n.ts', './hit.ts', './audio.ts', './ui-page.ts', './run-model.ts', './run-text.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, rarityColor, language, textUnits, wrapText, playSound, UI, rgba, UiPage, runDetailView, runView, RUN_BOXES, RUN_NOTICE_Y, RUN_DETAIL, RUN_MONSTER_TOP, RUN_BUTTONS, RUN_TEXT;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -27795,8 +29497,8 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
     }, function (module) {
       language = module.language;
     }, function (module) {
-      wrapText = module.wrapText;
       textUnits = module.textUnits;
+      wrapText = module.wrapText;
     }, function (module) {
       playSound = module.playSound;
     }, function (module) {
@@ -27804,10 +29506,15 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
       rgba = module.rgba;
       UiPage = module.UiPage;
     }, function (module) {
+      runDetailView = module.runDetailView;
       runView = module.runView;
+      RUN_BOXES = module.RUN_BOXES;
       RUN_NOTICE_Y = module.RUN_NOTICE_Y;
+      RUN_DETAIL = module.RUN_DETAIL;
       RUN_MONSTER_TOP = module.RUN_MONSTER_TOP;
       RUN_BUTTONS = module.RUN_BUTTONS;
+    }, function (module) {
+      RUN_TEXT = module.RUN_TEXT;
     }],
     execute: function () {
       cclegacy._RF.push({}, "3c5d7N2A/RAsJRg4BRJqwXD", "run-page", undefined); // The run page between duels: the last duel's result (and a cleared floor), HP carried, the next duel, the loot
@@ -27847,6 +29554,8 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
           }
           _this = _UiPage.call(this) || this;
           _this.confirmGiveUp = false;
+          /** The Next box was tapped: the details panel is open (review 5). */
+          _this.detail = false;
           _this.c = c;
           _this.last = last;
           _this.on = on;
@@ -27863,9 +29572,37 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
             return;
           }
           this.on[id]();
+        }
+
+        /** Opens or closes the next duel's details (the Next box, or Back on the panel). */;
+        _proto.showDetail = function showDetail(open) {
+          this.detail = open;
+          this.refresh();
         };
         _proto.build = function build() {
           var _this2 = this;
+          var dv = this.detail ? runDetailView(this.c) : null;
+          if (dv) {
+            var D = RUN_DETAIL;
+            var n = this.label(dv.title, 26, 0, D.titleY, UI.gold);
+            n.fontSize = Math.min(26, Math.floor(680 / (0.55 * textUnits(dv.title))));
+            // Left-aligned sections, a blank line apart, in the run page's colours: the floor's effects, the traits (red,
+            // as on the Next box) and the description.
+            var lh = Math.round(dv.size * 1.25);
+            var _y = D.bodyTop;
+            for (var _iterator = _createForOfIteratorHelperLoose(dv.sections), _step; !(_step = _iterator()).done;) {
+              var s = _step.value;
+              _y = this.leftBlock(s.text, dv.size, D.bodyX, _y, s.kind === 'zone' ? UI.cyan : s.kind === 'traits' ? UI.red : UI.text, lh);
+            }
+            this.button(0, dv.backY, D.backW, D.backH, dv.back, function () {
+              return _this2.showDetail(false);
+            }, {
+              primary: true,
+              size: 28
+            });
+            return;
+          }
+          this.detail = false;
           var v = runView(this.c, this.last, this.confirmGiveUp);
           if (v.levelBanner && this.last && !celebrated.has(this.last)) {
             celebrated.add(this.last);
@@ -27884,23 +29621,30 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
           }) || fits[fits.length - 1];
           var y = 532;
           if (v.levelBanner) y = this.block(v.levelBanner, fit.size + 8, y, UI.gold, 4);
-          for (var _iterator = _createForOfIteratorHelperLoose(v.outcome), _step; !(_step = _iterator()).done;) {
-            var line = _step.value;
+          for (var _iterator2 = _createForOfIteratorHelperLoose(v.outcome), _step2; !(_step2 = _iterator2()).done;) {
+            var line = _step2.value;
             y = this.block(wrapText(line, fit.chars), fit.size, y, UI.green, 2);
           }
           if (v.banner) this.block(wrapText(v.banner, fit.chars), fit.size, y - 4, UI.gold, 0);
           this.label(v.hpLine, 22, 0, 300, UI.text);
           if (v.nextLine) {
-            var n = this.label(v.nextLine, 24, 0, 266, v.boss ? UI.red : UI.text);
-            n.fontSize = Math.min(24, Math.floor(700 / (0.55 * textUnits(v.nextLine))));
+            // The whole Next box opens the details (its drawing covers this button's own box: drawExtra).
+            var B = RUN_BOXES,
+              M = RUN_BOXES.detailsMark;
+            this.button(B.nextX + B.nextButtonW / 2, B.nextBottom + B.nextButtonH / 2, B.nextButtonW, B.nextButtonH, '', function () {
+              return _this2.showDetail(true);
+            });
+            this.leftLabel(RUN_TEXT.detailsMark, M.size, M.right - textUnits(RUN_TEXT.detailsMark) * 0.56 * M.size, M.y, UI.cyan);
+            var _n = this.label(v.nextLine, 24, 0, 266, v.boss ? UI.red : UI.text);
+            _n.fontSize = Math.min(24, Math.floor(700 / (0.55 * textUnits(v.nextLine))));
             // Traits, then the description, top down from under the Next line (run-model.ts runMonsterLines).
             var ty = RUN_MONSTER_TOP;
             if (v.monster.traits) ty = this.block(v.monster.traits, v.monster.size, ty, UI.red, 0);
             if (v.monster.description) this.block(v.monster.description, v.monster.size, ty, UI.dim, 0);
           }
-          this.label(v.lootLine, 22, 0, 98, UI.gold);
+          this.label(v.lootLine, 22, 0, RUN_BOXES.lootLineY, UI.gold);
           v.pieces.forEach(function (p, i) {
-            var l = _this2.label(p.text, 20, 0, 66 - i * 25, UI.text);
+            var l = _this2.label(p.text, 20, 0, RUN_BOXES.pieceTop - i * RUN_BOXES.pieceStep, UI.text);
             if (p.piece) l.color = rarityColor(p.piece.rarity);
           });
           v.buttons.forEach(function (b, i) {
@@ -27916,19 +29660,24 @@ System.register("chunks:///_virtual/run-page.ts", ['./rollupPluginModLoBabelHelp
           if (this.notice) this.label(wrapText(this.notice, 56), 20, 0, RUN_NOTICE_Y, UI.red);
         };
         _proto.drawExtra = function drawExtra(g) {
-          var v = runView(this.c, this.last, this.confirmGiveUp);
           g.fillColor = UI.panel;
-          g.roundRect(-360, 120, 720, 220, 18);
+          var dv = this.detail ? runDetailView(this.c) : null;
+          if (dv) {
+            var D = RUN_DETAIL,
+              _B = RUN_BOXES;
+            g.roundRect(_B.nextX, dv.panelBottom, _B.nextButtonW, D.panelTop - dv.panelBottom, 18);
+            g.fill();
+            return;
+          }
+          var v = runView(this.c, this.last, this.confirmGiveUp);
+          var B = RUN_BOXES;
+          g.roundRect(B.nextX, B.nextBottom, B.nextButtonW, B.nextButtonH, 18);
           g.fill();
           // The loot panel: room for the pieces under the loot line, or just the line while the run has none (an empty
-          // box looked broken; on-screen check of build 31).
-          if (v.pieces.length) {
-            g.roundRect(-360, -40, 720, 160, 18);
-            g.fill();
-          } else {
-            g.roundRect(-360, 66, 720, 64, 18);
-            g.fill();
-          }
+          // box looked broken; on-screen check of build 31). Its top is B.lootTop, clear of the Next box (review 5).
+          var h = v.pieces.length ? B.lootH : B.lootEmptyH;
+          g.roundRect(B.nextX, B.lootTop - h, B.nextButtonW, h, 18);
+          g.fill();
           g.fillColor = rgba(60, 30, 30);
           g.roundRect(-250, 318, 500, 14, 6);
           g.fill();
@@ -28016,6 +29765,27 @@ System.register("chunks:///_virtual/run-text.ts", ['cc', './i18n.ts'], function 
             name: name,
             debuff: debuff
           }) : name;
+        },
+        /** "Heart of the Abyss · this floor: Wet + Darkness" (a mixed floor names its own two effects; review 5). */
+        zoneMixed: function zoneMixed(name, tags) {
+          return t('run.zoneMixed', {
+            name: name,
+            tags: tags
+          });
+        },
+        /** The details panel's zone line: "This floor: Wet: slower dodge; Darkness: ..." */
+        detailZone: function detailZone(list) {
+          return t('run.detailZone', {
+            list: list
+          });
+        },
+        /** The mark on the Next box that it opens the details. */
+        get detailsMark() {
+          return t('run.detailsMark');
+        },
+        /** The fight's tag for a revive already used. */
+        get reviveSpent() {
+          return t('zone.9.tagSpent');
         },
         beat: function beat(name, xp, gold, ore) {
           return t('run.beat', {
@@ -29131,13 +30901,15 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
         if (typeof d.gender !== 'string' || !GENDERS.includes(d.gender)) return bad('gender');
         if (typeof d.race !== 'string' || !own(RACES, d.race)) return bad('race');
         var race = d.race;
-        if (!isObject(d.appearance)) return bad('appearance');
+
+        // The looks never reject a save (review 5): a missing or damaged field falls back to the default (0, as
+        // createCharacter starts), the rest is kept.
+        var looks = isObject(d.appearance) ? d.appearance : {};
         var appearance = {};
         for (var _iterator = _createForOfIteratorHelperLoose(APPEARANCE_KEYS), _step; !(_step = _iterator()).done;) {
           var _k = _step.value;
-          var n = num(d.appearance[_k]);
-          if (n === null) return bad('appearance.' + _k);
-          appearance[_k] = clampInt(n, 0, CHARACTER.appearanceCounts[_k] - 1);
+          var n = num(looks[_k]);
+          appearance[_k] = n === null ? 0 : clampInt(n, 0, CHARACTER.appearanceCounts[_k] - 1);
         }
         var levelN = num(d.level);
         if (levelN === null) return bad('level');
@@ -31314,6 +33086,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "zone.7.tag": "Darkness",
         "zone.8.tag": "Reflects magic",
         "zone.9.tag": "Revives once",
+        "zone.9.tagSpent": "Revive used",
         "zone.10.tag": "Mixed",
         "zone.tagJoin": " + ",
         "trait.poison.name": "Poison",
@@ -31508,6 +33281,10 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "run.header": "Floor {floor} · duel {duel} of {count}",
         "run.headerDone": "The deepest floor is behind you",
         "run.zone": "{name} · {debuff}",
+        "run.zoneMixed": "{name} · this floor: {tags}",
+        "run.detailZone": "This floor: {list}",
+        "run.detailJoin": "; ",
+        "run.detailsMark": "Details ›",
         "run.beat": "You beat {name}: +{xp} EXP, +{gold} gold, +{ore} ore",
         "run.found": "Found: {piece}",
         "run.soldOnSpot": "Your run loot is full: a piece was sold on the spot for {gold} gold",
@@ -31885,7 +33662,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "house.laidMsg": "{what} is laid.",
         "house.noPlace": "No free place: put a piece away first.",
         "house.noGold": "Not enough gold.",
-        "house.trainNote": "Each piece opens a short game (10 to 20 seconds). Half the best score or more gives permanent stat points; {n} sessions a day each.",
+        "house.trainNote": "Each piece opens a short game (10 to 20 seconds). Half the best score or more gives permanent stat points, up to +{cap} a stat (half your level); {n} sessions a day each.",
         "house.tier": "Tier {n} (up to +{gain})",
         "house.noTier": "Not bought yet",
         "house.left": "{n}/{max} left today",
@@ -32031,7 +33808,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         // ---- monsters: monster.<id>.name / .desc / .attack.<attackId> / .stage.<index> (core/names.ts) ----
         "monster.tiered": "{name} {tier}",
         "monster.mossRat.name": "苔鼠",
-        "monster.mossRat.desc": "只从上下左右四个正方向咬，一次咬一口。\n它护住一边，防守按顺时针换边：打它刚离开的那一边。",
+        "monster.mossRat.desc": "只从上下左右四个方向咬，一次咬一口。\n它护住一边，防守按顺时针换边：打它刚离开的那一边。",
         "monster.mossRat.attack.bite": "咬击",
         "monster.caveBat.name": "洞穴蝙蝠",
         "monster.caveBat.desc": "从四个斜角俯冲，常常连冲两次：第二次总从对角来。\n节奏忽快忽慢。它护上半或下半，从不护中间：刺它。",
@@ -32050,7 +33827,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "monster.sporeToad.attack.slam": "肚皮重压",
         "monster.sporeToad.attack.spit": "孢子喷吐",
         "monster.tunnelSpider.name": "隧道蜘蛛",
-        "monster.tunnelSpider.desc": "从任意方向快速连咬两口，接着一腿扫向下盘：这一扫闪不开，要格挡。\n从上方吐网（紫色）：反击或闪避。\n它要么护四个正方向，要么护四个斜角，常常互换：打另一种。",
+        "monster.tunnelSpider.desc": "从任意方向快速连咬两口，接着一腿扫向下盘：这一扫闪不开，要格挡。\n从上方吐网（紫色）：反击或闪避。\n它要么护上下左右，要么护四个斜向，常常互换：打另一种。",
         "monster.tunnelSpider.attack.bite": "咬击",
         "monster.tunnelSpider.attack.triple1": "三连咬",
         "monster.tunnelSpider.attack.triple2": "三连咬",
@@ -32169,7 +33946,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "monster.puffcap.attack.bump": "撞击",
         "monster.puffcap.attack.sporeBurst": "孢子爆发",
         "monster.mycelidCrawler.name": "菌丝爬虫",
-        "monster.mycelidCrawler.desc": "顺着霉丝爬的苍白虫子。它一串连咬有四下：全都格挡，孢子雾里体力会被耗光。\n对其中一下完美反击就能打断这一串。它的防守在正方向和斜方向之间轮换。",
+        "monster.mycelidCrawler.desc": "顺着霉丝爬的苍白虫子。它一串连咬有四下：全都格挡，孢子雾里体力会被耗光。\n对其中一下完美反击就能打断这一串。它的防守在上下左右和四个斜向之间轮换。",
         "monster.mycelidCrawler.attack.bite": "咬击",
         "monster.mycelidCrawler.attack.creep1": "蔓延连咬",
         "monster.mycelidCrawler.attack.creep2": "蔓延连咬",
@@ -32257,7 +34034,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "monster.iceGolem.attack.frostbite": "冻咬",
         "monster.iceGolem.attack.glacierSlam": "冰川砸地",
         "monster.rimeBat.name": "霜翼蝙蝠",
-        "monster.rimeBat.desc": "翅膀结冰的蝙蝠，节奏忽快忽慢。它从斜方向俯冲，有时连着交叉三下。\n从上方的尖啸（紫色）挡不住：闪到对的一边。",
+        "monster.rimeBat.desc": "翅膀结冰的蝙蝠，节奏忽快忽慢。它从斜向俯冲，有时连着交叉三下。\n从上方的尖啸（紫色）挡不住：闪到对的一边。",
         "monster.rimeBat.attack.swoop": "俯冲",
         "monster.rimeBat.attack.cross1": "冰霜交叉",
         "monster.rimeBat.attack.cross2": "冰霜交叉",
@@ -32295,12 +34072,12 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "monster.cinderImp.attack.emberFlick": "余烬弹射",
         "monster.cinderImp.attack.jab": "戳刺",
         "monster.magmaElemental.name": "熔岩元素",
-        "monster.magmaElemental.desc": "飘在地面上的活熔岩。它从各个方向出手；从下方的喷发（紫色）蓄力稍长：闪避。\n两侧的熔流是横扫（闪不开）。它的防守在正方向和斜方向之间轮换；完美反击能让它眩晕更久。它没有血，不会流血。",
+        "monster.magmaElemental.desc": "飘在地面上的活熔岩。它从各个方向出手；从下方的喷发（紫色）蓄力稍长：闪避。\n两侧的熔流是横扫（闪不开）。它的防守在上下左右和四个斜向之间轮换；完美反击能让它眩晕更久。它没有血，不会流血。",
         "monster.magmaElemental.attack.flare": "烈焰",
         "monster.magmaElemental.attack.eruption": "喷发",
         "monster.magmaElemental.attack.meltdown": "熔流",
         "monster.forgeHound.name": "熔炉猎犬",
-        "monster.forgeHound.desc": "烧红的铁猎犬。它从任何方向咬，还会从斜方向连撕三下；从上方的火焰吐息（紫色）挡不住。\n你连打同一边两次它就护上。熔炉里要快：完美反击第一下撕裂，趁它眩晕猛打。",
+        "monster.forgeHound.desc": "烧红的铁猎犬。它从任何方向咬，还会从斜向连撕三下；从上方的火焰吐息（紫色）挡不住。\n你连打同一边两次它就护上。熔炉里要快：完美反击第一下撕裂，趁它眩晕猛打。",
         "monster.forgeHound.attack.bite": "咬击",
         "monster.forgeHound.attack.rend1": "撕裂",
         "monster.forgeHound.attack.rend2": "撕裂",
@@ -32338,7 +34115,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "monster.bogHydra.attack.venomSpit": "毒液喷吐",
         "monster.bogHydra.attack.coil": "缠绕",
         "monster.faceless.name": "无面者",
-        "monster.faceless.desc": "暗影迷宫的区域首领。它的爪击大多是假动作，暗影突袭（紫色）会从任何方向来。\n黑暗里它的姿势出现得晚：来不及反击就格挡。它只留一两边不护；被完美反击后会眩晕很久。它没有血，不会流血。",
+        "monster.faceless.desc": "暗影迷宫的区域首领。它的爪击大多是假动作，暗影突袭（紫色）会从任何方向来。\n黑暗里它的蓄力要晚一点才看得见：来不及反击就格挡。它只留一两边不护；被完美反击后会眩晕很久。它没有血，不会流血。",
         "monster.faceless.attack.shadowClaw": "暗影爪",
         "monster.faceless.attack.shadowLunge": "暗影突袭",
         "monster.crystalColossus.name": "水晶巨像",
@@ -32367,7 +34144,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "monster.mireToad.attack.slam": "猛砸",
         "monster.mireToad.attack.venomSpit": "毒液喷吐",
         "monster.plagueRat.name": "瘟疫鼠",
-        "monster.plagueRat.desc": "又快又病的老鼠，出招间隔很短。它从任何方向咬，还会从正方向连啃三下。\n每被啃中一下就多一层中毒：三下都格挡或闪开，再出手。它护住上面或下面。",
+        "monster.plagueRat.desc": "又快又病的老鼠，出招间隔很短。它从任何方向咬，还会从上下左右连啃三下。\n每被啃中一下就多一层中毒：三下都格挡或闪开，再出手。它护住上面或下面。",
         "monster.plagueRat.attack.bite": "咬击",
         "monster.plagueRat.attack.nibble1": "啃咬",
         "monster.plagueRat.attack.nibble2": "啃咬",
@@ -32380,18 +34157,18 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "monster.bogLeech.attack.latch3": "吸咬",
         "monster.bogLeech.attack.tailWhip": "尾鞭",
         "monster.marshWidow.name": "沼泽寡妇蛛",
-        "monster.marshWidow.desc": "毒沼里的黑寡妇。它从任何方向用腿刺（有的是假动作），从上方吐毒网（紫色：闪避），从下方的毒牙只能反击（白色）。\n它的防守在正方向和斜方向之间轮换；你连打同一边两次它就护上。",
+        "monster.marshWidow.desc": "毒沼里的黑寡妇。它从任何方向用腿刺（有的是假动作），从上方吐毒网（紫色：闪避），从下方的毒牙只能反击（白色）。\n它的防守在上下左右和四个斜向之间轮换；你连打同一边两次它就护上。",
         "monster.marshWidow.attack.legStab": "腿刺",
         "monster.marshWidow.attack.venomWeb": "毒网",
         "monster.marshWidow.attack.fang": "毒牙",
         "monster.gloomBat.name": "幽暗蝙蝠",
-        "monster.gloomBat.desc": "从黑暗里滑翔出来的蝙蝠：蓄力很长，只有红色攻击，还会从上方连扑三下。\n迷宫里姿势出现得晚；它的姿势出来后还来得及反击。它的节奏忽快忽慢。",
+        "monster.gloomBat.desc": "从黑暗里滑翔出来的蝙蝠：蓄力很长，只有红色攻击，还会从上方连扑三下。\n迷宫里蓄力要晚一点才看得见；它的蓄力看见以后还来得及反击。它的节奏忽快忽慢。",
         "monster.gloomBat.attack.swoop": "俯冲",
         "monster.gloomBat.attack.dive1": "连扑",
         "monster.gloomBat.attack.dive2": "连扑",
         "monster.gloomBat.attack.dive3": "连扑",
         "monster.shadowStalker.name": "暗影潜兽",
-        "monster.shadowStalker.desc": "黑暗里的野兽。它从斜方向的爪击一半是假动作，假动作的第二个姿势又会先藏在黑暗里：等它换边。\n从上方的飞扑（紫色）蓄力很长，扑时它不防守；它的尾巴横扫闪不开。",
+        "monster.shadowStalker.desc": "黑暗里的野兽。它从斜向的爪击一半是假动作，假动作换边后的第二次蓄力又会先藏在黑暗里：等它换边。\n从上方的飞扑（紫色）蓄力很长，扑时它不防守；它的尾巴横扫闪不开。",
         "monster.shadowStalker.attack.claw": "爪击",
         "monster.shadowStalker.attack.pounce": "飞扑",
         "monster.shadowStalker.attack.tailSweep": "尾巴横扫",
@@ -32409,12 +34186,12 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "monster.umbralKnight.attack.thrust": "直刺",
         "monster.umbralKnight.attack.pommel": "剑柄击",
         "monster.shardCrab.name": "碎晶蟹",
-        "monster.shardCrab.desc": "活水晶做成的螃蟹：不会流血。它从斜方向夹，从上方的钳夹（白色：反击）。\n从下方喷出晶片（紫色）时，下面的甲壳打开。反击会把它敲裂：眩晕很久。",
+        "monster.shardCrab.desc": "活水晶做成的螃蟹：不会流血。它从斜向夹你；从上方来的钳夹是白色的，只能反击。\n从下方喷出晶片（紫色）时，下面的甲壳打开。反击会把它敲裂：眩晕很久。",
         "monster.shardCrab.attack.pinch": "夹击",
         "monster.shardCrab.attack.clamp": "钳夹",
         "monster.shardCrab.attack.shardSpray": "晶片喷射",
         "monster.crystalWeaver.name": "晶丝蛛",
-        "monster.crystalWeaver.desc": "吐水晶丝的蜘蛛：不会流血。它的织网永远是同样三下：左上、右下、下方。\n从两侧和斜方向腿刺；从上方吐水晶网（紫色：闪避）。",
+        "monster.crystalWeaver.desc": "吐水晶丝的蜘蛛：不会流血。它的织网永远是同样三下：左上、右下、下方。\n从两侧和斜向腿刺；从上方吐水晶网（紫色：闪避）。",
         "monster.crystalWeaver.attack.legStab": "腿刺",
         "monster.crystalWeaver.attack.loom1": "织网",
         "monster.crystalWeaver.attack.loom2": "织网",
@@ -32426,7 +34203,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "monster.mirrorKnight.attack.lance": "长枪",
         "monster.mirrorKnight.attack.mirrorBash": "镜盾撞击",
         "monster.prismElemental.name": "棱镜元素",
-        "monster.prismElemental.desc": "活的光，不会流血。棱镜光束（紫色）从任何方向来：按它的方向闪避。\n从每个方向闪光，还有折射（先右后左）。它的防守在正方向和斜方向之间轮换。",
+        "monster.prismElemental.desc": "活的光，不会流血。棱镜光束（紫色）从任何方向来：按它的方向闪避。\n从每个方向闪光，还有折射（先右后左）。它的防守在上下左右和四个斜向之间轮换。",
         "monster.prismElemental.attack.flare": "闪光",
         "monster.prismElemental.attack.prismBeam": "棱镜光束",
         "monster.prismElemental.attack.refract1": "折射",
@@ -32440,17 +34217,17 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "monster.rattlingSkeleton.stage.0": "骷髅",
         "monster.rattlingSkeleton.stage.1": "复苏",
         "monster.ghoulHound.name": "食尸犬",
-        "monster.ghoulHound.desc": "饿瘦了的死狗：从两侧和斜方向抓，从下方啃咬（常是假动作），从上方扑咬（紫色）。\n它会流血，但复活起身时流血就停了。节奏忽快忽慢；你连打同一边两次它就护上。",
+        "monster.ghoulHound.desc": "饿瘦了的死狗：从两侧和斜向抓，从下方啃咬（常是假动作），从上方扑咬（紫色）。\n它会流血，但复活起身时流血就停了。节奏忽快忽慢；你连打同一边两次它就护上。",
         "monster.ghoulHound.attack.rake": "抓挠",
         "monster.ghoulHound.attack.gnaw": "啃咬",
         "monster.ghoulHound.attack.lunge": "扑咬",
         "monster.barrowWight.name": "古墓尸妖",
-        "monster.barrowWight.desc": "古墓里戴着王冠的死物：爪击常是假动作，从左边或右边的墓穴之握（紫色），从上方的吸取（白色）。它不会流血。\n它护住六个方向而且换得勤；被反击后会眩晕很久。生命剩五分之一时“不安”：假动作和墓穴之握更多。",
+        "monster.barrowWight.desc": "古墓里戴着王冠的死物：它的爪击常是假动作；墓穴之握从左边或右边抓来（紫色：闪避），吸取从上方来（白色：只能反击）。它不会流血。\n它护住六个方向而且换得勤；被反击后会眩晕很久。生命剩五分之一时“不得安息”：假动作和墓穴之握更多。",
         "monster.barrowWight.attack.claw": "爪击",
         "monster.barrowWight.attack.graveGrasp": "墓穴之握",
         "monster.barrowWight.attack.drain": "吸取",
         "monster.barrowWight.stage.0": "尸妖",
-        "monster.barrowWight.stage.1": "不安",
+        "monster.barrowWight.stage.1": "不得安息",
         "monster.boneGolem.name": "白骨魔像",
         "monster.boneGolem.desc": "一堆没有血的骨头：重拳（格挡要两倍体力）、白骨横扫（闪不开）、慢慢的墓地重砸（紫色），砸时它不防守。\n生命剩五分之一时（也是它复活的地方）“重组”：重拳一出就是两下。",
         "monster.boneGolem.attack.punch": "重拳",
@@ -32467,19 +34244,19 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "monster.voidHound.attack.rake3": "抓挠",
         "monster.voidHound.attack.voidBite": "虚空咬",
         "monster.heartspore.name": "心脉孢菇",
-        "monster.heartspore.desc": "会跳动的红色菌菇：从正方向重重地搏动（格挡很费体力），从下方连放两次脉冲（紫色，按各自的方向闪避）。\n从两侧伸来的触须只能反击（白色）。它护住上面或下面，还有中间。",
+        "monster.heartspore.desc": "会跳动的红色菌菇：从上下左右重重地搏动（格挡很费体力），从下方连放两次脉冲（紫色，按各自的方向闪避）。\n从两侧伸来的触须只能反击（白色）。它护住上面或下面，还有中间。",
         "monster.heartspore.attack.throb": "搏动",
         "monster.heartspore.attack.pulse1": "脉冲",
         "monster.heartspore.attack.pulse2": "脉冲",
         "monster.heartspore.attack.tendril": "触须",
         "monster.abyssHerald.name": "深渊使者",
-        "monster.abyssHerald.desc": "拿长戟的深渊之心使者：从每个方向虚空斩，横扫闪不开（有的是假动作），从上方的穿刺（白色）。\n防守顺时针转；你连打同一边两次它就护上；打到它的防守它会抓回来。",
+        "monster.abyssHerald.desc": "拿长戟的深渊之心使者：它从每个方向虚空斩；它的横扫闪不开（有的是假动作）；从上方刺来的穿刺是白色的，只能反击。\n防守顺时针转；你连打同一边两次它就护上；打到它的防守它会抓回来。",
         "monster.abyssHerald.attack.voidCut": "虚空斩",
         "monster.abyssHerald.attack.sweep": "横扫",
         "monster.abyssHerald.attack.impale": "穿刺",
         "monster.abyssHerald.attack.grasp": "抓握",
         "monster.abyssWatcher.name": "深渊注视者",
-        "monster.abyssWatcher.desc": "长着翅膀的眼睛：凝视（紫色）从任何方向来，按它的方向闪避。从斜方向慢慢滑翔俯冲，黑暗里也来得及反击。\n从上方的俯扑只能反击（白色）。节奏忽快忽慢；你连打同一边两次它就护上。",
+        "monster.abyssWatcher.desc": "长着翅膀的眼睛：凝视（紫色）从任何方向来，按它的方向闪避。从斜向慢慢滑翔俯冲，黑暗里也来得及反击。\n从上方的俯扑只能反击（白色）。节奏忽快忽慢；你连打同一边两次它就护上。",
         "monster.abyssWatcher.attack.swoop": "俯冲",
         "monster.abyssWatcher.attack.gaze": "凝视",
         "monster.abyssWatcher.attack.dive": "俯扑",
@@ -32517,6 +34294,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "zone.7.tag": "黑暗",
         "zone.8.tag": "反弹魔法",
         "zone.9.tag": "复活一次",
+        "zone.9.tagSpent": "复活已用",
         "zone.10.tag": "混合",
         "zone.tagJoin": "＋",
         "trait.poison.name": "剧毒",
@@ -32704,6 +34482,10 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "run.header": "第 {floor} 层 · 第 {duel}/{count} 场",
         "run.headerDone": "最深的一层已经在你身后",
         "run.zone": "{name} · {debuff}",
+        "run.zoneMixed": "{name} · 本层：{tags}",
+        "run.detailZone": "本层：{list}",
+        "run.detailJoin": "；",
+        "run.detailsMark": "详情 ›",
         "run.beat": "打败了{name}：经验 +{xp}，金币 +{gold}，矿石 +{ore}",
         "run.found": "获得：{piece}",
         "run.soldOnSpot": "这次下潜带不下了：一件装备当场卖了 {gold} 金币",
@@ -33080,7 +34862,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "house.laidMsg": "{what}铺好了。",
         "house.noPlace": "没有空位：先收起一件。",
         "house.noGold": "金币不够。",
-        "house.trainNote": "每件器材是一个 10 到 20 秒的小游戏。拿到满分的一半以上，属性就永久加点；每件每天可练 {n} 次。",
+        "house.trainNote": "每件器材是一个 10 到 20 秒的小游戏。拿到满分的一半以上，属性就永久加点，每个属性最多 +{cap}（等级的一半）；每件每天可练 {n} 次。",
         "house.tier": "{n} 级（最多 +{gain}）",
         "house.noTier": "还没买",
         "house.left": "今天还剩 {n}/{max} 次",
@@ -33117,15 +34899,15 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "furniture.mushroomLamp.name": "蘑菇灯",
         "furniture.sporeRug.name": "孢子地毯",
         "furniture.toadstoolTable.name": "毒菇桌",
-        "furniture.iceBench.name": "冰长椅",
+        "furniture.iceBench.name": "冰雕长椅",
         "furniture.frostChandelier.name": "霜冻吊灯",
         "furniture.snowfurRug.name": "雪绒地毯",
-        "furniture.icicleMirror.name": "冰棱镜",
+        "furniture.icicleMirror.name": "冰凌镜子",
         "furniture.anvilDesk.name": "铁砧书桌",
-        "furniture.emberHearth.name": "余烬火炉",
+        "furniture.emberHearth.name": "炭火炉",
         "furniture.brassGlobe.name": "黄铜地球仪",
         "furniture.ironBookshelf.name": "铁书架",
-        "furnitureSet.mushroomNook": "蘑菇小角",
+        "furnitureSet.mushroomNook": "蘑菇角落",
         "furnitureSet.frostHall": "霜冻大厅",
         "furnitureSet.forgeStudy": "熔炉书房",
         "training.dummy.name": "训练假人",
