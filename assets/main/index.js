@@ -3220,7 +3220,7 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
 });
 
 System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './curve.ts', './combat.ts', './character2.ts', './floors.ts', './monsters.ts', './rules-test.ts', './rng.ts', './rules.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _objectWithoutPropertiesLoose, _extends, cclegacy, levelCurveMs, MONSTER_TIMING, DARKNESS, PERKS, CHARACTER, ZONES, MONSTERS, HIT_RULE, HIT_TYPE_OVERRIDES, TEST_HOLD, DARK_TYPE_ORDER, REST, WHOLE_PATTERN, MONSTER_PATTERNS, FALLBACK_PATTERNS, IN_BURST_GAP_DEPTH, BURST_MAX_HITS, LATER_TELL, RETYPED_DAMAGE, THIRD_STRIKE, TEST_ZONE_SCALE, TEST_TUNING, BURST_SIZES, IN_BURST_GAP_MS, PATTERNS, nextRandom, isTestRules;
+  var _createForOfIteratorHelperLoose, _objectWithoutPropertiesLoose, _extends, cclegacy, levelCurveMs, MONSTER_TIMING, DARKNESS, PERKS, CHARACTER, ZONES, MONSTERS, HIT_RULE, HIT_TYPE_OVERRIDES, TEST_HOLD, DARK_TYPE_ORDER, REST, WHOLE_PATTERN, MONSTER_PATTERNS, FALLBACK_PATTERNS, IN_BURST_GAP_DEPTH, BURST_MAX_HITS, LATER_TELL, RETYPED_DAMAGE, THIRD_STRIKE, TEST_DARKNESS, TEST_ZONE_SCALE, TEST_TUNING, BURST_SIZES, IN_BURST_GAP_MS, PATTERNS, nextRandom, isTestRules;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -3254,6 +3254,7 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
       LATER_TELL = module.LATER_TELL;
       RETYPED_DAMAGE = module.RETYPED_DAMAGE;
       THIRD_STRIKE = module.THIRD_STRIKE;
+      TEST_DARKNESS = module.TEST_DARKNESS;
       TEST_ZONE_SCALE = module.TEST_ZONE_SCALE;
       TEST_TUNING = module.TEST_TUNING;
       BURST_SIZES = module.BURST_SIZES;
@@ -3287,6 +3288,7 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         restMs: restMs,
         restNeedMs: restNeedMs,
         ruleHitType: ruleHitType,
+        stageIntroEndMs: stageIntroEndMs,
         stageRefDamage: stageRefDamage,
         startOwnBurst: startOwnBurst,
         startRest: startRest,
@@ -3380,12 +3382,12 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
       };
 
       /** The part of a pose that shows in darkness (share < 1): the plain hold's shown part, never under DARKNESS's
-       * minimums (a white attack's own), and (DARK_TYPE_ORDER) at least stepMs more than the type below it would show at
+       * minimums (a white attack's own) nor TEST_DARKNESS.minShownMs (build 47: 300 ms), and (DARK_TYPE_ORDER) at least stepMs more than the type below it would show at
        * the same burst place (the lower types read as a plain red attack), so light < normal < heavy stays seen. */
       function darkShownMs(f, a, type, hitIndex, tell, white) {
         var plain = testPlainHoldMs(f, a, type, hitIndex, tell);
         var dark = Math.round(plain * (1 - f.monster.tellShownShare));
-        var shown = Math.max(plain - dark, white ? DARKNESS.minShownWhiteMs : DARKNESS.minShownMs);
+        var shown = Math.max(plain - dark, white ? DARKNESS.minShownWhiteMs : Math.max(DARKNESS.minShownMs, TEST_DARKNESS.minShownMs));
         var below = TYPE_BELOW[type];
         if (below && DARK_TYPE_ORDER.stepMs > 0) shown = Math.max(shown, darkShownMs(f, a, below, hitIndex, tell, false) + DARK_TYPE_ORDER.stepMs);
         return shown;
@@ -3497,9 +3499,15 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
       }
 
       /** The cap of a rest at a level: REST.maxMs; the long rest (before "pause -> sudden stab") REST.longMaxMs on floor 1,
-       * shrinking with depth like the rest itself. */
+       * shrinking with depth like the rest itself, never past REST.maxMs (build 47, guess 289). */
       function restCapMs(level, _long) {
-        return _long ? REST.longMaxMs * (restBaseMs(level) / restBaseMs(1)) : REST.maxMs;
+        return _long ? Math.min(REST.maxMs, REST.longMaxMs * (restBaseMs(level) / restBaseMs(1))) : REST.maxMs;
+      }
+
+      /** The latest fight time the wind-up after a rest that starts now and is `totalMs` long may start: REST.maxMs after
+       * its start (x the tune's gap share, as the rest itself), or its own end if that is later (build 47, guess 289). */
+      function restLimitMs(f, totalMs) {
+        return f.timeMs + Math.max(totalMs, Math.round(REST.maxMs * gapTune(f)));
       }
 
       /** One rest of this fight's monster (fight ms): REST, x the stage's gapScale, spread by its gapJitter, held between
@@ -3880,6 +3888,7 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         m.phase = 'recover';
         m.phaseUntilMs = f.timeMs + half;
         m.gapRestMs = total - half;
+        plan.restLimitMs = restLimitMs(f, total);
         if (events) events.push({
           type: 'restStart',
           atMs: f.timeMs,
@@ -3903,6 +3912,8 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         plan.inPlan = true;
         if (plan.next === 0) plan.count = 0;
         plan.waiting = null;
+        // The rest is over: nothing later in this burst is held to its limit.
+        delete plan.restLimitMs;
         return plan.hits[plan.next++];
       }
 
@@ -3995,8 +4006,9 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
        * The heavy third strike's knock-back (THIRD_STRIKE): resting or between two hits, the monster's next attack starts
        * pushMs later (a boss bossPushMs), once per rest (guess 268: the first heavy third strike of a rest and its burst
        * pushes; later ones still hit x1.5 and look heavy but add no delay); staggered, the stagger lasts at least that long
-       * from now (the longer of the two); winding up, nothing (the wind-up and its counter stay as they are). Returns the ms
-       * pushed (0 = none).
+       * from now (the longer of the two); winding up, nothing (the wind-up and its counter stay as they are). In a rest the
+       * push stops at the rest's limit (REST.maxMs from its start, build 47, guess 289): a rest already 2 s long is not
+       * lengthened (the strike still looks and sounds heavy). Returns the ms pushed (0 = none).
        */
       function knockBack(f) {
         var m = f.monster;
@@ -4011,8 +4023,28 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
           if (m.burst.pushed) return 0;
           m.burst.pushed = true;
         }
-        m.phaseUntilMs += ms;
-        return ms;
+        var push = ms;
+        var b = m.burst;
+        if (b && b.waiting !== 'between' && b.restLimitMs !== undefined) {
+          var end = m.phase === 'recover' ? m.phaseUntilMs + m.gapRestMs : m.phaseUntilMs;
+          push = Math.max(0, Math.min(ms, b.restLimitMs - end));
+        }
+        m.phaseUntilMs += push;
+        return push;
+      }
+
+      /**
+       * A boss's stage change (core/monster.ts checkStage; test version): when its next wind-up may start (`untilMs`, after
+       * the stage's roar). A change during a rest does not stretch the rest: the roar ends at the rest's limit at the latest
+       * (build 47, guess 289; it had made rests of 3.1 s). The rest sign goes at once (the roar is no rest: the burst after
+       * it is planned fresh for the new stage). `wasResting`: the monster rested (recover or idle) before the change.
+       */
+      function stageIntroEndMs(f, wasResting, untilMs) {
+        var b = f.monster.burst;
+        if (!b) return untilMs;
+        var limit = wasResting && b.waiting !== 'between' ? b.restLimitMs : undefined;
+        b.waiting = null;
+        return limit === undefined ? untilMs : Math.min(untilMs, Math.max(f.timeMs, limit));
       }
 
       /** True while the monster waits between two hits of a burst (no riposte, no guard read then: the burst goes on). */
@@ -4037,6 +4069,13 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- Review of build 46: rests, darkness, rest sign, knight, stamp, deep fight lengths (helper of 2026-12-09) ----
+      {
+        build: 47,
+        date: '2026-12-09 11:45',
+        text: 'Test version: a rest never passes 2 s; dark tells show 0.3 s or more and sound when seen; a bigger rest sign beside the monster; the knight stays clear of the dodge buttons; some long deep fights are shorter.',
+        zh: '测试版：休息绝不超过 2 秒；黑暗中的预警至少露出 0.3 秒，露出时有声音；休息标记更大，放在怪物旁边；骑士不再挡住闪避按钮；几场很长的深层战斗变短了。'
+      },
       // ---- The 3D knight's poses (helper of 2026-12-09) ----
       {
         build: 46,
@@ -10156,8 +10195,8 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playFightEvent, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerViewFor, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
+System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './fight-sounds.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playFightEvent, playCues, darkTellOf, darkTellNow, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerViewFor, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -10177,6 +10216,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       isTestRules = module.isTestRules;
       rulesOf = module.rulesOf;
     }, function (module) {
+      fightStampRules = module.fightStampRules;
       fightHeaderText = module.fightHeaderText;
     }, function (module) {
       makeLabel = module.makeLabel;
@@ -10209,6 +10249,10 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       COMBO_ARROW = module.COMBO_ARROW;
     }, function (module) {
       playFightEvent = module.playFightEvent;
+      playCues = module.playCues;
+    }, function (module) {
+      darkTellOf = module.darkTellOf;
+      darkTellNow = module.darkTellNow;
     }, function (module) {
       Gestures = module.Gestures;
       dirVector = module.dirVector;
@@ -10232,6 +10276,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       PauseMenu = module.PauseMenu;
     }, function (module) {
       restWordsShown = module.restWordsShown;
+      restWordsEnd = module.restWordsEnd;
       restCueShown = module.restCueShown;
       restCueShape = module.restCueShape;
       REST_CUE = module.REST_CUE;
@@ -10361,6 +10406,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.clockMs = 0;
           /** Test version: the rests of this fight so far (the words come with the first three, rest-cue.ts). */
           this.restsSeen = 0;
+          /** Test version: a pose that started dark, whose warning sound plays when it shows (fight-sounds.ts darkTellOf). */
+          this.darkTell = null;
           this.flash = null;
           this.popups = [];
           this.eventLines = [];
@@ -10511,7 +10558,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             }
           }
           // Above the end screen, so the stamp, What's new and Tune also work after a fight.
-          this.news = new WhatsNew(root, FIGHT_LAYOUT.halfW, FIGHT_LAYOUT.halfH);
+          this.news = new WhatsNew(root, FIGHT_LAYOUT.halfW, FIGHT_LAYOUT.halfH, fightStampRules(this.opts.fight && this.opts.fight.rules));
           this.tune = new TunePanel(root, FIGHT_LAYOUT.halfW, FIGHT_LAYOUT.halfH, function (was) {
             return _this.onTuneClosed(was);
           });
@@ -10650,6 +10697,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.endSent = false;
           this.eventLines = [];
           this.restsSeen = 0;
+          this.darkTell = null;
           for (var _iterator = _createForOfIteratorHelperLoose(this.popups), _step; !(_step = _iterator()).done;) {
             var p = _step.value;
             p.label.node.destroy();
@@ -10672,8 +10720,10 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.picking = false;
           if (this.againButton) this.againButton.label.string = t('fight.again');
           if (this.pickTitle) this.pickTitle.string = t('fight.pickTitleZones');
-          // The header names the fight's rules version too (a screenshot tells which rules were played).
+          // The header names the fight's rules version too (a screenshot tells which rules were played), and so does the
+          // stamp (the rules of this fight, also in Practice while a run keeps other rules).
           this.setMonsterName(fightHeaderText(this.displayName(), rulesOf(this.fight.rules)));
+          if (this.news) this.news.setRules(fightStampRules(this.fight.rules));
         };
         _proto.update = function update(dtSeconds) {
           if (this.left) return;
@@ -10697,6 +10747,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               var e = _step2.value;
               this.onEvent(e);
             }
+            this.playDarkTell();
             if (this.opts.onEvents && _events.length) this.opts.onEvents(_events);
             if (this.opts.onFrame && !this.left) this.opts.onFrame(this.fight, _events, this.clockMs);
           }
@@ -10884,6 +10935,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.playerView.onEvent(e, this.clockMs);
           this.feel.onEvent(e, this.clockMs);
           playFightEvent(e);
+          var dark = darkTellOf(e, isTestRules(this.fight.rules));
+          if (dark) this.darkTell = dark;
           switch (e.type) {
             case 'strike':
               {
@@ -10957,12 +11010,12 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               this.say(t('fight.ev.standBack'), C_CYAN);
               break;
             case 'windupStart':
-              // In darkness the pose is not seen yet: no word gives it away (the line and the pose show at shownAtMs).
-              if (e.shownAtMs > e.atMs) break;
-              // Test version: the rest is over, so "It stops: your turn!" no longer holds during this wind-up.
-              if (e.hitType) this.eventLines = this.eventLines.filter(function (l) {
+              // Test version: the rest is over, so "It stops: your turn!" no longer holds during this wind-up, dark or not.
+              if (restWordsEnd(e)) this.eventLines = this.eventLines.filter(function (l) {
                 return l.text !== t('fight.ev.rest');
               });
+              // In darkness the pose is not seen yet: no word gives it away (the line and the pose show at shownAtMs).
+              if (e.shownAtMs > e.atMs) break;
               if (e.riposte) this.say(t('fight.ev.riposte'), C_ORANGE);else if (e.kind === 'unblockable') this.say(t('fight.ev.purple'), C_PURPLE);else if (e.kind === 'counterOnly') this.say(t('fight.ev.white'), rgba(255, 250, 225));
               break;
             case 'windupFeint':
@@ -11030,6 +11083,16 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               this.say(t(this.endWon ? 'fight.ev.victory' : 'fight.ev.defeated'), this.endWon ? C_GOLD : C_RED);
               break;
           }
+        }
+
+        /** Test version: the waiting dark pose's warning sound, once its pose shows (dropped if its wind-up is gone). */;
+        _proto.playDarkTell = function playDarkTell() {
+          var d = this.darkTell;
+          if (!d) return;
+          var now = darkTellNow(d, this.fight);
+          if (now === 'wait') return;
+          if (now === 'play') playCues(d.cues);
+          this.darkTell = null;
         }
 
         /** The opener's title for its own monster, else the monster's name. */;
@@ -11252,7 +11315,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.tagsLabel.node.active = !this.overlay.active && this.monsterId === this.opts.monsterId;
         }
 
-        /** Test version: a steady hourglass above the resting monster (rest-cue.ts); not while a state word shows there. */;
+        /** Test version: a steady hourglass up and right of the resting monster (rest-cue.ts); not while a state word shows. */;
         _proto.drawRestCue = function drawRestCue(g, f) {
           if (this.overlay.active || !restCueShown(f) || this.monsterState.string) return;
           var s = restCueShape(FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY);
@@ -11263,7 +11326,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           g.fill();
           var col = rgba(c[0], c[1], c[2], c[3]);
           g.strokeColor = col;
-          g.lineWidth = 2.5;
+          g.lineWidth = 3.5;
           g.moveTo(s.glass[0].x, s.glass[0].y);
           for (var i = 1; i < s.glass.length; i++) g.lineTo(s.glass[i].x, s.glass[i].y);
           g.close();
@@ -11459,10 +11522,18 @@ System.register("chunks:///_virtual/fight-sounds-view.ts", ['./rollupPluginModLo
       fightSounds = module.fightSounds;
     }],
     execute: function () {
-      exports('playFightEvent', playFightEvent);
+      exports({
+        playCues: playCues,
+        playFightEvent: playFightEvent
+      });
       cclegacy._RF.push({}, "97684vu5jpEs4HWGPqVhhti", "fight-sounds-view", undefined); // Plays the sounds of one fight event (the mapping is fight-sounds.ts, the playing platform/audio.ts).
       function playFightEvent(e) {
-        for (var _iterator = _createForOfIteratorHelperLoose(fightSounds(e)), _step; !(_step = _iterator()).done;) {
+        playCues(fightSounds(e));
+      }
+
+      /** Plays prepared sounds (a dark pose's warning when it shows: fight-sounds.ts darkTellOf). */
+      function playCues(cues) {
+        for (var _iterator = _createForOfIteratorHelperLoose(cues), _step; !(_step = _iterator()).done;) {
           var c = _step.value;
           playSound(c.name, {
             volume: c.volume,
@@ -11475,14 +11546,18 @@ System.register("chunks:///_virtual/fight-sounds-view.ts", ['./rollupPluginModLo
   };
 });
 
-System.register("chunks:///_virtual/fight-sounds.ts", ['cc'], function (exports) {
-  var cclegacy;
+System.register("chunks:///_virtual/fight-sounds.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc'], function (exports) {
+  var _extends, cclegacy;
   return {
     setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
       cclegacy = module.cclegacy;
     }],
     execute: function () {
       exports({
+        darkTellNow: darkTellNow,
+        darkTellOf: darkTellOf,
         fightSounds: fightSounds,
         hitVolume: hitVolume
       });
@@ -11618,6 +11693,33 @@ System.register("chunks:///_virtual/fight-sounds.ts", ['cc'], function (exports)
           default:
             return [];
         }
+      }
+
+      /**
+       * Test version (build 47, guess 290): a pose that starts dark (darkness, data/floors.ts tellShownShare) makes its
+       * warning sound when it shows, not at its start (that would give it away) and not never (v0.3 keeps silence: a dark
+       * pose there makes no sound). The pose's sound is the one its event would make if it were seen at once.
+       */
+
+      /** The sound waiting for a dark pose of this event (a test-version wind-up or feint switch that starts dark), or null. */
+      function darkTellOf(e, testRules) {
+        if (!testRules) return null;
+        if (e.type !== 'windupStart' && e.type !== 'windupFeint') return null;
+        if (e.shownAtMs <= e.atMs) return null;
+        return {
+          shownAtMs: e.shownAtMs,
+          cues: fightSounds(_extends({}, e, {
+            atMs: e.shownAtMs
+          }))
+        };
+      }
+
+      /** What to do with a waiting dark pose's sound this frame: 'play' (its pose shows now), 'wait', or 'drop' (the wind-up
+       * it belongs to is gone: cancelled by a stage change, or replaced by a feint's next pose). */
+      function darkTellNow(d, f) {
+        var w = f.monster.windup;
+        if (!w || w.shownAtMs !== d.shownAtMs) return 'drop';
+        return f.timeMs >= d.shownAtMs ? 'play' : 'wait';
       }
       cclegacy._RF.pop();
     }
@@ -17929,6 +18031,7 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
         bladeOnScreen: bladeOnScreen,
         createKnightBlend: createKnightBlend,
         createKnightPose: createKnightPose,
+        knightCropShare: knightCropShare,
         knightPose: knightPose,
         partOffset: partOffset,
         pipRadius: pipRadius,
@@ -18097,11 +18200,24 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
           head: 0.3,
           backM: 0.08
         },
-        /** Dodge: lean (radians) and how far the leading foot steps out (metres) at the full slide. */
+        /**
+         * Dodge: lean (radians) and how far the leading foot steps out (metres) at the full slide, and how far the picture
+         * slides (design px) at the full slide (build 47, guess 292: the drawn back's FIGHT_FEEL.dodge.travelPx, 230, took the
+         * knight half off the screen behind the dodge buttons with "Dodging" over him; at 44 px, with a hit's shake on top,
+         * he stays on the screen and clear of both buttons and the status words in both languages). The camera and the
+         * monster still follow the full slide (player-3d-view.ts offsetX).
+         */
         dodge: {
           lean: 0.22,
-          stepM: 0.16
+          stepM: 0.16,
+          slidePx: 44
         },
+        /**
+         * The figure is cut off below this screen y (design px; build 47, guess 292): its legs under the stamina bar no
+         * longer run behind the build stamp (the bottom row) in every fight. The cut stays at this height when the picture
+         * moves (a hit, a block's push, the fall).
+         */
+        cropY: -608,
         /** Defeat: the knight falls to his knees and forward over endingMs; won: the sword goes up over the head. */
         fall: {
           dropM: 0.42,
@@ -18684,7 +18800,7 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
         var shake = hurt > 0 ? Math.sin(now / 18) * FIGHT_FIGURE.flinch * hurt : 0;
         var push = fade(i.blockHitAtMs, now, FIGHT_FEEL.block.pushMs) * FIGHT_FEEL.block.pushPx;
         var slump = o && !o.won ? ease(end) : 0;
-        out.offsetX = slide + shake;
+        out.offsetX = slide * (K.dodge.slidePx / FIGHT_FEEL.dodge.travelPx) + shake;
         out.offsetY = (hurt > 0 ? -hurt * FIGHT_FEEL.hurt.recoilPx : 0) - push - slump * 30;
         out.counterFlash = fade(i.counterAtMs, now, FIGHT_FIGURE.counterFlashMs);
         out.hurt = hurt;
@@ -18957,6 +19073,12 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
       }
 
       /** A point on the blade at `share` of the way from the grip's middle to the tip, on the screen (before the offset). */
+      /** The share of the knight's picture (KNIGHT_3D.box, from its bottom) cut off so nothing of him shows below
+       * KNIGHT_3D.cropY on the screen, with the picture moved `offsetY` up (design px; down is negative). */
+      function knightCropShare(offsetY) {
+        var b = K.box;
+        return Math.max(0, Math.min(1, (K.cropY - (b.y + offsetY)) / b.h));
+      }
       function bladeOnScreen(pose, share, out) {
         var s = pose.sword,
           t = pose.tip;
@@ -23653,7 +23775,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
 });
 
 System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './burst.ts', './curve.ts', './combat.ts', './floors.ts', './rules-test.ts', './monsters.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, isTestFight, startRest, startOwnBurst, takeNextHit, windupPlan, testPose, nextAfterHit, betweenHits, levelCurveMs, DODGE, MONSTER_TIMING, DARKNESS, DEEP_GUARD, SWEEP_PLAYED_NORMAL, MONSTERS, nextRandom, pick, nextInt;
+  var _createForOfIteratorHelperLoose, cclegacy, isTestFight, startRest, startOwnBurst, takeNextHit, windupPlan, testPose, nextAfterHit, betweenHits, stageIntroEndMs, levelCurveMs, DODGE, MONSTER_TIMING, DARKNESS, DEEP_GUARD, SWEEP_PLAYED_NORMAL, MONSTERS, nextRandom, pick, nextInt;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -23668,6 +23790,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
       testPose = module.testPose;
       nextAfterHit = module.nextAfterHit;
       betweenHits = module.betweenHits;
+      stageIntroEndMs = module.stageIntroEndMs;
     }, function (module) {
       levelCurveMs = module.levelCurveMs;
     }, function (module) {
@@ -24251,6 +24374,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         var next = m.stage;
         for (var i = m.stage + 1; i < type.stages.length; i++) if (m.hp <= type.stages[i].fromHpShare * m.maxHp) next = i;
         if (next === m.stage || f.winner) return false;
+        var wasResting = m.phase === 'recover' || m.phase === 'idle';
         if (m.windup) {
           events.push({
             type: 'windupCancelled',
@@ -24275,7 +24399,8 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         });
         setGuard(f, guardSetOf(f, 0), 'stage', events);
         m.phase = 'idle';
-        m.phaseUntilMs = f.timeMs + st.introMs;
+        // Test version: a change during a rest does not stretch it (core/burst.ts stageIntroEndMs).
+        m.phaseUntilMs = isTestFight(f) ? stageIntroEndMs(f, wasResting, f.timeMs + st.introMs) : f.timeMs + st.introMs;
         return true;
       }
       cclegacy._RF.pop();
@@ -28473,7 +28598,7 @@ System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHe
 });
 
 System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './feel-model.ts', './gestures.ts', './combat.ts', './player-pose.ts', './player-look.ts', './scene-projection.ts', './player-view.ts', './knight-model-data.ts', './knight-pose.ts'], function (exports) {
-  var _createClass, cclegacy, MeshRenderer, utils, Node, Layers, UITransform, Sprite, Color, Graphics, Camera, RenderTexture, SpriteFrame, Material, FIGHT_LAYOUT, FIGHT_FIGURE, FIGHT_FEEL, FIGHT_LINES, FIGHT_SCENE, approach, dirVector, PLAYER_TIMING, chainReadiness, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint, PlayerView, KNIGHT_PARTS, SWORD_PART, KNIGHT_PALETTE, KNIGHT_3D, partOffset, resetKnightBlend, knightPose, PART_COUNT, bladeOnScreen, pipRadius, createKnightPose, createKnightBlend, KNIGHT_CAMERA_ROTATION;
+  var _createClass, cclegacy, MeshRenderer, utils, Node, Layers, UITransform, Sprite, Color, Graphics, Camera, RenderTexture, SpriteFrame, Material, FIGHT_LAYOUT, FIGHT_FIGURE, FIGHT_FEEL, FIGHT_LINES, FIGHT_SCENE, approach, dirVector, PLAYER_TIMING, chainReadiness, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint, PlayerView, KNIGHT_PARTS, SWORD_PART, KNIGHT_PALETTE, KNIGHT_3D, partOffset, resetKnightBlend, knightPose, PART_COUNT, bladeOnScreen, pipRadius, knightCropShare, createKnightPose, createKnightBlend, KNIGHT_CAMERA_ROTATION;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -28527,6 +28652,7 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
       PART_COUNT = module.PART_COUNT;
       bladeOnScreen = module.bladeOnScreen;
       pipRadius = module.pipRadius;
+      knightCropShare = module.knightCropShare;
       createKnightPose = module.createKnightPose;
       createKnightBlend = module.createKnightBlend;
       KNIGHT_CAMERA_ROTATION = module.KNIGHT_CAMERA_ROTATION;
@@ -28666,6 +28792,8 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           this.bounceAtMs = null;
           this.outcome = null;
           this.dodgeX = 0;
+          /** The picture's share cut off at its bottom (knightCropShare), as last set. */
+          this.cropStart = -1;
           this.lastRealMs = 0;
           this.trail = new Float64Array(TRAIL * 2);
           this.trailN = 0;
@@ -28720,6 +28848,10 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           this.sprite = this.spriteNode.addComponent(Sprite);
           this.sprite.sizeMode = Sprite.SizeMode.CUSTOM;
           this.sprite.spriteFrame = sh.frame;
+          // Cut off below K.cropY (the legs behind the bottom row's stamp): a filled sprite shows its box from fillStart up.
+          this.sprite.type = Sprite.Type.FILLED;
+          this.sprite.fillType = Sprite.FillType.VERTICAL;
+          this.setCrop(0);
           this.sprite.color = new Color(255, 255, 255, KNIGHT_3D.alpha);
           this.node.addChild(this.spriteNode);
           this.spriteNode.setPosition(FIGHT_FIGURE.x, FIGHT_FIGURE.y, 0);
@@ -28872,6 +29004,7 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           var ox = pose.offsetX,
             oy = pose.offsetY;
           this.spriteNode.setPosition(FIGHT_FIGURE.x + ox, FIGHT_FIGURE.y + oy, 0);
+          this.setCrop(oy);
           var red = pose.hurt;
           this.sprite.color = this.c(255, 255 * (1 - 0.55 * red), 255 * (1 - 0.6 * red), KNIGHT_3D.alpha);
 
@@ -28974,6 +29107,15 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           }
           this.drawStrikeFx(g, realMs);
           this.stats.updateMs = now() - t0;
+        }
+
+        /** Shows the picture from K.cropY (screen) up, with the picture moved `oy` up (design px). */;
+        _proto.setCrop = function setCrop(oy) {
+          var start = knightCropShare(oy);
+          if (start === this.cropStart) return;
+          this.cropStart = start;
+          this.sprite.fillStart = start;
+          this.sprite.fillRange = 1 - start;
         }
 
         /** Your strike sent to the monster (as the drawn figure: a crescent along a slash, a bright point for a stab). */;
@@ -30410,27 +30552,29 @@ System.register("chunks:///_virtual/rest-cue.ts", ['cc', './rules.ts'], function
       exports({
         restCueShape: restCueShape,
         restCueShown: restCueShown,
+        restWordsEnd: restWordsEnd,
         restWordsShown: restWordsShown
       });
       cclegacy._RF.push({}, "6a7cca5Q2ZFjIjp5K3SoIgz", "rest-cue", undefined);
       var REST_CUE = exports('REST_CUE', {
         /** The first rests of a fight that also say it in words. */
         wordRests: 3,
-        /** The hourglass above the monster (design px, from the monster's centre): its waist dy up, w wide, h tall. */
-        dy: 150,
-        w: 24,
-        h: 32,
+        /** The hourglass (design px, from the monster's centre): its waist dx right and dy up, w wide, h tall. */
+        dx: 72,
+        dy: 320,
+        w: 38,
+        h: 50,
         /** Half the width of its waist (where the two glasses meet). */
-        waist: 2,
+        waist: 3,
         /** The caps at its top and bottom: w + 2 x capOver wide, capH tall. */
-        capOver: 3,
-        capH: 4,
+        capOver: 4,
+        capH: 5,
         /** The sand: the lower glass filled to this share of its height. */
         sandShare: 0.45,
         /** A soft green (the colour of a breath; no button and no tell on the fight page is green), mostly seen. */
         color: [125, 210, 150, 210],
         /** A round dark plate behind it (radius) so it reads on a light cave; round, unlike the Pause button's box. */
-        plateR: 27,
+        plateR: 40,
         plate: [12, 14, 22, 120]
       });
 
@@ -30442,14 +30586,20 @@ System.register("chunks:///_virtual/rest-cue.ts", ['cc', './rules.ts'], function
         return !!m.burst && m.burst.waiting === 'rest';
       }
 
+      /** True for an event that ends the rest's words "It stops: your turn!": every test-version wind-up start, dark or not
+       * (build 47; the review of build 46: a wind-up that started dark kept the words up through it). */
+      function restWordsEnd(e) {
+        return e.type === 'windupStart' && !!e.hitType;
+      }
+
       /** The words go with the n-th rest of a fight (1 = the first) only for the first REST_CUE.wordRests. */
       function restWordsShown(nthRest) {
         return nthRest >= 1 && nthRest <= REST_CUE.wordRests;
       }
-      /** The hourglass centred above (cx, cy), in design px (y up). */
+      /** The hourglass for a monster centred at (cx, cy), in design px (y up). */
       function restCueShape(cx, cy) {
         var c = REST_CUE;
-        var mx = cx;
+        var mx = cx + c.dx;
         var my = cy + c.dy;
         var hw = c.w / 2;
         var hh = c.h / 2;
@@ -31077,8 +31227,10 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
        * three-strike chain (2 gaps of the chain) plus the pause after it at that level's Quick Hands rank (one rank every
        * quickHandsEveryLevels levels, PERKS.quickHands). The tune panel's level-1 gap stretches all of it in proportion
        * (the slow tutorial lessons). longScale: the rest before a "pause -> sudden stab" burst (pattern 6: "still 1-2 s").
-       * maxMs caps every ordinary rest on every floor, the share WHOLE_PATTERN adds included (Eric, build 44's review:
-       * rests in a 1-2 s band; on floor 2 they had reached 3.6 s); only the long rest before the stab goes past it.
+       * maxMs caps every rest on every floor, the share WHOLE_PATTERN adds included (Eric, build 44's review: rests in a
+       * 1-2 s band; on floor 2 they had reached 3.6 s). Build 47 (guess 289): it is the cap on the WHOLE time from a rest's
+       * start to the next wind-up, whatever happens in it: the long rest before "pause -> sudden stab" ("still 1-2 s"), a
+       * heavy third strike's knock-back (core/burst.ts knockBack) and a boss's stage change (its roar ends by then too).
        */
       var REST = exports('REST', {
         anchors: [{
@@ -31108,8 +31260,9 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         minMs: 1000,
         maxMs: 2000,
         longScale: 1.3,
-        /** The long rest's own cap on floor 1 (the "pause" must be felt: above maxMs), shrinking with depth like the rest
-         * (x restBaseMs(level) / restBaseMs(1)). Guess 269. */
+        /** The long rest's own cap on floor 1, shrinking with depth like the rest (x restBaseMs(level) / restBaseMs(1)),
+         * never past maxMs (build 47, guess 289: it was 2.6 s on floor 1; Eric's text says "still 1-2 s"). Near floor 1,
+         * where an ordinary rest is already about 2 s, the pause is no longer than an ordinary rest; deeper it is. Guess 269. */
         longMaxMs: 2600,
         quickHandsEveryLevels: 5
       });
@@ -31134,6 +31287,15 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
        */
       var DARK_TYPE_ORDER = exports('DARK_TYPE_ORDER', {
         stepMs: 60
+      });
+
+      /**
+       * The test version's own darkness minimum (build 47, guess 290): the part of any pose that shows is never under
+       * minShownMs (v0.3 keeps data/combat.ts DARKNESS.minShownMs, 250 ms; a white pose keeps its 400 ms). A pose that starts
+       * dark makes its warning sound when it shows (pages/fight/fight-sounds.ts darkTellSound).
+       */
+      var TEST_DARKNESS = exports('TEST_DARKNESS', {
+        minShownMs: 300
       });
 
       // ---------------- the ten patterns (outline 3.6) ----------------
@@ -31499,9 +31661,9 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         // Build 42 (2026-12-09, 400 fights each, test version before the tune -> after; targets data/targets.ts):
         tunnelSpider: {
           hp: 1,
-          damage: 1.4
+          damage: 1.2
         },
-        // beginner 82 % -> ~48 % (target 30-55 %): its strings no longer catch him mid-chain
+        // beginner 82 % -> ~48 % (target 30-55 %): its strings no longer catch him mid-chain; x1.4 until build 46 (build 47, guess 295: 27 % once a knock-back no longer lengthens a 2 s rest)
         stoneGolem: {
           hp: 1,
           damage: 1.25
@@ -31509,9 +31671,9 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         // beginner 84 % -> ~63 % (45-70 %)
         hollowKnight: {
           hp: 1,
-          damage: 1.1
+          damage: 1.05
         },
-        // beginner 71 % -> ~51 % (35-60 %)
+        // beginner 71 % -> ~51 % (35-60 %); x1.1 until build 46 (build 47, guess 295: 34 %)
         mossgateWarden: {
           hp: 1,
           damage: 0.75
@@ -31524,11 +31686,13 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         // expert 23 % -> ~61 % (50-85 %)
         // Build 45 (guess 284): found by bisection with tools/compare-rules.ts (150 fights a deep cell, 400 on floors 1-10),
         // on top of TEST_ZONE_SCALE; the cell aimed at in brackets (target):
+        // Build 47 (guess 293): x1.1, not x1.35: its lunge (36) took 49 % of a fresh character's 100 HP in one hit; now 40 %
+        // at most. Beginner 23 %, average 89 %, expert 99 % (400 fights each).
         deepSerpent: {
           hp: 1,
-          damage: 1.35
+          damage: 1.1
         },
-        // beginner 44 % -> 22 % (10-30 %)
+        // beginner 44 % -> 22 % (10-30 %) at x1.35 (build 45)
         mouldblade: {
           hp: 1,
           damage: 0.79
@@ -31540,20 +31704,20 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         },
         // average 61 % -> 46 % (25-60 %)
         myconidQueen: {
-          hp: 1,
-          damage: 0.61
+          hp: 0.95,
+          damage: 0.66
         },
-        // expert 13 % -> 55 % (50-85 %), average 26 % (0-30 %)
+        // expert 13 % -> 55 % (50-85 %), average 26 % (0-30 %); build 47 (guess 294): x0.95 HP, x0.66 damage
         tideHag: {
           hp: 1,
           damage: 0.77
         },
         // expert 83 % -> 93 % (88-100 %)
         drownedKing: {
-          hp: 1,
-          damage: 0.49
+          hp: 0.6,
+          damage: 0.95
         },
-        // expert 13 % -> 69 % (50-85 %)
+        // expert 13 % -> 69 % (50-85 %); build 47 (guess 294): x0.6 HP, x0.95 damage (the average's lost fight was twice v0.3's)
         frostTroll: {
           hp: 1,
           damage: 1.19
@@ -31590,15 +31754,15 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         },
         // floor 140: average 73 % -> 41 % (25-60 %)
         bogHydra: {
-          hp: 1,
-          damage: 0.6
+          hp: 0.7,
+          damage: 0.9
         },
-        // expert 19 % -> 71 % (50-85 %)
+        // expert 19 % -> 71 % (50-85 %); build 47 (guess 294): x0.7 HP, x0.9 damage
         duskCutthroat: {
-          hp: 1,
-          damage: 1.68
+          hp: 0.7,
+          damage: 4
         },
-        // floor 162: average 100 % -> 77 % (70-95 %)
+        // floor 162: average 100 % -> 77 % (70-95 %); build 47 (guess 294): x0.7 HP, x4 damage (fights were 1.7 to 2 times v0.3's)
         umbralKnight: {
           hp: 1,
           damage: 2.18
@@ -31610,15 +31774,15 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         },
         // floor 164: average 71 % -> 92 % (85-100 %)
         'brineKnight@7': {
-          hp: 1,
-          damage: 1.41
+          hp: 0.85,
+          damage: 2
         },
-        // floor 170: average 85 % -> 46 % (25-60 %)
+        // floor 170: average 85 % -> 46 % (25-60 %); build 47 (guess 294): x0.85 HP, x2 damage
         'glacierSentinel@8': {
-          hp: 1,
-          damage: 1.27
+          hp: 0.9,
+          damage: 1.35
         },
-        // floor 190: average 75 % -> 45 % (25-60 %)
+        // floor 190: average 75 % -> 45 % (25-60 %); build 47 (guess 294): x0.9 HP, x1.35 damage
         crystalColossus: {
           hp: 0.6,
           damage: 1.48
@@ -31650,26 +31814,32 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         },
         // floor 240: average 91 % -> 44 % (25-60 %)
         abyssalOne: {
+          hp: 0.7,
+          damage: 1.6
+        },
+        // expert 5 % -> 67 % (50-85 %) at x0.68 damage; build 47 (guess 294): x0.7 HP, x1.6 damage (fights were twice v0.3's)
+        // Build 47 (guess 294): its first row. The 300 ms darkness minimum made its expert win 97 % (50-85 %), and the average's
+        // lost fight was 1.65 times v0.3's.
+        faceless: {
           hp: 1,
-          damage: 0.68
-        } // expert 5 % -> 67 % (50-85 %)
+          damage: 1.6
+        }
       });
-
       cclegacy._RF.pop();
     }
   };
 });
 
 System.register("chunks:///_virtual/rules-text.ts", ['cc', './i18n.ts', './rules.ts', './hit.ts', './whats-new-text.ts'], function (exports) {
-  var cclegacy, t, RULES_VERSIONS, rulesOf, shownRules, textWidthEm, stampText, WHATS_NEW_LAYOUT;
+  var cclegacy, t, rulesOf, RULES_VERSIONS, shownRules, textWidthEm, stampText, WHATS_NEW_LAYOUT;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       t = module.t;
     }, function (module) {
-      RULES_VERSIONS = module.RULES_VERSIONS;
       rulesOf = module.rulesOf;
+      RULES_VERSIONS = module.RULES_VERSIONS;
       shownRules = module.shownRules;
     }, function (module) {
       textWidthEm = module.textWidthEm;
@@ -31680,6 +31850,7 @@ System.register("chunks:///_virtual/rules-text.ts", ['cc', './i18n.ts', './rules
     execute: function () {
       exports({
         fightHeaderText: fightHeaderText,
+        fightStampRules: fightStampRules,
         rulesButtons: rulesButtons,
         rulesName: rulesName,
         runKeepsText: runKeepsText,
@@ -31701,6 +31872,13 @@ System.register("chunks:///_virtual/rules-text.ts", ['cc', './i18n.ts', './rules
           v = shownRules();
         }
         return stampText() + ' · ' + rulesName(v);
+      }
+
+      /** The rules a fight page's stamp names: those of the fight on screen (Practice and the tutorial play the device's
+       * choice even while a run in progress keeps other rules; build 47, the review of build 46 saw two rules names on one
+       * screen). Leaving the fight page, the next page's stamp names shownRules() again. */
+      function fightStampRules(fightRules) {
+        return rulesOf(fightRules);
       }
 
       /** The fight header: the monster's (or the duel's) title, then the fight's rules: "Moss Rat · v0.3 test". */
@@ -42200,8 +42378,9 @@ System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHel
       var C_GOLD = rgba(255, 215, 70);
       var BOTTOM = ['newer', 'older', 'close'];
       var WhatsNew = exports('WhatsNew', /*#__PURE__*/function () {
-        /** @param halfW, halfH half the screen in design pixels. */
-        function WhatsNew(parent, halfW, halfH) {
+        /** @param halfW, halfH half the screen in design pixels. `rules`: the rules the stamp names (a fight page: its
+         * fight's, rules-text.ts fightStampRules); none = the run in progress's, else the device's choice. */
+        function WhatsNew(parent, halfW, halfH, rules) {
           var _this = this;
           this.buttonG = void 0;
           this.panel = void 0;
@@ -42211,6 +42390,7 @@ System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHel
           this.bodies = [];
           this.bottomLabels = [];
           this.pages = null;
+          this.stampLabel = void 0;
           this.pageIndex = 0;
           /** Finger id -> the bottom button it went down on (or null). */
           this.fingers = {};
@@ -42218,7 +42398,7 @@ System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHel
           this.halfH = halfH;
           var row = this.addNode(parent, 'whats-new-row');
           this.buttonG = row.addComponent(Graphics);
-          makeLabel(row, stampWithRules(), WHATS_NEW_LAYOUT.stampFont, WHATS_NEW_LAYOUT.stampX, WHATS_NEW_LAYOUT.rowY, C_DIM);
+          this.stampLabel = makeLabel(row, stampWithRules(rules), WHATS_NEW_LAYOUT.stampFont, WHATS_NEW_LAYOUT.stampX, WHATS_NEW_LAYOUT.rowY, C_DIM);
           makeLabel(row, t('whatsnew.button'), WHATS_NEW_LAYOUT.buttonFont, WHATS_NEW_LAYOUT.buttonX, WHATS_NEW_LAYOUT.rowY, C_TEXT);
           this.drawButton();
           this.panel = this.addNode(parent, 'whats-new-panel');
@@ -42239,7 +42419,12 @@ System.register("chunks:///_virtual/whats-new.ts", ['./rollupPluginModLoBabelHel
           this.panel.active = false;
         }
         var _proto = WhatsNew.prototype;
-        /** True if (x, y) is on the "What's new" button. */
+        /** The stamp names these rules (the fight page: the rules of the fight on screen, set at each fight's start). */
+        _proto.setRules = function setRules(v) {
+          this.stampLabel.string = stampWithRules(v);
+        }
+
+        /** True if (x, y) is on the "What's new" button. */;
         _proto.buttonAt = function buttonAt(x, y) {
           return inside(WHATS_NEW_LAYOUT.buttonTouch, x, y);
         };
