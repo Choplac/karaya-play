@@ -27,7 +27,8 @@
         "d5bcc07a-86e9-42d6-a473-2bc6ba2cc55a",
         "e373a2df-7523-41cf-b161-76b1ae25bdfa",
         "e6d57583-c893-4cbd-bde4-bd9d35eedf49",
-        "ee537411-824e-4f44-95fd-b1418de3950b"
+        "ee537411-824e-4f44-95fd-b1418de3950b",
+        "fa7b00ee-c0a1-4576-b2a1-db75e9633f97"
     ],
     "paths": {
         "a6c76179-1ec3-4408-b720-1482eb7580ef": [
@@ -127,6 +128,11 @@
         ],
         "ee537411-824e-4f44-95fd-b1418de3950b": [
             "audio/thud",
+            "cc.AudioClip",
+            1
+        ],
+        "fa7b00ee-c0a1-4576-b2a1-db75e9633f97": [
+            "audio/ting",
             "cc.AudioClip",
             1
         ],

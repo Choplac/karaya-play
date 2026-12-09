@@ -742,6 +742,12 @@ System.register("chunks:///_virtual/audio-settings.ts", ['./rollupPluginModLoBab
         perfectDodge: {
           files: ['level_up'],
           gain: 0.45
+        },
+        // Test version (build 50): the perfect guard's short bright "ting", made here by synthesis (tools/make-ting.py;
+        // guess 300).
+        ting: {
+          files: ['ting'],
+          gain: 0.8
         }
       });
 
@@ -2256,8 +2262,8 @@ System.register("chunks:///_virtual/boot.ts", ['cc', './upright-cover.ts'], func
   };
 });
 
-System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './monster.ts', './rules.ts', './bots2.ts', './combat.ts', './skills.ts', './rng.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, cclegacy, chainOpen, chainStrikesLeft, createFight, nextTimerMs, step, skillUsable, currentStage, poseHoldMs, fightPerfectMs, attackHoldMs, attackById, feintChanceOf, isTestRules, botProfile, BOT_HUMAN, COMBAT, SKILLS, seedRng, nextRandom;
+System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './monster.ts', './rules.ts', './bots2.ts', './combat.ts', './rules-test.ts', './skills.ts', './rng.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, chainOpen, chainStrikesLeft, guardCharged, createFight, nextTimerMs, step, skillUsable, currentStage, poseHoldMs, fightPerfectMs, attackHoldMs, attackById, feintChanceOf, isTestRules, botProfile, BOT_HUMAN, COMBAT, PERFECT_GUARD, SKILLS, seedRng, nextRandom;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -2267,6 +2273,7 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
     }, function (module) {
       chainOpen = module.chainOpen;
       chainStrikesLeft = module.chainStrikesLeft;
+      guardCharged = module.guardCharged;
       createFight = module.createFight;
       nextTimerMs = module.nextTimerMs;
       step = module.step;
@@ -2285,6 +2292,8 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
       BOT_HUMAN = module.BOT_HUMAN;
     }, function (module) {
       COMBAT = module.COMBAT;
+    }, function (module) {
+      PERFECT_GUARD = module.PERFECT_GUARD;
     }, function (module) {
       SKILLS = module.SKILLS;
     }, function (module) {
@@ -2460,10 +2469,12 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
                 }
                 if (b.plan && (b.plan.action === 'block' || b.plan.action === 'counter')) {
                   var waited = b.plan.action === 'block' && b.plan.waitsFeint;
+                  var pressed = b.plan.done;
                   b.plan.dir = e.dir;
                   b.plan.feintAtMs = e.atMs;
                   b.plan.done = false;
-                  b.plan.actAtMs = p.seenAtMs;
+                  // A perfect guard not yet pressed keeps its aim (the hit time does not move); else block the new side now.
+                  b.plan.actAtMs = b.plan.aimGuard && !pressed ? Math.max(p.seenAtMs, b.plan.actAtMs) : p.seenAtMs;
                   // A counter aimed at the perfect window aims at the new pose's window.
                   if (b.plan.action === 'counter' && b.plan.aimPerfect) {
                     var at = Math.round(e.atMs + b.plan.holdMs - b.plan.perfectMs / 2 + normal(b, 0, b.profile.timing.sdMs * b.speed));
@@ -2490,6 +2501,7 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
               case 'blocked':
               case 'countered':
               case 'dodged':
+                if (e.type === 'blocked' && e.perfectGuard) b.chargeSeen = true;
                 b.belief.tell = null;
                 b.plan = null;
                 b.releasePending = true;
@@ -2664,6 +2676,12 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           var poseStart = t.feintAtMs !== null ? t.feintAtMs : t.startedAtMs;
           plan.actAtMs = plan.aimPerfect ? Math.round(poseStart + plan.holdMs - plan.perfectMs / 2 + normal(b, 0, sd)) : Math.round(v.timeMs + Math.abs(normal(b, 0, sd)));
         } else if (action === 'dodge') plan.actAtMs = Math.round(t.hitAtMs - prof.timing.dodgeAimBeforeHitMs + normal(b, 0, sd));
+        // Build 50 (only with the perfect guard on: no extra draw otherwise): a block of a red attack aimed just before the hit.
+        else if (action === 'block' && f.perfectGuard && t.kind === 'normal' && chance(b, prof.reads.perfectGuard)) {
+          plan.aimGuard = true;
+          var aim = Math.round(BOT_HUMAN.guardAimShare * PERFECT_GUARD.windowMs * f.tuning.monsterWindupScale);
+          plan.actAtMs = Math.round(t.hitAtMs - aim + normal(b, 0, sd));
+        }
         if (plan.actAtMs < v.timeMs) plan.actAtMs = v.timeMs;
         // Still in the last dodge's recovery when it would dodge: block instead (the button is still filling).
         if (action === 'dodge' && plan.actAtMs < v.player.dodgeReadyAtMs) {
@@ -2826,8 +2844,34 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         if (now < v.player.offBalanceUntilMs) return wait(v.player.offBalanceUntilMs);
         var plan = b.plan;
         var defending = !!(plan && plan.action !== 'ignore' && v.monster.tell);
+        // Build 50: after a perfect guard it has seen, the bot strikes at once (heavy) unless a defence is due very soon.
+        if (b.chargeSeen) {
+          if (!guardCharged(f)) b.chargeSeen = false;else if (!v.player.dodging && !(plan && defending && !plan.done && plan.actAtMs - now < BOT_HUMAN.chargedStrikeMarginMs)) {
+            b.chargeSeen = false;
+            b.combo = [];
+            var target = choosePlainAttack(b, v);
+            if (target !== null) return {
+              command: inputCommand(target),
+              why: 'attack',
+              answersTellAtMs: null,
+              wakeAtMs: now
+            };
+          }
+        }
         if (plan && defending) {
           if (!plan.done) {
+            // A perfect guard must be a fresh press: a block still held from before is let go first.
+            if (plan.aimGuard && !plan.released && v.player.block && plan.actAtMs - now >= (prof.gesture.minGapMs + prof.gesture.extraMeanMs) * b.speed) {
+              plan.released = true;
+              return {
+                command: {
+                  kind: 'blockStop'
+                },
+                why: 'release',
+                answersTellAtMs: null,
+                wakeAtMs: now
+              };
+            }
             if (now >= plan.actAtMs) {
               plan.done = true;
               var action = plan.action;
@@ -2971,7 +3015,12 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
         /** A bot waiting for stamina or a free moment looks again after this long. */
         recheckMs: 50,
         /** A fight still running after this long ends as a timeout (counted, not a win). */
-        maxFightMs: 180000
+        maxFightMs: 180000,
+        /** Build 50: a bot going for a perfect guard aims its press this share of the perfect-guard window before the hit
+         * (0.6 of 120 = 72 ms: a little on the early side, where a miss is only a plain block). */
+        guardAimShare: 0.6,
+        /** Build 50: after a perfect guard the bot strikes at once unless its next defence is due within this (fight ms). */
+        chargedStrikeMarginMs: 150
       });
       var BOT_PROFILES = exports('BOT_PROFILES', {
         beginner: {
@@ -2998,7 +3047,8 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
             tellKind: 0.6,
             dodgeSide: 0.75,
             feint: 0,
-            perfect: 0.15
+            perfect: 0.15,
+            perfectGuard: 0.1
           },
           mistakes: {
             wrongDir: 0.15,
@@ -3057,7 +3107,8 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
             tellKind: 0.85,
             dodgeSide: 0.9,
             feint: 0.1,
-            perfect: 0.5
+            perfect: 0.5,
+            perfectGuard: 0.4
           },
           mistakes: {
             wrongDir: 0.07,
@@ -3117,7 +3168,8 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
             tellKind: 0.97,
             dodgeSide: 0.98,
             feint: 0.2,
-            perfect: 0.9
+            perfect: 0.9,
+            perfectGuard: 0.8
           },
           mistakes: {
             wrongDir: 0.02,
@@ -4094,6 +4146,13 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- The perfect guard, an experiment of the test version (helper of 2026-12-09) ----
+      {
+        build: 50,
+        date: '2026-12-09 15:11',
+        text: 'Test version: start a block just before the hit lands for a PERFECT guard: no damage, no stamina, and your next strike within 0.6 s is the heavy strike. Switch it off in Tune, Defence.',
+        zh: '测试版：快打到时才按格挡 = 完美格挡：不掉血、不扣体力，0.6 秒内的下一刀直接是重击。可在“调节”的“防守”页关掉。'
+      },
       // ---- Hit feel of the test version: impact at the blade, thud, re-ranked numbers (helper of 2026-12-09) ----
       {
         build: 49,
@@ -6476,7 +6535,7 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
 });
 
 System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat.ts', './skills.ts', './tuning.ts', './burst.ts', './rules-test.ts', './rules.ts', './monster.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, PLAYER_TIMING, COMBAT, ZONE_EFFECTS, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, testMonsterScale, isBossMonster, knockBack, breakInRestEndMs, THIRD_STRIKE, isTestRules, monsterType, guardSetOf, startGap, checkStage, onPlayerStrike, windupAttack, poseHoldMs, fightPerfectMs, restoreGuardAfterAttack, currentStage, setGuard, stripGuard, feintSwitch, gapEnd, gapMiddle, afterAttack, naturalGuard, seedRng, nextRandom;
+  var _createForOfIteratorHelperLoose, cclegacy, PLAYER_TIMING, COMBAT, ZONE_EFFECTS, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, testMonsterScale, isBossMonster, knockBack, breakInRestEndMs, THIRD_STRIKE, PERFECT_GUARD, isTestRules, monsterType, guardSetOf, startGap, checkStage, onPlayerStrike, windupAttack, poseHoldMs, fightPerfectMs, restoreGuardAfterAttack, currentStage, setGuard, stripGuard, feintSwitch, gapEnd, gapMiddle, afterAttack, naturalGuard, seedRng, nextRandom;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -6499,6 +6558,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
       breakInRestEndMs = module.breakInRestEndMs;
     }, function (module) {
       THIRD_STRIKE = module.THIRD_STRIKE;
+      PERFECT_GUARD = module.PERFECT_GUARD;
     }, function (module) {
       isTestRules = module.isTestRules;
     }, function (module) {
@@ -6528,7 +6588,9 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         chainOpen: chainOpen,
         chainStrikesLeft: chainStrikesLeft,
         createFight: createFight,
+        guardCharged: guardCharged,
         nextTimerMs: nextTimerMs,
+        perfectGuardWindowMs: perfectGuardWindowMs,
         playerChainPauseMs: playerChainPauseMs,
         replayFight: replayFight,
         skillUsable: skillUsable,
@@ -6697,6 +6759,11 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           }
         };
         if (test) f.rules = 'v0.3-test';
+        if (test && opts.perfectGuard === true) f.perfectGuard = {
+          releasedAtMs: -1e9,
+          lastAtMs: -1e9,
+          chargedUntilMs: -1
+        };
         f.monster.guard = guardSetOf(f, 0);
         if (opts.script) {
           var _loop = function _loop() {
@@ -6800,9 +6867,12 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
               // After a perfect dodge the opening is the player's at once: the rest of his own dodge no longer holds a strike.
               if (p.dodge && !p.dodge.perfect) return refuse(f, events, c.kind, 'dodging');
               var counters = c.kind === 'slash' && counterable(f, c.dir);
-              if (now < p.busyUntilMs && !(counters && COMBAT.counter.duringStrikeGap)) return refuse(f, events, c.kind, now < p.pauseUntilMs ? 'resting' : 'busy');
+              // A perfect guard's charge: the next strike comes out at once (no chain gap or pause); a counter still comes first.
+              var charged = !counters && guardCharged(f);
+              if (now < p.busyUntilMs && !charged && !(counters && COMBAT.counter.duringStrikeGap)) return refuse(f, events, c.kind, now < p.pauseUntilMs ? 'resting' : 'busy');
               if (counters) return counter(f, c.dir, events);
               var input = c.kind === 'slash' ? c.dir : 'C';
+              if (charged) return chargedStrike(f, c.kind, input, events);
               // A spent chain, or one that stopped early, is over: this strike begins a new one (its combo starts empty).
               if (!chainOpen(f)) {
                 p.chainUsed = 0;
@@ -6859,6 +6929,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             {
               if (!p.block) return refuse(f, events, c.kind, 'notBlocking');
               p.lastActionAtMs = now;
+              if (f.perfectGuard) f.perfectGuard.releasedAtMs = now;
               endBlock(f, events, 'released');
               return;
             }
@@ -6889,6 +6960,54 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
               return;
             }
         }
+      }
+
+      // ---------------- perfect guard (test version, build 50) ----------------
+
+      /** True while a perfect guard's charge waits for the next strike (always false with the option off). */
+      function guardCharged(f) {
+        var g = f.perfectGuard;
+        return !!g && g.chargedUntilMs >= 0 && f.timeMs <= g.chargedUntilMs;
+      }
+
+      /** The perfect guard's window now (fight ms): PERFECT_GUARD.windowMs, or spamWindowMs for a block pressed again within
+       * spamMs of letting go (unless a perfect guard came after that release), x the monster wind-up scale. */
+      function perfectGuardWindowMs(f) {
+        var g = f.perfectGuard;
+        var b = f.player.block;
+        var G = PERFECT_GUARD;
+        var spam = !!g && !!b && g.releasedAtMs > g.lastAtMs && b.sinceMs - g.releasedAtMs <= G.spamMs;
+        return Math.round((spam ? G.spamWindowMs : G.windowMs) * f.tuning.monsterWindupScale);
+      }
+
+      /** True if the block held now (on the hit's side) is a perfect guard of a hit landing now. */
+      function isPerfectGuard(f) {
+        var b = f.player.block;
+        return !!f.perfectGuard && !!b && f.timeMs - b.sinceMs <= perfectGuardWindowMs(f);
+      }
+
+      /**
+       * The strike after a perfect guard: at once, as the chain's heavy strike (THIRD_STRIKE: x damageMult, its knock-back,
+       * its look and sound) on an open side, a guarded strike on a covered one; then the chain's pause. It begins no skill
+       * (its inputs are cleared) and uses the charge.
+       */
+      function chargedStrike(f, kind, input, events) {
+        var p = f.player;
+        var price = cost(f, COMBAT.staminaCost[kind]);
+        if (p.stamina < price) return refuse(f, events, kind, 'noStamina');
+        f.perfectGuard.chargedUntilMs = -1;
+        spendCounter(f, input, events);
+        endBlock(f, events, 'attack');
+        p.stamina -= price;
+        p.lastActionAtMs = f.timeMs;
+        p.combo = [];
+        var intoGuard = guardedFor(f, input, false);
+        var heavy = intoGuard ? null : isBossMonster(f.monster.typeId) ? 'boss' : 'monster';
+        strike(f, kind, input, heavy ? THIRD_STRIKE.damageMult : 1, 0, false, null, events, null, heavy);
+        if (heavy && !f.winner) knockBack(f);
+        if (!f.winner) chainStrike(f, 0, true, events);
+        if (!f.winner) onPlayerStrike(f, input, intoGuard, events);
+        if (!f.winner) checkStage(f, events);
       }
 
       // ---------------- counter ----------------
@@ -7401,7 +7520,21 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         } else if (blockedHere) {
           // A block is a block at any moment (the timed parry is gone, R-20261208-2216: the counter replaced it).
           var blockCost = cost(f, Math.round(f.tuning.blockStaminaCost * (attack.blockCostScale === undefined ? 1 : attack.blockCostScale)));
-          if (w.kind === 'counterOnly' || p.stamina < blockCost) {
+          if (w.kind !== 'counterOnly' && isPerfectGuard(f)) {
+            // The perfect guard (test version, build 50): no damage, no stamina; the next strike is charged.
+            var g = f.perfectGuard;
+            g.lastAtMs = now;
+            g.chargedUntilMs = now + PERFECT_GUARD.chargeMs;
+            events.push({
+              type: 'blocked',
+              atMs: now,
+              dir: w.dir,
+              damage: 0,
+              staminaCost: 0,
+              perfectGuard: true,
+              chargedUntilMs: g.chargedUntilMs
+            });
+          } else if (w.kind === 'counterOnly' || p.stamina < blockCost) {
             var damage = Math.round(hitDamage * COMBAT.guardBreak.damageFactor);
             p.hp = Math.max(0, p.hp - damage);
             p.stamina = 0;
@@ -8425,6 +8558,8 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
           hurt: 50,
           guardBreak: 90,
           kill: 150,
+          /** Build 50: the perfect guard (between the block's 35 and the counter's 70; analysis 12.3). */
+          perfectGuard: 60,
           /** Nothing pauses longer than this (before the slider). */
           maxMs: 200
         },
@@ -8474,6 +8609,11 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
           kill: {
             px: 12,
             ms: 280
+          },
+          /** Build 50: the perfect guard, pushed away from the side of the hit (analysis 12.3: 4 px). */
+          perfectGuard: {
+            px: 4,
+            ms: 120
           },
           springMs: 90
         },
@@ -8540,7 +8680,20 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
           bossRecoil: 0.4
         },
         /** The white crescent of a slash reaches the monster at the blade's contact, then fades over fadeMs. */
-        crescentFadeMs: 160
+        crescentFadeMs: 160,
+        /**
+         * Build 50, the perfect guard (analysis 12.3; core/data/rules-test.ts PERFECT_GUARD): sparks (blue-white) and a ring
+         * at the sword for ringMs, and the charge: while the next strike is heavy (600 ms), every chain pip is orange and the
+         * blade glows chargeRgb, pulsing every pulseMs. Agent's choices beside the analysis' numbers (guess 300).
+         */
+        perfectGuard: {
+          sparks: 12,
+          rgb: [205, 232, 255],
+          ringMs: 180,
+          ringPx: 56,
+          chargeRgb: [255, 150, 40],
+          pulseMs: 200
+        }
       });
       cclegacy._RF.pop();
     }
@@ -9768,6 +9921,8 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           this.vignette = null;
           /** A clang ring at the guard line (a strike into a covered side). */
           this.clang = null;
+          /** Test version, build 50: the perfect guard's blue-white ring at the sword (FIGHT_FEEL_TEST.perfectGuard). */
+          this.guardRing = null;
           this.shakes = [];
           this.hit = null;
           this.monsterFlash = null;
@@ -9818,6 +9973,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           this.flash = null;
           this.vignette = null;
           this.clang = null;
+          this.guardRing = null;
           this.nextDropAtMs = 0;
           this.counterNext = null;
           this.lastPush = null;
@@ -10090,6 +10246,20 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
               }
             case 'blocked':
               if (e.wall) return false;
+              if (e.perfectGuard) {
+                // Build 50: the perfect guard: its own pause and push, blue-white sparks and a ring at the sword.
+                var G = T.perfectGuard,
+                  _at = blockPoint(e.dir);
+                this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('perfectGuard', this.pauseStrength));
+                this.addShake(T.shake.perfectGuard, nowMs, hurtPush(e.dir));
+                this.guardRing = {
+                  x: _at.x,
+                  y: _at.y,
+                  atMs: nowMs
+                };
+                this.burst('spark', _at, G.sparks, FF.impact.sparkSpeed * 1.3, G.ringMs, G.rgb, 5, 0);
+                return true;
+              }
               this.stopUntilMs = Math.max(this.stopUntilMs, nowMs + testMomentStopMs('block', this.pauseStrength));
               this.addShake(T.shake.block, nowMs, hurtPush(e.dir));
               this.burst('spark', blockPoint(e.dir), FF.block.sparks, FF.impact.sparkSpeed, FF.block.sparkMs, CYAN, 4, 0);
@@ -10351,7 +10521,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
 });
 
 System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './feel-model.ts', './gestures.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_FIGURE, decay, dirVector;
+  var _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_FIGURE, FIGHT_FEEL_TEST, decay, dirVector;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -10367,6 +10537,7 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
       FIGHT_FEEL = module.FIGHT_FEEL;
       FIGHT_FIGURE = module.FIGHT_FIGURE;
+      FIGHT_FEEL_TEST = module.FIGHT_FEEL_TEST;
     }, function (module) {
       decay = module.decay;
     }, function (module) {
@@ -10418,6 +10589,7 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
           this.drawWhiff(g, feel, nowMs);
           this.drawClaws(g, feel, nowMs, playerX);
           this.drawClang(g, feel, nowMs);
+          this.drawGuardRing(g, feel, nowMs);
           this.drawParticles(g, feel);
           var s = this.screenG;
           s.clear();
@@ -10482,6 +10654,19 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
             g.moveTo(c.x - Math.cos(a) * r, c.y - Math.sin(a) * r);
             g.lineTo(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r);
           }
+          g.stroke();
+        }
+
+        /** Test version, build 50: a perfect guard's blue-white ring opening at the sword. */;
+        _proto.drawGuardRing = function drawGuardRing(g, feel, nowMs) {
+          var c = feel.guardRing;
+          if (!c) return;
+          var G = FIGHT_FEEL_TEST.perfectGuard;
+          var k = decay(c.atMs, nowMs, G.ringMs);
+          if (k <= 0) return;
+          g.strokeColor = rgba(G.rgb[0], G.rgb[1], G.rgb[2], 255 * k);
+          g.lineWidth = 3 + 4 * k;
+          g.circle(c.x, c.y, 14 + (1 - k) * G.ringPx);
           g.stroke();
         }
 
@@ -10606,7 +10791,7 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
 });
 
 System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './fight-sounds.ts', './impact-hold.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-store.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, planImpacts, testNumberStyle, testHitOf, ImpactQueue, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerViewFor, Player3DView, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, planImpacts, testNumberStyle, testHitOf, ImpactQueue, Gestures, dirVector, LinesView, MonsterView, PlayerView, playerViewFor, Player3DView, guardPoint, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, setTuneValue, tuneValues, perfectGuardSetting, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, fightHintText, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -10682,6 +10867,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       playerViewFor = module.playerViewFor;
       Player3DView = module.Player3DView;
     }, function (module) {
+      guardPoint = module.guardPoint;
       playerHitPoint = module.playerHitPoint;
     }, function (module) {
       cameraNow = module.cameraNow;
@@ -10708,6 +10894,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
     }, function (module) {
       setTuneValue = module.setTuneValue;
       tuneValues = module.tuneValues;
+      perfectGuardSetting = module.perfectGuardSetting;
     }, function (module) {
       coreChanged = module.coreChanged;
       fightTuning = module.fightTuning;
@@ -10717,6 +10904,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       wrapText = module.wrapText;
     }, function (module) {
       FIGHT_HINT = module.FIGHT_HINT;
+      fightHintText = module.fightHintText;
       hintAlpha = module.hintAlpha;
     }, function (module) {
       practiceGroups = module.practiceGroups;
@@ -10753,6 +10941,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       var C_GOLD = rgba(255, 215, 70);
       var C_RED = rgba(255, 90, 80);
       var C_CYAN = rgba(90, 220, 255);
+      /** The perfect guard's words (build 50): FIGHT_FEEL_TEST.perfectGuard's blue-white. */
+      var C_GUARD = rgba(205, 232, 255);
       var C_PURPLE = rgba(185, 90, 255);
       var C_ORANGE = rgba(255, 160, 60);
       /** Poison and regen (green). */
@@ -10983,8 +11173,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           }
           // Above the end screen, so the stamp, What's new and Tune also work after a fight.
           this.news = new WhatsNew(root, FIGHT_LAYOUT.halfW, FIGHT_LAYOUT.halfH, fightStampRules(this.opts.fight && this.opts.fight.rules));
-          this.tune = new TunePanel(root, FIGHT_LAYOUT.halfW, FIGHT_LAYOUT.halfH, function (was) {
-            return _this.onTuneClosed(was);
+          this.tune = new TunePanel(root, FIGHT_LAYOUT.halfW, FIGHT_LAYOUT.halfH, function (was, guardChanged) {
+            return _this.onTuneClosed(was, guardChanged);
           });
           var leave = this.opts.leave;
           var pauseItems = leave ? [leave] : [];
@@ -11053,7 +11243,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         _proto.openTune = function openTune() {
           if (this.tune.isOpen || !this.panelsAllowed()) return;
           this.letGoForPanel();
-          this.tune.open(!this.fight.winner, !!this.opts.rewardFight);
+          this.tune.open(!this.fight.winner, !!this.opts.rewardFight, this.test);
         }
 
         /** Opens the What's new panel: the fight pauses, a held block is let go (sent when the fight resumes). */;
@@ -11098,10 +11288,11 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         }
 
         /** The panel closed: new swipe and hold thresholds at once; changed fight rules start a new fight. */;
-        _proto.onTuneClosed = function onTuneClosed(openedWith) {
+        _proto.onTuneClosed = function onTuneClosed(openedWith, guardChanged) {
           this.gestures = new Gestures(tunedInput(), FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY, FIGHT_LAYOUT.halfW);
-          // A reward fight never restarts (its rules are the game's own; Reset all there only changes Practice's).
-          if (!this.opts.rewardFight && !this.fight.winner && !this.picking && coreChanged(openedWith, tuneValues())) this.startFight(this.monsterId);
+          // A reward fight never restarts (its rules are the game's own; Reset all there only changes Practice's). The
+          // perfect guard switch (build 50) reaches the next fight; in Practice and the tutorial it restarts this one.
+          if (!this.opts.rewardFight && !this.fight.winner && !this.picking && (guardChanged || coreChanged(openedWith, tuneValues()))) this.startFight(this.monsterId);
         };
         _proto.startFight = function startFight(monsterId) {
           this.monsterId = monsterId;
@@ -11113,9 +11304,13 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           var extra = _extends({}, this.opts.fight || {}, this.fightExtra || {});
           // A duel uses the run's seed for its own monster (replayable); Practice and other monsters a random one.
           var seed = this.opts.seed !== undefined && monsterId === this.opts.monsterId ? this.opts.seed : Math.floor(Math.random() * 0x7fffffff);
+          // Build 50: the Tune panel's "Perfect guard" switch reaches every test-version fight (the core ignores it in v0.3);
+          // an opener's own value (a test, the tutorial) wins.
+          var guard = extra.perfectGuard !== undefined ? extra.perfectGuard : perfectGuardSetting();
           this.fight = createFight(_extends({}, extra, {
             seed: seed,
             monsterId: monsterId,
+            perfectGuard: guard,
             tuning: _extends({}, fightTuning(tuneValues(), !this.opts.rewardFight), extra.tuning || {})
           }));
           this.skillsLabel.string = skillRowText(this.fight.player.skillRanks);
@@ -11132,6 +11327,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.feel.reset();
           this.test = isTestRules(this.fight.rules);
           this.feel.setFight(this.test, monsterId);
+          // Build 50: the controls hint names the perfect guard while it is on in this fight.
+          if (this.hintLabel) this.hintLabel.string = fightHintText(!!this.fight.perfectGuard);
           this.impacts.clear();
           this.counterNext = null;
           if (this.test) this.arena.setScale(1, 1, 1);
@@ -11432,7 +11629,12 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               this.say(t(e.reason === 'feint' ? 'fight.ev.counterFeint' : e.reason === 'late' ? 'fight.ev.counterLate' : 'fight.ev.counterWrong'), C_DIM);
               break;
             case 'blocked':
-              if (!e.countered) this.say(e.wall ? t('fight.ev.wall') : t('fight.ev.blocked', {
+              if (e.perfectGuard) {
+                // Build 50 (test version): the perfect guard's words, in the event lines and over the sword.
+                var _at = guardPoint(e.dir);
+                this.say(t('fight.ev.perfectGuard'), C_GUARD);
+                this.popup(t('fight.ev.perfectGuard'), _at.x, _at.y + 70, C_GUARD, 40, 1.4);
+              } else if (!e.countered) this.say(e.wall ? t('fight.ev.wall') : t('fight.ev.blocked', {
                 n: e.staminaCost
               }), C_CYAN);
               break;
@@ -11819,7 +12021,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
          */;
         _proto.drawHintPanel = function drawHintPanel(g) {
           if (this.hintFade <= 0) return;
-          var text = FIGHT_HINT.text;
+          var text = this.hintLabel.string;
           var lines = text.split('\n').length;
           var w = Math.min(FIGHT_LAYOUT.halfW * 2 - 16, textWidthUnits(text) * FIGHT_LAYOUT.hintFont * 0.56 + 36);
           var h = lines * FIGHT_LAYOUT.hintFont * 1.3 + 24;
@@ -12115,6 +12317,10 @@ System.register("chunks:///_virtual/fight-sounds.ts", ['./rollupPluginModLoBabel
         perfectDodge: {
           volume: 1,
           rate: 1.15
+        },
+        perfectGuard: {
+          ting: 1,
+          clash: 0.55
         }
       });
 
@@ -12211,6 +12417,15 @@ System.register("chunks:///_virtual/fight-sounds.ts", ['./rollupPluginModLoBabel
             return e.who === 'monster' ? [thud(TEST_SOUNDS.killThud)] : fightSounds(e);
           case 'dodged':
             return e.perfect ? [cue('perfectDodge', TEST_SOUNDS.perfectDodge.volume, TEST_SOUNDS.perfectDodge.rate)] : fightSounds(e);
+          // Build 50: a perfect guard is the block's clash, softer, under a short bright ting (played first, with priority).
+          case 'blocked':
+            return e.perfectGuard ? [_extends({}, cue('ting', TEST_SOUNDS.perfectGuard.ting), {
+              priority: true
+            })].concat(fightSounds(e).map(function (c) {
+              return _extends({}, c, {
+                volume: c.volume * TEST_SOUNDS.perfectGuard.clash
+              });
+            })) : fightSounds(e);
           default:
             return fightSounds(e);
         }
@@ -15506,7 +15721,10 @@ System.register("chunks:///_virtual/hint-model.ts", ['cc', './config.ts', './i18
       t = module.t;
     }],
     execute: function () {
-      exports('hintAlpha', hintAlpha);
+      exports({
+        fightHintText: fightHintText,
+        hintAlpha: hintAlpha
+      });
       cclegacy._RF.push({}, "d4af8x6w69Ekba9srKUcerQ", "hint-model", undefined);
 
       /** 'start' = from the start of the page's first fight; 'button' = on the "?" button only; 'none' = never. */
@@ -15531,6 +15749,11 @@ System.register("chunks:///_virtual/hint-model.ts", ['cc', './config.ts', './i18
           h: FIGHT_CORNER.drawH
         }
       });
+
+      /** The hint's text; with the perfect guard (build 50, a test-version fight with the switch on) one line more. */
+      function fightHintText(perfectGuard) {
+        return perfectGuard ? t('fight.hint') + '\n' + t('fight.hintPerfectGuard') : t('fight.hint');
+      }
 
       /** The hint's opacity 0..1, `shownMs` after it was opened: full for hintMs - hintFadeMs, then fading out. */
       function hintAlpha(shownMs) {
@@ -18144,7 +18367,7 @@ System.register("chunks:///_virtual/impact-hold.ts", ['./rollupPluginModLoBabelH
         return Math.round(Math.min(H.maxMs, ms) * Math.max(0, pause));
       }
 
-      /** The hit pause of the monster's moments on you (block, hit, guard break) and of a kill, before the slider. */
+      /** The hit pause of the monster's moments on you (block, perfect guard, hit, guard break) and of a kill, before the slider. */
       function testMomentStopMs(moment, pause) {
         return Math.round(Math.min(FIGHT_FEEL_TEST.hitStop.maxMs, FIGHT_FEEL_TEST.hitStop[moment]) * Math.max(0, pause));
       }
@@ -29376,8 +29599,8 @@ System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './feel-model.ts', './impact-hold.ts', './gestures.ts', './combat.ts', './player-pose.ts', './player-look.ts', './scene-projection.ts', './player-view.ts', './knight-model-data.ts', './knight-pose.ts'], function (exports) {
-  var _createClass, cclegacy, MeshRenderer, utils, Node, Layers, UITransform, Sprite, Color, Graphics, Camera, RenderTexture, SpriteFrame, Material, FIGHT_LAYOUT, FIGHT_FIGURE, FIGHT_FEEL, FIGHT_FEEL_TEST, FIGHT_SCENE, approach, contactDelayMs, dirVector, PLAYER_TIMING, chainReadiness, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint, PlayerView, KNIGHT_PARTS, SWORD_PART, KNIGHT_PALETTE, KNIGHT_3D, partOffset, resetKnightBlend, knightPose, PART_COUNT, bladeOnScreen, pipRadius, knightCropShare, createKnightPose, createKnightBlend, KNIGHT_CAMERA_ROTATION;
+System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './config.ts', './feel-model.ts', './impact-hold.ts', './gestures.ts', './combat.ts', './player-pose.ts', './player-look.ts', './scene-projection.ts', './player-view.ts', './knight-model-data.ts', './knight-pose.ts'], function (exports) {
+  var _createClass, cclegacy, MeshRenderer, utils, Node, Layers, UITransform, Sprite, Color, Graphics, Camera, RenderTexture, SpriteFrame, Material, guardCharged, FIGHT_LAYOUT, FIGHT_FIGURE, FIGHT_FEEL, FIGHT_FEEL_TEST, FIGHT_SCENE, approach, contactDelayMs, dirVector, PLAYER_TIMING, chainReadiness, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint, PlayerView, KNIGHT_PARTS, SWORD_PART, KNIGHT_PALETTE, KNIGHT_3D, partOffset, resetKnightBlend, knightPose, PART_COUNT, bladeOnScreen, pipRadius, knightCropShare, createKnightPose, createKnightBlend, KNIGHT_CAMERA_ROTATION;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -29395,6 +29618,8 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
       RenderTexture = module.RenderTexture;
       SpriteFrame = module.SpriteFrame;
       Material = module.Material;
+    }, function (module) {
+      guardCharged = module.guardCharged;
     }, function (module) {
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
       FIGHT_FIGURE = module.FIGHT_FIGURE;
@@ -29856,6 +30081,16 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
             g.lineTo(b.x, b.y);
             g.stroke();
           }
+          if (guardCharged(f) && !this.outcome) {
+            // Build 50: the perfect guard's charge: the blade glows orange, pulsing (FIGHT_FEEL_TEST.perfectGuard).
+            var G = FIGHT_FEEL_TEST.perfectGuard,
+              _k2 = 0.6 + 0.4 * Math.cos(realMs / G.pulseMs * Math.PI * 2);
+            g.strokeColor = this.c(G.chargeRgb[0], G.chargeRgb[1], G.chargeRgb[2], 200 * _k2);
+            g.lineWidth = 16;
+            g.moveTo(a.x, a.y);
+            g.lineTo(b.x, b.y);
+            g.stroke();
+          }
           if (ready.flash > 0 && gold <= 0) {
             g.strokeColor = this.c(190, 235, 255, 190 * ready.flash);
             g.lineWidth = 16;
@@ -29867,11 +30102,11 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
             g.fill();
           }
           if (dim) {
-            var _k2 = 1 - ready.waiting;
+            var _k3 = 1 - ready.waiting;
             g.strokeColor = this.c(150, 215, 255, 200);
             g.lineWidth = 5;
             g.moveTo(a.x, a.y);
-            g.lineTo(a.x + (b.x - a.x) * _k2, a.y + (b.y - a.y) * _k2);
+            g.lineTo(a.x + (b.x - a.x) * _k3, a.y + (b.y - a.y) * _k3);
             g.stroke();
           }
           if (!this.outcome) {
@@ -29879,13 +30114,15 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
             // A blade seen end-on (a stab, the middle of a cut through the depth) is short on screen: the pips shrink with
             // it (pipScale) so they never pile into one blob over the blade.
             var pr = pipRadius(pose);
+            // Build 50: after a perfect guard the next strike is heavy: every pip orange until it is used or runs out.
+            var charged = guardCharged(f);
             for (var _i = 0; _i < PLAYER_TIMING.chainSize && _i < KNIGHT_3D.pipAt.length; _i++) {
               bladeOnScreen(pose, KNIGHT_3D.pipAt[_i], q);
               q.x += ox;
               q.y += oy;
-              var lit = _i < ready.left;
+              var lit = charged || _i < ready.left;
               // Test version: the last strike left is the heavy one: its pip bigger and orange (as the drawn figure).
-              var heavyPip = lit && f.rules === 'v0.3-test' && _i === 0 && ready.left === 1;
+              var heavyPip = charged || lit && f.rules === 'v0.3-test' && _i === 0 && ready.left === 1;
               var r = heavyPip ? pr + 4 : pr;
               g.fillColor = this.c(20, 22, 32, 190);
               g.circle(q.x, q.y, r + 3);
@@ -30331,8 +30568,8 @@ System.register("chunks:///_virtual/player-pose.ts", ['cc', './combat2.ts', './c
   };
 });
 
-System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './feel-model.ts', './gestures.ts', './combat.ts', './player-pose.ts', './player-look.ts', './scene-projection.ts'], function (exports) {
-  var _createClass, cclegacy, Node, Layers, UITransform, Graphics, Color, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_FIGURE, FIGHT_LINES, FIGHT_SCENE, approach, dirVector, PLAYER_TIMING, playerPose, chainReadiness, lookKey, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint;
+System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './config.ts', './feel-model.ts', './gestures.ts', './combat.ts', './player-pose.ts', './player-look.ts', './scene-projection.ts'], function (exports) {
+  var _createClass, cclegacy, Node, Layers, UITransform, Graphics, Color, guardCharged, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_FIGURE, FIGHT_LINES, FIGHT_SCENE, approach, dirVector, PLAYER_TIMING, playerPose, chainReadiness, lookKey, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -30343,6 +30580,8 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
       UITransform = module.UITransform;
       Graphics = module.Graphics;
       Color = module.Color;
+    }, function (module) {
+      guardCharged = module.guardCharged;
     }, function (module) {
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
       FIGHT_FEEL = module.FIGHT_FEEL;
@@ -30711,12 +30950,14 @@ System.register("chunks:///_virtual/player-view.ts", ['./rollupPluginModLoBabelH
           if (!this.outcome) {
             // Strikes left in the chain: lit pips on the blade (gold-white), used ones dark; each on a dark ring so it
             // reads the same on any weapon's colours.
+            // Build 50: after a perfect guard the next strike is heavy: every pip orange until it is used or runs out.
+            var charged = guardCharged(f);
             for (var i = 0; i < PLAYER_TIMING.chainSize && i < FIGHT_FIGURE.pipAt.length; i++) {
               var qx = b0x + (b1x - b0x) * FIGHT_FIGURE.pipAt[i],
                 qy = b0y + (b1y - b0y) * FIGHT_FIGURE.pipAt[i];
-              var lit = i < ready.left;
+              var lit = charged || i < ready.left;
               // Test version: the last strike left is the heavy one: its pip bigger and orange.
-              var heavyPip = lit && f.rules === 'v0.3-test' && i === ready.left - 1 && i === 0 && ready.left === 1;
+              var heavyPip = charged || lit && f.rules === 'v0.3-test' && i === ready.left - 1 && i === 0 && ready.left === 1;
               var r = heavyPip ? FIGHT_FIGURE.pipR + 3 : FIGHT_FIGURE.pipR;
               g.fillColor = this.c(20, 22, 32, 170);
               g.circle(qx, qy, r + 3);
@@ -32402,6 +32643,26 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         bossPushMs: 150,
         skillMult: 1.5,
         onePushPerRest: true
+      });
+
+      /**
+       * The perfect guard (build 50, an experiment of the test version behind the Tune panel's "Perfect guard" switch;
+       * games/karaya/docs/design-notes/hit-feel-analysis-zh.md 12.3 and variant 1 of 12.4; Jonathan, 2026-12-09: the parry
+       * is the hard move that stuns, the perfect guard the easy move that only makes the next hit stronger). Starting to
+       * hold block on the attacked side at most windowMs before the hit lands (x the Tune panel's monster wind-up scale,
+       * like the other windows) is a perfect guard: no damage, no stamina; the next plain strike made within chargeMs comes
+       * out at once (no chain gap or pause) as the chain's heavy strike (THIRD_STRIKE: x1.5, its knock-back; on a covered
+       * side a guarded strike, as the third strike), then the chain's pause. Held earlier = a plain block. Pressed again
+       * within spamMs of letting go: the window is spamWindowMs (as Sekiro), until the next perfect guard. White
+       * (counter-only) attacks still break the guard; purple ones still cannot be blocked. windowMs, chargeMs, spamMs and
+       * spamWindowMs are the analysis' numbers (12.3, 12.4); "a perfect guard restores the window" (as Sekiro) and "it
+       * never breaks for want of stamina" (it costs none) are an agent's reading (docs/guesses.md 300).
+       */
+      var PERFECT_GUARD = exports('PERFECT_GUARD', {
+        windowMs: 120,
+        chargeMs: 600,
+        spamMs: 500,
+        spamWindowMs: 40
       });
 
       /**
@@ -37232,6 +37493,9 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "tune.soundRow": "{sound}   (tap here: {action})",
         "tune.turnOn": "on",
         "tune.turnOff": "off",
+        "tune.guardRow": "Perfect guard (test version): {state}   (tap here: {action})",
+        "tune.guardOn": "on",
+        "tune.guardOff": "off",
         "tune.rulesHeading": "Practice only",
         "tune.rulesNote": "Practice and the tutorial use these; Abyss fights keep the normal rules.",
         "tune.rulesLocked": "Greyed: this fight gives rewards, so it keeps the normal rules.",
@@ -37246,6 +37510,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "fight.ev.critical": "Critical!",
         "fight.ev.skill": "{name}!",
         "fight.ev.perfectCounter": "PERFECT counter!",
+        "fight.ev.perfectGuard": "Perfect guard",
         "fight.ev.countered": "Countered!",
         "fight.ev.counterFeint": "Fake! It switched sides",
         "fight.ev.counterLate": "Too late to counter",
@@ -37315,6 +37580,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "fight.skillListItem": "{name} {combo}",
         "fight.noSkills": "No skills yet (first one at level {level})",
         "fight.hint": "Swipe = slash   ·   Tap the monster = stab\nRed line: swipe along it = COUNTER (gold = PERFECT)\nHold a side = block · Dodge: corner buttons, away from the hit\nPurple = no block · White = only a counter · no dodge = block",
+        "fight.hintPerfectGuard": "Block just before the hit = PERFECT guard: next strike heavy",
         "fight.youWin": "You win",
         "fight.youDied": "You died",
         "fight.resultInfo": "{name} (floor {floor}): {desc}",
@@ -37336,6 +37602,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "tutorial.lesson.stab": "Tap the middle of the dummy to stab.",
         "tutorial.lesson.guardedSlash": "Now slash the blue line at the top:\na guarded side bounces off.",
         "tutorial.lesson.block": "A red line shows where it will strike.\nHold your finger on that side to block.",
+        "tutorial.lesson.blockGuard": "A red line shows where it will strike.\nHold it to block; just before the hit = PERFECT.",
         "tutorial.lesson.counter": "Better: COUNTER. While the red line lights up,\nswipe along it, toward its arrow: no damage.",
         "tutorial.lesson.counterPerfect": "PERFECT counter: wait until the line turns\nGOLD, then swipe along it. It stuns the dummy.",
         "tutorial.lesson.counterFeint": "A fake: the red line jumps to the other side.\nWait for the jump, then counter the new line.",
@@ -38438,6 +38705,9 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "tune.soundRow": "{sound}（点这里：{action}）",
         "tune.turnOn": "开",
         "tune.turnOff": "关",
+        "tune.guardRow": "完美格挡（测试版）：{state}（点这里：{action}）",
+        "tune.guardOn": "开",
+        "tune.guardOff": "关",
         "tune.rulesHeading": "仅限练习",
         "tune.rulesNote": "练习和教程用这些数值；深渊战斗保持正常规则。",
         "tune.rulesLocked": "灰色：这场战斗有奖励，所以保持正常规则。",
@@ -38452,6 +38722,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "fight.ev.critical": "暴击！",
         "fight.ev.skill": "{name}！",
         "fight.ev.perfectCounter": "完美反击！",
+        "fight.ev.perfectGuard": "完美格挡",
         "fight.ev.countered": "反击！",
         "fight.ev.counterFeint": "假动作！它换边了",
         "fight.ev.counterLate": "反击晚了",
@@ -38521,6 +38792,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "fight.skillListItem": "{name} {combo}",
         "fight.noSkills": "还没有技能（{level} 级学会第一个）",
         "fight.hint": "滑动 = 挥砍   ·   点怪物 = 刺击\n顺着红线划 = 反击（金色时 = 完美）\n按住一边 = 格挡 · 闪避：角落按钮，往攻击的反方向闪\n紫色 = 挡不住 · 白色 = 只能反击 · 不可闪 = 格挡",
+        "fight.hintPerfectGuard": "快打到时才按格挡 = 完美格挡：下一刀变重击",
         "fight.youWin": "你赢了",
         "fight.youDied": "你倒下了",
         "fight.resultInfo": "{name}（第 {floor} 层）：{desc}",
@@ -38542,6 +38814,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "tutorial.lesson.stab": "点假人的中间，刺击。",
         "tutorial.lesson.guardedSlash": "现在砍上方的蓝线：\n护住的边会把刀弹开。",
         "tutorial.lesson.block": "红线是它要打来的方向。\n手指按住那一边，格挡。",
+        "tutorial.lesson.blockGuard": "红线是它要打来的方向。\n按住那一边格挡；快打到时才按 = 完美格挡。",
         "tutorial.lesson.counter": "更好的是反击：红线亮起时，\n朝箭头方向顺着它划，不掉血。",
         "tutorial.lesson.counterPerfect": "完美反击：等线变成金色，\n再顺着它划，能把假人打晕。",
         "tutorial.lesson.counterFeint": "假动作：红线会跳到另一边。\n等它跳过去，再反击新的线。",
@@ -40748,7 +41021,7 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
 });
 
 System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './clipboard.ts', './audio.ts', './audio-settings.ts', './config2.ts', './tune-store.ts', './tune-values.ts', './i18n.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_TAB_ORDER, TUNE_SLIDERS, TUNE_TEXT, tuneValues, resetTuneValues, setTuneValue, tunePages, defaultTuneValues, tuneTabAt, tuneRowAt, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, coreNoteSentence, cappedLines, tuneTabX, t, language;
+  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_TAB_ORDER, TUNE_SLIDERS, TUNE_TEXT, perfectGuardSetting, tuneValues, resetTuneValues, setTuneValue, setPerfectGuardSetting, tunePages, defaultTuneValues, tuneTabAt, tuneRowAt, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, coreNoteSentence, cappedLines, tuneTabX, t, language;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -40779,9 +41052,11 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       TUNE_SLIDERS = module.TUNE_SLIDERS;
       TUNE_TEXT = module.TUNE_TEXT;
     }, function (module) {
+      perfectGuardSetting = module.perfectGuardSetting;
       tuneValues = module.tuneValues;
       resetTuneValues = module.resetTuneValues;
       setTuneValue = module.setTuneValue;
+      setPerfectGuardSetting = module.setPerfectGuardSetting;
     }, function (module) {
       tunePages = module.tunePages;
       defaultTuneValues = module.defaultTuneValues;
@@ -40822,20 +41097,26 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
        * of the sound switch. */
       var ROW_Y = [];
       var SWITCH_Y = 0;
+      /** The "Perfect guard" switch's name line (Defence page; build 50). */
+      var GUARD_Y = 0;
       for (var _iterator = _createForOfIteratorHelperLoose(LAYOUT.pages), _step; !(_step = _iterator()).done;) {
         var p = _step.value;
         for (var _iterator2 = _createForOfIteratorHelperLoose(p.rows), _step2; !(_step2 = _iterator2()).done;) {
           var r = _step2.value;
-          if (r.kind === 'slider') ROW_Y[r.index] = r.y;else if (r.kind === 'volume') ROW_Y[SOUND_ROW] = r.y;else SWITCH_Y = r.y;
+          if (r.kind === 'slider') ROW_Y[r.index] = r.y;else if (r.kind === 'volume') ROW_Y[SOUND_ROW] = r.y;else if (r.kind === 'guard') GUARD_Y = r.y;else SWITCH_Y = r.y;
         }
       }
       var COMFORT_PAGE = LAYOUT.pages.find(function (p) {
         return p.tab === 'comfort';
       });
+      var DEFENCE_PAGE = LAYOUT.pages.find(function (p) {
+        return p.tab === 'defence';
+      });
       var TunePanel = exports('TunePanel', /*#__PURE__*/function () {
         /**
          * @param halfW, halfH half the screen in design pixels.
-         * @param onClose called after the panel closed, with the values it was opened with.
+         * @param onClose called after the panel closed, with the values it was opened with and whether the "Perfect guard"
+         * switch changed.
          */
         function TunePanel(parent, halfW, halfH, onClose) {
           var _this = this;
@@ -40850,6 +41131,10 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           /** Finger id -> what it went down on: a slider row, a bottom button, or nothing. */
           this.fingers = {};
           this.openedWith = null;
+          /** Opened over a test-version fight: the "Perfect guard" switch shows (build 50); and its value then. */
+          this.test = false;
+          this.openedGuard = true;
+          this.guardRowLabel = void 0;
           this.notice = null;
           this.fightRunning = true;
           /** Opened from a fight that gives rewards: the rule sliders are greyed and do not move. */
@@ -40880,6 +41165,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           // The switch's words sit in the middle of its band (it is drawn as a button); the volume row is a slider row.
           this.soundRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, SWITCH_Y - TUNE_LAYOUT.hitDy, C_TEXT);
           this.volumeLabel = makeLabel(this.panel, '', rowFont, 0, this.rowY(SOUND_ROW), C_TEXT);
+          this.guardRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, GUARD_Y - TUNE_LAYOUT.hitDy, C_TEXT);
           this.headingLabel = makeLabel(this.panel, TUNE_TEXT.rulesHeading, 24, 0, TUNE_LAYOUT.headingY, C_GOLD);
           this.headingNote = makeLabel(this.panel, '', language() === 'zh' ? 20 : 18, 0, TUNE_LAYOUT.headingNoteY, C_DIM);
           this.changesLabel = makeLabel(this.panel, '', language() === 'zh' ? 20 : 19, 0, LAYOUT.changesTopY, C_TEXT);
@@ -40901,17 +41187,23 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
          * @param fightRunning true while a fight runs (a changed fight value restarts it on Close); false on the end
          * screen, where nothing restarts and the panel says the changes apply to the next fight.
          * @param rulesLocked true in a fight that gives rewards: the rule sliders are greyed (config.ts TuneGroup).
+         * @param test true over a "v0.3 test" fight: the Defence page shows the "Perfect guard" switch (build 50).
          */;
-        _proto.open = function open(fightRunning, rulesLocked) {
+        _proto.open = function open(fightRunning, rulesLocked, test) {
           if (fightRunning === void 0) {
             fightRunning = true;
           }
           if (rulesLocked === void 0) {
             rulesLocked = false;
           }
+          if (test === void 0) {
+            test = false;
+          }
           if (this.isOpen) return;
           this.fightRunning = fightRunning;
           this.rulesLocked = rulesLocked;
+          this.test = test;
+          this.openedGuard = perfectGuardSetting();
           this.openedWith = _extends({}, tuneValues());
           this.fingers = {};
           this.notice = null;
@@ -40925,7 +41217,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           var was = this.openedWith || defaultTuneValues();
           this.openedWith = null;
           this.drawButton();
-          this.onClose(was);
+          this.onClose(was, perfectGuardSetting() !== this.openedGuard);
         }
 
         /** Real time passing (for the Copy notice). */;
@@ -40954,6 +41246,14 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
               slider: -1,
               button: null,
               soundSwitch: true
+            };
+            return;
+          }
+          if (row && row.kind === 'guard') {
+            this.fingers[id] = {
+              slider: -1,
+              button: null,
+              guardSwitch: this.test
             };
             return;
           }
@@ -40994,6 +41294,10 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             this.redraw();
             return;
           }
+          if (f && f.guardSwitch && this.guardSwitchAt(x, y)) {
+            this.toggleGuard();
+            return;
+          }
           if (!f || !f.button || this.bottomAt(x, y) !== f.button) return;
           if (f.button === 'reset') {
             resetTuneValues();
@@ -41014,6 +41318,14 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           if (this.rulesLocked && s.group === 'rules') return; // greyed: the rule values do not reach this fight
           setTuneValue(s.key, valueAtFraction(s, (x + TUNE_LAYOUT.trackHalfW) / (2 * TUNE_LAYOUT.trackHalfW)));
           this.redraw();
+        }
+
+        /** The "Perfect guard" switch (build 50): on / off, saved; reaches the next test-version fight (this one restarts on
+         * Close in Practice and the tutorial). Also the debug handle's way in (karayaFightPage.tune.toggleGuard()). */;
+        _proto.toggleGuard = function toggleGuard() {
+          setPerfectGuardSetting(!perfectGuardSetting());
+          playSound('tap');
+          if (this.isOpen) this.redraw();
         };
         _proto.copy = function copy() {
           var _this3 = this;
@@ -41044,6 +41356,13 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           if (this.tab !== 'comfort') return false;
           var r = tuneRowAt(COMFORT_PAGE, x, y);
           return !!r && r.kind === 'sound';
+        }
+
+        /** The "Perfect guard" switch row (Defence page, test-version fights only). */;
+        _proto.guardSwitchAt = function guardSwitchAt(x, y) {
+          if (this.tab !== 'defence' || !this.test) return false;
+          var r = tuneRowAt(DEFENCE_PAGE, x, y);
+          return !!r && r.kind === 'guard';
         };
         _proto.bottomAt = function bottomAt(x, y) {
           for (var i = 0; i < BOTTOM.length; i++) {
@@ -41136,6 +41455,9 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           this.soundRowLabel.node.active = comfort;
           this.volumeLabel.node.active = comfort;
           if (comfort) this.drawSoundRow(g);
+          var guard = this.tab === 'defence' && this.test;
+          this.guardRowLabel.node.active = guard;
+          if (guard) this.drawGuardRow(g);
           var heading = this.page().heading;
           this.headingLabel.node.active = heading;
           this.headingNote.node.active = heading;
@@ -41202,6 +41524,24 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           g.circle(kx, y, TUNE_LAYOUT.knobRadius);
           g.fill();
           g.stroke();
+        }
+
+        /** The "Perfect guard" switch (build 50), drawn as a button like the sound switch: "Perfect guard (test version):
+         * on   (tap here: off)"; its rim cyan while on. */;
+        _proto.drawGuardRow = function drawGuardRow(g) {
+          var on = perfectGuardSetting();
+          this.guardRowLabel.string = t('tune.guardRow', {
+            state: t(on ? 'tune.guardOn' : 'tune.guardOff'),
+            action: t(on ? 'tune.turnOff' : 'tune.turnOn')
+          });
+          this.guardRowLabel.color = on ? C_TEXT : C_DIM;
+          var sy = GUARD_Y - TUNE_LAYOUT.hitDy;
+          g.fillColor = rgba(40, 40, 54);
+          g.strokeColor = on ? rgba(150, 215, 255) : rgba(110, 110, 130);
+          g.lineWidth = on ? 3 : 2;
+          g.roundRect(-TUNE_LAYOUT.trackHalfW, sy - TUNE_LAYOUT.trackHitH / 2 + 6, 2 * TUNE_LAYOUT.trackHalfW, TUNE_LAYOUT.trackHitH - 12, 14);
+          g.fill();
+          g.stroke();
         };
         _proto.addNode = function addNode(parent, name) {
           var n = new Node(name);
@@ -41224,7 +41564,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
 });
 
 System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tune-values.ts'], function (exports) {
-  var cclegacy, storage, loadTuneValues, snapToSlider, sliderDef, saveTuneValues, defaultTuneValues;
+  var cclegacy, storage, loadTuneValues, snapToSlider, sliderDef, saveTuneValues, defaultTuneValues, loadPerfectGuard, savePerfectGuard;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -41236,10 +41576,14 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
       sliderDef = module.sliderDef;
       saveTuneValues = module.saveTuneValues;
       defaultTuneValues = module.defaultTuneValues;
+      loadPerfectGuard = module.loadPerfectGuard;
+      savePerfectGuard = module.savePerfectGuard;
     }],
     execute: function () {
       exports({
+        perfectGuardSetting: perfectGuardSetting,
         resetTuneValues: resetTuneValues,
+        setPerfectGuardSetting: setPerfectGuardSetting,
         setTuneValue: setTuneValue,
         tuneValues: tuneValues
       });
@@ -41260,13 +41604,25 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
         current = defaultTuneValues();
         saveTuneValues(storage, current);
       }
+      var guard = null;
+
+      /** The "Perfect guard" switch (build 50): on unless turned off; only test-version fights read it. */
+      function perfectGuardSetting() {
+        if (guard === null) guard = loadPerfectGuard(storage);
+        return guard;
+      }
+      function setPerfectGuardSetting(on) {
+        if (perfectGuardSetting() === on) return;
+        guard = on;
+        savePerfectGuard(storage, on);
+      }
       cclegacy._RF.pop();
     }
   };
 });
 
 System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './tuning.ts', './config.ts', './config2.ts', './i18n.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, DEFAULT_TUNING, FIGHT_SPEED, FIGHT_INPUT, TUNE_SLIDERS, TUNE_TAB_ORDER, TUNE_SOUND_ROW, TUNE_TEXT, TUNE_STORAGE_KEY, TUNE_LAYOUT, t;
+  var _createForOfIteratorHelperLoose, cclegacy, DEFAULT_TUNING, FIGHT_SPEED, FIGHT_INPUT, TUNE_SLIDERS, TUNE_TAB_ORDER, TUNE_TEXT, TUNE_STORAGE_KEY, TUNE_SOUND_ROW, TUNE_LAYOUT, t;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -41280,9 +41636,9 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
     }, function (module) {
       TUNE_SLIDERS = module.TUNE_SLIDERS;
       TUNE_TAB_ORDER = module.TUNE_TAB_ORDER;
-      TUNE_SOUND_ROW = module.TUNE_SOUND_ROW;
       TUNE_TEXT = module.TUNE_TEXT;
       TUNE_STORAGE_KEY = module.TUNE_STORAGE_KEY;
+      TUNE_SOUND_ROW = module.TUNE_SOUND_ROW;
       TUNE_LAYOUT = module.TUNE_LAYOUT;
     }, function (module) {
       t = module.t;
@@ -41301,7 +41657,9 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         formatValue: formatValue,
         fractionOf: fractionOf,
         groupKeys: groupKeys,
+        loadPerfectGuard: loadPerfectGuard,
         loadTuneValues: loadTuneValues,
+        savePerfectGuard: savePerfectGuard,
         saveTuneValues: saveTuneValues,
         sliderDef: sliderDef,
         snapToSlider: snapToSlider,
@@ -41437,7 +41795,8 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         });
       }
 
-      /** One row of a panel page: a slider (index into TUNE_SLIDERS), the sound switch, or the volume track. */
+      /** One row of a panel page: a slider (index into TUNE_SLIDERS), the sound switch, the volume track, or the "Perfect
+       * guard" switch (build 50; Defence page, shown in a test-version fight only). */
 
       /** One page of the panel: its rows top to bottom (y = the name line) and whether it shows the "Practice only" heading. */
 
@@ -41473,6 +41832,10 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
               y: y
             });
           }
+          if (tab === 'defence') rows.push({
+            kind: 'guard',
+            y: y
+          });
           return {
             tab: tab,
             rows: rows,
@@ -41514,8 +41877,9 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         var T = TUNE_LAYOUT;
         for (var _iterator2 = _createForOfIteratorHelperLoose(page.rows), _step2; !(_step2 = _iterator2()).done;) {
           var r = _step2.value;
-          var half = r.kind === 'sound' ? TUNE_SOUND_ROW.toggleHitHalfH : T.trackHitH / 2;
-          var halfW = r.kind === 'sound' ? T.trackHalfW : T.trackHalfW + T.trackHitH / 2;
+          var toggle = r.kind === 'sound' || r.kind === 'guard';
+          var half = toggle ? TUNE_SOUND_ROW.toggleHitHalfH : T.trackHitH / 2;
+          var halfW = toggle ? T.trackHalfW : T.trackHalfW + T.trackHitH / 2;
           if (Math.abs(y - (r.y - T.hitDy)) <= half && Math.abs(x) <= halfW) return r;
         }
         return null;
@@ -41570,6 +41934,21 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
           if (typeof v === 'number' && isFinite(v)) values[s.key] = snapToSlider(s, v);
         }
         return values;
+      }
+
+      /**
+       * The "Perfect guard" switch (build 50; core/data/rules-test.ts PERFECT_GUARD): an experiment of the test version,
+       * on unless the player turned it off. Saved apart from the slider values (like the sound) under its own key, so Reset
+       * all and the change list leave it alone; '0' = off, anything else (or nothing saved) = on.
+       */
+      var PERFECT_GUARD_KEY = exports('PERFECT_GUARD_KEY', 'karaya.perfectGuard.v1');
+      function loadPerfectGuard(storage) {
+        return storage.get(PERFECT_GUARD_KEY) !== '0';
+      }
+
+      /** On = the entry is removed (the default); off = '0'. */
+      function savePerfectGuard(storage, on) {
+        if (on) storage.remove(PERFECT_GUARD_KEY);else storage.set(PERFECT_GUARD_KEY, '0');
       }
 
       /** Saves only the changed values; nothing changed = the saved entry is removed. */
@@ -41948,9 +42327,14 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
 
       /** Where the tutorial goes when it ends: the town (a new character's first time) or the home page (How to play). */
 
-      function tutorialView(s, returnsTo) {
+      /** @param perfectGuard the Tune panel's "Perfect guard" switch (build 50): under the test rules the block lesson then
+       * also says that a block started just before the hit is a perfect guard. */
+      function tutorialView(s, returnsTo, perfectGuard) {
         if (returnsTo === void 0) {
           returnsTo = 'town';
+        }
+        if (perfectGuard === void 0) {
+          perfectGuard = false;
         }
         var l = currentLesson(s);
         var n = TUTORIAL_LESSONS.length;
@@ -41971,7 +42355,8 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
           return ARROW[i];
         });
         // The chain lesson under the test rules also says the third strike is the heavy one (R-20261209-0746).
-        var key = l.goal === 'skill' && isTestRules(rulesSetting()) ? 'tutorial.lesson.skillTest' : 'tutorial.lesson.' + l.goal;
+        var test = isTestRules(rulesSetting());
+        var key = l.goal === 'skill' && test ? 'tutorial.lesson.skillTest' : l.goal === 'block' && test && perfectGuard ? 'tutorial.lesson.blockGuard' : 'tutorial.lesson.' + l.goal;
         var text = t(key, {
           combo: combo.join(' '),
           skill: skillName(s.skillId)
@@ -41999,8 +42384,8 @@ System.register("chunks:///_virtual/tutorial-model.ts", ['./rollupPluginModLoBab
   };
 });
 
-System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './monsters.ts', './skills.ts', './tutorial.ts', './i18n.ts', './hit.ts', './config.ts', './fight-page.ts', './gestures.ts', './dodge-buttons.ts', './tutorial-model.ts'], function (exports) {
-  var _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, TRAINING_DUMMY_ID, SKILLS, TUTORIAL, t, inside, FIGHT_LAYOUT, FIGHT_INPUT, FightPage, dirVector, dodgeButtonRect, fightDodgeFrame, tutorialMarksShown, lessonFightOptions, isFinished, feedTutorial, tutorialView, TUTORIAL_LAYOUT, newTutorial;
+System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './monsters.ts', './skills.ts', './tutorial.ts', './i18n.ts', './hit.ts', './tune-store.ts', './config.ts', './fight-page.ts', './gestures.ts', './dodge-buttons.ts', './tutorial-model.ts'], function (exports) {
+  var _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, TRAINING_DUMMY_ID, SKILLS, TUTORIAL, t, inside, perfectGuardSetting, FIGHT_LAYOUT, FIGHT_INPUT, FightPage, dirVector, dodgeButtonRect, fightDodgeFrame, tutorialMarksShown, lessonFightOptions, isFinished, feedTutorial, tutorialView, TUTORIAL_LAYOUT, newTutorial;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -42023,6 +42408,8 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
       t = module.t;
     }, function (module) {
       inside = module.inside;
+    }, function (module) {
+      perfectGuardSetting = module.perfectGuardSetting;
     }, function (module) {
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
       FIGHT_INPUT = module.FIGHT_INPUT;
@@ -42178,7 +42565,7 @@ System.register("chunks:///_virtual/tutorial-page.ts", ['./rollupPluginModLoBabe
         ;
 
         _proto.draw = function draw() {
-          var v = tutorialView(this.state, this.returnsTo);
+          var v = tutorialView(this.state, this.returnsTo, perfectGuardSetting());
           var showDone = v.finished && this.nextAtMs === null;
           // The cover hides the whole fight: no Tune, Pause, What's new or dodge button works under it (review 2).
           this.fight.setCovered(showDone);
@@ -42662,6 +43049,7 @@ System.register("chunks:///_virtual/types.ts", ['cc'], function () {
       /** One planned hit of a test-version burst (core/burst.ts planBurst). */
       /** A test-version burst: its stage, pattern and hits, the next one, wind-ups started in it, and what the monster
        * waits for ('rest' = the rest before it, 'between' = a gap inside it). inPlan false = a riposte or scripted attack. */
+      /** The perfect guard's timers (fight ms). */
       // ---- events ----
       /** 'recovering': a dodge in its recovery after the last dodge (player.dodgeReadyAtMs). */
       /** busy = inside the chain's gap ("Too fast"); resting = in the pause after a chain or a skill. */
