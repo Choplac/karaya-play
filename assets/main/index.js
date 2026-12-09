@@ -106,6 +106,13 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
                 if (stagger === 'parry') a.inParry += e.damage;else if (stagger === 'skill') a.inStun += e.damage;
                 break;
               }
+            case 'bleedHit':
+              {
+                // A skill's bleed counts as that skill's damage.
+                var _src = 'skill:' + e.skillId;
+                a.bySource[_src] = (a.bySource[_src] || 0) + e.damage;
+                break;
+              }
             case 'refused':
               a.refused++;
               break;
@@ -151,7 +158,8 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
                 profile: profile,
                 tuning: opts.tuning,
                 maxFightMs: opts.maxFightMs,
-                speed: opts.speed
+                speed: opts.speed,
+                skillRanks: opts.skillRanks
               });
               a.lengths.push(r.timeMs);
               if (r.winner === 'player') a.wins++;else if (r.winner === 'monster') a.losses++;else a.timeouts++;
@@ -457,7 +465,7 @@ System.register("chunks:///_virtual/boot.ts", ['cc'], function (exports) {
 });
 
 System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './bots2.ts', './combat.ts', './skills.ts', './rng.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, cclegacy, createFight, step, botProfile, BOT_HUMAN, COMBAT, SKILLS, seedRng, nextRandom;
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, createFight, nextTimerMs, step, comboWindowMs, skillUsable, botProfile, BOT_HUMAN, COMBAT, SKILLS, seedRng, nextRandom;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -466,7 +474,10 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
       cclegacy = module.cclegacy;
     }, function (module) {
       createFight = module.createFight;
+      nextTimerMs = module.nextTimerMs;
       step = module.step;
+      comboWindowMs = module.comboWindowMs;
+      skillUsable = module.skillUsable;
     }, function (module) {
       botProfile = module.botProfile;
       BOT_HUMAN = module.BOT_HUMAN;
@@ -674,6 +685,7 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           monster: {
             guard: b.belief.guard.slice(),
             staggered: b.belief.staggered,
+            hpShare: f.monster.maxHp > 0 ? f.monster.hp / f.monster.maxHp : 0,
             tell: b.belief.tell ? _extends({}, b.belief.tell) : null
           }
         };
@@ -722,13 +734,6 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         if (plan.actAtMs < v.timeMs) plan.actAtMs = v.timeMs;
         return plan;
       }
-      function skillById(id) {
-        for (var _iterator2 = _createForOfIteratorHelperLoose(SKILLS), _step2; !(_step2 = _iterator2()).done;) {
-          var s = _step2.value;
-          if (s.id === id) return s;
-        }
-        return null;
-      }
       function plainCost(i) {
         return i === 'C' ? COMBAT.staminaCost.stab : COMBAT.staminaCost.slash;
       }
@@ -745,22 +750,47 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           dir: i
         };
       }
+
+      /** For a bot that plays skills sensibly: is this skill worth starting now? */
+      function sensible(s, v, f) {
+        var k = s.strike;
+        var fx = s.effects || {};
+        var hitSide = s.combo[s.combo.length - 1];
+        var opensItself = !!fx.guardStrip || !!k.allSides || k.ignoresGuardOnHitSide;
+        // A guard strip or a stance (Iron Wall) started during a stagger still lasts after it: no check for them.
+        if (k.hits > 0 && !opensItself && v.monster.guard.indexOf(hitSide) >= 0) return false;
+        if (k.execute) {
+          var rank = Math.min(s.maxRank, f.player.skillRanks[s.id] || 0);
+          if (v.monster.hpShare > k.execute.belowHpShare + k.execute.belowHpSharePerRank * (rank - 1)) return false;
+        }
+        return true;
+      }
+
+      /** Maybe starts a skill: only skills the fighter knows and can use now, picked by the profile's weights. */
       function chooseSkill(b, v, f) {
         var prof = b.profile;
         var p = prof.skills.useWhenStaggered;
         var use = v.monster.staggered ? p : prof.skills.useInNeutral;
         if (!chance(b, use)) return null;
         var budget = v.player.stamina - prof.attack.staminaReserve;
-        for (var _iterator3 = _createForOfIteratorHelperLoose(prof.skills.prefer), _step3; !(_step3 = _iterator3()).done;) {
-          var id = _step3.value;
-          var s = skillById(id);
-          if (!s || (f.player.skillRanks[id] || 0) <= 0) continue;
+        var options = [];
+        var weights = [];
+        var total = 0;
+        for (var _iterator2 = _createForOfIteratorHelperLoose(SKILLS), _step2; !(_step2 = _iterator2()).done;) {
+          var s = _step2.value;
+          var w = prof.skills.weights[s.id] || 0;
+          if (!(w > 0) || !skillUsable(f, s)) continue;
           if (comboCost(s) > budget) continue;
-          var hitSide = s.combo[s.combo.length - 1];
-          if (prof.skills.checksGuard && !s.strike.ignoresGuardOnHitSide && v.monster.guard.indexOf(hitSide) >= 0) continue;
-          return s;
+          if (prof.skills.checksGuard && !sensible(s, v, f)) continue;
+          options.push(s);
+          weights.push(w);
+          total += w;
         }
-        return null;
+        if (options.length === 0) return null;
+        if (options.length === 1) return options[0];
+        var r = nextRandom(b) * total;
+        for (var i = 0; i < options.length; i++) if ((r -= weights[i]) < 0) return options[i];
+        return options[options.length - 1];
       }
       function choosePlainAttack(b, v) {
         var prof = b.profile;
@@ -798,7 +828,7 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         if (now < v.player.busyUntilMs) return wait(v.player.busyUntilMs);
         if (b.combo.length > 0) {
           // The game's combo is the last inputs it accepted; drop ours if it no longer matches or is too late.
-          var late = now - b.comboStartedAtMs > COMBAT.comboWindowMs - BOT_HUMAN.comboSafetyMs;
+          var late = now - b.comboStartedAtMs > comboWindowMs(f) - BOT_HUMAN.comboSafetyMs;
           if (late) b.combo = [];
         }
         if (b.combo.length > 0) {
@@ -823,7 +853,8 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
             command: inputCommand(s.combo[0]),
             why: 'combo',
             answersTellAtMs: null,
-            wakeAtMs: now
+            wakeAtMs: now,
+            skillId: s.id
           };
         }
         var target = choosePlainAttack(b, v);
@@ -912,22 +943,12 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         return Math.imul(seed ^ 0x5bd1e995, 0x27d4eb2d) + 0x165667b1 | 0;
       }
 
-      /** The earliest moment a fight timer can fire: used only to cut steps, never shown to the bot. */
-      function nextFightTimerMs(f) {
-        var t = f.monster.phaseUntilMs;
-        var w = f.monster.windup;
-        if (w && w.feintAtMs !== null && w.feintAtMs < t) t = w.feintAtMs;
-        if (f.player.dodge && f.player.dodge.untilMs < t) t = f.player.dodge.untilMs;
-        if (f.player.stunUntilMs > 0 && f.player.stunUntilMs < t) t = f.player.stunUntilMs;
-        return t;
-      }
-
       /** One whole fight played by a bot. Deterministic from the options. */
       function runBotFight(opts) {
-        var fightOptions = {
+        var fightOptions = _extends({}, opts.extra || {}, {
           seed: opts.seed,
           monsterId: opts.monsterId
-        };
+        });
         if (opts.skillRanks) fightOptions.skillRanks = opts.skillRanks;
         if (opts.perkRanks) fightOptions.perkRanks = opts.perkRanks;
         if (opts.tuning !== undefined) fightOptions.tuning = opts.tuning;
@@ -943,24 +964,26 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           if (d.command) {
             var _d$followsFeintAtMs;
             commands.push(d.command);
-            bot.log.push({
+            var rec = {
               atMs: now,
               command: d.command,
               answersTellAtMs: d.answersTellAtMs,
               why: d.why,
               followsFeintAtMs: (_d$followsFeintAtMs = d.followsFeintAtMs) != null ? _d$followsFeintAtMs : null
-            });
+            };
+            if (d.skillId) rec.skillId = d.skillId;
+            bot.log.push(rec);
             bot.nextGestureAtMs = now + gestureGapMs(bot);
           }
-          var next = Math.min(d.command ? bot.nextGestureAtMs : d.wakeAtMs, nextFightTimerMs(fight), nextPerceptionMs(bot), maxMs);
+          var next = Math.min(d.command ? bot.nextGestureAtMs : d.wakeAtMs, nextTimerMs(fight), nextPerceptionMs(bot), maxMs);
           if (!(next > now)) next = now + 1;
           var out = step(fight, commands, next - now);
           log.push({
             dtMs: next - now,
             commands: commands
           });
-          for (var _iterator4 = _createForOfIteratorHelperLoose(out), _step4; !(_step4 = _iterator4()).done;) {
-            var e = _step4.value;
+          for (var _iterator3 = _createForOfIteratorHelperLoose(out), _step3; !(_step3 = _iterator3()).done;) {
+            var e = _step3.value;
             events.push(e);
           }
           botObserve(bot, out);
@@ -1045,7 +1068,19 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
           skills: {
             useWhenStaggered: 0.1,
             useInNeutral: 0.02,
-            prefer: ['piercingThrust'],
+            // Mostly the easy one (three taps); the swipe combos now and then.
+            weights: {
+              piercingThrust: 1,
+              crossCut: 0.1,
+              risingMoon: 0.1,
+              shieldBreaker: 0.1,
+              whirlwind: 0.2,
+              bleedingEdge: 0.1,
+              ironWall: 0.1,
+              arcaneBlade: 0.1,
+              executioner: 0.1,
+              abyssBreaker: 0.2
+            },
             checksGuard: false
           }
         },
@@ -1085,7 +1120,19 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
           skills: {
             useWhenStaggered: 0.5,
             useInNeutral: 0.05,
-            prefer: ['piercingThrust', 'risingMoon'],
+            // Mostly the three taps; the swipe combos sometimes (tuned so the three MVP skills play as before).
+            weights: {
+              piercingThrust: 1,
+              risingMoon: 0.25,
+              crossCut: 0.15,
+              shieldBreaker: 0.3,
+              whirlwind: 0.3,
+              bleedingEdge: 0.3,
+              ironWall: 0.2,
+              arcaneBlade: 0.3,
+              executioner: 0.3,
+              abyssBreaker: 0.5
+            },
             checksGuard: false
           }
         },
@@ -1125,7 +1172,19 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
           skills: {
             useWhenStaggered: 0.95,
             useInNeutral: 0.1,
-            prefer: ['risingMoon', 'piercingThrust', 'crossCut'],
+            // Prefers the stun and the big single hits; uses everything it knows.
+            weights: {
+              risingMoon: 6,
+              piercingThrust: 1,
+              crossCut: 1,
+              shieldBreaker: 1,
+              whirlwind: 1,
+              bleedingEdge: 1,
+              ironWall: 0.5,
+              arcaneBlade: 1,
+              executioner: 6,
+              abyssBreaker: 6
+            },
             checksGuard: true
           }
         }
@@ -1211,6 +1270,18 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [{
+        build: 8,
+        date: '2026-12-08 20:45',
+        text: 'All ten skills work in fights now: Shield Breaker opens the guard, Whirlwind hits all sides, Bleeding Edge bleeds, Iron Wall blocks all for 3 s, and more. Every learned skill can be upgraded.'
+      }, {
+        build: 7,
+        date: '2026-12-08 20:45',
+        text: 'A real start: make your character (5 races), climb the Abyss floor by floor, earn EXP and gold, level up, spend points, learn skills. Lose and retry the floor with your EXP. Your game is saved.'
+      }, {
+        build: 6,
+        date: '2026-12-08 20:45',
+        text: 'Thin lines with arrows replace the circles; the attack line flashes red. Monsters swing claws, wings or weapons from the attack side. You are at the bottom with a sword that swings, blocks and flinches.'
+      }, {
         build: 5,
         date: '2026-12-08 20:05',
         text: 'Ten monsters, one per floor, the tenth a two-stage boss: pick any after a fight. Monsters hold a pose, then strike. Purple attacks must be dodged, white ones parried; blocks cost health and can break; feints.'
@@ -1263,6 +1334,7 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
     }],
     execute: function () {
       exports({
+        addGold: addGold,
         addWin: addWin,
         addXp: addXp,
         buyPerk: buyPerk,
@@ -1313,10 +1385,18 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
 
       // ---- creation ----
 
+      /** Control characters (line breaks, tabs...): never allowed in a name. */
+      var CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F]/;
+      /** Characters that draw nothing: spaces, zero-width marks, direction marks, fillers, variation selectors. */
+      var INVISIBLE_CHARS = /[\s\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\u2800\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF0-\uFFFB]/g;
+
+      /** The name trimmed, or null if it is empty, too long, has a control character or nothing visible. */
       function cleanName(name) {
         if (typeof name !== 'string') return null;
         var n = name.trim();
         if (n.length < 1 || Array.from(n).length > CHARACTER.nameMaxLength) return null;
+        if (CONTROL_CHARS.test(n)) return null;
+        if (n.replace(INVISIBLE_CHARS, '').length === 0) return null;
         return n;
       }
       function validIndex(v, count) {
@@ -1326,7 +1406,7 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
       /** A new level-1 character, or the first thing wrong with the choices. */
       function createCharacter(choices) {
         var name = cleanName(choices.name);
-        if (name === null) return fail('name must be 1 to ' + CHARACTER.nameMaxLength + ' characters');
+        if (name === null) return fail('name must be 1 to ' + CHARACTER.nameMaxLength + ' characters, at least one visible');
         if (!GENDERS.includes(choices.gender)) return fail('unknown gender');
         if (!Object.prototype.hasOwnProperty.call(RACES, choices.race)) return fail('unknown race');
         var appearance = {
@@ -1364,7 +1444,8 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
           perkPoints: 0,
           perks: perks,
           skills: unlockedSkills(1, {}),
-          highestFloorCleared: 0
+          highestFloorCleared: 0,
+          gold: 0
         });
       }
 
@@ -1445,6 +1526,14 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
         return Math.floor(Math.max(0, floor) / CHARACTER.bossEvery);
       }
 
+      /** Adds gold (a whole number >= 0; negative or broken amounts add nothing), up to CHARACTER.goldMax. */
+      function addGold(c, amount) {
+        var out = copyCharacter(c);
+        var n = Number.isFinite(amount) && amount > 0 ? Math.floor(amount) : 0;
+        out.gold = Math.min(CHARACTER.goldMax, out.gold + n);
+        return out;
+      }
+
       // ---- points: earned and spent (save.ts checks the same sums) ----
 
       function statPointsEarned(level) {
@@ -1518,7 +1607,8 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
 
       // ---- what a fight needs ----
 
-      /** Everything about the character that a fight uses. Keys not yet read by createFight are listed in USE.md. */
+      /** Everything about the character that a fight uses; createFight reads every key (poisonImmune has no
+       * monster to act against yet; strikeGapMs is for display). */
       /** Turns a character into the inputs of createFight; pass with `{ seed, monsterId, ...toFightOptions(c) }`. */
       function toFightOptions(c) {
         var race = RACES[c.race];
@@ -1551,7 +1641,8 @@ System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHel
           rageBelowHpShare: race.rageBelowHpShare,
           rageDamageBonus: race.rageDamageBonus,
           combatHpRegenPerSec: race.combatHpRegenPerSec,
-          poisonImmune: race.poisonImmune
+          poisonImmune: race.poisonImmune,
+          coldDamageTakenScale: race.coldDamageTakenScale
         };
       }
       cclegacy._RF.pop();
@@ -1594,12 +1685,18 @@ System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHe
         human: _extends({}, PLAIN, {
           id: 'human',
           name: 'Human',
+          perkText: '+10% EXP and gold from all sources',
+          weaknessText: 'No special resistances',
+          styleText: 'All-rounder, best for beginners',
           xpScale: 1.1,
           goldScale: 1.1
         }),
         orc: _extends({}, PLAIN, {
           id: 'orc',
           name: 'Orc',
+          perkText: '+15% max HP; "Rage": +damage when below 30% HP',
+          weaknessText: '-10% stamina regen',
+          styleText: 'Heavy hitter, tanky',
           maxHpScale: 1.15,
           rageBelowHpShare: 0.3,
           rageDamageBonus: 0.2 /* agent */,
@@ -1608,6 +1705,9 @@ System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHe
         elf: _extends({}, PLAIN, {
           id: 'elf',
           name: 'Elf',
+          perkText: '+10% dodge window; faster magic recharge',
+          weaknessText: '-10% max HP',
+          styleText: 'Fast, precise, magic',
           dodgeScale: 1.1,
           magicRechargeScale: 0.9 /* agent */,
           maxHpScale: 0.9
@@ -1615,6 +1715,9 @@ System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHe
         lizardfolk: _extends({}, PLAIN, {
           id: 'lizardfolk',
           name: 'Lizardfolk',
+          perkText: 'Immune to poison; slow HP regen in combat',
+          weaknessText: 'Takes more damage on cold floors',
+          styleText: 'Survivor, long runs',
           poisonImmune: true,
           combatHpRegenPerSec: 0.5 /* agent */,
           coldDamageTakenScale: 1.15 /* agent */
@@ -1623,6 +1726,9 @@ System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHe
         dwarf: _extends({}, PLAIN, {
           id: 'dwarf',
           name: 'Dwarf',
+          perkText: '+15% armor; +20% treasure/material find',
+          weaknessText: 'Slower dodge',
+          styleText: 'Defensive, treasure hunter',
           armorScale: 1.15,
           findScale: 1.2,
           dodgeScale: 0.9 /* agent */
@@ -1678,40 +1784,83 @@ System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHe
         },
 
         /** outline: skills upgrade "max 5". */
-        skillMaxRank: 5
+        skillMaxRank: 5,
+        /** Most gold a save may hold (agent: a ceiling so a broken save cannot hold absurd numbers). */
+        goldMax: 999999999
       });
 
-      /** outline section 3.3: the level each skill unlocks at (rank 1, free). Ids of the first three match data/skills.ts. */
+      /** outline section 3.3: each skill, the level it unlocks at (rank 1, free), and the table's words for the
+       * character page. Ids of the first three match data/skills.ts (the only ones a fight knows yet). */
       var SKILL_UNLOCKS = exports('SKILL_UNLOCKS', [{
         id: 'crossCut',
-        level: 3
+        level: 3,
+        name: 'Cross Cut',
+        combo: '← → ↓',
+        effect: 'Heavy slash, ignores 1 guard direction',
+        upgrade: '+15% damage/rank'
       }, {
         id: 'piercingThrust',
-        level: 5
+        level: 5,
+        name: 'Piercing Thrust',
+        combo: '● ● ●',
+        effect: '3 fast stabs, high crit',
+        upgrade: '+5% crit/rank'
       }, {
         id: 'risingMoon',
-        level: 8
+        level: 8,
+        name: 'Rising Moon',
+        combo: '↙ ↘ ↑',
+        effect: 'Launch strike, stuns 1 s',
+        upgrade: '+0.3 s stun/rank'
       }, {
         id: 'shieldBreaker',
-        level: 12
+        level: 12,
+        name: 'Shield Breaker',
+        combo: '↑ ↑ ↓',
+        effect: 'Removes 2 guard directions for 3 s',
+        upgrade: '+1 s/rank'
       }, {
         id: 'whirlwind',
-        level: 18
+        level: 18,
+        name: 'Whirlwind',
+        combo: '← ↑ →',
+        effect: 'Hits all 8 sides at once',
+        upgrade: '+10% damage/rank'
       }, {
         id: 'bleedingEdge',
-        level: 25
+        level: 25,
+        name: 'Bleeding Edge',
+        combo: '↗ ↙ ●',
+        effect: 'Bleed damage over 5 s',
+        upgrade: '+bleed/rank'
       }, {
         id: 'ironWall',
-        level: 30
+        level: 30,
+        name: 'Iron Wall',
+        combo: '↓ ↓ ●',
+        effect: '3 s perfect block on all sides',
+        upgrade: '+0.5 s/rank'
       }, {
         id: 'arcaneBlade',
-        level: 40
+        level: 40,
+        name: 'Arcane Blade',
+        combo: '↖ ↗ ●',
+        effect: 'Magic damage (scales with INT)',
+        upgrade: '+INT scaling'
       }, {
         id: 'executioner',
-        level: 60
+        level: 60,
+        name: 'Executioner',
+        combo: '↓ ● ↑',
+        effect: 'Huge damage to enemies below 25% HP',
+        upgrade: '+threshold'
       }, {
         id: 'abyssBreaker',
-        level: 90
+        level: 90,
+        name: 'Abyss Breaker',
+        combo: '← → ●',
+        effect: 'Ultimate: big damage, 1 per fight',
+        upgrade: '+damage'
       }]);
 
       /**
@@ -1721,8 +1870,436 @@ System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHe
        */
       var PERK_COST_PER_RANK = exports('PERK_COST_PER_RANK', 1); // agent
 
-      /** Save format version written by core/save.ts. Raise it with a migration when the Character shape changes. */
-      var SAVE_VERSION = exports('SAVE_VERSION', 1);
+      /** Save format version written by core/save.ts. Raise it with a migration when the Character shape changes.
+       * 1: first; 2: gold (2026-12-08). */
+      var SAVE_VERSION = exports('SAVE_VERSION', 2);
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/charsheet-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './combat2.ts', './character2.ts', './combat.ts', './skills.ts', './tuning.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, toFightOptions, PERK_IDS, spendStat, buyPerk, upgradeSkill, playerStrikeGapMs, STAT_IDS, PERK_COST_PER_RANK, CHARACTER, SKILL_UNLOCKS, PERKS, SKILLS, DEFAULT_TUNING;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      toFightOptions = module.toFightOptions;
+      PERK_IDS = module.PERK_IDS;
+      spendStat = module.spendStat;
+      buyPerk = module.buyPerk;
+      upgradeSkill = module.upgradeSkill;
+    }, function (module) {
+      playerStrikeGapMs = module.playerStrikeGapMs;
+    }, function (module) {
+      STAT_IDS = module.STAT_IDS;
+      PERK_COST_PER_RANK = module.PERK_COST_PER_RANK;
+      CHARACTER = module.CHARACTER;
+      SKILL_UNLOCKS = module.SKILL_UNLOCKS;
+    }, function (module) {
+      PERKS = module.PERKS;
+    }, function (module) {
+      SKILLS = module.SKILLS;
+    }, function (module) {
+      DEFAULT_TUNING = module.DEFAULT_TUNING;
+    }],
+    execute: function () {
+      exports({
+        applySheetAction: applySheetAction,
+        sheet: sheet
+      });
+      cclegacy._RF.push({}, "4d812XoUJ9I3ItyOHfR+KRQ", "charsheet-model", undefined);
+      var pct = function pct(x) {
+        return Math.round(x * 1000) / 10 + '%';
+      };
+      function statDetail(stat) {
+        var p = CHARACTER.perStat;
+        switch (stat) {
+          case 'str':
+            return 'Slash damage: +' + pct(p.strSlashDamage) + ' per point';
+          case 'agi':
+            return 'Stab damage +' + pct(p.agiStabDamage) + ', crit chance +' + pct(p.agiCritChance) + ' per point';
+          case 'vit':
+            return 'Max HP: +' + p.vitMaxHp + ' per point';
+          case 'end':
+            return 'Stamina: +' + p.endMaxStamina + ' per point';
+          case 'int':
+            return 'Skill damage: +' + pct(p.intSkillDamage) + ' per point';
+        }
+      }
+
+      /** Skills a fight can use today (data/skills.ts); the others are shown but cannot be upgraded yet. */
+      function inFights(id) {
+        return SKILLS.some(function (s) {
+          return s.id === id;
+        });
+      }
+      function sheet(c) {
+        var fo = toFightOptions(c);
+        var stats = STAT_IDS.map(function (stat) {
+          return {
+            action: {
+              kind: 'stat',
+              stat: stat
+            },
+            title: stat.toUpperCase() + ' ' + c.stats[stat],
+            detail: statDetail(stat),
+            button: '+1',
+            enabled: c.statPoints > 0
+          };
+        });
+        var perks = PERK_IDS.map(function (perk) {
+          var _playerStrikeGapMs, _playerStrikeGapMs2;
+          var def = PERKS[perk];
+          var rank = c.perks[perk];
+          var now = playerStrikeGapMs(DEFAULT_TUNING, (_playerStrikeGapMs = {}, _playerStrikeGapMs[perk] = rank, _playerStrikeGapMs));
+          var next = playerStrikeGapMs(DEFAULT_TUNING, (_playerStrikeGapMs2 = {}, _playerStrikeGapMs2[perk] = Math.min(def.maxRank, rank + 1), _playerStrikeGapMs2));
+          var max = rank >= def.maxRank;
+          return {
+            action: {
+              kind: 'perk',
+              perk: perk
+            },
+            title: def.name + ' ' + rank + ' / ' + def.maxRank,
+            detail: 'Strike gap ' + (now / 1000).toFixed(2) + ' s' + (max ? ' (max)' : ' -> ' + (next / 1000).toFixed(2) + ' s next rank') + ' · ' + PERK_COST_PER_RANK + ' perk point',
+            button: max ? 'Max' : 'Buy',
+            enabled: !max && c.perkPoints >= PERK_COST_PER_RANK
+          };
+        });
+        var skills = [];
+        for (var _iterator = _createForOfIteratorHelperLoose(SKILL_UNLOCKS), _step; !(_step = _iterator()).done;) {
+          var u = _step.value;
+          var rank = c.skills[u.id];
+          if (rank) {
+            var fight = inFights(u.id);
+            var max = rank >= CHARACTER.skillMaxRank;
+            skills.push({
+              action: {
+                kind: 'skill',
+                id: u.id
+              },
+              title: u.name + ' ' + u.combo + '  rank ' + rank + ' / ' + CHARACTER.skillMaxRank,
+              detail: u.effect + ' · upgrade: ' + u.upgrade + (fight ? '' : ' (not in fights yet)'),
+              button: max ? 'Max' : fight ? 'Upgrade' : '',
+              enabled: fight && !max && c.perkPoints >= 1
+            });
+          } else {
+            // Only the next locked skill is listed, so the page stays one screen.
+            skills.push({
+              action: null,
+              title: u.name + ' ' + u.combo + '  unlocks at level ' + u.level,
+              detail: u.effect,
+              button: '',
+              enabled: false
+            });
+            break;
+          }
+        }
+        return {
+          header: c.name + ' · level ' + c.level + ' · HP ' + fo.maxHp + ' · Stamina ' + fo.maxStamina,
+          pointsLine: c.statPoints + ' stat point' + (c.statPoints === 1 ? '' : 's') + ' · ' + c.perkPoints + ' perk point' + (c.perkPoints === 1 ? '' : 's'),
+          stats: stats,
+          perks: perks,
+          skills: skills
+        };
+      }
+
+      /** Presses one row's button: the character core decides; a disabled row is refused here too. */
+      function applySheetAction(c, a) {
+        if (a.kind === 'stat') return spendStat(c, a.stat, 1);
+        if (a.kind === 'perk') return buyPerk(c, a.perk);
+        if (!inFights(a.id)) return {
+          ok: false,
+          reason: 'skill not in fights yet'
+        };
+        return upgradeSkill(c, a.id);
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './ui-page.ts', './charsheet-model.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, UI, UiPage, applySheetAction, sheet;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      UI = module.UI;
+      UiPage = module.UiPage;
+    }, function (module) {
+      applySheetAction = module.applySheetAction;
+      sheet = module.sheet;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "2871d20p3xG2pWSJSbOtOzD", "charsheet-page", undefined); // The character page: spend stat points on the five stats, perk points on Quick Hands and skill ranks; each
+      var ROW = 78;
+      var CharSheetPage = exports('CharSheetPage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(CharSheetPage, _UiPage);
+        function CharSheetPage(c, on, notice) {
+          var _this;
+          if (notice === void 0) {
+            notice = '';
+          }
+          _this = _UiPage.call(this) || this;
+          _this.c = c;
+          _this.on = on;
+          _this.notice = notice;
+          return _this;
+        }
+
+        /** Debug handle for browser checks. */
+        var _proto = CharSheetPage.prototype;
+        _proto.press = function press(a) {
+          var r = applySheetAction(this.c, a);
+          if (!r.ok) return false;
+          this.c = r.value;
+          this.notice = this.on.changed(this.c) ? '' : 'Could not save on this device.';
+          this.refresh();
+          return true;
+        };
+        _proto.build = function build() {
+          var _this2 = this;
+          var s = sheet(this.c);
+          this.label(s.header, 26, 0, 615, UI.text);
+          this.label(s.pointsLine, 28, 0, 572, UI.gold);
+          var y = 515;
+          this.leftLabel('Stats (1 stat point each)', 24, -350, y, UI.dim);
+          y -= 50;
+          for (var _iterator = _createForOfIteratorHelperLoose(s.stats), _step; !(_step = _iterator()).done;) {
+            var r = _step.value;
+            this.row(r, y);
+            y -= ROW;
+          }
+          y += 18;
+          this.leftLabel('Perks', 24, -350, y, UI.dim);
+          y -= 50;
+          for (var _iterator2 = _createForOfIteratorHelperLoose(s.perks), _step2; !(_step2 = _iterator2()).done;) {
+            var _r = _step2.value;
+            this.row(_r, y);
+            y -= ROW;
+          }
+          y += 18;
+          this.leftLabel('Skills (unlock by level; 1 perk point per rank)', 24, -350, y, UI.dim);
+          y -= 50;
+          for (var _iterator3 = _createForOfIteratorHelperLoose(s.skills), _step3; !(_step3 = _iterator3()).done;) {
+            var _r2 = _step3.value;
+            this.row(_r2, y);
+            y -= ROW;
+          }
+          if (this.notice) this.label(this.notice, 22, 0, -470, UI.red);
+          this.button(0, -545, 300, 80, 'Back', function () {
+            return _this2.on.back();
+          }, {
+            primary: true
+          });
+        };
+        _proto.row = function row(r, y) {
+          var _this3 = this;
+          this.leftLabel(r.title, 26, -350, y + 12, UI.text);
+          this.leftLabel(r.detail, 18, -350, y - 18, UI.dim);
+          if (r.button && r.action) {
+            var a = r.action;
+            this.button(290, y, 130, 58, r.button, function () {
+              return _this3.press(a);
+            }, {
+              enabled: r.enabled,
+              size: 24
+            });
+          }
+        };
+        _createClass(CharSheetPage, [{
+          key: "character",
+          get: function get() {
+            return this.c;
+          }
+        }]);
+        return CharSheetPage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/climb.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "4baa6Osz9JHTZr9TxkYsCeP", "climb", undefined); // How a simulated player climbs the floors (core/climb.ts): how it spends points, when it goes back a floor
+      // for EXP, and when it counts as stuck. EVERY number here is an agent's guess at a "sensible" player, used
+      // only by the balance tools; nothing in the game reads it.
+      var CLIMB = exports('CLIMB', {
+        /** Stat points go round this list, one at a time. */
+        statOrder: ['vit', 'str', 'agi'],
+        /** Perk points: Quick Hands first (a shorter strike gap), then the known skills, lowest rank first. */
+        perkFirst: 'quickHands',
+        /** After this many losses in a row on a floor, play the floor below once for EXP, then try again. */
+        grindAfterLosses: 3,
+        /** A floor that took this many fights (tries + grinding) without a win counts as "stuck". */
+        stuckAfterFights: 60,
+        /** Floors climbed by default. */
+        floors: 10
+      });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/climb2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './bots.ts', './character.ts', './climb.ts', './combat.ts', './floors2.ts', './rng.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, runBotFight, spendStat, statPointsSpent, buyPerk, upgradeSkill, createCharacter, toFightOptions, CLIMB, PERKS, nextFloor, floorFightOptions, applyFloorResult, seedRng, nextInt;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      runBotFight = module.runBotFight;
+    }, function (module) {
+      spendStat = module.spendStat;
+      statPointsSpent = module.statPointsSpent;
+      buyPerk = module.buyPerk;
+      upgradeSkill = module.upgradeSkill;
+      createCharacter = module.createCharacter;
+      toFightOptions = module.toFightOptions;
+    }, function (module) {
+      CLIMB = module.CLIMB;
+    }, function (module) {
+      PERKS = module.PERKS;
+    }, function (module) {
+      nextFloor = module.nextFloor;
+      floorFightOptions = module.floorFightOptions;
+      applyFloorResult = module.applyFloorResult;
+    }, function (module) {
+      seedRng = module.seedRng;
+      nextInt = module.nextInt;
+    }],
+    execute: function () {
+      exports({
+        runClimb: runClimb,
+        spendSensibly: spendSensibly
+      });
+      cclegacy._RF.push({}, "d22faf2NclPc4FZ+knfYVYc", "climb", undefined);
+      /** Spends every point the sensible way (data/climb.ts). Pure. */
+      function spendSensibly(c) {
+        var out = c;
+        while (out.statPoints > 0) {
+          var r = spendStat(out, CLIMB.statOrder[statPointsSpent(out.stats) % CLIMB.statOrder.length], 1);
+          if (!r.ok) break;
+          out = r.value;
+        }
+        while (out.perkPoints > 0) {
+          var first = CLIMB.perkFirst;
+          if (PERKS[first] && out.perks[first] < PERKS[first].maxRank) {
+            var _r = buyPerk(out, first);
+            if (_r.ok) {
+              out = _r.value;
+              continue;
+            }
+          }
+          var known = Object.keys(out.skills).sort(function (a, b) {
+            return out.skills[a] - out.skills[b];
+          });
+          var done = false;
+          for (var _iterator = _createForOfIteratorHelperLoose(known), _step; !(_step = _iterator()).done;) {
+            var id = _step.value;
+            var _r2 = upgradeSkill(out, id);
+            if (_r2.ok) {
+              out = _r2.value;
+              done = true;
+              break;
+            }
+          }
+          if (!done) break;
+        }
+        return out;
+      }
+      function runClimb(opts) {
+        var made = createCharacter({
+          name: 'Bot',
+          gender: 'male',
+          race: opts.race || 'human'
+        });
+        if (!made.ok) throw new Error(made.reason);
+        var c = made.value;
+        var target = opts.floors || CLIMB.floors;
+        var rng = {
+          rng: seedRng(opts.seed)
+        };
+        var floors = [];
+        var fights = 0;
+        var fightMs = 0;
+        var stuckAt = null;
+        var fight = function fight(floor) {
+          var extra = _extends({}, toFightOptions(c), floorFightOptions(floor));
+          var r = runBotFight({
+            seed: nextInt(rng, 1, 0x7ffffffe),
+            monsterId: extra.monsterId,
+            profile: opts.profile,
+            skillRanks: extra.skillRanks,
+            perkRanks: extra.perkRanks,
+            tuning: opts.tuning,
+            speed: opts.speed,
+            extra: extra
+          });
+          fights++;
+          fightMs += r.timeMs;
+          var won = r.winner === 'player';
+          var out = applyFloorResult(c, floor, won);
+          if (!out.ok) throw new Error(out.reason);
+          c = spendSensibly(out.value.character);
+          return won;
+        };
+        while (c.highestFloorCleared < target) {
+          var floor = nextFloor(c);
+          var line = {
+            floor: floor,
+            tries: 0,
+            grindFights: 0,
+            cleared: false,
+            level: c.level
+          };
+          var lossesInRow = 0;
+          while (true) {
+            line.level = c.level;
+            line.tries++;
+            if (fight(floor)) {
+              line.cleared = true;
+              break;
+            }
+            lossesInRow++;
+            if (line.tries + line.grindFights >= CLIMB.stuckAfterFights) break;
+            if (lossesInRow >= CLIMB.grindAfterLosses && floor > 1) {
+              fight(floor - 1);
+              line.grindFights++;
+              lossesInRow = 0;
+            }
+          }
+          floors.push(line);
+          if (!line.cleared) {
+            stuckAt = floor;
+            break;
+          }
+        }
+        return {
+          profile: opts.profile,
+          reached: c.highestFloorCleared,
+          stuckAt: stuckAt,
+          fights: fights,
+          fightMs: fightMs,
+          floors: floors,
+          character: c
+        };
+      }
       cclegacy._RF.pop();
     }
   };
@@ -1829,7 +2406,12 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
           stab: {
             damage: 8,
             critChance: 0.25
-          } // agent: "fast, low stamina, high crit" (outline)
+          },
+          // agent: "fast, low stamina, high crit" (outline)
+          magic: {
+            damage: 12,
+            critChance: 0
+          } // agent: skill-only (Arcane Blade); STR/AGI do not raise it, INT does
         },
 
         critMultiplier: 1.75,
@@ -1851,7 +2433,11 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
 
         dodgeMs: 350,
         // agent: hits landing during this time miss
-        comboWindowMs: 1500 // outline: "three inputs in a row (within 1.5 s)"
+        comboWindowMs: 1500,
+        // outline: "three inputs in a row (within 1.5 s)"
+        /** The window grows with a longer strike gap (outline 3.4: "if the gap is longer, the combo window must grow
+         * with it"): window = max(comboWindowMs, 2 gaps + this). 100 = the room Eric's numbers leave (1.5 - 2 x 0.7 s). */
+        comboGapRoomMs: 100 // agent
       });
 
       /**
@@ -1929,7 +2515,7 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
 });
 
 System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat.ts', './skills.ts', './tuning.ts', './monster.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, COMBAT, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, monsterType, startGap, onPlayerStrike, checkStage, feintSwitch, currentStage, gapEnd, gapMiddle, attackById, restoreGuardAfterAttack, afterAttack, seedRng, nextRandom;
+  var _createForOfIteratorHelperLoose, cclegacy, COMBAT, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, monsterType, startGap, checkStage, onPlayerStrike, setGuard, feintSwitch, currentStage, gapEnd, gapMiddle, attackById, restoreGuardAfterAttack, afterAttack, naturalGuard, seedRng, nextRandom;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -1946,8 +2532,9 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
     }, function (module) {
       monsterType = module.monsterType;
       startGap = module.startGap;
-      onPlayerStrike = module.onPlayerStrike;
       checkStage = module.checkStage;
+      onPlayerStrike = module.onPlayerStrike;
+      setGuard = module.setGuard;
       feintSwitch = module.feintSwitch;
       currentStage = module.currentStage;
       gapEnd = module.gapEnd;
@@ -1955,18 +2542,62 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
       attackById = module.attackById;
       restoreGuardAfterAttack = module.restoreGuardAfterAttack;
       afterAttack = module.afterAttack;
+      naturalGuard = module.naturalGuard;
     }, function (module) {
       seedRng = module.seedRng;
       nextRandom = module.nextRandom;
     }],
     execute: function () {
       exports({
+        comboWindowMs: comboWindowMs,
         createFight: createFight,
+        nextTimerMs: nextTimerMs,
         playerStrikeGapMs: playerStrikeGapMs,
         replayFight: replayFight,
+        skillUsable: skillUsable,
         step: step
       });
       cclegacy._RF.push({}, "a4d30RzX1hAyJQ/C3zkrquI", "combat", undefined);
+      /** A number option, or its default when missing or not a finite number. */
+      function opt(v, dflt) {
+        return typeof v === 'number' && isFinite(v) ? v : dflt;
+      }
+
+      /** The fighter's resolved numbers for this fight (types.ts PlayerMods). */
+      function playerMods(opts) {
+        var env = opts.environment || {};
+        return {
+          slashDamageScale: opt(opts.slashDamageScale, 1),
+          stabDamageScale: opt(opts.stabDamageScale, 1),
+          skillDamageScale: opt(opts.skillDamageScale, 1),
+          critChanceBonus: opt(opts.critChanceBonus, 0),
+          staminaRegenScale: opt(opts.staminaRegenScale, 1) * opt(env.staminaRegenScale, 1),
+          staminaCostScale: opt(env.staminaCostScale, 1),
+          dodgeMs: Math.max(1, Math.round(COMBAT.dodgeMs * opt(opts.dodgeScale, 1) * opt(env.dodgeScale, 1))),
+          rageBelowHpShare: opt(opts.rageBelowHpShare, 0),
+          rageDamageBonus: opt(opts.rageDamageBonus, 0),
+          damageTakenScale: env.cold ? opt(opts.coldDamageTakenScale, 1) : 1
+        };
+      }
+
+      /** HP per second regen minus loss -> a whole-HP timer (null when they cancel out or are both 0). */
+      function hpTick(opts) {
+        var net = opt(opts.combatHpRegenPerSec, 0) - opt(opts.environment ? opts.environment.hpLossPerSec : undefined, 0);
+        if (!(Math.abs(net) > 0)) return null;
+        var everyMs = Math.max(1, Math.round(1000 / Math.abs(net)));
+        return {
+          everyMs: everyMs,
+          delta: net > 0 ? 1 : -1,
+          nextAtMs: everyMs
+        };
+      }
+
+      /** A stamina cost of this fight: the base x the floor's cost scale, rounded. */
+      function cost(f, base) {
+        var s = f.player.mods.staminaCostScale;
+        return s === 1 ? base : Math.round(base * s);
+      }
+
       /** The player's strike gap: the tuning's level-1 gap, shortened by Quick Hands ranks, never under its floor. */
       function playerStrikeGapMs(tuning, perkRanks) {
         var q = PERKS.quickHands;
@@ -1991,6 +2622,10 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           perkRanks[_id] = opts.perkRanks[_id];
         }
         var tuning = resolveTuning(opts.tuning);
+        var maxHp = Math.max(1, Math.round(opt(opts.maxHp, COMBAT.player.maxHp)));
+        var maxStamina = Math.max(1, Math.round(opt(opts.maxStamina, COMBAT.player.maxStamina)));
+        var ms = opts.monster || {};
+        var monsterHp = Math.max(1, Math.round(type.maxHp * opt(ms.hpScale, 1)));
         var f = {
           timeMs: 0,
           seed: opts.seed,
@@ -1998,10 +2633,10 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           winner: null,
           tuning: tuning,
           player: {
-            hp: COMBAT.player.maxHp,
-            maxHp: COMBAT.player.maxHp,
-            stamina: COMBAT.player.maxStamina,
-            maxStamina: COMBAT.player.maxStamina,
+            hp: maxHp,
+            maxHp: maxHp,
+            stamina: maxStamina,
+            maxStamina: maxStamina,
             block: null,
             dodge: null,
             busyUntilMs: 0,
@@ -2010,12 +2645,16 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             skillRanks: skillRanks,
             perkRanks: perkRanks,
             strikeGapMs: playerStrikeGapMs(tuning, perkRanks),
-            stunUntilMs: 0
+            stunUntilMs: 0,
+            mods: playerMods(opts),
+            hpTick: hpTick(opts),
+            skillUses: {},
+            wallUntilMs: 0
           },
           monster: {
             typeId: type.id,
-            hp: type.maxHp,
-            maxHp: type.maxHp,
+            hp: monsterHp,
+            maxHp: monsterHp,
             stage: 0,
             guard: type.stages[0].guardSets[0].slice(),
             guardSetIndex: 0,
@@ -2023,7 +2662,11 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             phaseUntilMs: 0,
             gapRestMs: 0,
             windup: null,
-            repeat: null
+            repeat: null,
+            level: Math.max(1, opt(ms.level, type.level)),
+            damageScale: opt(ms.damageScale, 1),
+            bleed: null,
+            guardStrip: null
           }
         };
         startGap(f);
@@ -2108,14 +2751,13 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
               if (skill) {
                 endBlock(f, events, 'attack');
                 fireSkill(f, skill, input, events);
-                if (!f.winner) onPlayerStrike(f, input, guardedFor(f, input, skill.strike.ignoresGuardOnHitSide), events);
                 if (!f.winner) checkStage(f, events);
                 return;
               }
-              var cost = COMBAT.staminaCost[c.kind];
-              if (p.stamina < cost) return refuse(f, events, c.kind, 'noStamina');
+              var price = cost(f, COMBAT.staminaCost[c.kind]);
+              if (p.stamina < price) return refuse(f, events, c.kind, 'noStamina');
               endBlock(f, events, 'attack');
-              p.stamina -= cost;
+              p.stamina -= price;
               p.lastActionAtMs = now;
               p.busyUntilMs = now + p.strikeGapMs;
               p.combo.push({
@@ -2158,14 +2800,14 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           case 'dodge':
             {
               if (p.dodge) return refuse(f, events, c.kind, 'dodging');
-              if (p.stamina < COMBAT.staminaCost.dodge) return refuse(f, events, c.kind, 'noStamina');
+              if (p.stamina < cost(f, COMBAT.staminaCost.dodge)) return refuse(f, events, c.kind, 'noStamina');
               endBlock(f, events, 'dodge');
-              p.stamina -= COMBAT.staminaCost.dodge;
+              p.stamina -= cost(f, COMBAT.staminaCost.dodge);
               p.lastActionAtMs = now;
               p.combo = [];
               p.dodge = {
                 side: c.side,
-                untilMs: now + COMBAT.dodgeMs
+                untilMs: now + p.mods.dodgeMs
               };
               events.push({
                 type: 'dodgeStart',
@@ -2189,6 +2831,19 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         return n;
       }
 
+      /**
+       * The combo window of this fight for a combo of `length` inputs: the outline's 1.5 s, grown when the strike
+       * gap is longer so the inputs always fit with COMBAT.comboGapRoomMs to spare (outline 3.4). The first input
+       * may come at most this long before the last.
+       */
+      function comboWindowMs(f, length) {
+        if (length === void 0) {
+          length = longestCombo();
+        }
+        var need = Math.max(0, length - 1) * f.player.strikeGapMs + COMBAT.comboGapRoomMs;
+        return need > COMBAT.comboWindowMs ? need : COMBAT.comboWindowMs;
+      }
+
       /** Keeps only the inputs that could still start a combo. */
       function trimCombo(f) {
         var keep = longestCombo();
@@ -2200,49 +2855,142 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         return r > s.maxRank ? s.maxRank : r;
       }
 
-      /** The skill this input would complete now, if unlocked, in time and affordable. */
+      /** True if this skill can fire now: known (rank >= 1), affordable, and not used up for this fight. */
+      function skillUsable(f, s) {
+        if (skillRank(f, s) <= 0) return false;
+        if (f.player.stamina < cost(f, s.staminaCost)) return false;
+        var limit = s.usesPerFight || 0;
+        return !(limit > 0 && (f.player.skillUses[s.id] || 0) >= limit);
+      }
+
+      /**
+       * The skill this input would complete now: the recent inputs plus this one end with its combo, the first of
+       * them within the combo window, and it is usable. Several can match only if one combo ends another (a
+       * longer one ending with a shorter one): the longest usable match wins, then the first in SKILLS. A fired
+       * skill clears the inputs, so they never count toward the next skill.
+       */
       function matchSkill(f, input) {
         var p = f.player;
         var now = f.timeMs;
+        var best = null;
         for (var _iterator5 = _createForOfIteratorHelperLoose(SKILLS), _step5; !(_step5 = _iterator5()).done;) {
           var s = _step5.value;
-          if (skillRank(f, s) <= 0) continue;
           var n = s.combo.length;
+          if (best && n <= best.combo.length) continue;
           if (p.combo.length < n - 1) continue;
           var prev = p.combo.slice(p.combo.length - (n - 1));
           var same = s.combo[n - 1] === input;
           for (var i = 0; same && i < n - 1; i++) same = prev[i].input === s.combo[i];
           if (!same) continue;
           var firstAt = n > 1 ? prev[0].atMs : now;
-          if (now - firstAt > COMBAT.comboWindowMs) continue;
-          if (p.stamina < s.staminaCost) continue;
-          return s;
+          if (now - firstAt > comboWindowMs(f, n)) continue;
+          if (!skillUsable(f, s)) continue;
+          best = s;
         }
-        return null;
+        return best;
       }
+      function immune(f, effect) {
+        var list = monsterType(f.monster.typeId).immune;
+        return !!list && list.indexOf(effect) >= 0;
+      }
+      var ALL_DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
       function fireSkill(f, s, input, events) {
         var p = f.player;
+        var m = f.monster;
         var now = f.timeMs;
         var rank = skillRank(f, s);
         var k = s.strike;
-        p.stamina -= s.staminaCost;
+        var fx = s.effects || {};
+        var up = rank - 1;
+        p.stamina -= cost(f, s.staminaCost);
         p.lastActionAtMs = now;
         p.busyUntilMs = now + Math.max(p.strikeGapMs, s.recoveryMs);
         p.combo = [];
+        p.skillUses[s.id] = (p.skillUses[s.id] || 0) + 1;
         events.push({
           type: 'skillFired',
           atMs: now,
           skillId: s.id,
           rank: rank
         });
-        var mult = k.damageMult + k.damageMultPerRank * (rank - 1);
-        var critBonus = k.critBonus + k.critBonusPerRank * (rank - 1);
-        var landedOpen = false;
-        for (var i = 0; i < k.hits && !f.winner; i++) {
-          if (strike(f, k.attack, input, mult, critBonus, k.ignoresGuardOnHitSide, s.id, events)) landedOpen = true;
+
+        // The guard strip comes before the hits, so it can open the side the skill strikes.
+        if (fx.guardStrip) {
+          if (immune(f, 'guardStrip')) events.push({
+            type: 'skillImmune',
+            atMs: now,
+            effect: 'guardStrip',
+            skillId: s.id
+          });else {
+            var g = fx.guardStrip;
+            m.guardStrip = {
+              sides: g.sides,
+              first: input,
+              untilMs: now + g.ms + g.msPerRank * up
+            };
+            events.push({
+              type: 'skillEffect',
+              atMs: now,
+              effect: 'guardStrip',
+              skillId: s.id,
+              untilMs: m.guardStrip.untilMs
+            });
+            if (m.guard.length > 0) setGuard(f, m.guard, 'skill', events);
+          }
         }
-        var stunMs = k.stunMs + k.stunMsPerRank * (rank - 1);
-        if (!f.winner && stunMs > 0 && (landedOpen || !k.stunNeedsOpenHit)) stagger(f, stunMs, 'skill', events);
+        var intoGuard = k.hits > 0 && guardedFor(f, input, k.ignoresGuardOnHitSide);
+        var mult = k.damageMult + k.damageMultPerRank * up;
+        if (k.execute && m.hp <= (k.execute.belowHpShare + k.execute.belowHpSharePerRank * up) * m.maxHp) mult *= k.execute.damageMult;
+        var critBonus = k.critBonus + k.critBonusPerRank * up;
+        var skillScale = 1 + (p.mods.skillDamageScale - 1) * ((k.intWeight === undefined ? 1 : k.intWeight) + (k.intWeightPerRank || 0) * up);
+        var sides = k.allSides ? ALL_DIRS : [input];
+        var landedOpen = false;
+        for (var _iterator6 = _createForOfIteratorHelperLoose(sides), _step6; !(_step6 = _iterator6()).done;) {
+          var side = _step6.value;
+          for (var i = 0; i < k.hits && !f.winner; i++) {
+            if (strike(f, k.attack, side, mult, critBonus, k.ignoresGuardOnHitSide, s.id, events, skillScale)) landedOpen = true;
+          }
+        }
+        if (f.winner) return;
+        if (fx.bleed && landedOpen) {
+          if (immune(f, 'bleed')) events.push({
+            type: 'skillImmune',
+            atMs: now,
+            effect: 'bleed',
+            skillId: s.id
+          });else {
+            var b = fx.bleed;
+            var damage = Math.max(1, Math.round(COMBAT.attack[k.attack].damage * (b.damageMult + b.damageMultPerRank * up) * f.tuning.playerDamageScale * hitScale(f, k.attack, skillScale)));
+            m.bleed = {
+              damage: damage,
+              everyMs: b.everyMs,
+              nextAtMs: now + b.everyMs,
+              ticksLeft: b.ticks,
+              skillId: s.id
+            };
+            events.push({
+              type: 'skillEffect',
+              atMs: now,
+              effect: 'bleed',
+              skillId: s.id,
+              untilMs: now + b.everyMs * b.ticks
+            });
+          }
+        }
+        if (fx.wall) {
+          p.wallUntilMs = now + fx.wall.ms + fx.wall.msPerRank * up;
+          events.push({
+            type: 'skillEffect',
+            atMs: now,
+            effect: 'wall',
+            skillId: s.id,
+            untilMs: p.wallUntilMs
+          });
+        }
+        var stunMs = k.stunMs + k.stunMsPerRank * up;
+        if (stunMs > 0 && (landedOpen || !k.stunNeedsOpenHit)) stagger(f, stunMs, 'skill', events);
+        // The monster reacts to the strike (reads repeats, may riposte); a stance with no hit is not a strike.
+        if (k.hits > 0) onPlayerStrike(f, input, intoGuard, events);
       }
 
       // ---------------- hits ----------------
@@ -2252,18 +3000,32 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         return !ignoreGuard && f.monster.guard.indexOf(input) >= 0;
       }
 
-      /** One player hit on the monster. Returns true if it landed on an open side. */
-      function strike(f, attack, input, damageMult, critBonus, ignoreGuard, skillId, events) {
+      /** The fighter's multiplier on a hit's base damage (attack stat, skill power, rage); the tuning comes on top. */
+      function hitScale(f, attack, skillScale) {
+        var mods = f.player.mods;
+        var scale = attack === 'slash' ? mods.slashDamageScale : attack === 'stab' ? mods.stabDamageScale : 1;
+        if (skillScale !== null) scale *= skillScale;
+        if (mods.rageDamageBonus !== 0 && f.player.hp <= mods.rageBelowHpShare * f.player.maxHp) scale *= 1 + mods.rageDamageBonus;
+        return scale;
+      }
+
+      /** One player hit on the monster. Returns true if it landed on an open side. skillScale: a skill's INT
+       * scale (null for a plain attack). */
+      function strike(f, attack, input, damageMult, critBonus, ignoreGuard, skillId, events, skillScale) {
+        if (skillScale === void 0) {
+          skillScale = null;
+        }
         var m = f.monster;
         var a = COMBAT.attack[attack];
         var covered = !ignoreGuard && m.guard.indexOf(input) >= 0;
-        var base = a.damage * damageMult * f.tuning.playerDamageScale;
+        var scale = hitScale(f, attack, skillId !== null ? skillScale === null ? f.player.mods.skillDamageScale : skillScale : null);
+        var base = a.damage * damageMult * f.tuning.playerDamageScale * scale;
         var crit = false;
         var damage;
         if (covered) {
           damage = Math.round(base * COMBAT.coveredSideDamageFactor);
         } else {
-          crit = nextRandom(f) < a.critChance + critBonus;
+          crit = nextRandom(f) < a.critChance + critBonus + f.player.mods.critChanceBonus;
           damage = Math.round(crit ? base * COMBAT.critMultiplier : base);
         }
         m.hp = Math.max(0, m.hp - damage);
@@ -2321,7 +3083,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         var w = m.windup;
         if (!w) return;
         var attack = attackById(currentStage(f), w.attackId);
-        var hitDamage = Math.round(attack.damage * f.tuning.monsterDamageScale);
+        var hitDamage = Math.round(attack.damage * f.tuning.monsterDamageScale * m.damageScale * p.mods.damageTakenScale);
         m.windup = null;
         m.phase = 'recover';
         restoreGuardAfterAttack(f, w.attackId, events);
@@ -2337,7 +3099,18 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           });
         };
         var blockedHere = !!p.block && p.block.dir === w.dir;
-        if (p.dodge) {
+        var parryHere = blockedHere && w.kind !== 'unblockable' && now - p.block.sinceMs <= f.tuning.parryWindowMs;
+        if (now <= p.wallUntilMs && w.kind !== 'unblockable' && !parryHere) {
+          // Iron Wall: a perfect block on every side (not against a purple, unblockable attack); a parry still parries.
+          events.push({
+            type: 'blocked',
+            atMs: now,
+            dir: w.dir,
+            damage: 0,
+            staminaCost: 0,
+            wall: true
+          });
+        } else if (p.dodge) {
           if (w.kind === 'parryOnly') hit(true);else events.push({
             type: 'dodged',
             atMs: now,
@@ -2354,8 +3127,8 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           stagger(f, Math.round(f.tuning.parryStaggerMs * currentStage(f).staggerScale), 'parry', events);
           return;
         } else if (blockedHere) {
-          var cost = Math.round(f.tuning.blockStaminaCost * (attack.blockCostScale === undefined ? 1 : attack.blockCostScale));
-          if (w.kind === 'parryOnly' || p.stamina < cost) {
+          var blockCost = cost(f, Math.round(f.tuning.blockStaminaCost * (attack.blockCostScale === undefined ? 1 : attack.blockCostScale)));
+          if (w.kind === 'parryOnly' || p.stamina < blockCost) {
             var damage = Math.round(hitDamage * COMBAT.guardBreak.damageFactor);
             p.hp = Math.max(0, p.hp - damage);
             p.stamina = 0;
@@ -2369,7 +3142,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
               untilMs: p.stunUntilMs
             });
           } else {
-            p.stamina -= cost;
+            p.stamina -= blockCost;
             var _damage = Math.round(hitDamage * COMBAT.blockedHitDamageFactor);
             p.hp = Math.max(0, p.hp - _damage);
             events.push({
@@ -2377,7 +3150,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
               atMs: now,
               dir: w.dir,
               damage: _damage,
-              staminaCost: cost
+              staminaCost: blockCost
             });
             if (p.stamina <= 0) endBlock(f, events, 'noStamina');
           }
@@ -2409,13 +3182,86 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
 
       // ---------------- time ----------------
 
+      /** When the next fight timer fires (the runner of bot fights uses it to cut steps). */
       function nextTimerMs(f) {
-        var t = f.monster.phaseUntilMs;
-        var w = f.monster.windup;
+        var m = f.monster;
+        var p = f.player;
+        var t = m.phaseUntilMs;
+        var w = m.windup;
         if (w && w.feintAtMs !== null && w.feintAtMs < t) t = w.feintAtMs;
-        if (f.player.dodge && f.player.dodge.untilMs < t) t = f.player.dodge.untilMs;
-        if (f.player.stunUntilMs > 0 && f.player.stunUntilMs < t) t = f.player.stunUntilMs;
+        if (p.dodge && p.dodge.untilMs < t) t = p.dodge.untilMs;
+        if (p.stunUntilMs > 0 && p.stunUntilMs < t) t = p.stunUntilMs;
+        if (p.hpTick && p.hpTick.nextAtMs < t) t = p.hpTick.nextAtMs;
+        if (m.bleed && m.bleed.nextAtMs < t) t = m.bleed.nextAtMs;
+        if (m.guardStrip && m.guardStrip.untilMs < t) t = m.guardStrip.untilMs;
+        if (p.wallUntilMs > 0 && p.wallUntilMs < t) t = p.wallUntilMs;
         return t;
+      }
+
+      /** Skill effects due now: a bleed tick, the end of a guard strip, the end of an Iron Wall. */
+      function skillTimersDue(f, events) {
+        var m = f.monster;
+        var p = f.player;
+        var now = f.timeMs;
+        var b = m.bleed;
+        if (b && b.nextAtMs <= now) {
+          b.ticksLeft--;
+          b.nextAtMs += b.everyMs;
+          m.hp = Math.max(0, m.hp - b.damage);
+          events.push({
+            type: 'bleedHit',
+            atMs: now,
+            damage: b.damage,
+            skillId: b.skillId
+          });
+          if (m.hp <= 0) return finish(f, 'player', events);
+          if (b.ticksLeft <= 0) {
+            m.bleed = null;
+            events.push({
+              type: 'skillEffectEnd',
+              atMs: now,
+              effect: 'bleed'
+            });
+          }
+          checkStage(f, events);
+        }
+        if (m.guardStrip && m.guardStrip.untilMs <= now) {
+          m.guardStrip = null;
+          events.push({
+            type: 'skillEffectEnd',
+            atMs: now,
+            effect: 'guardStrip'
+          });
+          var g = naturalGuard(f);
+          if (g.join() !== m.guard.join()) setGuard(f, g, 'skill', events);
+        }
+        if (p.wallUntilMs > 0 && p.wallUntilMs <= now) {
+          p.wallUntilMs = 0;
+          events.push({
+            type: 'skillEffectEnd',
+            atMs: now,
+            effect: 'wall'
+          });
+        }
+      }
+
+      /** The HP timer: +1 (regen, never above max) or -1 (a hot floor; can kill). */
+      function hpTickDue(f, events) {
+        var p = f.player;
+        var k = p.hpTick;
+        if (!k || k.nextAtMs > f.timeMs) return;
+        k.nextAtMs += k.everyMs;
+        if (k.delta > 0) {
+          if (p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 1);
+          return;
+        }
+        p.hp = Math.max(0, p.hp - 1);
+        events.push({
+          type: 'environmentHit',
+          atMs: f.timeMs,
+          damage: 1
+        });
+        if (p.hp <= 0) finish(f, 'monster', events);
       }
 
       /** Everything due at f.timeMs. A hit landing exactly when a dodge ends still misses. */
@@ -2437,23 +3283,19 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             case 'staggered':
               {
                 var st = currentStage(f);
-                m.guard = st.guardSets[m.guardSetIndex].slice();
                 events.push({
                   type: 'staggerEnd',
                   atMs: now
                 });
-                events.push({
-                  type: 'guardChange',
-                  atMs: now,
-                  guard: m.guard.slice(),
-                  reason: 'stagger'
-                });
+                setGuard(f, st.guardSets[m.guardSetIndex], 'stagger', events);
                 startGap(f);
                 break;
               }
           }
         }
         var p = f.player;
+        if (!f.winner) skillTimersDue(f, events);
+        if (!f.winner) hpTickDue(f, events);
         if (!f.winner && p.dodge && p.dodge.untilMs <= now) {
           p.dodge = null;
           events.push({
@@ -2474,7 +3316,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
       function regenStamina(f, t) {
         var p = f.player;
         var r = COMBAT.staminaRegen;
-        var scale = f.tuning.staminaRegenScale;
+        var scale = f.tuning.staminaRegenScale * p.mods.staminaRegenScale;
         var from = f.timeMs;
         if (t <= from || p.stamina >= p.maxStamina) return;
         if (p.block) {
@@ -2522,7 +3364,15 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts'], functio
         /** ...when it travels dodgeMinDist within dodgeMaxMs and is mostly sideways (|dx| >= ratio x |dy|). */
         dodgeMinDist: 60,
         dodgeMaxMs: 250,
-        dodgeHorizontalRatio: 1.5
+        dodgeHorizontalRatio: 1.5,
+        /**
+         * The slowest finger we still treat as a quick swipe or flick (px per ms; agent's guess: 60 px in 100 ms).
+         * Only used for the floor of the tune panel's hold-time slider (gestureSliderFloors in gestures.ts): such a
+         * finger leaves holdMaxMove before a block can start.
+         */
+        quickFingerPxPerMs: 0.6,
+        /** A hold is judged at the start of a frame with the finger's last reported position: up to a frame old. */
+        touchLagMs: 17
       });
       var FIGHT_LAYOUT = exports('FIGHT_LAYOUT', {
         halfW: 375,
@@ -2537,10 +3387,15 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts'], functio
         monsterBarY: 590,
         /** Width the monster's name may take, centred (between the Tune button and the speed row). */
         nameMaxWidth: 280,
-        eventsY: -70,
-        comboY: -215,
-        hintY: -330,
+        eventsY: -50,
+        comboY: -200,
+        hintY: -318,
+        hintFont: 22,
+        /** "Blocking ↑" / "Dodging ←" / "GUARD BROKEN": left of the player figure. statusY also places the edge strips. */
+        statusX: -250,
         statusY: -455,
+        /** Where the player's damage number pops (right of the player figure). */
+        hurtPopupX: 240,
         playerHpY: -530,
         playerStaminaY: -585,
         barWidth: 560,
@@ -2586,22 +3441,190 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts'], functio
         gapX: 20,
         gapY: 14
       });
+
+      /**
+       * The 8 direction lines around the monster (Eric's prototype, 2026-12-08: thin see-through lines from the
+       * centre out to arrowheads, a small crosshair in the centre). Colours [r, g, b, alpha 0..255]. Which line
+       * looks how: lines-model.ts. Agent's choices except the prototype's colours (open yellow with a red head,
+       * guarded blue, attack red that flashes and thickens).
+       */
+      var FIGHT_LINES = exports('FIGHT_LINES', {
+        /** Lines start this far from the centre and end in an arrowhead at `length`. */
+        startGap: 26,
+        length: 200,
+        headLength: 22,
+        /** Half the angle of the arrowhead's two strokes, radians. */
+        headSpread: 0.45,
+        width: 3,
+        /** An attack line grows from `width` to this during the hold, and is this thick in the strike. */
+        holdMaxWidth: 7,
+        strikeWidth: 9,
+        /** Flash of an attack line in the hold: alpha = base +- swing, period in real ms. */
+        flashBase: 0.65,
+        flashSwing: 0.35,
+        flashPeriodMs: 280,
+        /** The word on an attack line (PARRY, DODGE, PARRY!, COUNTER): this far out from the centre. */
+        wordRadius: 228,
+        wordFont: 20,
+        /** The player's block: a bar across the line this far out, this long and thick. */
+        blockBarAt: 0.72,
+        blockBarLength: 44,
+        blockBarWidth: 7,
+        /** Centre crosshair: circle radius and arm length. */
+        crossRadius: 11,
+        crossArm: 22,
+        /** A feint's old side fades out in this many real ms; a broken guard shows for the stun. */
+        feintGhostMs: 450,
+        /** A slash streak across the monster / a stab ring, real ms. */
+        playerFxMs: 300,
+        colors: {
+          openLine: [255, 230, 80, 60],
+          openHead: [255, 70, 70, 100],
+          guardLine: [90, 150, 255, 110],
+          guardHead: [110, 170, 255, 170],
+          /** Monster staggered: everything open, brighter (strike now). */
+          staggerLine: [255, 225, 90, 150],
+          staggerHead: [255, 215, 70, 220],
+          /** Boss roar (new stage): every line pulses dark red, faintly. */
+          roarLine: [200, 30, 50, 120],
+          normal: [255, 60, 60, 255],
+          unblockable: [185, 90, 255, 255],
+          parryOnly: [255, 250, 225, 255],
+          /** A riposte ("Counter!"): orange instead of red. */
+          counter: [255, 160, 60, 255],
+          /** Parry now (the last parryWindowMs of a blockable attack). */
+          parryNow: [255, 215, 70, 255],
+          feintGhost: [200, 200, 210, 200],
+          block: [90, 220, 255, 230],
+          guardBroken: [255, 90, 80, 230],
+          crossOpen: [255, 70, 70, 100],
+          crossGuard: [110, 170, 255, 200],
+          playerFx: [255, 255, 255, 220]
+        }
+      });
+
+      /**
+       * The monster's limbs (Eric 2026-12-08: arms, claws or a weapon that show how it hits). Positions are
+       * fractions of FIGHT_LAYOUT.bodyRadius from the monster centre, y up. Agent's choices.
+       */
+      var FIGHT_LIMBS = exports('FIGHT_LIMBS', {
+        /** Shoulder of the right limb (the left one is mirrored). */
+        shoulder: {
+          x: 0.62,
+          y: 0.3
+        },
+        /** The hand at rest (it sways up and down by `sway` with period swayMs). */
+        rest: {
+          x: 1.0,
+          y: -0.4
+        },
+        sway: 0.06,
+        swayMs: 1900,
+        /** The mouth (tongue, fangs) and the tail root, and where the tail rests. */
+        mouth: {
+          x: 0,
+          y: -0.1
+        },
+        tailRoot: {
+          x: 0.2,
+          y: -0.7
+        },
+        tailRest: {
+          x: 1.05,
+          y: -0.95
+        },
+        /** In the hold the striking hand goes out along the attack line to this share of the line length... */
+        reach: 0.8,
+        /** ...arriving at this share of the hold, then waits there (pulled back, ready). */
+        pullBy: 0.7,
+        /** In the strike it swings to this point (toward the player, below the monster). */
+        strikeTo: {
+          x: 0,
+          y: -1.5
+        },
+        /** The body leans away from the attack side by this many px at the end of the hold. */
+        lean: 12,
+        /** A hand that stops striking goes back to rest at this share of the way per 16 ms (real time). */
+        relax: 0.18
+      });
+
+      /**
+       * The player figure at the bottom (Eric's prototype: head, shoulders, sword in hand). Origin = the middle of
+       * the shoulders' base, design pixels; sizes in units of `size`. Agent's choices.
+       */
+      var FIGHT_FIGURE = exports('FIGHT_FIGURE', {
+        x: 0,
+        y: -500,
+        size: 120,
+        /** Sword hand at rest, and the sword's angle (radians, 0 = pointing right, y up) and length. */
+        hand: {
+          x: 0.75,
+          y: 0.25
+        },
+        restAngle: 2.07,
+        swordLength: 0.9,
+        /** Slash: the hand moves through this point (above the shoulders) along the slash, +- swingReach. */
+        swingCentre: {
+          x: 0,
+          y: 0.9
+        },
+        swingReach: 0.45,
+        /** The blade starts this far (radians) behind the slash direction and ends pointing along it. */
+        swingArc: 2.1,
+        slashMs: 260,
+        /** Stab: the hand pushes this far up toward the monster and back. */
+        thrustReach: 0.6,
+        stabMs: 240,
+        /** Block: the hand goes this far toward the blocked side (from swingCentre), the blade across the line. */
+        blockReach: 0.4,
+        /** Dodge: the figure slides this far sideways and tilts (radians). */
+        dodgeLean: 45,
+        dodgeTilt: 0.08,
+        /** Hit: shakes this many px for flinchMs; parry: the sword flashes gold for parryFlashMs. */
+        flinch: 7,
+        flinchMs: 320,
+        parryFlashMs: 380,
+        /** Guard broken: the sword drops to point down-right (kept above the HP bar). */
+        stunAngle: -0.3
+      });
+
+      /**
+       * "Turn your phone upright" cover (review 1: sideways the panels' text was tiny). A landscape window smaller
+       * than this (CSS pixels) counts as a phone; phones are at most ~950 x 440 sideways, desktop windows larger.
+       * Agent's choice.
+       */
+      var FIGHT_UPRIGHT = exports('FIGHT_UPRIGHT', {
+        maxPhoneHeight: 500,
+        maxPhoneWidth: 1000,
+        text: 'Turn your phone\nupright',
+        font: 96
+      });
       cclegacy._RF.pop();
     }
   };
 });
 
-System.register("chunks:///_virtual/config2.ts", ['cc'], function (exports) {
-  var cclegacy;
+System.register("chunks:///_virtual/config2.ts", ['cc', './config.ts', './gestures.ts'], function (exports) {
+  var cclegacy, FIGHT_INPUT, gestureSliderFloors;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      FIGHT_INPUT = module.FIGHT_INPUT;
+    }, function (module) {
+      gestureSliderFloors = module.gestureSliderFloors;
     }],
     execute: function () {
-      cclegacy._RF.push({}, "ff1d9mlrK1A2be1fItKAyIh", "config", undefined); // The tune panel's sliders and layout. Ranges and steps are an agent's choices (see
-      // games/karaya/docs/components/tune/USE.md). Defaults are not here: they come from the data they tune
-      // (core DEFAULT_TUNING, FIGHT_SPEED.default, FIGHT_INPUT), so the panel can never disagree with the game.
+      cclegacy._RF.push({}, "ff1d9mlrK1A2be1fItKAyIh", "config", undefined);
+      var SWIPE_STEP = 5;
+      var HOLD_STEP = 10;
+      var FLOORS = gestureSliderFloors(FIGHT_INPUT, {
+        swipeMinDist: SWIPE_STEP,
+        holdMs: HOLD_STEP
+      });
+
       /** Where the slider's value goes: the fight core (new fight), or the fight page (at once). */
+
       var TUNE_SLIDERS = exports('TUNE_SLIDERS', [{
         key: 'gameSpeed',
         name: 'Game speed',
@@ -2702,17 +3725,17 @@ System.register("chunks:///_virtual/config2.ts", ['cc'], function (exports) {
         key: 'swipeMinDist',
         name: 'Swipe length for a slash',
         target: 'page',
-        min: 20,
+        min: FLOORS.swipeMinDist,
         max: 200,
-        step: 5,
+        step: SWIPE_STEP,
         unit: 'px'
       }, {
         key: 'holdMs',
         name: 'Hold time for a block',
         target: 'page',
-        min: 0,
+        min: FLOORS.holdMs,
         max: 400,
-        step: 10,
+        step: HOLD_STEP,
         unit: 'ms'
       }]);
 
@@ -2751,8 +3774,320 @@ System.register("chunks:///_virtual/config2.ts", ['cc'], function (exports) {
   };
 });
 
-System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './skills.ts', './config.ts', './frame.ts', './gestures.ts', './tune-panel.ts', './whats-new.ts', './tune-store.ts', './tune-values.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_MONSTERS, FIGHT_INPUT, FIGHT_PICKER, speedButtonRect, runFightFrame, speedButtonAt, Gestures, dirVector, TunePanel, WhatsNew, setTuneValue, tuneValues, coreChanged, coreTuning;
+System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts'], function (exports) {
+  var _extends, cclegacy, APPEARANCE_KEYS, createCharacter, GENDERS, RACE_IDS, CHARACTER, RACES;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      APPEARANCE_KEYS = module.APPEARANCE_KEYS;
+      createCharacter = module.createCharacter;
+    }, function (module) {
+      GENDERS = module.GENDERS;
+      RACE_IDS = module.RACE_IDS;
+      CHARACTER = module.CHARACTER;
+      RACES = module.RACES;
+    }],
+    execute: function () {
+      exports({
+        appearanceText: appearanceText,
+        checkDraft: checkDraft,
+        cycleAppearance: cycleAppearance,
+        defaultDraft: defaultDraft,
+        raceCard: raceCard,
+        selectableRaces: selectableRaces,
+        withGender: withGender,
+        withName: withName,
+        withRace: withRace
+      });
+      cclegacy._RF.push({}, "2d01dCpyKpLS7FobzddunOH", "create-model", undefined);
+      /** The prototype's starting name (Eric's prototype: "Adventurer"); Human first, like the outline's table. */
+      function defaultDraft() {
+        return {
+          name: 'Adventurer',
+          gender: GENDERS[0],
+          race: RACE_IDS[0],
+          appearance: {
+            face: 0,
+            hair: 0,
+            skin: 0,
+            outfit: 0
+          }
+        };
+      }
+
+      /** All five races are open (the outline's section 2 lists five; the prototype's grey-out is not used). */
+      function selectableRaces() {
+        return RACE_IDS.slice();
+      }
+      function withRace(d, race) {
+        return _extends({}, d, {
+          race: race,
+          appearance: _extends({}, d.appearance)
+        });
+      }
+      function withGender(d, gender) {
+        return _extends({}, d, {
+          gender: gender,
+          appearance: _extends({}, d.appearance)
+        });
+      }
+      function withName(d, name) {
+        return _extends({}, d, {
+          name: name,
+          appearance: _extends({}, d.appearance)
+        });
+      }
+
+      /** The next (step +1) or previous (-1) choice of one appearance part, wrapping around. */
+      function cycleAppearance(d, key, step) {
+        var n = CHARACTER.appearanceCounts[key];
+        var appearance = _extends({}, d.appearance);
+        appearance[key] = ((appearance[key] + step) % n + n) % n;
+        return _extends({}, d, {
+          appearance: appearance
+        });
+      }
+      var APPEARANCE_PARTS = exports('APPEARANCE_PARTS', APPEARANCE_KEYS.map(function (key) {
+        return {
+          key: key,
+          label: key === 'skin' ? 'Skin / scales' : key === 'outfit' ? 'Outfit' : key === 'face' ? 'Face' : 'Hair'
+        };
+      }));
+
+      /** "2 / 4" for one appearance part. */
+      function appearanceText(d, key) {
+        return d.appearance[key] + 1 + ' / ' + CHARACTER.appearanceCounts[key];
+      }
+      function raceCard(race) {
+        var r = RACES[race];
+        return {
+          id: race,
+          name: r.name,
+          perk: r.perkText,
+          weakness: r.weaknessText,
+          style: r.styleText
+        };
+      }
+
+      /** The character this draft makes, or a message for the player. */
+      function checkDraft(d) {
+        var r = createCharacter({
+          name: d.name,
+          gender: d.gender,
+          race: d.race,
+          appearance: d.appearance
+        });
+        if (r.ok) return {
+          ok: true,
+          character: r.value
+        };
+        if (r.reason.startsWith('name')) return {
+          ok: false,
+          message: 'Name: 1 to ' + CHARACTER.nameMaxLength + ' letters, at least one you can see'
+        };
+        return {
+          ok: false,
+          message: 'Cannot create this character (' + r.reason + ')'
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './portrait.ts', './ui-page.ts', './create-model.ts'], function (exports) {
+  var _inheritsLoose, _createClass, cclegacy, Node, Layers, UITransform, EditBox, HorizontalTextAlignment, VerticalTextAlignment, Label, GENDERS, RACES, CHARACTER, drawPortrait, UI, rgba, UiPage, withName, withGender, selectableRaces, withRace, raceCard, APPEARANCE_PARTS, cycleAppearance, appearanceText, checkDraft, defaultDraft;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+      Node = module.Node;
+      Layers = module.Layers;
+      UITransform = module.UITransform;
+      EditBox = module.EditBox;
+      HorizontalTextAlignment = module.HorizontalTextAlignment;
+      VerticalTextAlignment = module.VerticalTextAlignment;
+      Label = module.Label;
+    }, function (module) {
+      GENDERS = module.GENDERS;
+      RACES = module.RACES;
+      CHARACTER = module.CHARACTER;
+    }, function (module) {
+      drawPortrait = module.drawPortrait;
+    }, function (module) {
+      UI = module.UI;
+      rgba = module.rgba;
+      UiPage = module.UiPage;
+    }, function (module) {
+      withName = module.withName;
+      withGender = module.withGender;
+      selectableRaces = module.selectableRaces;
+      withRace = module.withRace;
+      raceCard = module.raceCard;
+      APPEARANCE_PARTS = module.APPEARANCE_PARTS;
+      cycleAppearance = module.cycleAppearance;
+      appearanceText = module.appearanceText;
+      checkDraft = module.checkDraft;
+      defaultDraft = module.defaultDraft;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "91ac9Vcn9RD75rGmZhRIQhs", "create-page", undefined);
+      var NAME_Y = 470;
+      var CreatePage = exports('CreatePage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(CreatePage, _UiPage);
+        function CreatePage(on) {
+          var _this;
+          _this = _UiPage.call(this) || this;
+          _this.draft = defaultDraft();
+          _this.message = '';
+          _this.nameBox = null;
+          _this.on = on;
+          return _this;
+        }
+
+        /** Debug handle for browser checks: the current draft. */
+        var _proto = CreatePage.prototype;
+        /** Debug handle: set the name as if typed. */
+        _proto.setName = function setName(name) {
+          this.draft = withName(this.draft, name);
+          this.message = '';
+          this.refresh();
+        };
+        _proto.build = function build() {
+          var _this2 = this;
+          this.label('Create your character', 40, 0, 600, UI.gold);
+          this.label('Name', 24, 0, NAME_Y + 56, UI.dim);
+          this.makeNameBox();
+          GENDERS.forEach(function (gender, i) {
+            _this2.button(i === 0 ? -125 : 125, 380, 230, 66, gender === 'male' ? 'Male' : 'Female', function () {
+              _this2.draft = withGender(_this2.draft, gender);
+              _this2.refresh();
+            }, {
+              selected: _this2.draft.gender === gender
+            });
+          });
+          selectableRaces().forEach(function (race, i) {
+            var row = i < 3 ? 0 : 1;
+            var x = row === 0 ? (i - 1) * 235 : (i - 3.5) * 235;
+            _this2.button(x, 290 - row * 82, 220, 68, RACES[race].name, function () {
+              _this2.draft = withRace(_this2.draft, race);
+              _this2.refresh();
+            }, {
+              selected: _this2.draft.race === race
+            });
+          });
+          var card = raceCard(this.draft.race);
+          this.label(card.name + ' · ' + card.style, 28, 0, 140, UI.gold);
+          this.label('Perk: ' + card.perk, 22, 0, 100, UI.green);
+          this.label('Weakness: ' + card.weakness, 22, 0, 66, UI.red);
+          APPEARANCE_PARTS.forEach(function (p, i) {
+            var y = -10 - i * 86;
+            _this2.leftLabel(p.label, 24, -20, y + 22, UI.dim);
+            _this2.button(40, y - 18, 70, 56, '<', function () {
+              _this2.draft = cycleAppearance(_this2.draft, p.key, -1);
+              _this2.refresh();
+            });
+            _this2.label(appearanceText(_this2.draft, p.key), 26, 150, y - 18, UI.text);
+            _this2.button(260, y - 18, 70, 56, '>', function () {
+              _this2.draft = cycleAppearance(_this2.draft, p.key, 1);
+              _this2.refresh();
+            });
+          });
+          if (this.message) this.label(this.message, 22, 0, -365, UI.red);
+          this.button(0, -450, 480, 100, 'Enter the Abyss', function () {
+            return _this2.create();
+          }, {
+            primary: true
+          });
+          this.button(-250, -560, 180, 60, 'Back', function () {
+            return _this2.on.back();
+          }, {
+            size: 24
+          });
+        };
+        _proto.drawExtra = function drawExtra(g) {
+          // Name box frame (the EditBox draws only its text) and the figure.
+          g.fillColor = rgba(25, 24, 34);
+          g.strokeColor = rgba(150, 150, 170);
+          g.lineWidth = 3;
+          g.roundRect(-240, NAME_Y - 36, 480, 72, 12);
+          g.fill();
+          g.stroke();
+          g.fillColor = UI.panel;
+          g.roundRect(-360, -340, 300, 330, 16);
+          g.fill();
+          drawPortrait(g, -210, -170, 0.85, this.draft.race, this.draft.gender, this.draft.appearance);
+        };
+        _proto.makeNameBox = function makeNameBox() {
+          var _this3 = this;
+          var n = new Node('name-box');
+          n.layer = Layers.Enum.UI_2D;
+          n.addComponent(UITransform).setContentSize(460, 64);
+          n.setPosition(0, NAME_Y, 0);
+          this.content.addChild(n);
+          var box = n.addComponent(EditBox);
+          box.inputMode = EditBox.InputMode.SINGLE_LINE;
+          box.maxLength = CHARACTER.nameMaxLength;
+          box.placeholder = 'Your name';
+          box.string = this.draft.name;
+          // Labels made by EditBox in code are centre-anchored; it places them as if top-left anchored (as in its
+          // prefab), so set that up here, text centred in the box.
+          for (var _i = 0, _arr = [box.textLabel, box.placeholderLabel]; _i < _arr.length; _i++) {
+            var l = _arr[_i];
+            if (!l) continue;
+            var t = l.node.getComponent(UITransform);
+            t.setAnchorPoint(0, 1);
+            t.setContentSize(460, 64);
+            l.node.setPosition(-230, 32, 0);
+            l.horizontalAlign = HorizontalTextAlignment.CENTER;
+            l.verticalAlign = VerticalTextAlignment.CENTER;
+            l.overflow = Label.Overflow.CLAMP;
+            l.fontSize = 32;
+            l.lineHeight = 40;
+            l.color = l === box.textLabel ? UI.text : UI.faint;
+          }
+          n.on(EditBox.EventType.TEXT_CHANGED, function () {
+            _this3.draft = withName(_this3.draft, box.string);
+          }, this);
+          n.on(EditBox.EventType.EDITING_DID_ENDED, function () {
+            _this3.draft = withName(_this3.draft, box.string);
+            if (_this3.message) {
+              _this3.message = '';
+              _this3.refresh();
+            }
+          }, this);
+          this.nameBox = box;
+        };
+        _proto.create = function create() {
+          if (this.nameBox) this.draft = withName(this.draft, this.nameBox.string);
+          var r = checkDraft(this.draft);
+          if (!r.ok) {
+            this.message = r.message;
+            this.refresh();
+            return;
+          }
+          this.on.created(r.character);
+        };
+        _createClass(CreatePage, [{
+          key: "state",
+          get: function get() {
+            return this.draft;
+          }
+        }]);
+        return CreatePage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './skills.ts', './config.ts', './frame.ts', './gestures.ts', './lines-view.ts', './monster-view.ts', './player-view.ts', './upright-cover.ts', './tune-panel.ts', './whats-new.ts', './tune-store.ts', './tune-values.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, comboWindowMs, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_MONSTERS, FIGHT_INPUT, FIGHT_PICKER, speedButtonRect, runFightFrame, speedButtonAt, Gestures, dirVector, LinesView, MonsterView, PlayerView, UprightCover, TunePanel, WhatsNew, setTuneValue, tuneValues, coreChanged, coreTuning;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -2771,6 +4106,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       makeLabel = module.makeLabel;
     }, function (module) {
       createFight = module.createFight;
+      comboWindowMs = module.comboWindowMs;
     }, function (module) {
       COMBAT = module.COMBAT;
     }, function (module) {
@@ -2790,6 +4126,14 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
     }, function (module) {
       Gestures = module.Gestures;
       dirVector = module.dirVector;
+    }, function (module) {
+      LinesView = module.LinesView;
+    }, function (module) {
+      MonsterView = module.MonsterView;
+    }, function (module) {
+      PlayerView = module.PlayerView;
+    }, function (module) {
+      UprightCover = module.UprightCover;
     }, function (module) {
       TunePanel = module.TunePanel;
     }, function (module) {
@@ -2823,7 +4167,6 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         NW: '↖',
         C: '●'
       };
-      var DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
       var rgba = function rgba(r, g, b, a) {
         if (a === void 0) {
           a = 255;
@@ -2837,34 +4180,6 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       var C_CYAN = rgba(90, 220, 255);
       var C_PURPLE = rgba(185, 90, 255);
       var C_ORANGE = rgba(255, 160, 60);
-
-      /** Wind-up colours per tell kind: normal red, unblockable purple (dodge it), parry-only white (parry it). */
-      var TELL = {
-        normal: {
-          line: rgba(255, 80, 60),
-          disc: rgba(90, 20, 20),
-          fill: rgba(255, 70, 50),
-          rim: rgba(255, 140, 120),
-          word: 'PARRY',
-          wordColor: rgba(40, 30, 0)
-        },
-        unblockable: {
-          line: C_PURPLE,
-          disc: rgba(55, 15, 90),
-          fill: rgba(170, 70, 255),
-          rim: rgba(225, 180, 255),
-          word: 'DODGE',
-          wordColor: rgba(255, 255, 255)
-        },
-        parryOnly: {
-          line: rgba(255, 250, 225),
-          disc: rgba(90, 85, 60),
-          fill: rgba(255, 250, 225),
-          rim: rgba(255, 215, 70),
-          word: 'PARRY!',
-          wordColor: rgba(40, 30, 0)
-        }
-      };
 
       /** Splits text into lines of at most `max` characters (labels here have no width limit). */
       function wrap(text, max) {
@@ -2880,14 +4195,31 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         if (line) out.push(line);
         return out.join('\n');
       }
+
+      /** How a fight ends for the page that started it (campaign mode). */
+
+      /**
+       * How the page is opened. Only monsterId: the standalone fight (end screen with Fight again and the monster
+       * list). With onEnd (a floor of the Abyss): no end-screen buttons; onEnd is called a moment after the fight
+       * ends. With onBack (practice from the hub): the end screen also has "Back to hub".
+       */
+
+      /** Real time between the end of a floor fight and onEnd, so "You win" / "You died" is seen (agent). */
+      var CAMPAIGN_END_DELAY_MS = 1200;
       var FightPage = exports('FightPage', /*#__PURE__*/function () {
-        function FightPage(monsterId) {
-          if (monsterId === void 0) {
-            monsterId = FIGHT_MONSTERS[0];
+        function FightPage(arg) {
+          if (arg === void 0) {
+            arg = FIGHT_MONSTERS[0];
           }
           this.root = void 0;
           this.g = void 0;
-          // arena: monster, guard, wind-up, bars
+          // edge strips, bars, dodge band, flash
+          /** Drawing of the arena (Eric's prototype): monster with limbs, the 8 direction lines, the player figure. */
+          this.monsterView = new MonsterView();
+          this.linesView = new LinesView();
+          this.playerView = new PlayerView();
+          /** "Turn your phone upright" while a phone is held sideways; the fight pauses under it. */
+          this.upright = new UprightCover();
           this.overlayG = void 0;
           // end screen, drawn above the labels
           this.overlay = void 0;
@@ -2909,7 +4241,6 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.monsterName = void 0;
           this.monsterHpText = void 0;
           this.monsterState = void 0;
-          this.parryText = void 0;
           this.eventLabels = [];
           this.comboLabel = void 0;
           this.skillsLabel = void 0;
@@ -2919,34 +4250,37 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.staminaText = void 0;
           this.resultTitle = void 0;
           this.resultInfo = void 0;
-          /** A feint's first side, drawn fading for a moment after the pose switched (page clock). */
-          this.feintGhost = null;
           /** Fight time the boss's current stage began (for its roar text). */
           this.stageAtMs = 0;
           this.buttons = [];
           this.speedLabels = [];
           /** Touches that went down on a speed button: never passed to the gestures (no swipe, tap or block). */
           this.speedTouches = {};
-          this.monsterId = monsterId;
+          this.monsterId = void 0;
+          /** How this page was opened (FightPageOptions). */
+          this.opts = void 0;
+          this.endSent = false;
+          this.opts = typeof arg === 'string' ? {
+            monsterId: arg
+          } : arg;
+          this.monsterId = this.opts.monsterId;
         }
         var _proto = FightPage.prototype;
         _proto.enter = function enter(root) {
           var _this = this;
           this.root = root;
           this.g = this.addGraphics(root);
+          this.monsterView.build(root);
+          this.linesView.build(root);
+          this.playerView.build(root);
           this.monsterName = makeLabel(root, '', 34, 0, FIGHT_LAYOUT.monsterBarY + 44, C_TEXT);
           this.monsterHpText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.monsterBarY, C_TEXT);
           this.monsterState = makeLabel(root, '', 26, FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY + 135, C_GOLD);
-          this.parryText = makeLabel(root, 'PARRY', 20, 0, 0, rgba(40, 30, 0));
           for (var i = 0; i < 3; i++) this.eventLabels.push(makeLabel(root, '', i === 0 ? 42 : 28, 0, FIGHT_LAYOUT.eventsY - (i === 0 ? 0 : 20 + i * 34), C_TEXT));
           this.comboLabel = makeLabel(root, '', 48, 0, FIGHT_LAYOUT.comboY, C_TEXT);
-          this.skillsLabel = makeLabel(root, SKILLS.map(function (s) {
-            return s.name + ' ' + s.combo.map(function (i) {
-              return ARROW[i];
-            }).join('');
-          }).join('   '), 20, 0, FIGHT_LAYOUT.comboY - 46, C_DIM);
-          this.hintLabel = makeLabel(root, 'Swipe = slash   ·   Tap the monster = stab\nHold on a side = block (as it strikes = parry)\nQuick sideways flick at a screen edge = dodge\nPurple = only a dodge works · White = only a parry', 24, 0, FIGHT_LAYOUT.hintY, C_TEXT);
-          this.statusLabel = makeLabel(root, '', 28, 0, FIGHT_LAYOUT.statusY, C_CYAN);
+          this.skillsLabel = makeLabel(root, '', 20, 0, FIGHT_LAYOUT.comboY - 46, C_DIM);
+          this.hintLabel = makeLabel(root, 'Swipe = slash   ·   Tap the monster = stab\nHold on a side = block (as it strikes = parry)\nQuick sideways flick at a screen edge = dodge\nPurple = only a dodge works · White = only a parry', FIGHT_LAYOUT.hintFont, 0, FIGHT_LAYOUT.hintY, C_TEXT);
+          this.statusLabel = makeLabel(root, '', 28, FIGHT_LAYOUT.statusX, FIGHT_LAYOUT.statusY, C_CYAN);
           this.hpText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.playerHpY, C_TEXT);
           this.staminaText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.playerStaminaY, C_TEXT);
           FIGHT_SPEED.labels.forEach(function (text, i) {
@@ -2960,27 +4294,37 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.overlayG = this.addGraphics(this.overlay);
           var P = FIGHT_PICKER;
           this.resultTitle = makeLabel(this.overlay, '', 70, 0, P.titleY, C_TEXT);
-          this.buttons.push(this.makeButton(0, P.againY, 380, 90, 'Fight again', function () {
-            return _this.startFight(_this.monsterId);
-          }));
           this.resultInfo = makeLabel(this.overlay, '', P.infoFont, 0, P.infoY, C_DIM);
-          makeLabel(this.overlay, 'or pick a monster (floor 1 to 10):', 26, 0, P.pickTitleY, C_DIM);
-          FIGHT_MONSTERS.forEach(function (id, i) {
-            var col = i % P.columns,
-              row = Math.floor(i / P.columns);
-            var x = (col - (P.columns - 1) / 2) * (P.buttonW + P.gapX);
-            var y = P.firstRowY - row * (P.buttonH + P.gapY);
-            var b = _this.makeButton(x, y, P.buttonW, P.buttonH, MONSTERS[id].floor + '. ' + MONSTERS[id].name, function () {
-              return _this.startFight(id);
+          if (!this.opts.onEnd) {
+            this.buttons.push(this.makeButton(0, P.againY, 380, 90, 'Fight again', function () {
+              return _this.startFight(_this.monsterId);
+            }));
+            makeLabel(this.overlay, 'or pick a monster (floor 1 to 10):', 26, 0, P.pickTitleY, C_DIM);
+            FIGHT_MONSTERS.forEach(function (id, i) {
+              var col = i % P.columns,
+                row = Math.floor(i / P.columns);
+              var x = (col - (P.columns - 1) / 2) * (P.buttonW + P.gapX);
+              var y = P.firstRowY - row * (P.buttonH + P.gapY);
+              var b = _this.makeButton(x, y, P.buttonW, P.buttonH, MONSTERS[id].floor + '. ' + MONSTERS[id].name, function () {
+                return _this.startFight(id);
+              });
+              b.monsterId = id;
+              _this.buttons.push(b);
             });
-            b.monsterId = id;
-            _this.buttons.push(b);
-          });
+            var back = this.opts.onBack;
+            if (back) {
+              var y = P.firstRowY - Math.ceil(FIGHT_MONSTERS.length / P.columns) * (P.buttonH + P.gapY) - 10;
+              this.buttons.push(this.makeButton(0, y, 380, 80, 'Back to hub', function () {
+                return back();
+              }));
+            }
+          }
           // Above the end screen, so the stamp, What's new and Tune also work after a fight.
           this.news = new WhatsNew(root, FIGHT_LAYOUT.halfW, FIGHT_LAYOUT.halfH);
           this.tune = new TunePanel(root, FIGHT_LAYOUT.halfW, FIGHT_LAYOUT.halfH, function (was) {
             return _this.onTuneClosed(was);
           });
+          this.upright.build(root, FIGHT_LAYOUT.halfW, FIGHT_LAYOUT.halfH);
           input.on(Input.EventType.TOUCH_START, this.onTouchStart, this);
           input.on(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
           input.on(Input.EventType.TOUCH_END, this.onTouchEnd, this);
@@ -3007,7 +4351,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         _proto.openTune = function openTune() {
           if (this.tune.isOpen) return;
           this.letGoForPanel();
-          this.tune.open();
+          this.tune.open(!this.fight.winner);
         }
 
         /** Opens the What's new panel: the fight pauses, a held block is let go (sent when the fight resumes). */;
@@ -3029,16 +4373,29 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           if (!this.fight.winner && coreChanged(openedWith, tuneValues())) this.startFight(this.monsterId);
         };
         _proto.startFight = function startFight(monsterId) {
+          var _this2 = this;
           this.monsterId = monsterId;
           this.gestures.reset();
           this.speedTouches = {};
           this.pending = [];
           this.log = [];
-          this.fight = createFight({
+          this.fight = createFight(_extends({}, this.opts.fight || {}, {
             seed: Math.floor(Math.random() * 0x7fffffff),
             monsterId: monsterId,
             tuning: coreTuning(tuneValues())
+          }));
+          // Only the skills this fighter knows, three to a line (all ten would run off a phone screen).
+          var known = SKILLS.filter(function (k) {
+            return (_this2.fight.player.skillRanks[k.id] || 0) > 0;
+          }).map(function (k) {
+            return k.name + ' ' + k.combo.map(function (i) {
+              return ARROW[i];
+            }).join('');
           });
+          var rows = [];
+          for (var i = 0; i < known.length; i += 3) rows.push(known.slice(i, i + 3).join('   '));
+          this.skillsLabel.string = known.length ? rows.slice(0, 2).join('\n') + (rows.length > 2 ? '   …' : '') : 'No skills yet (first one at level 3)';
+          this.endSent = false;
           this.eventLines = [];
           for (var _iterator2 = _createForOfIteratorHelperLoose(this.popups), _step2; !(_step2 = _iterator2()).done;) {
             var p = _step2.value;
@@ -3046,16 +4403,21 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           }
           this.popups = [];
           this.flash = null;
-          this.feintGhost = null;
+          this.monsterView.reset();
+          this.linesView.reset();
+          this.playerView.reset();
           this.overlay.active = false;
-          this.setMonsterName(MONSTERS[monsterId].name);
+          this.setMonsterName(this.displayName());
           this.fightStartedAtClockMs = this.clockMs;
         };
         _proto.update = function update(dt) {
           // Holds are judged on the page clock of the frame START, the moment step() applies the commands
           // (see frame.ts); only the fight clock is scaled by the speed.
           this.tune.update(dt * 1000);
-          if (!this.fight.winner && !this.tune.isOpen && !this.news.isOpen) {
+          var wasSideways = this.upright.isShown;
+          var sideways = this.upright.update();
+          if (sideways && !wasSideways) this.letGoForPanel();
+          if (!this.fight.winner && !this.tune.isOpen && !this.news.isOpen && !sideways) {
             var events = runFightFrame(this.fight, this.gestures, this.pending, this.log, this.clockMs, dt * 1000, tuneValues().gameSpeed, FIGHT_LAYOUT.maxFrameMs);
             for (var _iterator3 = _createForOfIteratorHelperLoose(events), _step3; !(_step3 = _iterator3()).done;) {
               var e = _step3.value;
@@ -3082,6 +4444,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         _proto.onTouchStart = function onTouchStart(e) {
           var p = this.toScreen(e);
           var id = this.touchId(e);
+          if (this.upright.isShown) return;
           if (this.tune.isOpen) {
             this.tune.down(id, p.x, p.y);
             return;
@@ -3157,6 +4520,11 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         ;
 
         _proto.onEvent = function onEvent(e) {
+          var m = MONSTERS[this.monsterId];
+          var roarMs = e.type === 'stageChange' && m.stages[e.stage] ? m.stages[e.stage].introMs : 0;
+          this.linesView.onEvent(e, this.clockMs, roarMs);
+          this.monsterView.onEvent(e);
+          this.playerView.onEvent(e, this.clockMs);
           switch (e.type) {
             case 'strike':
               {
@@ -3186,7 +4554,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               break;
             case 'monsterHit':
               this.say(e.guardIgnored ? (e.kind === 'unblockable' ? "Can't block that  -" : 'Only a parry stops that  -') + e.damage : 'Hit  -' + e.damage, C_RED);
-              this.popup('-' + e.damage, -200, FIGHT_LAYOUT.playerHpY + 50, C_RED, 44);
+              this.popup('-' + e.damage, FIGHT_LAYOUT.hurtPopupX, FIGHT_LAYOUT.playerHpY + 50, C_RED, 44);
               this.flashScreen(C_RED);
               break;
             case 'refused':
@@ -3198,7 +4566,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               break;
             case 'guardBreak':
               this.say('Guard broken!  -' + e.damage, C_RED);
-              this.popup('-' + e.damage, -200, FIGHT_LAYOUT.playerHpY + 50, C_RED, 44);
+              this.popup('-' + e.damage, FIGHT_LAYOUT.hurtPopupX, FIGHT_LAYOUT.playerHpY + 50, C_RED, 44);
               this.flashScreen(C_RED);
               break;
             case 'guardBreakEnd':
@@ -3209,10 +4577,6 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               break;
             case 'windupFeint':
               this.say('Feint!', C_ORANGE);
-              this.feintGhost = {
-                dir: e.from,
-                untilMs: this.clockMs + 400
-              };
               break;
             case 'guardChange':
               if (e.reason === 'read') this.say('It reads you: guard moved', C_DIM);
@@ -3221,7 +4585,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               this.stageAtMs = e.atMs;
               this.say(e.name + '!', C_RED);
               this.flashScreen(C_RED);
-              this.setMonsterName(MONSTERS[this.monsterId].name + ' · ' + e.name);
+              this.setMonsterName(this.displayName() + ' · ' + e.name);
               break;
             case 'staggerStart':
               this.say(e.reason === 'parry' ? 'Staggered! Strike now' : 'Stunned!', C_GOLD);
@@ -3230,6 +4594,11 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               this.showResult(e.winner === 'player');
               break;
           }
+        }
+
+        /** The opener's title for its own monster, else the monster's name. */;
+        _proto.displayName = function displayName() {
+          return this.opts.title && this.monsterId === this.opts.monsterId ? this.opts.title : MONSTERS[this.monsterId].name;
         }
 
         /** The name between the Tune button and the speed row: smaller type for long names so it never overlaps them. */;
@@ -3269,6 +4638,21 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.resultTitle.color = won ? C_GOLD : C_RED;
           var t = MONSTERS[this.monsterId];
           this.resultInfo.string = wrap(t.name + ' (floor ' + t.floor + '): ' + t.description.join(' '), FIGHT_PICKER.infoChars);
+          var onEnd = this.opts.onEnd;
+          if (onEnd && !this.endSent) {
+            // A floor fight: no end-screen buttons; the opener shows the result page a moment later.
+            this.endSent = true;
+            this.resultInfo.string = '';
+            var fight = this.fight,
+              log = this.log;
+            setTimeout(function () {
+              return onEnd({
+                won: won,
+                fight: fight,
+                log: log
+              });
+            }, CAMPAIGN_END_DELAY_MS);
+          }
         }
 
         // ---------------- drawing ----------------
@@ -3281,10 +4665,10 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.drawEdgeStrips(g);
           this.drawBar(g, 0, FIGHT_LAYOUT.monsterBarY, FIGHT_LAYOUT.barWidth, 30, f.monster.hp / f.monster.maxHp, rgba(200, 60, 60));
           this.monsterHpText.string = Math.ceil(f.monster.hp) + ' / ' + f.monster.maxHp;
-          this.drawGuard(g, f);
-          this.drawMonster(g, f);
-          this.drawWindup(g, f);
-          this.drawPlayerDefence(g, f);
+          this.monsterView.update(f, this.clockMs);
+          this.linesView.update(f, this.clockMs);
+          this.playerView.update(f, this.clockMs);
+          this.drawDodgeBand(g, f);
           this.drawPlayer(g, f);
           this.drawTexts(f);
           this.drawSpeed(g);
@@ -3330,265 +4714,16 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             x: FIGHT_LAYOUT.monsterX + v.x * FIGHT_LAYOUT.ringRadius,
             y: FIGHT_LAYOUT.monsterY + v.y * FIGHT_LAYOUT.ringRadius
           };
-        };
-        _proto.drawGuard = function drawGuard(g, f) {
-          var guard = f.monster.guard;
-          for (var _i = 0, _DIRS = DIRS; _i < _DIRS.length; _i++) {
-            var d = _DIRS[_i];
-            var p = this.inputPos(d);
-            var covered = guard.indexOf(d) >= 0;
-            g.lineWidth = covered ? 5 : 3;
-            g.fillColor = covered ? rgba(70, 150, 255) : rgba(38, 38, 50);
-            g.strokeColor = covered ? rgba(220, 240, 255) : rgba(90, 90, 110);
-            g.circle(p.x, p.y, FIGHT_LAYOUT.markerRadius);
-            g.fill();
-            g.stroke();
-          }
-          // Centre guard: a ring around the body.
-          var c = guard.indexOf('C') >= 0;
-          g.lineWidth = c ? 9 : 3;
-          g.strokeColor = c ? rgba(110, 180, 255) : rgba(80, 80, 100);
-          g.circle(FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY, FIGHT_LAYOUT.bodyRadius + 14);
-          g.stroke();
-        };
-        _proto.drawMonster = function drawMonster(g, f) {
-          var m = f.monster;
-          var type = MONSTERS[m.typeId];
-          var stag = m.phase === 'staggered';
-          var wob = stag ? Math.sin(this.clockMs / 40) * 7 : 0;
-          var x = FIGHT_LAYOUT.monsterX + wob,
-            y = FIGHT_LAYOUT.monsterY,
-            r = FIGHT_LAYOUT.bodyRadius;
-          var _type$looks$color = type.looks.color,
-            cr = _type$looks$color[0],
-            cg = _type$looks$color[1],
-            cb = _type$looks$color[2];
-          // A boss in a later stage turns redder.
-          var body = stag ? rgba(150, 110, 190) : m.stage > 0 ? rgba(Math.min(255, cr + 90), Math.max(0, cg - 30), Math.max(0, cb - 30)) : rgba(cr, cg, cb);
-          g.fillColor = body;
-          var tri = function tri(ax, ay, bx, by, qx, qy) {
-            g.moveTo(ax, ay);
-            g.lineTo(bx, by);
-            g.lineTo(qx, qy);
-            g.close();
-            g.fill();
-          };
-          switch (type.looks.shape) {
-            case 'golem':
-              g.roundRect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7, 22);
-              g.fill();
-              g.roundRect(x - r * 0.55, y + r * 0.55, r * 1.1, r * 0.45, 10);
-              g.fill();
-              break;
-            case 'goblin':
-              g.circle(x, y, r * 0.8);
-              g.fill();
-              tri(x - r * 0.7, y + r * 0.2, x - r * 1.05, y + r * 0.75, x - r * 0.35, y + r * 0.55);
-              tri(x + r * 0.7, y + r * 0.2, x + r * 1.05, y + r * 0.75, x + r * 0.35, y + r * 0.55);
-              break;
-            case 'bat':
-              g.circle(x, y, r * 0.5);
-              g.fill();
-              tri(x - r * 0.4, y + r * 0.2, x - r * 1.15, y + r * 0.5, x - r * 0.9, y - r * 0.35);
-              tri(x + r * 0.4, y + r * 0.2, x + r * 1.15, y + r * 0.5, x + r * 0.9, y - r * 0.35);
-              tri(x - r * 0.35, y + r * 0.35, x - r * 0.25, y + r * 0.75, x - r * 0.05, y + r * 0.45);
-              tri(x + r * 0.35, y + r * 0.35, x + r * 0.25, y + r * 0.75, x + r * 0.05, y + r * 0.45);
-              break;
-            case 'toad':
-              g.ellipse(x, y - r * 0.15, r * 1.0, r * 0.7);
-              g.fill();
-              g.circle(x - r * 0.45, y + r * 0.45, r * 0.3);
-              g.fill();
-              g.circle(x + r * 0.45, y + r * 0.45, r * 0.3);
-              g.fill();
-              break;
-            case 'spider':
-              g.strokeColor = body;
-              g.lineWidth = 7;
-              for (var _i2 = 0, _arr = [-1, 1]; _i2 < _arr.length; _i2++) {
-                var sx = _arr[_i2];
-                for (var _k = 0; _k < 4; _k++) {
-                  var ly = y + r * (0.35 - _k * 0.3);
-                  g.moveTo(x + sx * r * 0.3, ly);
-                  g.lineTo(x + sx * r * 0.95, ly + r * 0.25);
-                  g.lineTo(x + sx * r * 1.15, ly - r * 0.2);
-                }
-              }
-              g.stroke();
-              g.circle(x, y, r * 0.55);
-              g.fill();
-              break;
-            case 'knight':
-              g.roundRect(x - r * 0.6, y - r * 0.85, r * 1.2, r * 1.3, 18);
-              g.fill();
-              g.roundRect(x - r * 0.45, y + r * 0.35, r * 0.9, r * 0.6, 12);
-              g.fill();
-              g.fillColor = rgba(30, 30, 40);
-              g.rect(x - r * 0.35, y + r * 0.52, r * 0.7, r * 0.1);
-              g.fill();
-              g.fillColor = body;
-              break;
-            case 'serpent':
-              g.ellipse(x, y - r * 0.55, r * 0.9, r * 0.3);
-              g.fill();
-              g.ellipse(x + r * 0.2, y - r * 0.1, r * 0.6, r * 0.28);
-              g.fill();
-              g.ellipse(x, y + r * 0.35, r * 0.55, r * 0.42);
-              g.fill();
-              break;
-            case 'wraith':
-              g.circle(x, y + r * 0.2, r * 0.6);
-              g.fill();
-              tri(x - r * 0.6, y + r * 0.1, x + r * 0.6, y + r * 0.1, x, y - r * 1.0);
-              tri(x - r * 0.6, y + r * 0.1, x - r * 0.9, y - r * 0.8, x - r * 0.2, y - r * 0.3);
-              tri(x + r * 0.6, y + r * 0.1, x + r * 0.9, y - r * 0.8, x + r * 0.2, y - r * 0.3);
-              break;
-            case 'warden':
-              g.roundRect(x - r * 0.75, y - r * 0.9, r * 1.5, r * 1.4, 20);
-              g.fill();
-              g.circle(x, y + r * 0.55, r * 0.42);
-              g.fill();
-              tri(x - r * 0.4, y + r * 0.85, x - r * 0.15, y + r * 1.2, x - r * 0.05, y + r * 0.85);
-              tri(x + r * 0.4, y + r * 0.85, x + r * 0.15, y + r * 1.2, x + r * 0.05, y + r * 0.85);
-              g.strokeColor = rgba(200, 190, 150);
-              g.lineWidth = 8;
-              g.moveTo(x + r * 0.95, y - r * 1.0);
-              g.lineTo(x + r * 0.95, y + r * 1.1);
-              g.stroke();
-              tri(x + r * 0.95, y + r * 1.1, x + r * 1.25, y + r * 0.8, x + r * 0.95, y + r * 0.7);
-              break;
-            default:
-              // rat
-              g.ellipse(x, y - 8, r * 0.9, r * 0.7);
-              g.fill();
-              g.circle(x - r * 0.5, y + r * 0.55, r * 0.25);
-              g.fill();
-              g.circle(x + r * 0.5, y + r * 0.55, r * 0.25);
-              g.fill();
-          }
-          // Eyes: red while winding up, crosses while staggered.
-          var ey = y + r * 0.12,
-            ex = r * 0.3;
-          if (stag) {
-            g.strokeColor = rgba(30, 20, 40);
-            g.lineWidth = 5;
-            for (var _i3 = 0, _arr2 = [-ex, ex]; _i3 < _arr2.length; _i3++) {
-              var _sx = _arr2[_i3];
-              g.moveTo(x + _sx - 9, ey - 9);
-              g.lineTo(x + _sx + 9, ey + 9);
-              g.moveTo(x + _sx - 9, ey + 9);
-              g.lineTo(x + _sx + 9, ey - 9);
-            }
-            g.stroke();
-          } else {
-            var w = m.windup;
-            g.fillColor = w ? TELL[w.kind].fill : rgba(250, 245, 220);
-            g.circle(x - ex, ey, 10);
-            g.fill();
-            g.circle(x + ex, ey, 10);
-            g.fill();
-          }
-        };
-        _proto.drawWindup = function drawWindup(g, f) {
-          var w = f.monster.windup;
-          this.parryText.node.active = false;
-          if (this.feintGhost && this.clockMs < this.feintGhost.untilMs) {
-            // The side the pose came from: a fading grey ring.
-            var q = this.inputPos(this.feintGhost.dir);
-            g.lineWidth = 6;
-            g.strokeColor = rgba(200, 200, 210, Math.round(200 * (this.feintGhost.untilMs - this.clockMs) / 400));
-            g.circle(q.x, q.y, FIGHT_LAYOUT.markerRadius + 16);
-            g.stroke();
-          }
-          if (!w) return;
-          var k = TELL[w.kind];
-          var total = w.hitAtMs - w.startedAtMs;
-          var left = w.hitAtMs - f.timeMs;
-          var prog = Math.max(0, Math.min(1, 1 - left / total));
-          // Hold (the pose) then strike: the strike makes the marker bigger and the line solid.
-          var striking = f.timeMs >= w.strikeAtMs;
-          var canParry = w.kind !== 'unblockable';
-          var inParry = canParry && left <= f.tuning.parryWindowMs;
-          var p = this.inputPos(w.dir);
-          var v = dirVector(w.dir);
-          var pulse = 0.5 + 0.5 * Math.sin(this.clockMs / 45);
-          var r = FIGHT_LAYOUT.markerRadius + (striking ? 24 : 16);
-          // Strike line from the body to the marker.
-          g.lineWidth = striking ? 14 : 8;
-          g.strokeColor = inParry && w.kind === 'normal' ? C_GOLD : rgba(k.line.r, k.line.g, k.line.b, striking ? 255 : Math.round(120 + 135 * pulse));
-          g.moveTo(FIGHT_LAYOUT.monsterX + v.x * (FIGHT_LAYOUT.bodyRadius + 18), FIGHT_LAYOUT.monsterY + v.y * (FIGHT_LAYOUT.bodyRadius + 18));
-          g.lineTo(p.x - v.x * r, p.y - v.y * r);
-          g.stroke();
-          // Marker: dark disc, the parry window as a gold arc on the rim, and the elapsed time as a filling pie.
-          g.fillColor = inParry && w.kind === 'normal' ? rgba(120, 90, 0) : k.disc;
-          g.circle(p.x, p.y, r);
-          g.fill();
-          if (canParry) {
-            var parryFrom = Math.max(0, 1 - f.tuning.parryWindowMs / total);
-            g.lineWidth = 6;
-            g.strokeColor = rgba(255, 215, 70, 200);
-            this.arcPath(g, p.x, p.y, r + 7, parryFrom, 1);
-            g.stroke();
-          }
-          g.fillColor = inParry && w.kind === 'normal' ? C_GOLD : rgba(k.fill.r, k.fill.g, k.fill.b, Math.round(150 + 105 * pulse));
-          this.piePath(g, p.x, p.y, r - 4, prog);
-          g.fill();
-          g.lineWidth = striking ? 6 : 4;
-          g.strokeColor = inParry ? rgba(255, 255, 255) : k.rim;
-          g.circle(p.x, p.y, r);
-          g.stroke();
-          // The word on the marker: PARRY in the window (normal), DODGE all along (purple), PARRY! all along (white).
-          if (inParry || w.kind !== 'normal') {
-            this.parryText.string = k.word;
-            this.parryText.color = k.wordColor;
-            this.parryText.node.active = true;
-            this.parryText.node.setPosition(p.x, p.y, 0);
-          }
         }
 
-        /** Clockwise from 12 o'clock, fractions 0..1 of a full turn (avoids the engine's arc direction flag). */;
-        _proto.arcPath = function arcPath(g, cx, cy, r, from, to) {
-          var n = Math.max(2, Math.ceil((to - from) * 48));
-          for (var i = 0; i <= n; i++) {
-            var a = Math.PI / 2 - (from + (to - from) * i / n) * Math.PI * 2;
-            var x = cx + Math.cos(a) * r,
-              y = cy + Math.sin(a) * r;
-            if (i === 0) g.moveTo(x, y);else g.lineTo(x, y);
-          }
-        };
-        _proto.piePath = function piePath(g, cx, cy, r, frac) {
-          if (frac <= 0) return;
-          g.moveTo(cx, cy);
-          var n = Math.max(2, Math.ceil(frac * 48));
-          for (var i = 0; i <= n; i++) {
-            var a = Math.PI / 2 - frac * Math.PI * 2 * i / n;
-            g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-          }
-          g.close();
-        };
-        _proto.drawPlayerDefence = function drawPlayerDefence(g, f) {
-          var b = f.player.block;
-          if (b) {
-            var v = dirVector(b.dir);
-            var a = Math.atan2(v.y, v.x);
-            var rr = FIGHT_LAYOUT.ringRadius + FIGHT_LAYOUT.markerRadius + 30;
-            g.lineWidth = 14;
-            g.strokeColor = C_CYAN;
-            for (var i = 0; i <= 12; i++) {
-              var t = a - 0.4 + 0.8 * i / 12;
-              var x = FIGHT_LAYOUT.monsterX + Math.cos(t) * rr,
-                y = FIGHT_LAYOUT.monsterY + Math.sin(t) * rr;
-              if (i === 0) g.moveTo(x, y);else g.lineTo(x, y);
-            }
-            g.stroke();
-          }
+        /** Dodge: a cyan band at that screen edge (the player figure also leans that way). */;
+        _proto.drawDodgeBand = function drawDodgeBand(g, f) {
           var d = f.player.dodge;
-          if (d) {
-            var sx = d.side === 'left' ? -1 : 1;
-            g.fillColor = rgba(90, 220, 255, 60);
-            g.rect(sx < 0 ? -FIGHT_LAYOUT.halfW : FIGHT_LAYOUT.halfW - 60, FIGHT_LAYOUT.statusY + 30, 60, 900);
-            g.fill();
-          }
+          if (!d) return;
+          var sx = d.side === 'left' ? -1 : 1;
+          g.fillColor = rgba(90, 220, 255, 60);
+          g.rect(sx < 0 ? -FIGHT_LAYOUT.halfW : FIGHT_LAYOUT.halfW - 60, FIGHT_LAYOUT.statusY + 30, 60, 900);
+          g.fill();
         };
         _proto.drawPlayer = function drawPlayer(g, f) {
           var p = f.player;
@@ -3613,7 +4748,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.comboLabel.string = combo.length ? combo.map(function (c) {
             return ARROW[c.input];
           }).join('  ') : ' ';
-          var fresh = combo.length > 0 && f.timeMs - combo[0].atMs <= COMBAT.comboWindowMs;
+          var fresh = combo.length > 0 && f.timeMs - combo[0].atMs <= comboWindowMs(f);
           this.comboLabel.color = fresh ? C_TEXT : C_DIM;
           var b = f.player.block,
             d = f.player.dodge;
@@ -3628,7 +4763,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
 
         /** The speed row, top right: the current speed is a gold button with dark text. */;
         _proto.drawSpeed = function drawSpeed(g) {
-          var _this2 = this;
+          var _this3 = this;
           FIGHT_SPEED.choices.forEach(function (speed, i) {
             var r = speedButtonRect(i);
             var on = speed === tuneValues().gameSpeed;
@@ -3638,7 +4773,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             g.roundRect(r.x - r.w / 2, r.y - r.h / 2, r.w, r.h, 12);
             g.fill();
             g.stroke();
-            _this2.speedLabels[i].color = on ? rgba(40, 30, 0) : C_DIM;
+            _this3.speedLabels[i].color = on ? rgba(40, 30, 0) : C_DIM;
           });
         };
         _proto.drawPopups = function drawPopups(frameMs) {
@@ -3709,8 +4844,472 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
+System.register("chunks:///_virtual/floors.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "437c7G7kwFEXLCw0ROSMB6m", "floors", undefined); // Floor numbers: monster scaling, rewards, zones. "outline" = Eric's Karaya outline v0.2 section 4 (4.1 to 4.3);
+      // everything else is an agent's guess (games/karaya/docs/guesses.md) and only a starting value.
+      // The floor count, the boss rhythm and the monster level per floor live in data/character.ts (CHARACTER).
+      var FLOORS = exports('FLOORS', {
+        /** outline 4.3: monster HP = base x hpGrowth^(floor - 1). */
+        hpGrowth: 1.03,
+        /** outline 4.3: monster damage = base x damageGrowth^(floor - 1). */
+        damageGrowth: 1.025,
+        /** outline 4.3: rewards: gold x goldGrowth^(floor - 1). */
+        goldGrowth: 1.03,
+        /** Gold for a won fight on floor 1 (agent; the outline gives only the growth). */
+        goldBase: 10,
+        /** A boss floor pays this many times the gold (agent; EXP already pays x3 for a boss: CHARACTER.bossXpMult). */
+        bossGoldMult: 3,
+        /** outline 4.1: zone boss every this many floors (25, 50, 75...). Shown only; no zone boss exists yet. */
+        zoneBossEvery: 25
+      });
+
+      /**
+       * Zones of 25 floors (outline 4.2). `environment` is what a fight on that zone's floors gets; null = the
+       * debuff is not built yet (shown as "not in the game yet"). The amounts not in the outline are guesses.
+       */
+
+      var ZONES = exports('ZONES', [{
+        id: 1,
+        name: 'Mossy Entrance',
+        fromFloor: 1,
+        toFloor: 25,
+        debuff: 'none (tutorial)',
+        environment: {}
+      }, {
+        id: 2,
+        name: 'Fungal Caverns',
+        fromFloor: 26,
+        toFloor: 50,
+        debuff: 'Spore mist: -10% stamina regen',
+        environment: {
+          staminaRegenScale: 0.9
+        }
+      },
+      // "slower dodge" read as a 10% shorter dodge, like the Dwarf's weakness (agent).
+      {
+        id: 3,
+        name: 'Drowned Halls',
+        fromFloor: 51,
+        toFloor: 75,
+        debuff: 'Wet: slower dodge',
+        environment: {
+          dodgeScale: 0.9
+        }
+      }, {
+        id: 4,
+        name: 'Frost Depths',
+        fromFloor: 76,
+        toFloor: 100,
+        debuff: 'Cold: stamina cost +15%',
+        environment: {
+          staminaCostScale: 1.15,
+          cold: true
+        }
+      },
+      // "lose small HP over time": 0.5 HP per second (agent).
+      {
+        id: 5,
+        name: 'Burning Forge',
+        fromFloor: 101,
+        toFloor: 125,
+        debuff: 'Heat: lose small HP over time',
+        environment: {
+          hpLossPerSec: 0.5
+        }
+      }, {
+        id: 6,
+        name: 'Poison Marsh',
+        fromFloor: 126,
+        toFloor: 150,
+        debuff: 'Poison each hit received',
+        environment: null
+      }, {
+        id: 7,
+        name: 'Shadow Labyrinth',
+        fromFloor: 151,
+        toFloor: 175,
+        debuff: 'Darkness: wind-up flashes shorter',
+        environment: null
+      }, {
+        id: 8,
+        name: 'Crystal Spires',
+        fromFloor: 176,
+        toFloor: 200,
+        debuff: 'Reflected magic damage',
+        environment: null
+      }, {
+        id: 9,
+        name: 'Bone Kingdom',
+        fromFloor: 201,
+        toFloor: 225,
+        debuff: 'Enemies revive once at 20% HP',
+        environment: null
+      }, {
+        id: 10,
+        name: 'Heart of the Abyss',
+        fromFloor: 226,
+        toFloor: 250,
+        debuff: 'All of the above, mixed',
+        environment: null
+      }]);
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './floors.ts', './monsters.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, monsterLevelForFloor, isBossFloor, copyCharacter, addWin, addGold, markFloorCleared, CHARACTER, RACES, ZONES, FLOORS, MONSTER_ORDER, MONSTERS;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      monsterLevelForFloor = module.monsterLevelForFloor;
+      isBossFloor = module.isBossFloor;
+      copyCharacter = module.copyCharacter;
+      addWin = module.addWin;
+      addGold = module.addGold;
+      markFloorCleared = module.markFloorCleared;
+    }, function (module) {
+      CHARACTER = module.CHARACTER;
+      RACES = module.RACES;
+    }, function (module) {
+      ZONES = module.ZONES;
+      FLOORS = module.FLOORS;
+    }, function (module) {
+      MONSTER_ORDER = module.MONSTER_ORDER;
+      MONSTERS = module.MONSTERS;
+    }],
+    execute: function () {
+      exports({
+        applyFloorResult: applyFloorResult,
+        canFight: canFight,
+        floorFightOptions: floorFightOptions,
+        floorInfo: floorInfo,
+        goldForWin: goldForWin,
+        nextFloor: nextFloor,
+        roman: roman,
+        validFloor: validFloor,
+        zoneOf: zoneOf
+      });
+      cclegacy._RF.push({}, "d569aulDSVG+r9PFei/gn+e", "floors", undefined);
+      /** True for 1..CHARACTER.floorCount. */
+      function validFloor(floor) {
+        return Number.isInteger(floor) && floor >= 1 && floor <= CHARACTER.floorCount;
+      }
+      function zoneOf(floor) {
+        for (var _iterator = _createForOfIteratorHelperLoose(ZONES), _step; !(_step = _iterator()).done;) {
+          var z = _step.value;
+          if (floor >= z.fromFloor && floor <= z.toFloor) return z;
+        }
+        return ZONES[ZONES.length - 1];
+      }
+      var ROMAN = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+      /** 1..39 as Roman numerals (tiers go to 25). */
+      function roman(n) {
+        var out = '';
+        var left = Math.max(1, Math.floor(n));
+        for (var _iterator2 = _createForOfIteratorHelperLoose(ROMAN), _step2; !(_step2 = _iterator2()).done;) {
+          var _step2$value = _step2.value,
+            v = _step2$value[0],
+            s = _step2$value[1];
+          while (left >= v) {
+            out += s;
+            left -= v;
+          }
+        }
+        return out;
+      }
+
+      /** Everything about floor n. Throws on a floor outside 1..floorCount (callers check validFloor). */
+      function floorInfo(floor) {
+        if (!validFloor(floor)) throw new Error('no such floor: ' + floor);
+        var handMade = MONSTER_ORDER.length;
+        var monsterId = MONSTER_ORDER[(floor - 1) % handMade];
+        var type = MONSTERS[monsterId];
+        var tier = Math.floor((floor - 1) / handMade) + 1;
+        var steps = floor - type.floor; // floors below the hand-made one: 0 on floors 1..10
+        var hpScale = Math.pow(FLOORS.hpGrowth, steps);
+        var damageScale = Math.pow(FLOORS.damageGrowth, steps);
+        return {
+          floor: floor,
+          monsterId: monsterId,
+          tier: tier,
+          name: tier > 1 ? type.name + ' ' + roman(tier) : type.name,
+          level: tier > 1 ? monsterLevelForFloor(floor) : type.level,
+          boss: isBossFloor(floor),
+          zoneBoss: floor % FLOORS.zoneBossEvery === 0,
+          hpScale: hpScale,
+          damageScale: damageScale,
+          maxHp: Math.max(1, Math.round(type.maxHp * hpScale)),
+          zone: zoneOf(floor),
+          description: type.description.slice()
+        };
+      }
+
+      /** The createFight options of a floor's monster and zone; add seed, tuning and toFightOptions(character). */
+      function floorFightOptions(floor) {
+        var info = floorInfo(floor);
+        var opts = {
+          monsterId: info.monsterId
+        };
+        if (info.tier > 1) opts.monster = {
+          level: info.level,
+          hpScale: info.hpScale,
+          damageScale: info.damageScale
+        };
+        if (info.zone.environment && Object.keys(info.zone.environment).length > 0) opts.environment = _extends({}, info.zone.environment);
+        return opts;
+      }
+
+      /** Gold for winning floor n (outline: x 1.03^(floor - 1); base and boss bonus are guesses; Human +10%). */
+      function goldForWin(race, floor) {
+        var base = FLOORS.goldBase * Math.pow(FLOORS.goldGrowth, floor - 1) * (isBossFloor(floor) ? FLOORS.bossGoldMult : 1);
+        return Math.round(base * RACES[race].goldScale);
+      }
+
+      /** The deepest floor this character may fight: the one after the deepest cleared (capped). */
+      function nextFloor(c) {
+        return Math.min(CHARACTER.floorCount, c.highestFloorCleared + 1);
+      }
+
+      /** True if the character may fight floor n now: any cleared floor (replay) or the next one. */
+      function canFight(c, floor) {
+        return validFloor(floor) && floor <= nextFloor(c);
+      }
+      /**
+       * What a fight on floor n does to the character. Win: EXP (character core, x3 on a boss floor), gold, the
+       * floor marked cleared (a boss's first clear gives a perk point). Loss: nothing changes: EXP is kept and the
+       * floor can be tried again (outline 4.1 "keep EXP"; the run's loot to lose does not exist yet).
+       */
+      function applyFloorResult(c, floor, won) {
+        if (!canFight(c, floor)) return {
+          ok: false,
+          reason: 'floor ' + floor + ' is not open to this character'
+        };
+        if (!won) {
+          return {
+            ok: true,
+            value: {
+              character: copyCharacter(c),
+              floor: floor,
+              won: won,
+              xpGained: 0,
+              goldGained: 0,
+              levelsGained: 0,
+              skillsUnlocked: [],
+              firstClear: false,
+              bossPerkPoints: 0,
+              next: floor
+            }
+          };
+        }
+        var info = floorInfo(floor);
+        var w = addWin(c, {
+          monsterLevel: info.level,
+          boss: info.boss
+        });
+        var gold = goldForWin(c.race, floor);
+        var withGold = addGold(w.character, gold);
+        var firstClear = floor > c.highestFloorCleared;
+        var cleared = markFloorCleared(withGold, floor);
+        if (!cleared.ok) return cleared;
+        var bossPerkPoints = cleared.value.perkPoints - withGold.perkPoints;
+        return {
+          ok: true,
+          value: {
+            character: cleared.value,
+            floor: floor,
+            won: won,
+            xpGained: w.xpGained,
+            goldGained: cleared.value.gold - c.gold,
+            levelsGained: w.levelsGained,
+            skillsUnlocked: w.skillsUnlocked,
+            firstClear: firstClear,
+            bossPerkPoints: bossPerkPoints,
+            next: Math.min(CHARACTER.floorCount, floor + 1)
+          }
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/flow.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './character.ts', './floors2.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './home-page.ts', './hub-page.ts', './result-model.ts', './result-page.ts', './save-slot.ts'], function (exports) {
+  var _extends, cclegacy, showPage, toFightOptions, nextFloor, floorInfo, floorFightOptions, applyFloorResult, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, HomePage, HubPage, SAVE_FAILED_TEXT, ResultPage, loadCharacter, saveCharacter;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      showPage = module.showPage;
+    }, function (module) {
+      toFightOptions = module.toFightOptions;
+    }, function (module) {
+      nextFloor = module.nextFloor;
+      floorInfo = module.floorInfo;
+      floorFightOptions = module.floorFightOptions;
+      applyFloorResult = module.applyFloorResult;
+    }, function (module) {
+      CharSheetPage = module.CharSheetPage;
+    }, function (module) {
+      CreatePage = module.CreatePage;
+    }, function (module) {
+      FightPage = module.FightPage;
+    }, function (module) {
+      FIGHT_MONSTERS = module.FIGHT_MONSTERS;
+    }, function (module) {
+      HomePage = module.HomePage;
+    }, function (module) {
+      HubPage = module.HubPage;
+    }, function (module) {
+      SAVE_FAILED_TEXT = module.SAVE_FAILED_TEXT;
+    }, function (module) {
+      ResultPage = module.ResultPage;
+    }, function (module) {
+      loadCharacter = module.loadCharacter;
+      saveCharacter = module.saveCharacter;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "4a50dpRpANIb5ph+IInnHwW", "flow", undefined);
+      var character = null;
+      /** The floor the hub shows (kept while moving between pages). */
+      var hubFloor = 1;
+      /** Shown on the next page when the last save failed. */
+      var saveNotice = '';
+      function save(c) {
+        character = c;
+        var ok = saveCharacter(c);
+        saveNotice = ok ? '' : SAVE_FAILED_TEXT;
+        return ok;
+      }
+      var flow = exports('flow', {
+        /** The home page with the save on this device (if any) loaded as the character in play. */homePage: function homePage() {
+          var loaded = loadCharacter();
+          character = loaded.character;
+          var note = loaded.source === 'backup' ? 'Your last save was damaged: the one before it was loaded.' : '';
+          return new HomePage(character, {
+            continueGame: function continueGame() {
+              return flow.hub(nextFloorOf());
+            },
+            newGame: function newGame() {
+              return flow.create();
+            }
+          }, note);
+        },
+        home: function home() {
+          showPage(flow.homePage());
+        },
+        create: function create() {
+          showPage(new CreatePage({
+            created: function created(c) {
+              save(c);
+              flow.hub(1);
+            },
+            back: function back() {
+              return flow.home();
+            }
+          }));
+        },
+        hub: function hub(floor) {
+          if (!character) return flow.home();
+          if (floor !== undefined) hubFloor = floor;
+          var c = character;
+          showPage(new HubPage(c, hubFloor, {
+            fight: function fight(f) {
+              return flow.fight(f);
+            },
+            character: function character() {
+              return flow.sheet();
+            },
+            practice: function practice() {
+              return flow.practice();
+            },
+            home: function home() {
+              return flow.home();
+            }
+          }, saveNotice));
+        },
+        sheet: function sheet() {
+          if (!character) return flow.home();
+          showPage(new CharSheetPage(character, {
+            changed: function changed(c) {
+              return save(c);
+            },
+            back: function back() {
+              return flow.hub();
+            }
+          }, saveNotice));
+        },
+        /** A floor fight with the character's fight options and the floor's monster and zone. */fight: function fight(floor) {
+          if (!character) return flow.home();
+          var c = character;
+          var info = floorInfo(floor);
+          hubFloor = floor;
+          var fo = floorFightOptions(floor);
+          showPage(new FightPage({
+            monsterId: fo.monsterId,
+            fight: _extends({}, toFightOptions(c), fo),
+            title: 'Floor ' + floor + ' · ' + info.name,
+            onEnd: function onEnd(r) {
+              return flow.result(floor, r.won);
+            }
+          }));
+        },
+        result: function result(floor, won) {
+          if (!character) return flow.home();
+          var out = applyFloorResult(character, floor, won);
+          if (!out.ok) return flow.hub();
+          var saved = save(out.value.character);
+          hubFloor = out.value.next;
+          showPage(new ResultPage(out.value, saved, {
+            next: function next(f) {
+              return flow.fight(f);
+            },
+            retry: function retry(f) {
+              return flow.fight(f);
+            },
+            hub: function hub() {
+              return flow.hub();
+            }
+          }));
+        },
+        /** The old pick-any-monster fight with today's standard fighter, no rewards, and Back to hub. */practice: function practice() {
+          showPage(new FightPage({
+            monsterId: FIGHT_MONSTERS[0],
+            onBack: function onBack() {
+              return flow.hub();
+            }
+          }));
+        },
+        /** Read-only view of the character in play (debug handle for browser checks). */
+        get character() {
+          return character;
+        }
+      });
+      function nextFloorOf() {
+        return character ? nextFloor(character) : 1;
+      }
+
+      // Debug handle for the browser build (checks drive the loop from the console). Never read by game code.
+      globalThis.karaya = flow;
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './config.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, step, FIGHT_SPEED;
+  var _createForOfIteratorHelperLoose, cclegacy, step, FIGHT_SPEED, FIGHT_UPRIGHT;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -3720,10 +5319,12 @@ System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers
       step = module.step;
     }, function (module) {
       FIGHT_SPEED = module.FIGHT_SPEED;
+      FIGHT_UPRIGHT = module.FIGHT_UPRIGHT;
     }],
     execute: function () {
       exports({
         gameFrameMs: gameFrameMs,
+        isSidewaysPhone: isSidewaysPhone,
         runFightFrame: runFightFrame,
         speedButtonAt: speedButtonAt,
         speedButtonRect: speedButtonRect
@@ -3776,6 +5377,15 @@ System.register("chunks:///_virtual/frame.ts", ['./rollupPluginModLoBabelHelpers
         });
         return step(fight, commands, dtMs);
       }
+
+      /**
+       * True for a phone held sideways: a landscape window (CSS pixels) that is small. A desktop-sized window is
+       * never covered, nor is a window whose size is unknown (WeChat locks the game to portrait anyway).
+       */
+      function isSidewaysPhone(width, height) {
+        if (!(width > 0) || !(height > 0)) return false;
+        return width > height && height < FIGHT_UPRIGHT.maxPhoneHeight && width < FIGHT_UPRIGHT.maxPhoneWidth;
+      }
       cclegacy._RF.pop();
     }
   };
@@ -3790,7 +5400,8 @@ System.register("chunks:///_virtual/gestures.ts", ['cc'], function (exports) {
     execute: function () {
       exports({
         dirOf: dirOf,
-        dirVector: dirVector
+        dirVector: dirVector,
+        gestureSliderFloors: gestureSliderFloors
       });
       cclegacy._RF.push({}, "a3676/xwXZLDrKNQkGGkPt7", "gestures", undefined); // Turns finger (or mouse) movements into combat commands. No engine import, so it is tested with
       // node (games/karaya/tests/gestures.test.ts). Coordinates: design pixels, origin at the screen
@@ -3809,6 +5420,26 @@ System.register("chunks:///_virtual/gestures.ts", ['cc'], function (exports) {
         return {
           x: Math.cos(a),
           y: Math.sin(a)
+        };
+      }
+
+      /**
+       * The lowest swipe length and hold time the tune panel may set, so that one gesture cannot swallow another
+       * (review 1). Derived from the thresholds, never typed in:
+       * - swipe length >= dodgeMinDist: a shorter swipe would fire a slash before an edge flick becomes a dodge;
+       *   >= tapMaxMove: a tap that wobbles would become a slash before it can be a stab; >= holdMaxMove: a finger
+       *   resting still enough to block would become a slash first.
+       * - hold time >= holdMaxMove / quickFingerPxPerMs + touchLagMs: a quick swipe or flick is out of the hold
+       *   circle before a block can start, even judged with a position one frame old.
+       * Both are rounded up to the slider's step (`steps`).
+       */
+      function gestureSliderFloors(cfg, steps) {
+        var up = function up(v, step) {
+          return Math.ceil(v / step - 1e-9) * step;
+        };
+        return {
+          swipeMinDist: up(Math.max(cfg.dodgeMinDist, cfg.tapMaxMove, cfg.holdMaxMove), steps.swipeMinDist),
+          holdMs: up(cfg.holdMaxMove / cfg.quickFingerPxPerMs + cfg.touchLagMs, steps.holdMs)
         };
       }
       var Gestures = exports('Gestures', /*#__PURE__*/function () {
@@ -3952,30 +5583,1515 @@ System.register("chunks:///_virtual/gestures.ts", ['cc'], function (exports) {
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './combat.ts', './monsters.ts', './skills.ts', './targets.ts', './tuning.ts', './monster.ts', './rng.ts', './save.ts', './types.ts', './main.ts', './whats-new-text.ts', './whats-new.ts', './config.ts', './fight-page.ts', './frame.ts', './gestures.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './clipboard.ts', './save-slot.ts', './storage.ts'], function () {
+System.register("chunks:///_virtual/hit.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy;
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      exports({
+        hitIndex: hitIndex,
+        inside: inside,
+        wrapText: wrapText
+      });
+      cclegacy._RF.push({}, "14ff0OWYVpLHIRCRl4rquqP", "hit", undefined); // Button hit tests without the engine (tested by games/karaya/tests/pages.test.ts). Coordinates are design
+      // pixels with the origin at the screen centre, y up.
+      function inside(r, x, y) {
+        return Math.abs(x - r.x) <= r.w / 2 && Math.abs(y - r.y) <= r.h / 2;
+      }
+
+      /** Index of the last rect (drawn on top) under (x, y), or -1. */
+      function hitIndex(rects, x, y) {
+        for (var i = rects.length - 1; i >= 0; i--) if (inside(rects[i], x, y)) return i;
+        return -1;
+      }
+
+      /** Wraps text into lines of at most `max` characters (labels here have no width limit). */
+      function wrapText(text, max) {
+        var out = [];
+        var line = '';
+        for (var _iterator = _createForOfIteratorHelperLoose(text.split(' ')), _step; !(_step = _iterator()).done;) {
+          var w = _step.value;
+          if (line && line.length + 1 + w.length > max) {
+            out.push(line);
+            line = w;
+          } else line = line ? line + ' ' + w : w;
+        }
+        if (line) out.push(line);
+        return out.join('\n');
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/home-model.ts", ['cc', './character2.ts'], function (exports) {
+  var cclegacy, RACES;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      RACES = module.RACES;
+    }],
+    execute: function () {
+      exports({
+        homeView: homeView,
+        onNewGame: onNewGame
+      });
+      cclegacy._RF.push({}, "e336aqu2kFCXrizKAdgir16", "home-model", undefined); // The home page's choices without the engine. Tested by games/karaya/tests/pages.test.ts.
+      /**
+       * `saved` is the character on this device (null = none). `confirming` = the player pressed New game while a
+       * save exists: the page asks before the save is replaced.
+       */
+      function homeView(saved, confirming) {
+        var saveLine = saved ? saved.name + ' · ' + RACES[saved.race].name + ' · level ' + saved.level + ' · deepest floor ' + saved.highestFloorCleared : '';
+        if (saved && confirming) {
+          return {
+            saveLine: saveLine,
+            question: 'Start a new game?\nYour character ' + saved.name + ' (level ' + saved.level + ') will be replaced\nwhen the new one is created.',
+            buttons: [{
+              id: 'confirmNew',
+              label: 'Yes, new game'
+            }, {
+              id: 'cancelNew',
+              label: 'No, keep it'
+            }]
+          };
+        }
+        var buttons = [];
+        if (saved) buttons.push({
+          id: 'continue',
+          label: 'Continue'
+        });
+        buttons.push({
+          id: 'new',
+          label: 'New game'
+        });
+        return {
+          saveLine: saveLine,
+          buttons: buttons,
+          question: ''
+        };
+      }
+
+      /** What New game does: ask first if a save would be replaced. */
+      function onNewGame(saved) {
+        return saved ? 'confirm' : 'create';
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './ui-page.ts', './home-model.ts'], function (exports) {
+  var _inheritsLoose, cclegacy, UI, UiPage, homeView, onNewGame;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      UI = module.UI;
+      UiPage = module.UiPage;
+    }, function (module) {
+      homeView = module.homeView;
+      onNewGame = module.onNewGame;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "1185bfX3HRK16zGIBrt9JwB", "home-page", undefined); // The title page: Continue (when a save exists) and New game (asks first when it would replace a save), with
+      var HomePage = exports('HomePage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(HomePage, _UiPage);
+        function HomePage(saved, on, notice) {
+          var _this;
+          if (notice === void 0) {
+            notice = '';
+          }
+          _this = _UiPage.call(this) || this;
+          _this.confirming = false;
+          _this.saved = saved;
+          _this.on = on;
+          _this.notice = notice;
+          return _this;
+        }
+        var _proto = HomePage.prototype;
+        _proto.build = function build() {
+          var _this2 = this;
+          var v = homeView(this.saved, this.confirming);
+          this.label('KARAYA', 110, 0, 420, UI.gold);
+          this.label('Floors of the Abyss', 32, 0, 320, UI.dim);
+          if (v.saveLine) this.label(v.saveLine, 26, 0, 210, UI.text);
+          if (v.question) this.label(v.question, 28, 0, 110, UI.text);
+          v.buttons.forEach(function (b, i) {
+            var y = (v.question ? -60 : 40) - i * 130;
+            _this2.button(0, y, 480, 104, b.label, function () {
+              return _this2.press(b.id);
+            }, {
+              primary: i === 0
+            });
+          });
+          if (this.notice) this.label(this.notice, 22, 0, -420, UI.red);
+        };
+        _proto.press = function press(id) {
+          if (id === 'continue') this.on.continueGame();else if (id === 'new') {
+            if (onNewGame(this.saved) === 'create') this.on.newGame();else {
+              this.confirming = true;
+              this.refresh();
+            }
+          } else if (id === 'confirmNew') this.on.newGame();else if (id === 'cancelNew') {
+            this.confirming = false;
+            this.refresh();
+          }
+        };
+        return HomePage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/hub-model.ts", ['cc', './character.ts', './character2.ts', './floors2.ts'], function (exports) {
+  var cclegacy, toFightOptions, xpToNext, CHARACTER, RACES, STAT_IDS, nextFloor, floorInfo, canFight;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      toFightOptions = module.toFightOptions;
+      xpToNext = module.xpToNext;
+    }, function (module) {
+      CHARACTER = module.CHARACTER;
+      RACES = module.RACES;
+      STAT_IDS = module.STAT_IDS;
+    }, function (module) {
+      nextFloor = module.nextFloor;
+      floorInfo = module.floorInfo;
+      canFight = module.canFight;
+    }],
+    execute: function () {
+      exports({
+        clampFloor: clampFloor,
+        defaultFloor: defaultFloor,
+        hubView: hubView,
+        stepFloor: stepFloor
+      });
+      cclegacy._RF.push({}, "fd34esqW69LWK+Qt2Kj2Dcs", "hub-model", undefined);
+      /** The floor the hub opens on: the deepest open floor. */
+      function defaultFloor(c) {
+        return nextFloor(c);
+      }
+
+      /** A floor the selector may show: 1 .. the deepest open floor. */
+      function clampFloor(c, floor) {
+        var max = nextFloor(c);
+        if (!Number.isFinite(floor)) return max;
+        return Math.max(1, Math.min(max, Math.round(floor)));
+      }
+
+      /** The floor after pressing "<" (-1) or ">" (+1); stays inside the open floors. */
+      function stepFloor(c, floor, delta) {
+        return clampFloor(c, clampFloor(c, floor) + delta);
+      }
+      function hubView(c, floorAsked) {
+        var floor = clampFloor(c, floorAsked);
+        var info = floorInfo(floor);
+        var fo = toFightOptions(c);
+        var next = xpToNext(c.level);
+        var atCap = c.level >= CHARACTER.levelCap;
+        var pts = [];
+        if (c.statPoints > 0) pts.push(c.statPoints + ' stat point' + (c.statPoints === 1 ? '' : 's'));
+        if (c.perkPoints > 0) pts.push(c.perkPoints + ' perk point' + (c.perkPoints === 1 ? '' : 's'));
+        return {
+          floor: floor,
+          floorLine: 'Floor ' + floor + ' of ' + CHARACTER.floorCount + ' · ' + info.zone.name,
+          floorState: floor > c.highestFloorCleared ? 'New floor' : 'Cleared: replay for EXP and gold',
+          monsterLine: (info.boss ? 'BOSS · ' : '') + info.name + ' · level ' + info.level + ' · ' + info.maxHp + ' HP',
+          boss: info.boss,
+          description: info.description,
+          zoneLine: 'Zone effect: ' + info.zone.debuff + (info.zone.environment === null ? ' (not in the game yet)' : ''),
+          nameLine: c.name + ' · ' + RACES[c.race].name + ' ' + c.gender,
+          levelLine: 'Level ' + c.level,
+          xpLine: atCap ? 'EXP: max level' : 'EXP ' + c.xp + ' / ' + next,
+          xpShare: atCap ? 1 : Math.max(0, Math.min(1, c.xp / next)),
+          bodyLine: 'HP ' + fo.maxHp + ' · Stamina ' + fo.maxStamina + ' · Strike gap ' + (fo.strikeGapMs / 1000).toFixed(2) + ' s',
+          statsLine: STAT_IDS.map(function (s) {
+            return s.toUpperCase() + ' ' + c.stats[s];
+          }).join('  '),
+          goldLine: 'Gold ' + c.gold,
+          pointsLine: pts.length ? pts.join(' and ') + ' to spend' : '',
+          canPrev: floor > 1,
+          canNext: floor < nextFloor(c),
+          canFight: canFight(c, floor)
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/hub-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './portrait.ts', './hit.ts', './ui-page.ts', './hub-model.ts'], function (exports) {
+  var _inheritsLoose, _createClass, cclegacy, drawPortrait, wrapText, UI, rgba, UiPage, hubView, stepFloor;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      drawPortrait = module.drawPortrait;
+    }, function (module) {
+      wrapText = module.wrapText;
+    }, function (module) {
+      UI = module.UI;
+      rgba = module.rgba;
+      UiPage = module.UiPage;
+    }, function (module) {
+      hubView = module.hubView;
+      stepFloor = module.stepFloor;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "5ef56vdHRxNI4Z638M1ok/Y", "hub-page", undefined); // The hub between fights: the floor to fight (selector over the open floors, the monster and its lines), the
+      var HubPage = exports('HubPage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(HubPage, _UiPage);
+        function HubPage(c, floor, on, notice) {
+          var _this;
+          if (notice === void 0) {
+            notice = '';
+          }
+          _this = _UiPage.call(this) || this;
+          _this.c = c;
+          _this.floor = floor;
+          _this.on = on;
+          _this.notice = notice;
+          return _this;
+        }
+
+        /** Debug handle for browser checks: the floor shown. */
+        var _proto = HubPage.prototype;
+        _proto.build = function build() {
+          var _this2 = this;
+          var v = hubView(this.c, this.floor);
+          this.floor = v.floor;
+          this.label(v.floorLine, 30, 0, 610, UI.gold);
+          this.label(v.floorState, 22, 0, 572, v.floorState === 'New floor' ? UI.cyan : UI.dim);
+          this.button(-310, 512, 90, 66, '<', function () {
+            _this2.floor = stepFloor(_this2.c, _this2.floor, -1);
+            _this2.refresh();
+          }, {
+            enabled: v.canPrev
+          });
+          this.button(310, 512, 90, 66, '>', function () {
+            _this2.floor = stepFloor(_this2.c, _this2.floor, 1);
+            _this2.refresh();
+          }, {
+            enabled: v.canNext
+          });
+          var name = this.label(v.monsterLine, 26, 0, 512, v.boss ? UI.red : UI.text);
+          name.fontSize = Math.min(26, Math.floor(500 / (0.55 * v.monsterLine.length)));
+          this.label(wrapText(v.description.join(' '), 52), 21, 0, 420, UI.dim);
+          this.label(v.zoneLine, 20, 0, 330, UI.dim);
+          this.button(0, 250, 480, 104, 'Fight floor ' + v.floor, function () {
+            return _this2.on.fight(_this2.floor);
+          }, {
+            primary: true,
+            enabled: v.canFight
+          });
+          this.leftLabel(v.nameLine, 26, -120, 140, UI.text);
+          this.leftLabel(v.levelLine, 30, -120, 100, UI.gold);
+          this.leftLabel(v.xpLine, 20, -120, 30, UI.text);
+          this.leftLabel(v.bodyLine, 20, -120, -10, UI.text);
+          this.leftLabel(v.statsLine, 22, -120, -50, UI.text);
+          this.leftLabel(v.goldLine, 24, -120, -90, UI.gold);
+          if (v.pointsLine) this.leftLabel(v.pointsLine, 22, -120, -130, UI.cyan);
+          this.button(0, -230, 480, 90, v.pointsLine ? 'Character (points to spend)' : 'Character', function () {
+            return _this2.on.character();
+          }, {
+            primary: !!v.pointsLine
+          });
+          this.button(0, -335, 480, 80, 'Practice (any monster, no rewards)', function () {
+            return _this2.on.practice();
+          }, {
+            size: 24
+          });
+          this.button(-250, -440, 180, 64, 'Home', function () {
+            return _this2.on.home();
+          }, {
+            size: 24
+          });
+          if (this.notice) this.label(this.notice, 20, 0, -540, UI.red);
+        };
+        _proto.drawExtra = function drawExtra(g) {
+          var v = hubView(this.c, this.floor);
+          g.fillColor = UI.panel;
+          g.roundRect(-360, -170, 720, 350, 18);
+          g.fill();
+          // EXP bar under the level line
+          g.fillColor = rgba(45, 45, 58);
+          g.roundRect(-120, 50, 460, 16, 6);
+          g.fill();
+          if (v.xpShare > 0) {
+            g.fillColor = rgba(140, 110, 255);
+            g.roundRect(-120, 50, 460 * v.xpShare, 16, 6);
+            g.fill();
+          }
+          drawPortrait(g, -240, -10, 0.55, this.c.race, this.c.gender, this.c.appearance);
+        };
+        _createClass(HubPage, [{
+          key: "selectedFloor",
+          get: function get() {
+            return this.floor;
+          }
+        }]);
+        return HubPage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/limb-pose.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './gestures.ts'], function (exports) {
+  var _extends, cclegacy, FIGHT_LIMBS, FIGHT_LINES, dirVector;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      FIGHT_LIMBS = module.FIGHT_LIMBS;
+      FIGHT_LINES = module.FIGHT_LINES;
+    }, function (module) {
+      dirVector = module.dirVector;
+    }],
+    execute: function () {
+      exports({
+        bodyLean: bodyLean,
+        holdTip: holdTip,
+        limbRoot: limbRoot,
+        pullPoint: pullPoint,
+        relaxShare: relaxShare,
+        restTip: restTip,
+        slotsOf: slotsOf,
+        strikeLimb: strikeLimb,
+        strikePoint: strikePoint,
+        strikeSlot: strikeSlot,
+        strikeTip: strikeTip
+      });
+      cclegacy._RF.push({}, "65fddCHKDxMQ65HekiFE9by", "limb-pose", undefined); // Where the monster's limbs are: which limb strikes, where the striking hand is at a phase progress p, and
+
+      /** The limb slots a monster can strike with. */
+
+      var lerp = function lerp(a, b, k) {
+        return {
+          x: a.x + (b.x - a.x) * k,
+          y: a.y + (b.y - a.y) * k
+        };
+      };
+      var smooth = function smooth(t) {
+        var c = t <= 0 ? 0 : t >= 1 ? 1 : t;
+        return c * c * (3 - 2 * c);
+      };
+
+      /** The limb an attack strikes with: the attack's own (byAttack), else the monster's default. */
+      function strikeLimb(limbs, attackId) {
+        return limbs.byAttack && limbs.byAttack[attackId] || limbs.strikeWith;
+      }
+
+      /**
+       * Which slot strikes from side `dir`. 'side' = the hand on the attack's side (straight up or down: the
+       * right hand); a side with no limb falls back to the other. Weapon hands always strike with themselves.
+       */
+      function strikeSlot(limbs, attackId, dir) {
+        var s = strikeLimb(limbs, attackId);
+        if (s !== 'side') return s;
+        var vx = dirVector(dir).x;
+        var want = vx < -0.1 ? 'left' : 'right';
+        if (limbs[want]) return want;
+        var other = want === 'left' ? 'right' : 'left';
+        return limbs[other] ? other : limbs.mouth ? 'mouth' : 'right';
+      }
+
+      /** Where a slot is attached (shoulder, mouth or tail root), in units of the body radius, y up. */
+      function limbRoot(slot) {
+        var F = FIGHT_LIMBS;
+        if (slot === 'left') return {
+          x: -F.shoulder.x,
+          y: F.shoulder.y
+        };
+        if (slot === 'right') return {
+          x: F.shoulder.x,
+          y: F.shoulder.y
+        };
+        if (slot === 'mouth') return _extends({}, F.mouth);
+        return _extends({}, F.tailRoot);
+      }
+
+      /** Where a slot's hand (tip) rests, with the idle sway (`clockMs` = real page clock), in body radii. */
+      function restTip(slot, clockMs) {
+        var F = FIGHT_LIMBS;
+        var sway = Math.sin(clockMs / F.swayMs * Math.PI * 2) * F.sway;
+        if (slot === 'left') return {
+          x: -F.rest.x,
+          y: F.rest.y + sway
+        };
+        if (slot === 'right') return {
+          x: F.rest.x,
+          y: F.rest.y - sway
+        };
+        if (slot === 'mouth') return _extends({}, F.mouth);
+        return {
+          x: F.tailRest.x,
+          y: F.tailRest.y + sway
+        };
+      }
+
+      /** The point on the attack line the hand pulls back to in the hold, in body radii (bodyRadius given). */
+      function pullPoint(dir, bodyRadius) {
+        var v = dirVector(dir);
+        var d = FIGHT_LINES.length * FIGHT_LIMBS.reach / bodyRadius;
+        return {
+          x: v.x * d,
+          y: v.y * d
+        };
+      }
+
+      /** The point the strike swings to (toward the player), in body radii. */
+      function strikePoint() {
+        return _extends({}, FIGHT_LIMBS.strikeTo);
+      }
+
+      /**
+       * The striking tip in the hold: from `from` (where it was when this pose began: at rest, or where a feint's
+       * first pose left it) out along the attack line, arriving at pullBy of the hold and waiting there.
+       */
+      function holdTip(from, dir, p, bodyRadius) {
+        return lerp(from, pullPoint(dir, bodyRadius), smooth(p / FIGHT_LIMBS.pullBy));
+      }
+
+      /** The striking tip in the strike: from the pulled-back point to the strike point, evenly (as the prototype). */
+      function strikeTip(dir, p, bodyRadius) {
+        var c = p <= 0 ? 0 : p >= 1 ? 1 : p;
+        return lerp(pullPoint(dir, bodyRadius), strikePoint(), c);
+      }
+
+      /** The body leans away from the attack side in the hold (px), and comes back in the strike. */
+      function bodyLean(dir, phase, p) {
+        var v = dirVector(dir);
+        var k = phase === 'hold' ? smooth(p) : 1 - smooth(p * 2);
+        return {
+          x: -v.x * FIGHT_LIMBS.lean * k,
+          y: -v.y * FIGHT_LIMBS.lean * k
+        };
+      }
+
+      /** An idle tip relaxing toward rest: the share of the way to go in a frame of `realMs` (frame-rate safe). */
+      function relaxShare(realMs) {
+        return 1 - Math.pow(1 - FIGHT_LIMBS.relax, Math.max(0, realMs) / 16);
+      }
+
+      /** The slots a monster has (to draw at rest). */
+      function slotsOf(limbs) {
+        var out = [];
+        if (limbs.left) out.push('left');
+        if (limbs.right) out.push('right');
+        if (limbs.mouth) out.push('mouth');
+        if (limbs.tail) out.push('tail');
+        return out;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/lines-model.ts", ['cc', './config.ts'], function (exports) {
+  var cclegacy, FIGHT_LINES;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      FIGHT_LINES = module.FIGHT_LINES;
+    }],
+    execute: function () {
+      exports({
+        crossStyle: crossStyle,
+        emptyLinesMemory: emptyLinesMemory,
+        lineStates: lineStates,
+        lineStyle: lineStyle,
+        tellColor: tellColor,
+        windupPhase: windupPhase
+      });
+      cclegacy._RF.push({}, "bf1035SI+tJA7hwipGbnW2O", "lines-model", undefined); // Which of the 8 direction lines looks how, and where an attack is in its hold or strike. No engine import,
+      var DIRS = exports('DIRS', ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']);
+
+      /** Where a wind-up is: holding the pose (p = 0..1 of the hold) or striking (p = 0..1 of the strike). */
+
+      var clamp01 = function clamp01(v) {
+        return v <= 0 ? 0 : v >= 1 ? 1 : v;
+      };
+
+      /**
+       * The phase of a wind-up at fight time `timeMs`. `switchedAtMs` is the fight time of the last feint switch
+       * of this wind-up (the page remembers it from the windupFeint event; null = none). Works for any hold and
+       * strike length (tuned or scaled), because it only reads the wind-up's own times.
+       */
+      function windupPhase(w, timeMs, switchedAtMs) {
+        if (timeMs >= w.strikeAtMs) {
+          var _len = w.hitAtMs - w.strikeAtMs;
+          return {
+            phase: 'strike',
+            p: _len > 0 ? clamp01((timeMs - w.strikeAtMs) / _len) : 1,
+            holdStartMs: w.strikeAtMs,
+            feintPose: false
+          };
+        }
+        var feintPose = w.feintAtMs !== null;
+        var start = !feintPose && switchedAtMs !== null && switchedAtMs >= w.startedAtMs ? switchedAtMs : w.startedAtMs;
+        var end = feintPose ? w.feintAtMs : w.strikeAtMs;
+        var len = end - start;
+        return {
+          phase: 'hold',
+          p: len > 0 ? clamp01((timeMs - start) / len) : 1,
+          holdStartMs: start,
+          feintPose: feintPose
+        };
+      }
+
+      /** What one line shows. `base` is the guard; the other fields are layers drawn on top. */
+
+      /** What the page remembers from events, for the lines (fight times unless named real). */
+
+      function emptyLinesMemory() {
+        return {
+          switchedAtMs: null,
+          feintFrom: null,
+          counterStartedAtMs: null,
+          guardBreak: null,
+          roar: null
+        };
+      }
+
+      /** The 8 line states for the current fight state. `nowRealMs` = the page clock (fading effects). */
+      function lineStates(f, mem, nowRealMs) {
+        var m = f.monster;
+        var w = m.windup;
+        var staggered = m.phase === 'staggered';
+        var roaring = !!mem.roar && !w && f.timeMs < mem.roar.atMs + mem.roar.ms;
+        var ph = w ? windupPhase(w, f.timeMs, mem.switchedAtMs) : null;
+        var left = w ? w.hitAtMs - f.timeMs : 0;
+        return DIRS.map(function (dir) {
+          var guarded = m.guard.indexOf(dir) >= 0;
+          var base = staggered ? 'stagger' : roaring ? 'roar' : guarded ? 'guarded' : 'open';
+          var attack = null;
+          if (w && ph && w.dir === dir) {
+            attack = {
+              kind: w.kind,
+              phase: ph.phase,
+              p: ph.p,
+              parryNow: w.kind !== 'unblockable' && left <= f.tuning.parryWindowMs,
+              counter: mem.counterStartedAtMs === w.startedAtMs
+            };
+          }
+          var feintGhost = 0;
+          if (mem.feintFrom && mem.feintFrom.dir === dir) feintGhost = clamp01(1 - (nowRealMs - mem.feintFrom.atRealMs) / FIGHT_LINES.feintGhostMs);
+          var guardBroken = 0;
+          var gb = mem.guardBreak;
+          if (gb && gb.dir === dir && f.timeMs < gb.untilMs) guardBroken = clamp01(1 - (f.timeMs - gb.atMs) / Math.max(1, gb.untilMs - gb.atMs));
+          return {
+            dir: dir,
+            base: base,
+            attack: attack,
+            blocking: !!f.player.block && f.player.block.dir === dir,
+            feintGhost: feintGhost,
+            guardBroken: guardBroken
+          };
+        });
+      }
+
+      /** How one line is drawn: colours (r, g, b, alpha 0..255), widths, the word, the block bar. */
+
+      var C = FIGHT_LINES.colors;
+      var withAlpha = function withAlpha(c, a) {
+        return [c[0], c[1], c[2], Math.round(Math.max(0, Math.min(255, a)))];
+      };
+
+      /** The tell colour of an attack (the fight page's colour meanings: red, purple, white; orange = counter). */
+      function tellColor(kind, counter) {
+        if (counter && kind === 'normal') return C.counter;
+        return kind === 'unblockable' ? C.unblockable : kind === 'parryOnly' ? C.parryOnly : C.normal;
+      }
+
+      /** Style of one line. `flash` is 0..1 (the page's flashing clock): attack lines in the hold flash with it. */
+      function lineStyle(s, flash) {
+        var L = FIGHT_LINES;
+        var line,
+          head,
+          width = L.width,
+          dashed = false,
+          word = '',
+          wordColor = [0, 0, 0, 0];
+        if (s.base === 'stagger') {
+          line = C.staggerLine;
+          head = C.staggerHead;
+        } else if (s.base === 'roar') {
+          line = withAlpha(C.roarLine, C.roarLine[3] * (0.4 + 0.6 * flash));
+          head = line;
+        } else if (s.base === 'guarded') {
+          line = C.guardLine;
+          head = C.guardHead;
+        } else {
+          line = C.openLine;
+          head = C.openHead;
+        }
+        if (s.feintGhost > 0 && !s.attack) {
+          line = withAlpha(C.feintGhost, C.feintGhost[3] * s.feintGhost);
+          head = line;
+          width = L.width + 2;
+          dashed = true;
+        }
+        var a = s.attack;
+        if (a) {
+          var col = tellColor(a.kind, a.counter);
+          if (a.phase === 'hold') {
+            var alpha = 255 * (L.flashBase + L.flashSwing * (2 * flash - 1));
+            line = withAlpha(col, alpha);
+            width = L.width + (L.holdMaxWidth - L.width) * a.p;
+          } else {
+            line = withAlpha(col, 235);
+            width = L.strikeWidth;
+          }
+          head = withAlpha(col, 255);
+          if (a.parryNow && a.kind === 'normal') {
+            line = withAlpha(C.parryNow, 245);
+            head = C.parryNow;
+          }
+          if (a.parryNow && a.kind === 'parryOnly') head = C.parryNow;
+          if (a.kind === 'unblockable') {
+            word = 'DODGE';
+            wordColor = C.unblockable;
+          } else if (a.kind === 'parryOnly') {
+            word = 'PARRY!';
+            wordColor = a.parryNow ? C.parryNow : C.parryOnly;
+          } else if (a.parryNow) {
+            word = 'PARRY';
+            wordColor = C.parryNow;
+          } else if (a.counter) {
+            word = 'COUNTER';
+            wordColor = C.counter;
+          }
+        }
+        var bar = null;
+        if (s.blocking) bar = {
+          color: C.block,
+          broken: false
+        };else if (s.guardBroken > 0) {
+          bar = {
+            color: withAlpha(C.guardBroken, C.guardBroken[3] * (0.3 + 0.7 * s.guardBroken)),
+            broken: true
+          };
+          if (!a) {
+            line = withAlpha(C.guardBroken, 120 * s.guardBroken + 40);
+            head = line;
+            dashed = true;
+          }
+        }
+        return {
+          line: line,
+          head: head,
+          width: width,
+          dashed: dashed,
+          word: word,
+          wordColor: wordColor,
+          bar: bar
+        };
+      }
+
+      /** The centre crosshair: red-faint when the centre is open, blue when covered, gold-ish when staggered. */
+      function crossStyle(f) {
+        if (f.monster.phase === 'staggered') return C.staggerHead;
+        return f.monster.guard.indexOf('C') >= 0 ? C.crossGuard : C.crossOpen;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './config.ts', './gestures.ts', './lines-model.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, Node, Layers, UITransform, Graphics, Color, makeLabel, FIGHT_LAYOUT, FIGHT_LINES, dirVector, emptyLinesMemory, lineStates, lineStyle, crossStyle;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+      Node = module.Node;
+      Layers = module.Layers;
+      UITransform = module.UITransform;
+      Graphics = module.Graphics;
+      Color = module.Color;
+    }, function (module) {
+      makeLabel = module.makeLabel;
+    }, function (module) {
+      FIGHT_LAYOUT = module.FIGHT_LAYOUT;
+      FIGHT_LINES = module.FIGHT_LINES;
+    }, function (module) {
+      dirVector = module.dirVector;
+    }, function (module) {
+      emptyLinesMemory = module.emptyLinesMemory;
+      lineStates = module.lineStates;
+      lineStyle = module.lineStyle;
+      crossStyle = module.crossStyle;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "631cebsaaNFUrpMv4tOUmT2", "lines-view", undefined);
+      var col = function col(c) {
+        return new Color(c[0], c[1], c[2], c[3]);
+      };
+      var LinesView = exports('LinesView', /*#__PURE__*/function () {
+        function LinesView() {
+          this.node = void 0;
+          this.g = void 0;
+          this.word = void 0;
+          this.mem = emptyLinesMemory();
+          /** The player's last strike for the streak or ring (real time). */
+          this.fx = null;
+        }
+        var _proto = LinesView.prototype;
+        _proto.build = function build(parent) {
+          this.node = new Node('lines');
+          this.node.layer = Layers.Enum.UI_2D;
+          this.node.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
+          parent.addChild(this.node);
+          this.g = this.node.addComponent(Graphics);
+          this.g.lineCap = Graphics.LineCap.ROUND;
+          this.word = makeLabel(this.node, '', FIGHT_LINES.wordFont, 0, 0);
+          this.word.isBold = true;
+        }
+
+        /** A new fight: forget everything remembered from the last one. */;
+        _proto.reset = function reset() {
+          this.mem = emptyLinesMemory();
+          this.fx = null;
+        }
+
+        /** `roarMs` = how long the boss roars after a stage change (its new stage's introMs). */;
+        _proto.onEvent = function onEvent(e, realMs, roarMs) {
+          switch (e.type) {
+            case 'windupStart':
+              this.mem.switchedAtMs = null;
+              this.mem.counterStartedAtMs = e.riposte ? e.atMs : null;
+              break;
+            case 'windupFeint':
+              this.mem.switchedAtMs = e.atMs;
+              this.mem.feintFrom = {
+                dir: e.from,
+                atRealMs: realMs
+              };
+              break;
+            case 'guardBreak':
+              this.mem.guardBreak = {
+                dir: e.dir,
+                atMs: e.atMs,
+                untilMs: e.untilMs
+              };
+              break;
+            case 'stageChange':
+              this.mem.roar = {
+                atMs: e.atMs,
+                ms: roarMs
+              };
+              break;
+            case 'strike':
+              this.fx = {
+                dir: e.input === 'C' ? null : e.input,
+                atRealMs: realMs
+              };
+              break;
+          }
+        };
+        _proto.update = function update(f, realMs) {
+          var g = this.g;
+          g.clear();
+          var flash = 0.5 + 0.5 * Math.sin(realMs / FIGHT_LINES.flashPeriodMs * Math.PI * 2);
+          var cx = FIGHT_LAYOUT.monsterX,
+            cy = FIGHT_LAYOUT.monsterY;
+          this.word.node.active = false;
+          for (var _iterator = _createForOfIteratorHelperLoose(lineStates(f, this.mem, realMs)), _step; !(_step = _iterator()).done;) {
+            var s = _step.value;
+            var st = lineStyle(s, flash);
+            var v = dirVector(s.dir);
+            var x0 = cx + v.x * FIGHT_LINES.startGap,
+              y0 = cy + v.y * FIGHT_LINES.startGap;
+            var x1 = cx + v.x * FIGHT_LINES.length,
+              y1 = cy + v.y * FIGHT_LINES.length;
+            g.lineWidth = st.width;
+            g.strokeColor = col(st.line);
+            if (st.dashed) {
+              var n = 9;
+              for (var i = 0; i < n; i++) {
+                var a = i / n,
+                  b = (i + 0.55) / n;
+                g.moveTo(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a);
+                g.lineTo(x0 + (x1 - x0) * b, y0 + (y1 - y0) * b);
+              }
+            } else {
+              g.moveTo(x0, y0);
+              g.lineTo(x1, y1);
+            }
+            g.stroke();
+            // Arrowhead: two short strokes back from the tip.
+            var ang = Math.atan2(v.y, v.x);
+            g.lineWidth = Math.max(FIGHT_LINES.width, st.width * 0.8);
+            g.strokeColor = col(st.head);
+            g.moveTo(x1 + Math.cos(ang + Math.PI - FIGHT_LINES.headSpread) * FIGHT_LINES.headLength, y1 + Math.sin(ang + Math.PI - FIGHT_LINES.headSpread) * FIGHT_LINES.headLength);
+            g.lineTo(x1, y1);
+            g.lineTo(x1 + Math.cos(ang + Math.PI + FIGHT_LINES.headSpread) * FIGHT_LINES.headLength, y1 + Math.sin(ang + Math.PI + FIGHT_LINES.headSpread) * FIGHT_LINES.headLength);
+            g.stroke();
+            if (st.bar) {
+              // The player's block: a bar across the line (a shield); broken = two halves knocked apart.
+              var bx = cx + v.x * FIGHT_LINES.length * FIGHT_LINES.blockBarAt,
+                by = cy + v.y * FIGHT_LINES.length * FIGHT_LINES.blockBarAt;
+              var px = -v.y,
+                py = v.x,
+                h = FIGHT_LINES.blockBarLength / 2;
+              g.lineWidth = FIGHT_LINES.blockBarWidth;
+              g.strokeColor = col(st.bar.color);
+              if (st.bar.broken) {
+                var gap = 7,
+                  tw = 0.35;
+                g.moveTo(bx + px * gap, by + py * gap);
+                g.lineTo(bx + (px + v.x * tw) * h, by + (py + v.y * tw) * h);
+                g.moveTo(bx - px * gap, by - py * gap);
+                g.lineTo(bx - (px - v.x * tw) * h, by - (py - v.y * tw) * h);
+              } else {
+                g.moveTo(bx + px * h, by + py * h);
+                g.lineTo(bx - px * h, by - py * h);
+              }
+              g.stroke();
+            }
+            if (st.word) {
+              this.word.node.active = true;
+              this.word.string = st.word;
+              this.word.color = col(st.wordColor);
+              this.word.node.setPosition(cx + v.x * FIGHT_LINES.wordRadius, cy + v.y * FIGHT_LINES.wordRadius, 0);
+            }
+          }
+          // Centre crosshair = the stab point (blue when the centre is covered).
+          g.lineWidth = 3;
+          g.strokeColor = col(crossStyle(f));
+          g.circle(cx, cy, FIGHT_LINES.crossRadius);
+          g.stroke();
+          g.moveTo(cx - FIGHT_LINES.crossArm, cy);
+          g.lineTo(cx + FIGHT_LINES.crossArm, cy);
+          g.moveTo(cx, cy - FIGHT_LINES.crossArm);
+          g.lineTo(cx, cy + FIGHT_LINES.crossArm);
+          g.stroke();
+          this.drawPlayerFx(g, realMs);
+        }
+
+        /** The player's slash as a white streak across the monster along the swipe; a stab as a widening ring. */;
+        _proto.drawPlayerFx = function drawPlayerFx(g, realMs) {
+          if (!this.fx) return;
+          var t = (realMs - this.fx.atRealMs) / FIGHT_LINES.playerFxMs;
+          if (t < 0 || t >= 1) return;
+          var c = FIGHT_LINES.colors.playerFx;
+          g.strokeColor = new Color(c[0], c[1], c[2], Math.round(c[3] * (1 - t)));
+          g.lineWidth = 6;
+          if (this.fx.dir === null) {
+            g.circle(FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY, 16 + t * 60);
+            g.stroke();
+            return;
+          }
+          var v = dirVector(this.fx.dir);
+          var r = FIGHT_LINES.length * 0.85;
+          var a = -1 + t * 0.6,
+            b = Math.min(1, -0.3 + t * 1.6);
+          g.moveTo(FIGHT_LAYOUT.monsterX + v.x * r * a, FIGHT_LAYOUT.monsterY + v.y * r * a);
+          g.lineTo(FIGHT_LAYOUT.monsterX + v.x * r * b, FIGHT_LAYOUT.monsterY + v.y * r * b);
+          g.stroke();
+        };
+        _proto.destroy = function destroy() {
+          if (this.node && this.node.isValid) this.node.destroy();
+        };
+        return LinesView;
+      }());
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './climb2.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './monsters.ts', './skills.ts', './targets.ts', './tuning.ts', './floors2.ts', './monster.ts', './rng.ts', './save.ts', './types.ts', './flow.ts', './main.ts', './charsheet-model.ts', './charsheet-page.ts', './hit.ts', './portrait.ts', './ui-page.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './config.ts', './fight-page.ts', './frame.ts', './gestures.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-view.ts', './player-pose.ts', './player-view.ts', './upright-cover.ts', './home-model.ts', './home-page.ts', './hub-model.ts', './hub-page.ts', './result-model.ts', './result-page.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './clipboard.ts', './save-slot.ts', './storage.ts'], function () {
+  return {
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
 
-System.register("chunks:///_virtual/main.ts", ['cc', './boot.ts', './fight-page.ts', './config.ts'], function () {
-  var cclegacy, startGame, FightPage, FIGHT_MONSTERS;
+System.register("chunks:///_virtual/main.ts", ['cc', './boot.ts', './flow.ts'], function () {
+  var cclegacy, startGame, flow;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       startGame = module.startGame;
     }, function (module) {
-      FightPage = module.FightPage;
-    }, function (module) {
-      FIGHT_MONSTERS = module.FIGHT_MONSTERS;
+      flow = module.flow;
     }],
     execute: function () {
       cclegacy._RF.push({}, "0d607+5Cx1NBL6dz373YQcb", "main", undefined);
+
+      // The game opens on the home page (Continue / New game); flow.ts moves between the pages.
       startGame(function () {
-        return new FightPage(FIGHT_MONSTERS[0]);
+        return flow.homePage();
       });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './monsters.ts', './config.ts', './limb-pose.ts', './lines-model.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, Color, Node, Layers, UITransform, Graphics, MONSTERS, FIGHT_LAYOUT, slotsOf, restTip, strikeSlot, holdTip, strikeTip, pullPoint, bodyLean, limbRoot, relaxShare, windupPhase, tellColor;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+      Color = module.Color;
+      Node = module.Node;
+      Layers = module.Layers;
+      UITransform = module.UITransform;
+      Graphics = module.Graphics;
+    }, function (module) {
+      MONSTERS = module.MONSTERS;
+    }, function (module) {
+      FIGHT_LAYOUT = module.FIGHT_LAYOUT;
+    }, function (module) {
+      slotsOf = module.slotsOf;
+      restTip = module.restTip;
+      strikeSlot = module.strikeSlot;
+      holdTip = module.holdTip;
+      strikeTip = module.strikeTip;
+      pullPoint = module.pullPoint;
+      bodyLean = module.bodyLean;
+      limbRoot = module.limbRoot;
+      relaxShare = module.relaxShare;
+    }, function (module) {
+      windupPhase = module.windupPhase;
+      tellColor = module.tellColor;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "333beWLDNNMRaphAXY1eQtn", "monster-view", undefined);
+      var rgba = function rgba(r, g, b, a) {
+        if (a === void 0) {
+          a = 255;
+        }
+        return new Color(r, g, b, a);
+      };
+      var STEEL = rgba(207, 211, 220);
+      var WOOD = rgba(110, 76, 42);
+      var BONE = rgba(232, 226, 207);
+      var GOLDEN = rgba(170, 135, 55);
+      var MonsterView = exports('MonsterView', /*#__PURE__*/function () {
+        function MonsterView() {
+          this.node = void 0;
+          this.g = void 0;
+          /** Where each limb's tip is now, in body radii from the monster centre (y up). */
+          this.tips = {};
+          /** The pose the striking limb started from (set when a hold begins, also at a feint's switch). */
+          this.hold = null;
+          this.switchedAtMs = null;
+          this.lastRealMs = 0;
+        }
+        var _proto = MonsterView.prototype;
+        _proto.build = function build(parent) {
+          this.node = new Node('monster');
+          this.node.layer = Layers.Enum.UI_2D;
+          this.node.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
+          parent.addChild(this.node);
+          this.g = this.node.addComponent(Graphics);
+          this.g.lineCap = Graphics.LineCap.ROUND;
+          this.g.lineJoin = Graphics.LineJoin.ROUND;
+        };
+        _proto.reset = function reset() {
+          this.tips = {};
+          this.hold = null;
+          this.switchedAtMs = null;
+        };
+        _proto.onEvent = function onEvent(e) {
+          if (e.type === 'windupStart') this.switchedAtMs = null;else if (e.type === 'windupFeint') this.switchedAtMs = e.atMs;
+        };
+        _proto.update = function update(f, realMs) {
+          var g = this.g;
+          g.clear();
+          var m = f.monster;
+          var type = MONSTERS[m.typeId];
+          var limbs = type.looks.limbs;
+          var r = FIGHT_LAYOUT.bodyRadius;
+          var frameMs = Math.max(0, Math.min(100, realMs - this.lastRealMs));
+          this.lastRealMs = realMs;
+
+          // Which limb strikes, and where its tip is (body radii). The others relax toward rest.
+          var w = m.windup;
+          var striking = null;
+          var lean = {
+            x: 0,
+            y: 0
+          };
+          var trail = null;
+          for (var _iterator = _createForOfIteratorHelperLoose(slotsOf(limbs)), _step; !(_step = _iterator()).done;) {
+            var s = _step.value;
+            if (!this.tips[s]) this.tips[s] = restTip(s, realMs);
+          }
+          if (w) {
+            var ph = windupPhase(w, f.timeMs, this.switchedAtMs);
+            striking = strikeSlot(limbs, w.attackId, w.dir);
+            if (!this.tips[striking]) this.tips[striking] = restTip(striking, realMs);
+            if (!this.hold || this.hold.startMs !== ph.holdStartMs || this.hold.slot !== striking) {
+              if (ph.phase === 'hold') this.hold = {
+                startMs: ph.holdStartMs,
+                slot: striking,
+                from: _extends({}, this.tips[striking])
+              };
+            }
+            if (ph.phase === 'hold') {
+              this.tips[striking] = holdTip(this.hold ? this.hold.from : restTip(striking, realMs), w.dir, ph.p, r);
+            } else {
+              this.tips[striking] = strikeTip(w.dir, ph.p, r);
+              var c = tellColor(w.kind, false);
+              trail = {
+                from: pullPoint(w.dir, r),
+                to: this.tips[striking],
+                color: rgba(c[0], c[1], c[2], 110)
+              };
+            }
+            lean = bodyLean(w.dir, ph.phase, ph.p);
+          } else {
+            this.hold = null;
+          }
+          var k = relaxShare(frameMs);
+          for (var _iterator2 = _createForOfIteratorHelperLoose(slotsOf(limbs)), _step2; !(_step2 = _iterator2()).done;) {
+            var _s = _step2.value;
+            if (_s === striking) continue;
+            var t = this.tips[_s],
+              rest = restTip(_s, realMs);
+            this.tips[_s] = {
+              x: t.x + (rest.x - t.x) * k,
+              y: t.y + (rest.y - t.y) * k
+            };
+          }
+          var stag = m.phase === 'staggered';
+          var wob = stag ? Math.sin(realMs / 40) * 7 : 0;
+          var x = FIGHT_LAYOUT.monsterX + wob + lean.x,
+            y = FIGHT_LAYOUT.monsterY + lean.y;
+          var body = this.bodyColor(type, f);
+          var limbCol = rgba(Math.round(body.r * 0.8), Math.round(body.g * 0.8), Math.round(body.b * 0.8));
+
+          // Tail and the limb that is not striking go behind the body; the striking one in front.
+          var slots = slotsOf(limbs);
+          for (var _iterator3 = _createForOfIteratorHelperLoose(slots), _step3; !(_step3 = _iterator3()).done;) {
+            var _s2 = _step3.value;
+            if (_s2 === 'tail' && _s2 !== striking) this.drawLimb(g, _s2, limbs, x, y, r, limbCol, body, false);
+          }
+          this.drawBody(g, type, x, y, r, body);
+          if (trail) {
+            g.strokeColor = trail.color;
+            g.lineWidth = 5;
+            g.moveTo(x + trail.from.x * r, y + trail.from.y * r);
+            g.quadraticCurveTo(x, y, x + trail.to.x * r, y + trail.to.y * r);
+            g.stroke();
+          }
+          for (var _iterator4 = _createForOfIteratorHelperLoose(slots), _step4; !(_step4 = _iterator4()).done;) {
+            var _s3 = _step4.value;
+            if (_s3 !== striking && _s3 !== 'tail') this.drawLimb(g, _s3, limbs, x, y, r, limbCol, body, false);
+          }
+          if (striking) this.drawLimb(g, striking, limbs, x, y, r, limbCol, body, true);
+          this.drawEyes(g, f, x, y, r);
+        };
+        _proto.destroy = function destroy() {
+          if (this.node && this.node.isValid) this.node.destroy();
+        }
+
+        // ---------------- body ----------------
+        ;
+
+        _proto.bodyColor = function bodyColor(type, f) {
+          var _type$looks$color = type.looks.color,
+            cr = _type$looks$color[0],
+            cg = _type$looks$color[1],
+            cb = _type$looks$color[2];
+          if (f.monster.phase === 'staggered') return rgba(150, 110, 190);
+          // A boss in a later stage turns redder.
+          if (f.monster.stage > 0) return rgba(Math.min(255, cr + 90), Math.max(0, cg - 30), Math.max(0, cb - 30));
+          return rgba(cr, cg, cb);
+        };
+        _proto.drawBody = function drawBody(g, type, x, y, r, body) {
+          g.fillColor = body;
+          var tri = function tri(ax, ay, bx, by, qx, qy) {
+            g.moveTo(ax, ay);
+            g.lineTo(bx, by);
+            g.lineTo(qx, qy);
+            g.close();
+            g.fill();
+          };
+          switch (type.looks.shape) {
+            case 'golem':
+              g.roundRect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7, 22);
+              g.fill();
+              g.roundRect(x - r * 0.55, y + r * 0.55, r * 1.1, r * 0.45, 10);
+              g.fill();
+              break;
+            case 'goblin':
+              g.circle(x, y, r * 0.8);
+              g.fill();
+              tri(x - r * 0.7, y + r * 0.2, x - r * 1.05, y + r * 0.75, x - r * 0.35, y + r * 0.55);
+              tri(x + r * 0.7, y + r * 0.2, x + r * 1.05, y + r * 0.75, x + r * 0.35, y + r * 0.55);
+              break;
+            case 'bat':
+              // the wings are its limbs
+              g.circle(x, y, r * 0.5);
+              g.fill();
+              tri(x - r * 0.35, y + r * 0.35, x - r * 0.25, y + r * 0.75, x - r * 0.05, y + r * 0.45);
+              tri(x + r * 0.35, y + r * 0.35, x + r * 0.25, y + r * 0.75, x + r * 0.05, y + r * 0.45);
+              break;
+            case 'toad':
+              g.ellipse(x, y - r * 0.15, r * 1.0, r * 0.7);
+              g.fill();
+              g.circle(x - r * 0.45, y + r * 0.45, r * 0.3);
+              g.fill();
+              g.circle(x + r * 0.45, y + r * 0.45, r * 0.3);
+              g.fill();
+              break;
+            case 'spider':
+              // three pairs of standing legs; the front pair are its striking limbs
+              g.strokeColor = body;
+              g.lineWidth = 7;
+              for (var _i = 0, _arr = [-1, 1]; _i < _arr.length; _i++) {
+                var sx = _arr[_i];
+                for (var k = 1; k < 4; k++) {
+                  var ly = y + r * (0.35 - k * 0.3);
+                  g.moveTo(x + sx * r * 0.3, ly);
+                  g.lineTo(x + sx * r * 0.95, ly + r * 0.25);
+                  g.lineTo(x + sx * r * 1.15, ly - r * 0.2);
+                }
+              }
+              g.stroke();
+              g.circle(x, y, r * 0.55);
+              g.fill();
+              break;
+            case 'knight':
+              g.roundRect(x - r * 0.6, y - r * 0.85, r * 1.2, r * 1.3, 18);
+              g.fill();
+              g.roundRect(x - r * 0.45, y + r * 0.35, r * 0.9, r * 0.6, 12);
+              g.fill();
+              g.fillColor = rgba(30, 30, 40);
+              g.rect(x - r * 0.35, y + r * 0.52, r * 0.7, r * 0.1);
+              g.fill();
+              g.fillColor = body;
+              break;
+            case 'serpent':
+              // the head and the tail are its limbs
+              g.ellipse(x, y - r * 0.55, r * 0.9, r * 0.3);
+              g.fill();
+              g.ellipse(x + r * 0.2, y - r * 0.1, r * 0.6, r * 0.28);
+              g.fill();
+              g.ellipse(x, y + r * 0.35, r * 0.55, r * 0.42);
+              g.fill();
+              break;
+            case 'wraith':
+              g.circle(x, y + r * 0.2, r * 0.6);
+              g.fill();
+              tri(x - r * 0.6, y + r * 0.1, x + r * 0.6, y + r * 0.1, x, y - r * 1.0);
+              tri(x - r * 0.6, y + r * 0.1, x - r * 0.9, y - r * 0.8, x - r * 0.2, y - r * 0.3);
+              tri(x + r * 0.6, y + r * 0.1, x + r * 0.9, y - r * 0.8, x + r * 0.2, y - r * 0.3);
+              break;
+            case 'warden':
+              // the halberd is its weapon limb
+              g.roundRect(x - r * 0.75, y - r * 0.9, r * 1.5, r * 1.4, 20);
+              g.fill();
+              g.circle(x, y + r * 0.55, r * 0.42);
+              g.fill();
+              tri(x - r * 0.4, y + r * 0.85, x - r * 0.15, y + r * 1.2, x - r * 0.05, y + r * 0.85);
+              tri(x + r * 0.4, y + r * 0.85, x + r * 0.15, y + r * 1.2, x + r * 0.05, y + r * 0.85);
+              break;
+            default:
+              // rat
+              g.ellipse(x, y - 8, r * 0.9, r * 0.7);
+              g.fill();
+              g.circle(x - r * 0.5, y + r * 0.55, r * 0.25);
+              g.fill();
+              g.circle(x + r * 0.5, y + r * 0.55, r * 0.25);
+              g.fill();
+          }
+        };
+        _proto.drawEyes = function drawEyes(g, f, x, y, r) {
+          var m = f.monster;
+          var ey = y + r * 0.12,
+            ex = r * 0.3;
+          if (m.phase === 'staggered') {
+            // Crosses while staggered.
+            g.strokeColor = rgba(30, 20, 40);
+            g.lineWidth = 5;
+            for (var _i2 = 0, _arr2 = [-ex, ex]; _i2 < _arr2.length; _i2++) {
+              var sx = _arr2[_i2];
+              g.moveTo(x + sx - 9, ey - 9);
+              g.lineTo(x + sx + 9, ey + 9);
+              g.moveTo(x + sx - 9, ey + 9);
+              g.lineTo(x + sx + 9, ey - 9);
+            }
+            g.stroke();
+            return;
+          }
+          // The tell's colour while winding up.
+          var c = m.windup ? tellColor(m.windup.kind, false) : null;
+          g.fillColor = c ? rgba(c[0], c[1], c[2]) : rgba(250, 245, 220);
+          g.circle(x - ex, ey, 10);
+          g.fill();
+          g.circle(x + ex, ey, 10);
+          g.fill();
+        }
+
+        // ---------------- limbs ----------------
+        ;
+
+        _proto.kindOf = function kindOf(slot, limbs) {
+          if (slot === 'tail') return 'tail';
+          return limbs[slot];
+        };
+        _proto.drawLimb = function drawLimb(g, slot, limbs, x, y, r, armCol, body, striking) {
+          var kind = this.kindOf(slot, limbs);
+          if (!kind) return;
+          var root = limbRoot(slot),
+            tip = this.tips[slot];
+          var sx = x + root.x * r,
+            sy = y + root.y * r;
+          var hx = x + tip.x * r,
+            hy = y + tip.y * r;
+          var side = slot === 'left' ? -1 : 1;
+          // Elbow: halfway, pushed outward and down a little (the prototype's bend).
+          var ex = (sx + hx) / 2 + side * r * 0.18,
+            ey = (sy + hy) / 2 - r * 0.1;
+          var ang = Math.atan2(hy - ey, hx - ex);
+          var hot = striking ? rgba(255, 222, 222) : BONE;
+          var arm = function arm(width, color) {
+            g.strokeColor = color;
+            g.lineWidth = width;
+            g.moveTo(sx, sy);
+            g.quadraticCurveTo(ex, ey, hx, hy);
+            g.stroke();
+          };
+          var fan = function fan(n, len, spread, width, color) {
+            g.strokeColor = color;
+            g.lineWidth = width;
+            for (var i = 0; i < n; i++) {
+              var a = ang + (n === 1 ? 0 : -spread + 2 * spread * i / (n - 1));
+              g.moveTo(hx, hy);
+              g.lineTo(hx + Math.cos(a) * len, hy + Math.sin(a) * len);
+            }
+            g.stroke();
+          };
+          var along = function along(d) {
+            return {
+              x: hx + Math.cos(ang) * d,
+              y: hy + Math.sin(ang) * d
+            };
+          };
+          switch (kind) {
+            case 'claws':
+              arm(r * 0.2, armCol);
+              fan(3, r * 0.3, 0.45, 5, hot);
+              break;
+            case 'wing':
+              {
+                // Membrane from the shoulder to the wing tip and back to the body's flank, bone along the top.
+                g.fillColor = rgba(Math.round(armCol.r * 0.85), Math.round(armCol.g * 0.85), Math.round(armCol.b * 0.85), 235);
+                g.moveTo(sx, sy);
+                g.quadraticCurveTo(ex, ey + r * 0.25, hx, hy);
+                g.lineTo((sx + hx) / 2 + side * r * 0.1, (sy + hy) / 2 - r * 0.45);
+                g.lineTo(x + side * r * 0.35, y - r * 0.3);
+                g.close();
+                g.fill();
+                arm(r * 0.08, armCol);
+                fan(1, r * 0.18, 0, 4, hot);
+                break;
+              }
+            case 'blade':
+              {
+                arm(r * 0.2, armCol);
+                var t = along(r * 0.85);
+                g.strokeColor = STEEL;
+                g.lineWidth = 7;
+                g.moveTo(hx, hy);
+                g.lineTo(t.x, t.y);
+                g.stroke();
+                g.strokeColor = WOOD;
+                g.lineWidth = 7;
+                g.moveTo(hx - Math.sin(ang) * r * 0.13, hy + Math.cos(ang) * r * 0.13);
+                g.lineTo(hx + Math.sin(ang) * r * 0.13, hy - Math.cos(ang) * r * 0.13);
+                g.stroke();
+                break;
+              }
+            case 'shield':
+              arm(r * 0.2, armCol);
+              g.fillColor = rgba(120, 85, 45);
+              g.strokeColor = rgba(185, 190, 200);
+              g.lineWidth = 5;
+              g.circle(hx, hy, r * 0.36);
+              g.fill();
+              g.stroke();
+              g.fillColor = rgba(185, 190, 200);
+              g.circle(hx, hy, r * 0.09);
+              g.fill();
+              break;
+            case 'foot':
+              arm(r * 0.22, armCol);
+              fan(3, r * 0.22, 0.6, 6, striking ? hot : rgba(Math.min(255, body.r + 40), Math.min(255, body.g + 40), body.b));
+              break;
+            case 'tongue':
+              if (Math.hypot(hx - sx, hy - sy) < r * 0.08) break; // rolled up in the mouth
+              g.strokeColor = rgba(230, 110, 140);
+              g.lineWidth = r * 0.09;
+              g.moveTo(sx, sy);
+              g.quadraticCurveTo(ex, ey, hx, hy);
+              g.stroke();
+              g.fillColor = rgba(240, 130, 160);
+              g.circle(hx, hy, r * 0.12);
+              g.fill();
+              break;
+            case 'leg':
+              {
+                // A long jointed leg: knee out and up, a sharp tip.
+                var kx = (sx + hx) / 2 + side * r * 0.35,
+                  ky = Math.max(sy, hy) + r * 0.35;
+                g.strokeColor = armCol;
+                g.lineWidth = r * 0.09;
+                g.moveTo(sx, sy);
+                g.lineTo(kx, ky);
+                g.lineTo(hx, hy);
+                g.stroke();
+                var a = Math.atan2(hy - ky, hx - kx);
+                g.strokeColor = hot;
+                g.lineWidth = 4;
+                g.moveTo(hx, hy);
+                g.lineTo(hx + Math.cos(a) * r * 0.22, hy + Math.sin(a) * r * 0.22);
+                g.stroke();
+                break;
+              }
+            case 'fist':
+              arm(r * 0.26, armCol);
+              g.fillColor = rgba(Math.round(armCol.r * 0.85), Math.round(armCol.g * 0.85), Math.round(armCol.b * 0.85));
+              g.circle(hx, hy, r * 0.25);
+              g.fill();
+              if (striking) {
+                g.strokeColor = rgba(255, 222, 222, 180);
+                g.lineWidth = 3;
+                g.circle(hx, hy, r * 0.25);
+                g.stroke();
+              }
+              break;
+            case 'sword':
+              {
+                arm(r * 0.2, armCol);
+                var _t = along(r * 1.2);
+                g.strokeColor = STEEL;
+                g.lineWidth = 6;
+                g.moveTo(hx, hy);
+                g.lineTo(_t.x, _t.y);
+                g.stroke();
+                g.strokeColor = GOLDEN;
+                g.lineWidth = 8;
+                g.moveTo(hx - Math.sin(ang) * r * 0.17, hy + Math.cos(ang) * r * 0.17);
+                g.lineTo(hx + Math.sin(ang) * r * 0.17, hy - Math.cos(ang) * r * 0.17);
+                g.stroke();
+                break;
+              }
+            case 'fangs':
+              {
+                // The serpent's neck and head: the head travels, the neck follows.
+                g.strokeColor = body;
+                g.lineWidth = r * 0.3;
+                g.moveTo(sx, sy);
+                g.quadraticCurveTo(ex, ey, hx, hy);
+                g.stroke();
+                g.fillColor = rgba(Math.round(body.r * 0.85), Math.round(body.g * 0.85), Math.round(body.b * 0.85));
+                g.circle(hx, hy, r * 0.27);
+                g.fill();
+                g.fillColor = BONE;
+                for (var _i3 = 0, _arr3 = [-0.35, 0.35]; _i3 < _arr3.length; _i3++) {
+                  var o = _arr3[_i3];
+                  var bx = hx + Math.cos(ang + o) * r * 0.2,
+                    by = hy + Math.sin(ang + o) * r * 0.2;
+                  g.moveTo(bx - Math.sin(ang) * 4, by + Math.cos(ang) * 4);
+                  g.lineTo(bx + Math.sin(ang) * 4, by - Math.cos(ang) * 4);
+                  g.lineTo(bx + Math.cos(ang) * r * 0.2, by + Math.sin(ang) * r * 0.2);
+                  g.close();
+                  g.fill();
+                }
+                break;
+              }
+            case 'tail':
+              {
+                g.strokeColor = armCol;
+                var steps = 4;
+                for (var i = 0; i < steps; i++) {
+                  // Tapering: thick at the root, thin at the tip.
+                  var _a = i / steps,
+                    b = (i + 1) / steps;
+                  var p = function p(t) {
+                    return {
+                      x: (1 - t) * (1 - t) * sx + 2 * (1 - t) * t * ex + t * t * hx,
+                      y: (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * ey + t * t * hy
+                    };
+                  };
+                  var pa = p(_a),
+                    pb = p(b);
+                  g.lineWidth = r * (0.26 - 0.05 * i);
+                  g.moveTo(pa.x, pa.y);
+                  g.lineTo(pb.x, pb.y);
+                  g.stroke();
+                }
+                if (striking) {
+                  g.fillColor = hot;
+                  g.circle(hx, hy, r * 0.07);
+                  g.fill();
+                }
+                break;
+              }
+            case 'hand':
+              arm(r * 0.11, rgba(armCol.r, armCol.g, armCol.b, 220));
+              fan(4, r * 0.42, 0.55, 3, rgba(225, 215, 255, 220));
+              break;
+            case 'halberd':
+              {
+                arm(r * 0.22, armCol);
+                // A long pole through the hand, an axe blade and a spike at the far end.
+                var back = along(-r * 0.45),
+                  front = along(r * 1.3);
+                g.strokeColor = WOOD;
+                g.lineWidth = 8;
+                g.moveTo(back.x, back.y);
+                g.lineTo(front.x, front.y);
+                g.stroke();
+                var nx = -Math.sin(ang),
+                  ny = Math.cos(ang);
+                var b0 = along(r * 0.85),
+                  b1 = along(r * 1.2);
+                g.fillColor = rgba(185, 188, 198);
+                g.moveTo(b0.x, b0.y);
+                g.quadraticCurveTo(b0.x + nx * r * 0.55, b0.y + ny * r * 0.55, b1.x + nx * r * 0.5, b1.y + ny * r * 0.5);
+                g.lineTo(b1.x, b1.y);
+                g.close();
+                g.fill();
+                var tipPt = along(r * 1.55);
+                g.strokeColor = STEEL;
+                g.lineWidth = 5;
+                g.moveTo(front.x, front.y);
+                g.lineTo(tipPt.x, tipPt.y);
+                g.stroke();
+                break;
+              }
+          }
+        };
+        return MonsterView;
+      }());
       cclegacy._RF.pop();
     }
   };
@@ -4008,10 +7124,13 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         gapMiddle: gapMiddle,
         levelGapMs: levelGapMs,
         monsterType: monsterType,
+        naturalGuard: naturalGuard,
         onPlayerStrike: onPlayerStrike,
         restoreGuardAfterAttack: restoreGuardAfterAttack,
+        setGuard: setGuard,
         startAttack: startAttack,
-        startGap: startGap
+        startGap: startGap,
+        stripGuard: stripGuard
       });
       cclegacy._RF.push({}, "4b39d4MQhtDNqHFYobCF/QP", "monster", undefined);
       function monsterType(typeId) {
@@ -4048,9 +7167,8 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
       /** The gap after an attack (or at the start): recover until its middle, then idle until its end. */
       function startGap(f) {
         var m = f.monster;
-        var type = monsterType(m.typeId);
         var st = currentStage(f);
-        var gap = levelGapMs(type.level) * st.gapScale * f.tuning.monsterGapScale;
+        var gap = levelGapMs(m.level) * st.gapScale * f.tuning.monsterGapScale;
         if (st.gapJitter > 0) gap *= 1 + st.gapJitter * nextRandom(f);
         var total = Math.max(1, Math.round(gap));
         var half = Math.floor(total / 2);
@@ -4058,14 +7176,49 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         m.phaseUntilMs = f.timeMs + half;
         m.gapRestMs = total - half;
       }
+      /** A guard with a running guard strip applied: `sides` covered inputs taken out, `first` first, then in order. */
+      function stripGuard(f, guard) {
+        var s = f.monster.guardStrip;
+        var out = guard.slice();
+        if (!s || f.timeMs >= s.untilMs) return out;
+        var left = s.sides;
+        var i = out.indexOf(s.first);
+        if (i >= 0 && left > 0) {
+          out.splice(i, 1);
+          left--;
+        }
+        while (left > 0 && out.length > 0) {
+          out.shift();
+          left--;
+        }
+        return out;
+      }
+
+      /** Sets the guard (less any running guard strip) and tells the screen. */
       function setGuard(f, guard, reason, events) {
-        f.monster.guard = guard.slice();
+        var g = stripGuard(f, guard);
+        f.monster.guard = g;
         events.push({
           type: 'guardChange',
           atMs: f.timeMs,
-          guard: guard.slice(),
+          guard: g.slice(),
           reason: reason
         });
+      }
+
+      /** The guard the monster would hold right now without any strip: none while staggered, an attack's own
+       * guard during its wind-up, else its current guard set. */
+      function naturalGuard(f) {
+        var m = f.monster;
+        if (m.phase === 'staggered') return [];
+        var st = currentStage(f);
+        if (m.windup) {
+          var a = st.attacks.find(function (x) {
+            return x.id === m.windup.attackId;
+          });
+          if (a && a.guardDuring) return a.guardDuring.slice();
+        }
+        return st.guardSets[m.guardSetIndex].slice();
       }
       function moveGuard(f, events) {
         var m = f.monster;
@@ -4261,7 +7414,7 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
       cclegacy = module.cclegacy;
     }],
     execute: function () {
-      cclegacy._RF.push({}, "3d82dML5+dHjq+4ycdFJ95x", "monsters", undefined); // Monsters of floors 1 to 10, one per floor; floor 10 is a boss with two stages. Names, looks, attack sets,
+      cclegacy._RF.push({}, "3d82dML5+dHjq+4ycdFJ95x", "monsters", undefined); // Monsters of floors 1 to 10, one per floor; floor 10 is a boss with two stages. Names, looks (limbs too), attack sets,
       // guards, HP and damage are an agent's guesses until Eric sets them (outline v0.1 sections 3.2, 4 and 9).
       // Timing follows Eric's rule (2026-12-08): hold 0.25 s, strike 0.15 s, then the level's strike gap
       // (data/combat.ts). Levels are the outline's "monster level = floor x 0.5" rounded up (a guess for floors
@@ -4302,7 +7455,14 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           description: ['Bites from the four straight sides only (up, down, left, right), one bite at a time.', 'It guards one side and turns that guard clockwise around itself: strike the side it just left.'],
           looks: {
             shape: 'rat',
-            color: [110, 140, 80]
+            color: [110, 140, 80],
+            limbs: {
+              left: 'claws',
+              right: 'claws',
+              mouth: null,
+              tail: false,
+              strikeWith: 'side'
+            }
           },
           maxHp: 360,
           stages: [stage({
@@ -4327,7 +7487,14 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           description: ['Swoops from the corners, often twice: the second swoop always comes from the opposite corner.', 'Its rhythm is uneven. It covers its top or its bottom, never its middle: stab it.'],
           looks: {
             shape: 'bat',
-            color: [95, 80, 120]
+            color: [95, 80, 120],
+            limbs: {
+              left: 'wing',
+              right: 'wing',
+              mouth: null,
+              tail: false,
+              strikeWith: 'side'
+            }
           },
           maxHp: 330,
           stages: [stage({
@@ -4382,7 +7549,17 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           description: ['Cuts from the sides and likes to feint: when its pose jumps from left to right (or back), the cut comes from the new side.', 'Hitting its shield makes it bash back at once. Hit where its shield is not.'],
           looks: {
             shape: 'goblin',
-            color: [80, 160, 90]
+            color: [80, 160, 90],
+            limbs: {
+              left: 'shield',
+              right: 'blade',
+              mouth: null,
+              tail: false,
+              strikeWith: 'right',
+              byAttack: {
+                shieldBash: 'left'
+              }
+            }
           },
           maxHp: 430,
           stages: [stage({
@@ -4423,7 +7600,17 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           description: ['Its belly slam is heavy: a plain block costs a lot of stamina, so parry or dodge it.', 'It spits spores low (purple): that cannot be blocked, only dodged.', 'Its belly (the centre) is always covered: slash its sides.'],
           looks: {
             shape: 'toad',
-            color: [150, 130, 70]
+            color: [150, 130, 70],
+            limbs: {
+              left: 'foot',
+              right: 'foot',
+              mouth: 'tongue',
+              tail: false,
+              strikeWith: 'side',
+              byAttack: {
+                spit: 'mouth'
+              }
+            }
           },
           maxHp: 410,
           stages: [stage({
@@ -4459,7 +7646,14 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           description: ['Bites in strings of three from any side, quickly one after another; keep your eyes on the next flash.', 'Shoots web from above (purple): dodge it.', 'It covers either its four straight sides or its four corners and swaps every time: strike the other kind.'],
           looks: {
             shape: 'spider',
-            color: [70, 60, 60]
+            color: [70, 60, 60],
+            limbs: {
+              left: 'leg',
+              right: 'leg',
+              mouth: null,
+              tail: false,
+              strikeWith: 'side'
+            }
           },
           maxHp: 400,
           stages: [stage({
@@ -4511,12 +7705,21 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           name: 'Stone Golem',
           floor: 6,
           level: 3,
-          description: ['Slow, heavy punches from above; blocking them costs double stamina. Its guard is wide: three sides and the centre.', 'When it raises both arms (purple, a long pose) it drops its whole guard: hit it, then dodge the slam, which cannot be blocked.'],
+          description: ['Slow, heavy punches from above; blocking them costs double stamina. Its guard is wide: three sides and the centre.', 'When it raises both arms (purple, a long pose) it drops its whole guard: hit it, then dodge the slam, which cannot be blocked.', 'Stone does not bleed.'],
           looks: {
             shape: 'golem',
-            color: [130, 125, 120]
+            color: [130, 125, 120],
+            limbs: {
+              left: 'fist',
+              right: 'fist',
+              mouth: null,
+              tail: false,
+              strikeWith: 'side'
+            }
           },
           maxHp: 380,
+          immune: ['bleed'],
+          // agent: stone
           stages: [stage({
             attacks: [{
               id: 'punch',
@@ -4551,7 +7754,14 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           description: ['A trained swordsman: its guard covers a quarter of its body and turns clockwise; the side opposite its guard is always open.', 'Hit the same side twice and it covers it; hit its guard and it answers with a quick pommel strike.', 'Cuts from any side, sometimes feints, and cuts twice left-right.'],
           looks: {
             shape: 'knight',
-            color: [120, 130, 150]
+            color: [120, 130, 150],
+            limbs: {
+              left: 'fist',
+              right: 'sword',
+              mouth: null,
+              tail: false,
+              strikeWith: 'right'
+            }
           },
           maxHp: 460,
           stages: [stage({
@@ -4602,7 +7812,17 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           description: ['Lunges low from below and feints often.', 'Its coil from the side (gold-white) can only be parried: a plain block is crushed and a dodge does not get away. Wait for the strike, then hold.', 'It keeps its head (top) covered; its low body is always open.'],
           looks: {
             shape: 'serpent',
-            color: [60, 120, 130]
+            color: [60, 120, 130],
+            limbs: {
+              left: null,
+              right: null,
+              mouth: 'fangs',
+              tail: true,
+              strikeWith: 'mouth',
+              byAttack: {
+                coil: 'tail'
+              }
+            }
           },
           maxHp: 320,
           stages: [stage({
@@ -4635,12 +7855,21 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           name: 'Abyss Wraith',
           floor: 9,
           level: 5,
-          description: ['Most of its claws are feints: wait for the second pose. Its void grasp (purple) cannot be blocked: dodge.', 'It covers all but two sides and moves its guard almost every breath; it covers a side you hit twice.', 'A parried wraith stays stunned almost twice as long: parrying is the way to beat it.'],
+          description: ['Most of its claws are feints: wait for the second pose. Its void grasp (purple) cannot be blocked: dodge.', 'It covers all but two sides and moves its guard almost every breath; it covers a side you hit twice.', 'A parried wraith stays stunned almost twice as long: parrying is the way to beat it. It has no blood to bleed.'],
           looks: {
             shape: 'wraith',
-            color: [140, 120, 190]
+            color: [140, 120, 190],
+            limbs: {
+              left: 'hand',
+              right: 'hand',
+              mouth: null,
+              tail: false,
+              strikeWith: 'side'
+            }
           },
           maxHp: 440,
+          immune: ['bleed'],
+          // agent: a ghost
           stages: [stage({
             attacks: [{
               id: 'claw',
@@ -4672,7 +7901,14 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
           description: ['Boss of the first ten floors. First stage: halberd sweeps from the sides (some feinted), a thrust from above that can only be parried (gold-white), and a pommel answer when you hit its guard, which turns clockwise.', 'At half health it enrages: faster, strings of three blows, a ground quake from below (purple: dodge) and a guard that jumps and covers what you repeat.', 'Save stamina for the second stage and parry the thrust: it opens the Warden for a long counter.'],
           looks: {
             shape: 'warden',
-            color: [90, 110, 70]
+            color: [90, 110, 70],
+            limbs: {
+              left: 'claws',
+              right: 'halberd',
+              mouth: null,
+              tail: false,
+              strikeWith: 'right'
+            }
           },
           maxHp: 1250,
           stages: [stage({
@@ -4792,6 +8028,560 @@ System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelp
   };
 });
 
+System.register("chunks:///_virtual/player-pose.ts", ['cc', './config.ts', './gestures.ts'], function (exports) {
+  var cclegacy, FIGHT_FIGURE, dirVector;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      FIGHT_FIGURE = module.FIGHT_FIGURE;
+    }, function (module) {
+      dirVector = module.dirVector;
+    }],
+    execute: function () {
+      exports('playerPose', playerPose);
+      cclegacy._RF.push({}, "2ade7SVqblOJbk6tttatz+P", "player-pose", undefined); // The player figure's pose (Eric's prototype, 2026-12-08: head, shoulders, sword in hand at the bottom of
+      var F = FIGHT_FIGURE;
+      var ease = function ease(t) {
+        var c = t <= 0 ? 0 : t >= 1 ? 1 : t;
+        return 1 - (1 - c) * (1 - c);
+      };
+      var fade = function fade(atMs, now, ms) {
+        return atMs === null || now < atMs ? 0 : Math.max(0, 1 - (now - atMs) / ms);
+      };
+      function playerPose(i) {
+        var s = F.size;
+        var rest = {
+          x: F.hand.x * s,
+          y: F.hand.y * s
+        };
+        var centre = {
+          x: F.swingCentre.x * s,
+          y: F.swingCentre.y * s
+        };
+        var hand = rest,
+          swordAngle = F.restAngle,
+          guardGrip = false,
+          swing = null;
+        var a = i.lastAttack;
+        var since = a ? i.nowMs - a.atMs : Infinity;
+        if (i.stunned) {
+          hand = rest;
+          swordAngle = F.stunAngle;
+        } else if (i.blockDir) {
+          var v = dirVector(i.blockDir);
+          hand = {
+            x: centre.x + v.x * F.blockReach * s,
+            y: centre.y + v.y * F.blockReach * s
+          };
+          swordAngle = Math.atan2(v.y, v.x) + Math.PI / 2;
+          guardGrip = true;
+        } else if (a && a.kind === 'slash' && a.dir && since >= 0 && since < F.slashMs) {
+          var t = ease(since / F.slashMs);
+          var _v = dirVector(a.dir);
+          var th = Math.atan2(_v.y, _v.x);
+          var r = F.swingReach * s;
+          hand = {
+            x: centre.x + _v.x * r * (2 * t - 1),
+            y: centre.y + _v.y * r * (2 * t - 1)
+          };
+          swordAngle = th + F.swingArc * (1 - t);
+          swing = t;
+        } else if (a && a.kind === 'stab' && since >= 0 && since < F.stabMs) {
+          var _t = since / F.stabMs;
+          var out = _t < 0.4 ? ease(_t / 0.4) : 1 - ease((_t - 0.4) / 0.6);
+          hand = {
+            x: rest.x * (1 - out),
+            y: rest.y + F.thrustReach * s * out
+          };
+          swordAngle = F.restAngle + (Math.PI / 2 - F.restAngle) * out;
+        }
+        var hurt = fade(i.hitAtMs, i.nowMs, F.flinchMs);
+        var shake = hurt > 0 ? Math.sin(i.nowMs / 18) * F.flinch * hurt : 0;
+        var lean = i.dodgeSide ? i.dodgeSide === 'left' ? -1 : 1 : 0;
+        return {
+          offset: {
+            x: lean * F.dodgeLean + shake,
+            y: hurt > 0 ? -hurt * F.flinch : 0
+          },
+          tilt: lean === 0 ? 0 : -lean * F.dodgeTilt,
+          hand: hand,
+          swordAngle: swordAngle,
+          guardGrip: guardGrip,
+          swing: swing,
+          parryFlash: fade(i.parryAtMs, i.nowMs, F.parryFlashMs),
+          hurt: hurt
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/player-view.ts", ['cc', './config.ts', './player-pose.ts'], function (exports) {
+  var cclegacy, Node, Layers, UITransform, Graphics, Color, FIGHT_LAYOUT, FIGHT_FIGURE, playerPose;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+      Node = module.Node;
+      Layers = module.Layers;
+      UITransform = module.UITransform;
+      Graphics = module.Graphics;
+      Color = module.Color;
+    }, function (module) {
+      FIGHT_LAYOUT = module.FIGHT_LAYOUT;
+      FIGHT_FIGURE = module.FIGHT_FIGURE;
+    }, function (module) {
+      playerPose = module.playerPose;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "1cb7fTSGpZDT7wk2VfCX12m", "player-view", undefined);
+      var rgba = function rgba(r, g, b, a) {
+        if (a === void 0) {
+          a = 255;
+        }
+        return new Color(r, g, b, a);
+      };
+      var PlayerView = exports('PlayerView', /*#__PURE__*/function () {
+        function PlayerView() {
+          this.node = void 0;
+          this.g = void 0;
+          this.lastAttack = null;
+          this.hitAtMs = null;
+          this.parryAtMs = null;
+        }
+        var _proto = PlayerView.prototype;
+        _proto.build = function build(parent) {
+          this.node = new Node('player');
+          this.node.layer = Layers.Enum.UI_2D;
+          this.node.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
+          parent.addChild(this.node);
+          this.g = this.node.addComponent(Graphics);
+          this.g.lineCap = Graphics.LineCap.ROUND;
+        };
+        _proto.reset = function reset() {
+          this.lastAttack = null;
+          this.hitAtMs = null;
+          this.parryAtMs = null;
+        };
+        _proto.onEvent = function onEvent(e, realMs) {
+          if (e.type === 'strike') this.lastAttack = {
+            kind: e.attack === 'stab' || e.input === 'C' ? 'stab' : 'slash',
+            dir: e.input === 'C' ? null : e.input,
+            atMs: realMs
+          };else if (e.type === 'monsterHit' || e.type === 'guardBreak') this.hitAtMs = realMs;else if (e.type === 'parried') this.parryAtMs = realMs;
+        };
+        _proto.update = function update(f, realMs) {
+          var p = f.player;
+          var pose = playerPose({
+            nowMs: realMs,
+            lastAttack: this.lastAttack,
+            blockDir: p.block ? p.block.dir : null,
+            dodgeSide: p.dodge ? p.dodge.side : null,
+            stunned: p.stunUntilMs > f.timeMs,
+            hitAtMs: this.hitAtMs,
+            parryAtMs: this.parryAtMs
+          });
+          var g = this.g;
+          g.clear();
+          var s = FIGHT_FIGURE.size;
+          var ox = FIGHT_FIGURE.x + pose.offset.x,
+            oy = FIGHT_FIGURE.y + pose.offset.y;
+          // Rotate a point of the figure (origin = middle of the shoulders' base) by the dodge tilt.
+          var c = Math.cos(pose.tilt),
+            sn = Math.sin(pose.tilt);
+          var at = function at(x, y) {
+            return {
+              x: ox + x * c - y * sn,
+              y: oy + x * sn + y * c
+            };
+          };
+          var red = pose.hurt;
+          var tint = function tint(r, gg, b) {
+            return rgba(Math.round(r + (230 - r) * red * 0.6), Math.round(gg * (1 - red * 0.5)), Math.round(b * (1 - red * 0.5)));
+          };
+
+          // Shoulders: a half ellipse (polygon so it can tilt).
+          g.fillColor = tint(45, 58, 82);
+          var n = 20;
+          for (var i = 0; i <= n; i++) {
+            var a = Math.PI * i / n;
+            var q = at(Math.cos(a) * 0.9 * s, Math.sin(a) * 0.55 * s);
+            if (i === 0) g.moveTo(q.x, q.y);else g.lineTo(q.x, q.y);
+          }
+          g.close();
+          g.fill();
+          // Head and hair.
+          var head = at(0, 0.62 * s);
+          g.fillColor = tint(216, 176, 140);
+          g.circle(head.x, head.y, 0.32 * s);
+          g.fill();
+          g.fillColor = tint(59, 42, 30);
+          for (var _i = 0; _i <= n; _i++) {
+            var _a = Math.PI * 0.02 + Math.PI * 0.96 * _i / n;
+            var _q = at(Math.cos(_a) * 0.33 * s, 0.66 * s + Math.sin(_a) * 0.33 * s);
+            if (_i === 0) g.moveTo(_q.x, _q.y);else g.lineTo(_q.x, _q.y);
+          }
+          g.close();
+          g.fill();
+
+          // Sword: from the hand (or centred on it for a block), a crossguard at the hand.
+          var hand = at(pose.hand.x, pose.hand.y);
+          var ang = pose.swordAngle + pose.tilt;
+          var len = FIGHT_FIGURE.swordLength * s;
+          var ux = Math.cos(ang),
+            uy = Math.sin(ang);
+          var back = pose.guardGrip ? 0.35 * len : 0;
+          var b0 = {
+            x: hand.x - ux * back,
+            y: hand.y - uy * back
+          };
+          var b1 = {
+            x: hand.x + ux * (len - back),
+            y: hand.y + uy * (len - back)
+          };
+          if (pose.swing !== null) {
+            // A faint trail of the blade tip behind a slash.
+            g.strokeColor = rgba(255, 255, 255, Math.round(120 * (1 - pose.swing)));
+            g.lineWidth = 10;
+            g.moveTo(b1.x - ux * 30, b1.y - uy * 30);
+            g.lineTo(b1.x, b1.y);
+            g.stroke();
+          }
+          var gold = pose.parryFlash;
+          if (gold > 0) {
+            g.strokeColor = rgba(255, 215, 70, Math.round(200 * gold));
+            g.lineWidth = 18;
+            g.moveTo(b0.x, b0.y);
+            g.lineTo(b1.x, b1.y);
+            g.stroke();
+          }
+          g.strokeColor = gold > 0.3 ? rgba(255, 235, 150) : rgba(204, 204, 221);
+          g.lineWidth = 8;
+          g.moveTo(b0.x, b0.y);
+          g.lineTo(b1.x, b1.y);
+          g.stroke();
+          g.strokeColor = rgba(168, 135, 58);
+          g.lineWidth = 8;
+          var gx = -uy * 0.12 * s,
+            gy = ux * 0.12 * s;
+          g.moveTo(hand.x - gx, hand.y - gy);
+          g.lineTo(hand.x + gx, hand.y + gy);
+          g.stroke();
+        };
+        _proto.destroy = function destroy() {
+          if (this.node && this.node.isValid) this.node.destroy();
+        };
+        return PlayerView;
+      }());
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/portrait.ts", ['cc'], function (exports) {
+  var cclegacy, Color;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+      Color = module.Color;
+    }],
+    execute: function () {
+      exports('drawPortrait', drawPortrait);
+      cclegacy._RF.push({}, "bbf3awoJa1CbLUjmmfFsDjX", "portrait", undefined);
+      var c = function c(r, g, b) {
+        return new Color(r, g, b, 255);
+      };
+
+      /** Skin (or scale) colours per race, one per skin index. */
+      var SKIN = {
+        human: [c(240, 205, 170), c(205, 160, 120), c(150, 105, 75), c(95, 65, 45)],
+        orc: [c(110, 150, 80), c(85, 125, 70), c(140, 135, 85), c(95, 100, 110)],
+        elf: [c(245, 225, 205), c(225, 200, 175), c(190, 200, 215), c(170, 145, 120)],
+        lizardfolk: [c(80, 150, 90), c(60, 120, 130), c(150, 140, 60), c(140, 70, 60)],
+        dwarf: [c(235, 190, 160), c(200, 150, 115), c(160, 115, 85), c(120, 90, 70)]
+      };
+      var HAIR = [c(60, 40, 30), c(200, 160, 70), c(150, 60, 40), c(220, 220, 225)];
+      var OUTFIT = [c(120, 90, 60), c(60, 80, 130), c(110, 40, 50)];
+
+      /** Draws the figure centred at (x, y); `s` = scale (1 = about 300 px tall). */
+      function drawPortrait(g, x, y, s, race, gender, a) {
+        var skin = SKIN[race][a.skin % 4];
+        var hair = HAIR[a.hair % 4];
+        var cloth = OUTFIT[a.outfit % 3];
+        var wide = race === 'dwarf' ? 1.25 : race === 'orc' ? 1.15 : 1;
+        var tall = race === 'dwarf' ? 0.82 : race === 'elf' ? 1.08 : 1;
+        // Body (outfit)
+        g.fillColor = cloth;
+        var bw = 120 * s * wide,
+          bh = 140 * s * tall;
+        g.roundRect(x - bw / 2, y - 130 * s, bw, bh, 26 * s);
+        g.fill();
+        if (gender === 'female') {
+          g.moveTo(x - bw / 2, y - 130 * s);
+          g.lineTo(x + bw / 2, y - 130 * s);
+          g.lineTo(x, y - 175 * s);
+          g.close();
+          g.fill();
+        }
+        // Head
+        var hy = y + 50 * s * tall;
+        var hr = 52 * s;
+        g.fillColor = skin;
+        if (race === 'lizardfolk') {
+          g.ellipse(x, hy, hr * 1.1, hr * 0.9);
+          g.fill();
+          g.ellipse(x, hy - hr * 0.35, hr * 0.7, hr * 0.45);
+          g.fill();
+        } else {
+          g.circle(x, hy, hr);
+          g.fill();
+        }
+        if (race === 'elf') {
+          // ears
+          g.moveTo(x - hr * 0.9, hy + 5 * s);
+          g.lineTo(x - hr * 1.5, hy + 30 * s);
+          g.lineTo(x - hr * 0.8, hy - 10 * s);
+          g.close();
+          g.fill();
+          g.moveTo(x + hr * 0.9, hy + 5 * s);
+          g.lineTo(x + hr * 1.5, hy + 30 * s);
+          g.lineTo(x + hr * 0.8, hy - 10 * s);
+          g.close();
+          g.fill();
+        }
+        if (race === 'orc') {
+          // tusks
+          g.fillColor = c(240, 235, 210);
+          g.moveTo(x - 18 * s, hy - 30 * s);
+          g.lineTo(x - 12 * s, hy - 12 * s);
+          g.lineTo(x - 24 * s, hy - 16 * s);
+          g.close();
+          g.fill();
+          g.moveTo(x + 18 * s, hy - 30 * s);
+          g.lineTo(x + 12 * s, hy - 12 * s);
+          g.lineTo(x + 24 * s, hy - 16 * s);
+          g.close();
+          g.fill();
+        }
+        // Hair (lizardfolk: a crest of the same colour)
+        g.fillColor = hair;
+        switch (a.hair % 4) {
+          case 0:
+            g.roundRect(x - hr, hy + hr * 0.35, hr * 2, hr * 0.7, 18 * s);
+            g.fill();
+            break;
+          // short
+          case 1:
+            g.roundRect(x - hr * 1.05, hy - hr * 0.9, hr * 0.4, hr * 1.7, 12 * s);
+            g.fill();
+            g.roundRect(x + hr * 0.65, hy - hr * 0.9, hr * 0.4, hr * 1.7, 12 * s);
+            g.fill();
+            g.roundRect(x - hr, hy + hr * 0.4, hr * 2, hr * 0.6, 18 * s);
+            g.fill();
+            break;
+          // long
+          case 2:
+            g.circle(x, hy + hr * 1.05, hr * 0.38);
+            g.fill();
+            g.roundRect(x - hr, hy + hr * 0.4, hr * 2, hr * 0.5, 18 * s);
+            g.fill();
+            break;
+          // bald
+        }
+
+        if (race === 'dwarf' && gender === 'male') {
+          g.fillColor = hair;
+          g.moveTo(x - hr * 0.8, hy - hr * 0.3);
+          g.lineTo(x + hr * 0.8, hy - hr * 0.3);
+          g.lineTo(x, hy - hr * 1.5);
+          g.close();
+          g.fill();
+        }
+        // Eyes (face index = eye style)
+        g.fillColor = c(30, 25, 30);
+        var ey = hy + 8 * s,
+          ex = 18 * s;
+        switch (a.face % 4) {
+          case 0:
+            g.circle(x - ex, ey, 6 * s);
+            g.fill();
+            g.circle(x + ex, ey, 6 * s);
+            g.fill();
+            break;
+          case 1:
+            g.rect(x - ex - 8 * s, ey - 2 * s, 16 * s, 5 * s);
+            g.fill();
+            g.rect(x + ex - 8 * s, ey - 2 * s, 16 * s, 5 * s);
+            g.fill();
+            break;
+          case 2:
+            g.ellipse(x - ex, ey, 8 * s, 5 * s);
+            g.fill();
+            g.ellipse(x + ex, ey, 8 * s, 5 * s);
+            g.fill();
+            break;
+          default:
+            g.circle(x - ex, ey, 6 * s);
+            g.fill();
+            g.circle(x + ex, ey, 6 * s);
+            g.fill();
+            g.fillColor = c(160, 60, 60);
+            g.rect(x - 10 * s, hy - 25 * s, 20 * s, 4 * s);
+            g.fill();
+            break;
+        }
+        // Sword at the side
+        g.strokeColor = c(200, 200, 215);
+        g.lineWidth = 6 * s;
+        g.moveTo(x + bw / 2 + 18 * s, y - 150 * s);
+        g.lineTo(x + bw / 2 + 18 * s, y + 10 * s);
+        g.stroke();
+        g.strokeColor = c(150, 120, 60);
+        g.lineWidth = 6 * s;
+        g.moveTo(x + bw / 2, y - 110 * s);
+        g.lineTo(x + bw / 2 + 36 * s, y - 110 * s);
+        g.stroke();
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/result-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './floors2.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, CHARACTER, SKILL_UNLOCKS, floorInfo;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      CHARACTER = module.CHARACTER;
+      SKILL_UNLOCKS = module.SKILL_UNLOCKS;
+    }, function (module) {
+      floorInfo = module.floorInfo;
+    }],
+    execute: function () {
+      exports('resultView', resultView);
+      cclegacy._RF.push({}, "90ec80P9gJIZaf4q89zaIoA", "result-model", undefined);
+      var SAVE_FAILED_TEXT = exports('SAVE_FAILED_TEXT', 'Could not save on this device. Progress since the last save may be lost.');
+      function skillName(id) {
+        var u = SKILL_UNLOCKS.find(function (s) {
+          return s.id === id;
+        });
+        return u ? u.name + ' (' + u.combo + ')' : id;
+      }
+      function resultView(o, saved) {
+        var info = floorInfo(o.floor);
+        var warning = saved ? '' : SAVE_FAILED_TEXT;
+        if (!o.won) {
+          return {
+            title: 'You fell',
+            won: false,
+            lines: ['Floor ' + o.floor + ': ' + info.name + ' won this time.', 'You keep all your EXP and gold.', 'Try the floor again, or go back to the hub.'],
+            buttons: [{
+              id: 'retry',
+              label: 'Retry floor ' + o.floor
+            }, {
+              id: 'hub',
+              label: 'Hub'
+            }],
+            warning: warning
+          };
+        }
+        var c = o.character;
+        var lines = ['Floor ' + o.floor + ' cleared' + (o.firstClear ? ' (first time)' : ''), '+' + o.xpGained + ' EXP   +' + o.goldGained + ' gold'];
+        if (o.levelsGained > 0) {
+          lines.push('Level up! Now level ' + c.level + ' (+' + o.levelsGained * CHARACTER.statPointsPerLevel + ' stat points, +' + o.levelsGained * CHARACTER.perkPointsPerLevel + ' perk point' + (o.levelsGained > 1 ? 's' : '') + ')');
+        }
+        for (var _iterator = _createForOfIteratorHelperLoose(o.skillsUnlocked), _step; !(_step = _iterator()).done;) {
+          var id = _step.value;
+          lines.push('New skill: ' + skillName(id));
+        }
+        if (o.bossPerkPoints > 0) lines.push('Boss beaten for the first time: +' + o.bossPerkPoints + ' perk point');
+        var last = o.floor >= CHARACTER.floorCount;
+        var buttons = last ? [] : [{
+          id: 'next',
+          label: 'Next: floor ' + o.next
+        }];
+        buttons.push({
+          id: 'hub',
+          label: 'Hub'
+        });
+        return {
+          title: 'Victory',
+          won: true,
+          lines: lines,
+          buttons: buttons,
+          warning: warning
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/result-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './ui-page.ts', './result-model.ts'], function (exports) {
+  var _inheritsLoose, _createClass, cclegacy, UI, UiPage, resultView;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      UI = module.UI;
+      UiPage = module.UiPage;
+    }, function (module) {
+      resultView = module.resultView;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "b35585PUJBBULh0S2WL6Z0V", "result-page", undefined); // After a floor fight: a win shows EXP, gold, level-ups, new skills and the floor cleared (Next floor / Hub);
+      var ResultPage = exports('ResultPage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(ResultPage, _UiPage);
+        function ResultPage(outcome, saved, on) {
+          var _this;
+          _this = _UiPage.call(this) || this;
+          _this.outcome = outcome;
+          _this.saved = saved;
+          _this.on = on;
+          return _this;
+        }
+
+        /** Debug handle for browser checks. */
+        var _proto = ResultPage.prototype;
+        _proto.press = function press(id) {
+          if (id === 'next') this.on.next(this.outcome.next);else if (id === 'retry') this.on.retry(this.outcome.floor);else this.on.hub();
+        };
+        _proto.build = function build() {
+          var _this2 = this;
+          var v = resultView(this.outcome, this.saved);
+          this.label(v.title, 90, 0, 470, v.won ? UI.gold : UI.red);
+          v.lines.forEach(function (line, i) {
+            return _this2.label(line, i === 0 ? 32 : 28, 0, 340 - i * 56, i === 0 ? UI.text : UI.text);
+          });
+          if (v.warning) this.label(v.warning, 22, 0, -140, UI.red);
+          v.buttons.forEach(function (b, i) {
+            return _this2.button(0, -250 - i * 125, 480, 104, b.label, function () {
+              return _this2.press(b.id);
+            }, {
+              primary: i === 0
+            });
+          });
+        };
+        _createClass(ResultPage, [{
+          key: "view",
+          get: function get() {
+            return resultView(this.outcome, this.saved);
+          }
+        }]);
+        return ResultPage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/rng.ts", ['cc'], function (exports) {
   var cclegacy;
   return {
@@ -4849,6 +8639,7 @@ System.register("chunks:///_virtual/save-slot.ts", ['cc', './save.ts', './storag
     execute: function () {
       exports({
         clearSave: clearSave,
+        hasSave: hasSave,
         loadCharacter: loadCharacter,
         saveCharacter: saveCharacter
       });
@@ -4858,14 +8649,32 @@ System.register("chunks:///_virtual/save-slot.ts", ['cc', './save.ts', './storag
 
       /** Where a load came from: the main slot, the backup (main was bad or missing), or nothing usable. */
 
-      /** Saves the character; the previous save, if it still reads as a good character, becomes the backup. */
+      /**
+       * Saves the character; the previous save, if it still reads as a good character, becomes the backup.
+       * Returns true only if the new save reads back exactly as written (a full or refusing store gives false;
+       * the page then tells the player).
+       */
       function saveCharacter(c, store) {
         if (store === void 0) {
           store = storage;
         }
-        var prev = store.get(SAVE_KEY);
-        if (prev !== null && deserialize(prev).ok) store.set(BACKUP_KEY, prev);
-        store.set(SAVE_KEY, serialize(c));
+        try {
+          var prev = store.get(SAVE_KEY);
+          if (prev !== null && deserialize(prev).ok) store.set(BACKUP_KEY, prev);
+          var text = serialize(c);
+          if (store.set(SAVE_KEY, text) === false) return false;
+          return store.get(SAVE_KEY) === text;
+        } catch (_unused) {
+          return false;
+        }
+      }
+
+      /** True if a save (main or backup) can be loaded: the home page offers Continue. */
+      function hasSave(store) {
+        if (store === void 0) {
+          store = storage;
+        }
+        return loadCharacter(store).character !== null;
       }
 
       /** The saved character, or the backup if the main save is missing or bad, or null. */
@@ -4909,10 +8718,11 @@ System.register("chunks:///_virtual/save-slot.ts", ['cc', './save.ts', './storag
 });
 
 System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './combat.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, cleanName, statPointsSpent, statPointsEarned, perkPointsSpent, APPEARANCE_KEYS, xpToNext, PERK_IDS, perkPointsEarned, SAVE_VERSION, GENDERS, RACES, CHARACTER, STAT_IDS, SKILL_UNLOCKS, PERKS;
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, cleanName, statPointsSpent, statPointsEarned, perkPointsSpent, APPEARANCE_KEYS, xpToNext, PERK_IDS, perkPointsEarned, SAVE_VERSION, GENDERS, RACES, CHARACTER, STAT_IDS, SKILL_UNLOCKS, PERKS;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _extends = module.extends;
     }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
@@ -4946,7 +8756,12 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
       var MAX_SAVE_LENGTH = 20000;
       /** One step per old version: MIGRATIONS[n] turns a version-n character into a version-(n + 1) one. */
       var MIGRATIONS = {
-        // Version 1 is the first; add `1: (old) => ...` when SAVE_VERSION becomes 2.
+        // 1 -> 2: gold arrives; an old character starts with none.
+        1: function _(old) {
+          return isObject(old) ? _extends({}, old, {
+            gold: 0
+          }) : old;
+        }
       };
       function serialize(c) {
         var file = {
@@ -5038,6 +8853,9 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
         if (num(d.perkPoints) === null) return bad('perkPoints');
         var statPoints = statPointsEarned(level) - statPointsSpent(stats);
         var perkPoints = perkEarned - perkPointsSpent(perks, skills);
+        var goldN = num(d.gold);
+        if (goldN === null) return bad('gold');
+        var gold = clampInt(goldN, 0, CHARACTER.goldMax);
         return {
           ok: true,
           value: {
@@ -5052,7 +8870,8 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
             perkPoints: perkPoints,
             perks: perks,
             skills: skills,
-            highestFloorCleared: highestFloorCleared
+            highestFloorCleared: highestFloorCleared,
+            gold: gold
           }
         };
       }
@@ -5089,10 +8908,13 @@ System.register("chunks:///_virtual/skills.ts", ['cc'], function (exports) {
       cclegacy = module.cclegacy;
     }],
     execute: function () {
-      cclegacy._RF.push({}, "cb2c8CETKhGp65WO6aSCbDE", "skills", undefined); // Skills = 3-input combos (outline v0.1 section 3.3). Combos, upgrade steps and max rank
-      // are from the outline; damage multipliers, crit bonus, stamina cost and recovery are an
-      // agent's starting values. Arrows map to directions: up = N, down = S, left = W,
-      // right = E, down-left = SW, down-right = SE; centre tap = C.
+      cclegacy._RF.push({}, "cb2c8CETKhGp65WO6aSCbDE", "skills", undefined); // Skills = 3-input combos (outline v0.2 section 3.3: all ten). Combos, unlock levels (data/character.ts
+      // SKILL_UNLOCKS), the effect in words, the upgrade step and max rank are the outline's; every other number
+      // (damage multipliers, crit bonus, stamina cost, recovery, effect sizes the outline leaves open) is an
+      // agent's starting value, marked "agent" and listed in games/karaya/docs/guesses.md. Arrows map to
+      // directions: up = N, down = S, left = W, right = E, up-left = NW, up-right = NE, down-left = SW,
+      // down-right = SE; centre tap = C. Effects are general mechanics in combat.ts (types.ts SkillStrike,
+      // SkillEffects), not code per skill.
       var SKILLS = exports('SKILLS', [{
         id: 'crossCut',
         name: 'Cross Cut',
@@ -5169,9 +8991,214 @@ System.register("chunks:///_virtual/skills.ts", ['cc'], function (exports) {
           // outline: +0.3 s stun per rank
           stunNeedsOpenHit: true // agent: a strike into a covered side does not stun
         }
+      }, {
+        id: 'shieldBreaker',
+        name: 'Shield Breaker',
+        combo: ['N', 'N', 'S'],
+        // outline: ↑ ↑ ↓
+        maxRank: 5,
+        staminaCost: 15,
+        // agent
+        recoveryMs: 400,
+        // agent
+        strike: {
+          attack: 'slash',
+          hits: 1,
+          damageMult: 1.2,
+          // agent
+          damageMultPerRank: 0,
+          critBonus: 0,
+          critBonusPerRank: 0,
+          ignoresGuardOnHitSide: false,
+          // the strip comes first, so a covered hit side is opened by it
+          stunMs: 0,
+          stunMsPerRank: 0,
+          stunNeedsOpenHit: true
+        },
+        // outline: "removes 2 guard directions for 3 s", "+1 s/rank"
+        effects: {
+          guardStrip: {
+            sides: 2,
+            ms: 3000,
+            msPerRank: 1000
+          }
+        }
+      }, {
+        id: 'whirlwind',
+        name: 'Whirlwind',
+        combo: ['W', 'N', 'E'],
+        // outline: ← ↑ →
+        maxRank: 5,
+        staminaCost: 20,
+        // agent
+        recoveryMs: 500,
+        // agent
+        strike: {
+          attack: 'slash',
+          hits: 1,
+          allSides: true,
+          // outline: "hits all 8 sides at once"
+          damageMult: 0.35,
+          // agent: each of the 8 sides
+          damageMultPerRank: 0.035,
+          // outline: +10% damage per rank (10% of 0.35)
+          critBonus: 0,
+          critBonusPerRank: 0,
+          ignoresGuardOnHitSide: false,
+          stunMs: 0,
+          stunMsPerRank: 0,
+          stunNeedsOpenHit: true
+        }
+      }, {
+        id: 'bleedingEdge',
+        name: 'Bleeding Edge',
+        combo: ['NE', 'SW', 'C'],
+        // outline: ↗ ↙ ●
+        maxRank: 5,
+        staminaCost: 15,
+        // agent
+        recoveryMs: 400,
+        // agent
+        strike: {
+          attack: 'stab',
+          hits: 1,
+          damageMult: 1,
+          // agent
+          damageMultPerRank: 0,
+          critBonus: 0,
+          critBonusPerRank: 0,
+          ignoresGuardOnHitSide: false,
+          stunMs: 0,
+          stunMsPerRank: 0,
+          stunNeedsOpenHit: true
+        },
+        // outline: "bleed damage over 5 s", "+bleed/rank"; agent: 5 ticks of 0.6 x stab (5 HP), +0.15 x stab per rank
+        effects: {
+          bleed: {
+            ticks: 5,
+            everyMs: 1000,
+            damageMult: 0.6,
+            damageMultPerRank: 0.15
+          }
+        }
+      }, {
+        id: 'ironWall',
+        name: 'Iron Wall',
+        combo: ['S', 'S', 'C'],
+        // outline: ↓ ↓ ●
+        maxRank: 5,
+        staminaCost: 20,
+        // agent
+        recoveryMs: 300,
+        // agent
+        strike: {
+          attack: 'stab',
+          hits: 0,
+          // agent: a stance, no hit
+          damageMult: 0,
+          damageMultPerRank: 0,
+          critBonus: 0,
+          critBonusPerRank: 0,
+          ignoresGuardOnHitSide: false,
+          stunMs: 0,
+          stunMsPerRank: 0,
+          stunNeedsOpenHit: true
+        },
+        // outline: "3 s perfect block on all sides", "+0.5 s/rank"
+        effects: {
+          wall: {
+            ms: 3000,
+            msPerRank: 500
+          }
+        }
+      }, {
+        id: 'arcaneBlade',
+        name: 'Arcane Blade',
+        combo: ['NW', 'NE', 'C'],
+        // outline: ↖ ↗ ●
+        maxRank: 5,
+        staminaCost: 20,
+        // agent
+        recoveryMs: 400,
+        // agent
+        strike: {
+          attack: 'magic',
+          // outline: "magic damage"
+          hits: 1,
+          damageMult: 1.5,
+          // agent
+          damageMultPerRank: 0,
+          critBonus: 0,
+          critBonusPerRank: 0,
+          ignoresGuardOnHitSide: true,
+          // agent: magic passes the guard
+          stunMs: 0,
+          stunMsPerRank: 0,
+          stunNeedsOpenHit: true,
+          intWeight: 3,
+          // outline: "scales with INT"; agent: INT's skill bonus counts 3 times
+          intWeightPerRank: 0.5 // outline: "+INT scaling" per rank; agent: +0.5 times
+        }
+      }, {
+        id: 'executioner',
+        name: 'Executioner',
+        combo: ['S', 'C', 'N'],
+        // outline: ↓ ● ↑
+        maxRank: 5,
+        staminaCost: 15,
+        // agent
+        recoveryMs: 400,
+        // agent
+        strike: {
+          attack: 'slash',
+          hits: 1,
+          damageMult: 1,
+          // agent: a plain slash above the threshold
+          damageMultPerRank: 0,
+          critBonus: 0,
+          critBonusPerRank: 0,
+          ignoresGuardOnHitSide: false,
+          stunMs: 0,
+          stunMsPerRank: 0,
+          stunNeedsOpenHit: true,
+          // outline: "huge damage to enemies below 25% HP", "+threshold"; agent: x4, +5 % threshold per rank
+          execute: {
+            belowHpShare: 0.25,
+            belowHpSharePerRank: 0.05,
+            damageMult: 4
+          }
+        }
+      }, {
+        id: 'abyssBreaker',
+        name: 'Abyss Breaker',
+        combo: ['W', 'E', 'C'],
+        // outline: ← → ●
+        maxRank: 5,
+        staminaCost: 30,
+        // agent
+        recoveryMs: 600,
+        // agent
+        usesPerFight: 1,
+        // outline: "1 per fight"
+        strike: {
+          attack: 'slash',
+          hits: 1,
+          damageMult: 5,
+          // agent: "big damage"
+          damageMultPerRank: 1,
+          // outline: "+damage" per rank; agent: +20 % of rank 1
+          critBonus: 0,
+          critBonusPerRank: 0,
+          ignoresGuardOnHitSide: true,
+          // agent: an ultimate is not stopped by the guard
+          stunMs: 0,
+          stunMsPerRank: 0,
+          stunNeedsOpenHit: true
+        }
       }]);
 
-      /** Ranks a new fight uses when the caller gives none: all three MVP skills at rank 1 (agent). */
+      /** Ranks a new fight uses when the caller gives none: the three MVP skills at rank 1 (agent; the practice
+       * fighter and the balance targets use these). A character's fight passes its own ranks. */
       var DEFAULT_SKILL_RANKS = exports('DEFAULT_SKILL_RANKS', {
         crossCut: 1,
         piercingThrust: 1,
@@ -5221,19 +9248,24 @@ System.register("chunks:///_virtual/storage.ts", ['cc'], function (exports) {
           return null;
         }
       }
+
+      /** Stores the value; false if it could not be kept (full, forbidden, or no storage at all). */
       function set(key, value) {
         try {
           var w = wxApi();
           if (w) {
             w.setStorageSync(key, value);
-            return;
+            return true;
           }
           var s = local();
-          if (s) s.setItem(key, value);
+          if (!s) return false;
+          s.setItem(key, value);
+          return true;
         } catch (_unused3) {
-          // full or forbidden: the value is simply not kept
+          return false; // full or forbidden: the value is not kept
         }
       }
+
       function remove(key) {
         try {
           var w = wxApi();
@@ -5397,7 +9429,7 @@ System.register("chunks:///_virtual/targets.ts", ['cc'], function (exports) {
 });
 
 System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './clipboard.ts', './config2.ts', './tune-store.ts', './tune-values.ts'], function (exports) {
-  var _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, TUNE_LAYOUT, TUNE_SLIDERS, tuneValues, resetTuneValues, setTuneValue, defaultTuneValues, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged;
+  var _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, TUNE_LAYOUT, TUNE_SLIDERS, tuneValues, resetTuneValues, setTuneValue, defaultTuneValues, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -5428,6 +9460,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       formatValue = module.formatValue;
       fractionOf = module.fractionOf;
       coreChanged = module.coreChanged;
+      coreNote = module.coreNote;
     }],
     execute: function () {
       cclegacy._RF.push({}, "918afTJ8LlP06IpQn3fJTyK", "tune-panel", undefined);
@@ -5459,6 +9492,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           this.fingers = {};
           this.openedWith = null;
           this.notice = null;
+          this.fightRunning = true;
           this.halfW = halfW;
           this.halfH = halfH;
           this.onClose = onClose;
@@ -5483,9 +9517,18 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
         /** True if (x, y) is on the "Tune" button. */
         _proto.buttonAt = function buttonAt(x, y) {
           return Math.abs(x - TUNE_LAYOUT.buttonX) <= TUNE_LAYOUT.buttonW / 2 && Math.abs(y - TUNE_LAYOUT.buttonY) <= TUNE_LAYOUT.buttonH / 2;
-        };
-        _proto.open = function open() {
+        }
+
+        /**
+         * @param fightRunning true while a fight runs (a changed fight value restarts it on Close); false on the end
+         * screen, where nothing restarts and the panel says the changes apply to the next fight.
+         */;
+        _proto.open = function open(fightRunning) {
+          if (fightRunning === void 0) {
+            fightRunning = true;
+          }
           if (this.isOpen) return;
+          this.fightRunning = fightRunning;
           this.openedWith = _extends({}, tuneValues());
           this.fingers = {};
           this.notice = null;
@@ -5631,9 +9674,10 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             g.stroke();
           });
           var lines = changedLines(v);
-          var restart = this.openedWith !== null && coreChanged(this.openedWith, v);
-          var header = 'Changed (name: default → value)' + (restart ? ', a new fight starts when you close:' : ':');
-          this.changesLabel.string = lines.length ? header + '\n' + lines.join('\n') : 'Nothing changed: all values at default.' + (restart ? '\nA new fight starts when you close.' : '');
+          var changedNow = this.openedWith !== null && coreChanged(this.openedWith, v);
+          var note = coreNote(changedNow, this.fightRunning);
+          var header = 'Changed (name: default → value)' + (note ? ', ' + note + ':' : ':');
+          this.changesLabel.string = lines.length ? header + '\n' + lines.join('\n') : 'Nothing changed: all values at default.' + (note ? '\n' + note[0].toUpperCase() + note.slice(1) + '.' : '');
           this.changesLabel.color = lines.length ? C_TEXT : C_DIM;
           var texts = ['Reset all', this.notice ? this.notice.text : 'Copy', 'Close'];
           BOTTOM.forEach(function (b, i) {
@@ -5731,6 +9775,7 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         changedLines: changedLines,
         changesText: changesText,
         coreChanged: coreChanged,
+        coreNote: coreNote,
         coreTuning: coreTuning,
         defaultTuneValues: defaultTuneValues,
         formatValue: formatValue,
@@ -5831,6 +9876,15 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         });
       }
 
+      /**
+       * What the panel says about changed fight values (empty = nothing to say): during a fight they restart it
+       * on Close; on the end screen nothing restarts, they apply to the next fight.
+       */
+      function coreNote(coreValuesChanged, fightRunning) {
+        if (!coreValuesChanged) return '';
+        return fightRunning ? 'a new fight starts when you close' : 'fight changes apply to the next fight';
+      }
+
       /** Saved values on top of the defaults; unknown keys, non-numbers and broken JSON are ignored. */
       function loadTuneValues(storage) {
         var values = defaultTuneValues();
@@ -5922,6 +9976,8 @@ System.register("chunks:///_virtual/types.ts", ['cc'], function () {
       // JSON.parse(JSON.stringify(state)) and compared the same way.
       /** The 8 swipe directions, as compass points on the player's screen (N = up, W = left). */
       /** A combat input: one of the 8 directions or the centre ('C' = stab). */
+      /** Base of a hit: slash and stab are the player's two attacks; magic is skill-only (Arcane Blade). */
+      /** Lasting skill effects (data/skills.ts): what a skill leaves behind after its hits. */
       /** What the page sends. Block is held: blockStart when the finger goes down, blockStop when it lifts. */
       // ---- data shapes (values live in data/*.ts) ----
       /**
@@ -5935,13 +9991,301 @@ System.register("chunks:///_virtual/types.ts", ['cc'], function () {
        * tuning values (data/combat.ts MONSTER_TIMING) x this attack's scales.
        */
       /** How the monster fights in one stage (a boss has two; others one). */
+      /** A limb or what a hand holds. The fight page draws each one. */
+      /**
+       * Which limb strikes: 'side' = the left or right limb on the attack's side (clawed monsters), 'left' / 'right'
+       * = always that hand (a weapon hand), 'mouth' = from the head (tongue, fangs), 'tail' = the tail.
+       */
       /**
        * Feel numbers a fight is created with (values in data/tuning.ts; the tune panel changes them). They are
        * copied into FightState.tuning, so replay = seed + tuning + commands. Defaults reproduce the data files.
        */
       // ---- state ----
+      /** A zone's effect on a fight (data/floors.ts ZONES). Every key optional; missing = no change. */
+      /**
+       * The fighter's own numbers for one fight, resolved by createFight from the character (stats, race) and the
+       * floor (zone debuffs). Every default is "no change": 1 for scales, 0 for bonuses.
+       */
       // ---- events ----
       /** One recorded step, for replays: what step() was called with. */
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/ui-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './hit.ts', './whats-new.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, HorizontalTextAlignment, DESIGN_W, DESIGN_H, makeLabel, hitIndex, WhatsNew;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+      Color = module.Color;
+      Node = module.Node;
+      Layers = module.Layers;
+      UITransform = module.UITransform;
+      input = module.input;
+      Input = module.Input;
+      Graphics = module.Graphics;
+      HorizontalTextAlignment = module.HorizontalTextAlignment;
+    }, function (module) {
+      DESIGN_W = module.DESIGN_W;
+      DESIGN_H = module.DESIGN_H;
+      makeLabel = module.makeLabel;
+    }, function (module) {
+      hitIndex = module.hitIndex;
+    }, function (module) {
+      WhatsNew = module.WhatsNew;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "98a31jLE1xKxqoQAmVjiy+4", "ui-page", undefined);
+      var rgba = exports('rgba', function rgba(r, g, b, a) {
+        if (a === void 0) {
+          a = 255;
+        }
+        return new Color(r, g, b, a);
+      });
+      var UI = exports('UI', {
+        text: rgba(235, 235, 240),
+        dim: rgba(140, 140, 155),
+        faint: rgba(80, 80, 95),
+        gold: rgba(255, 215, 70),
+        red: rgba(255, 90, 80),
+        green: rgba(90, 200, 110),
+        cyan: rgba(90, 220, 255),
+        panel: rgba(30, 28, 42),
+        button: rgba(50, 50, 66),
+        buttonOn: rgba(80, 70, 40),
+        halfW: DESIGN_W / 2,
+        halfH: DESIGN_H / 2
+      });
+      var UiPage = exports('UiPage', /*#__PURE__*/function () {
+        function UiPage() {
+          this.root = void 0;
+          /** Rebuilt by refresh(): everything the page draws except the What's new row. */
+          this.content = void 0;
+          this.g = void 0;
+          this.news = void 0;
+          this.buttons = [];
+          this.fingers = {};
+          this.dirty = true;
+        }
+        var _proto = UiPage.prototype;
+        /** Extra drawing each refresh (bars, boxes, portrait) after the buttons; optional. */
+        _proto.drawExtra = function drawExtra(_g) {};
+        _proto.enter = function enter(root) {
+          this.root = root;
+          this.content = new Node('content');
+          this.content.layer = Layers.Enum.UI_2D;
+          this.content.addComponent(UITransform).setContentSize(DESIGN_W, DESIGN_H);
+          root.addChild(this.content);
+          this.news = new WhatsNew(root, UI.halfW, UI.halfH);
+          input.on(Input.EventType.TOUCH_START, this.onDown, this);
+          input.on(Input.EventType.TOUCH_END, this.onUp, this);
+          input.on(Input.EventType.TOUCH_CANCEL, this.onCancel, this);
+          this.refresh();
+        };
+        _proto.exit = function exit() {
+          input.off(Input.EventType.TOUCH_START, this.onDown, this);
+          input.off(Input.EventType.TOUCH_END, this.onUp, this);
+          input.off(Input.EventType.TOUCH_CANCEL, this.onCancel, this);
+        };
+        _proto.update = function update(_dt) {
+          if (this.dirty) this.redraw();
+        }
+
+        /** Rebuilds the page from its state (call after any change). */;
+        _proto.refresh = function refresh() {
+          this.content.removeAllChildren();
+          this.buttons = [];
+          this.fingers = {};
+          var gn = new Node('graphics');
+          gn.layer = Layers.Enum.UI_2D;
+          gn.addComponent(UITransform).setContentSize(DESIGN_W, DESIGN_H);
+          this.content.addChild(gn);
+          this.g = gn.addComponent(Graphics);
+          this.build();
+          this.dirty = true;
+        };
+        _proto.label = function label(text, size, x, y, color) {
+          if (color === void 0) {
+            color = UI.text;
+          }
+          return makeLabel(this.content, text, size, x, y, color);
+        }
+
+        /** A label whose text starts at x (left-aligned) instead of being centred on it. */;
+        _proto.leftLabel = function leftLabel(text, size, x, y, color) {
+          if (color === void 0) {
+            color = UI.text;
+          }
+          var l = this.label(text, size, x, y, color);
+          l.horizontalAlign = HorizontalTextAlignment.LEFT;
+          l.node.getComponent(UITransform).setAnchorPoint(0, 0.5);
+          return l;
+        };
+        _proto.button = function button(x, y, w, h, text, action, opts) {
+          if (opts === void 0) {
+            opts = {};
+          }
+          var enabled = opts.enabled !== false;
+          var label = this.label(text, opts.size || (h >= 80 ? 34 : 26), x, y, enabled ? UI.text : UI.faint);
+          var b = {
+            x: x,
+            y: y,
+            w: w,
+            h: h,
+            label: label,
+            action: action,
+            enabled: enabled,
+            primary: !!opts.primary,
+            selected: !!opts.selected
+          };
+          this.buttons.push(b);
+          return b;
+        };
+        _proto.redraw = function redraw() {
+          this.dirty = false;
+          var g = this.g;
+          g.clear();
+          g.fillColor = rgba(18, 16, 26);
+          g.rect(-UI.halfW, -UI.halfH, DESIGN_W, DESIGN_H);
+          g.fill();
+          for (var _iterator = _createForOfIteratorHelperLoose(this.buttons), _step; !(_step = _iterator()).done;) {
+            var b = _step.value;
+            g.fillColor = b.selected ? UI.buttonOn : UI.button;
+            g.strokeColor = !b.enabled ? UI.faint : b.primary || b.selected ? UI.gold : rgba(150, 150, 170);
+            g.lineWidth = b.primary || b.selected ? 5 : 3;
+            g.roundRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 14);
+            g.fill();
+            g.stroke();
+          }
+          this.drawExtra(g);
+          // Labels are made before the graphics redraw; keep the graphics node at the back.
+          this.g.node.setSiblingIndex(0);
+        }
+
+        /** Marks the drawing for a redraw on the next frame (state drawn by drawExtra changed). */;
+        _proto.redrawSoon = function redrawSoon() {
+          this.dirty = true;
+        }
+
+        // ---------------- touches ----------------
+        ;
+
+        _proto.pos = function pos(e) {
+          var p = e.getUILocation();
+          return {
+            x: p.x - UI.halfW,
+            y: p.y - UI.halfH
+          };
+        };
+        _proto.onDown = function onDown(e) {
+          var p = this.pos(e);
+          var id = e.getID() || 0;
+          if (this.news.isOpen) {
+            this.news.down(id, p.x, p.y);
+            return;
+          }
+          if (this.news.buttonAt(p.x, p.y)) {
+            this.news.open();
+            return;
+          }
+          this.fingers[id] = hitIndex(this.buttons, p.x, p.y);
+        };
+        _proto.onUp = function onUp(e) {
+          var p = this.pos(e);
+          var id = e.getID() || 0;
+          if (this.news.isOpen) {
+            this.news.up(id, p.x, p.y);
+            return;
+          }
+          var was = this.fingers[id];
+          delete this.fingers[id];
+          if (was === undefined || was < 0) return;
+          var now = hitIndex(this.buttons, p.x, p.y);
+          var b = this.buttons[now];
+          if (now === was && b && b.enabled) b.action();
+        };
+        _proto.onCancel = function onCancel(e) {
+          delete this.fingers[e.getID() || 0];
+        };
+        return UiPage;
+      }());
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/upright-cover.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './config.ts', './frame.ts'], function (exports) {
+  var _createClass, cclegacy, Node, Layers, UITransform, Graphics, Color, makeLabel, FIGHT_UPRIGHT, isSidewaysPhone;
+  return {
+    setters: [function (module) {
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+      Node = module.Node;
+      Layers = module.Layers;
+      UITransform = module.UITransform;
+      Graphics = module.Graphics;
+      Color = module.Color;
+    }, function (module) {
+      makeLabel = module.makeLabel;
+    }, function (module) {
+      FIGHT_UPRIGHT = module.FIGHT_UPRIGHT;
+    }, function (module) {
+      isSidewaysPhone = module.isSidewaysPhone;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "bde8fR7hlZIGowqCWuq5/OL", "upright-cover", undefined);
+      var UprightCover = exports('UprightCover', /*#__PURE__*/function () {
+        function UprightCover() {
+          this.node = void 0;
+        }
+        var _proto = UprightCover.prototype;
+        /** Build after every other node of the page, so it covers them all. */
+        _proto.build = function build(parent, halfW, halfH) {
+          this.node = new Node('upright-cover');
+          this.node.layer = Layers.Enum.UI_2D;
+          this.node.addComponent(UITransform).setContentSize(halfW * 2, halfH * 2);
+          parent.addChild(this.node);
+          var g = this.node.addComponent(Graphics);
+          g.fillColor = new Color(10, 10, 16, 255);
+          g.rect(-halfW, -halfH, halfW * 2, halfH * 2);
+          g.fill();
+          // A phone outline with an arrow turning it upright.
+          g.strokeColor = new Color(255, 215, 70);
+          g.lineWidth = 8;
+          g.roundRect(-70, 60, 140, 240, 18);
+          g.stroke();
+          g.circle(0, 85, 8);
+          g.stroke();
+          makeLabel(this.node, FIGHT_UPRIGHT.text, FIGHT_UPRIGHT.font, 0, -60, new Color(235, 235, 240));
+          this.node.active = false;
+        }
+
+        /** Shows or hides the cover for the window's current size; true while it shows. */;
+        _proto.update = function update() {
+          var w = globalThis.innerWidth,
+            h = globalThis.innerHeight;
+          var on = isSidewaysPhone(typeof w === 'number' ? w : 0, typeof h === 'number' ? h : 0);
+          if (this.node && this.node.active !== on) {
+            this.node.active = on;
+            if (on) this.node.setSiblingIndex(this.node.parent ? this.node.parent.children.length - 1 : 0);
+          }
+          return on;
+        };
+        _proto.destroy = function destroy() {
+          if (this.node && this.node.isValid) this.node.destroy();
+        };
+        _createClass(UprightCover, [{
+          key: "isShown",
+          get: function get() {
+            return !!this.node && this.node.active;
+          }
+        }]);
+        return UprightCover;
+      }());
       cclegacy._RF.pop();
     }
   };
