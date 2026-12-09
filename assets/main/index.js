@@ -3268,6 +3268,7 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
     execute: function () {
       exports({
         betweenHits: betweenHits,
+        breakInRestEndMs: breakInRestEndMs,
         buildSteps: buildSteps,
         burstSizeChances: burstSizeChances,
         chooseSide: chooseSide,
@@ -3288,7 +3289,6 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
         restMs: restMs,
         restNeedMs: restNeedMs,
         ruleHitType: ruleHitType,
-        stageIntroEndMs: stageIntroEndMs,
         stageRefDamage: stageRefDamage,
         startOwnBurst: startOwnBurst,
         startRest: startRest,
@@ -4034,12 +4034,14 @@ System.register("chunks:///_virtual/burst.ts", ['./rollupPluginModLoBabelHelpers
       }
 
       /**
-       * A boss's stage change (core/monster.ts checkStage; test version): when its next wind-up may start (`untilMs`, after
-       * the stage's roar). A change during a rest does not stretch the rest: the roar ends at the rest's limit at the latest
-       * (build 47, guess 289; it had made rests of 3.1 s). The rest sign goes at once (the roar is no rest: the burst after
-       * it is planned fresh for the new stage). `wasResting`: the monster rested (recover or idle) before the change.
+       * A break in the monster's attacks that comes in the middle of what it was doing (test version): a boss's stage change
+       * (core/monster.ts checkStage, its roar) or a Bone Kingdom revive (core/combat.ts monsterDown, its rise). Returns when
+       * its next wind-up may start (`untilMs`, after the roar or the rise). A break during a rest does not stretch the rest:
+       * it ends at the rest's limit at the latest (build 47 for the stage change, guess 289: it had made rests of 3.1 s;
+       * build 48 for the revive, guess 298). The rest sign goes at once (a roar or a rise is no rest: the burst after it is
+       * planned fresh). `wasResting`: the monster rested (recover or idle) before the break.
        */
-      function stageIntroEndMs(f, wasResting, untilMs) {
+      function breakInRestEndMs(f, wasResting, untilMs) {
         var b = f.monster.burst;
         if (!b) return untilMs;
         var limit = wasResting && b.waiting !== 'between' ? b.restLimitMs : undefined;
@@ -4069,6 +4071,13 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- Leftovers of build 47: deep fight lengths, the Myconid Queen, a revive in a rest (helper of 2026-12-09) ----
+      {
+        build: 48,
+        date: '2026-12-09 12:05',
+        text: 'Test version: deep fights that lasted far longer than in v0.3 are shorter (less monster HP, harder hits); the Myconid Queen is a little harder; a Bone Kingdom revive no longer stretches a rest past 2 s.',
+        zh: '测试版：比 v0.3 长很多的深层战斗变短了（怪物血更少、打得更重）；菌后稍微难一点；白骨王国的复活不再让休息超过 2 秒。'
+      },
       // ---- Review of build 46: rests, darkness, rest sign, knight, stamp, deep fight lengths (helper of 2026-12-09) ----
       {
         build: 47,
@@ -6437,7 +6446,7 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
 });
 
 System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat.ts', './skills.ts', './tuning.ts', './burst.ts', './rules-test.ts', './rules.ts', './monster.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, PLAYER_TIMING, COMBAT, ZONE_EFFECTS, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, testMonsterScale, isBossMonster, knockBack, THIRD_STRIKE, isTestRules, monsterType, guardSetOf, startGap, checkStage, onPlayerStrike, windupAttack, poseHoldMs, fightPerfectMs, restoreGuardAfterAttack, currentStage, setGuard, stripGuard, feintSwitch, gapEnd, gapMiddle, afterAttack, naturalGuard, seedRng, nextRandom;
+  var _createForOfIteratorHelperLoose, cclegacy, PLAYER_TIMING, COMBAT, ZONE_EFFECTS, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, testMonsterScale, isBossMonster, knockBack, breakInRestEndMs, THIRD_STRIKE, isTestRules, monsterType, guardSetOf, startGap, checkStage, onPlayerStrike, windupAttack, poseHoldMs, fightPerfectMs, restoreGuardAfterAttack, currentStage, setGuard, stripGuard, feintSwitch, gapEnd, gapMiddle, afterAttack, naturalGuard, seedRng, nextRandom;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -6457,6 +6466,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
       testMonsterScale = module.testMonsterScale;
       isBossMonster = module.isBossMonster;
       knockBack = module.knockBack;
+      breakInRestEndMs = module.breakInRestEndMs;
     }, function (module) {
       THIRD_STRIKE = module.THIRD_STRIKE;
     }, function (module) {
@@ -7200,8 +7210,9 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
 
       /**
        * The monster's HP reached 0. With a revive left (Bone Kingdom) it gets up with reviveHpShare of its max HP: its
-       * wind-up and bleed end, it stands for ZONE_EFFECTS.revive.riseMs without attacking, then fights on. Else the
-       * fight is won. Returns true when the fight is over.
+       * wind-up and bleed end, it stands for ZONE_EFFECTS.revive.riseMs without attacking, then fights on (test version: a
+       * revive during a rest does not stretch it, the rise ends at the rest's limit at the latest; core/burst.ts
+       * breakInRestEndMs, build 48). Else the fight is won. Returns true when the fight is over.
        */
       function monsterDown(f, events) {
         var m = f.monster;
@@ -7210,6 +7221,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           return true;
         }
         var now = f.timeMs;
+        var wasResting = m.phase === 'recover' || m.phase === 'idle';
         m.revivesLeft--;
         m.hp = Math.max(1, Math.round(m.maxHp * m.reviveHpShare));
         if (m.windup) {
@@ -7234,7 +7246,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         });
         m.staggerReason = null;
         m.phase = 'idle';
-        m.phaseUntilMs = now + ZONE_EFFECTS.revive.riseMs;
+        m.phaseUntilMs = isTestRules(f.rules) ? breakInRestEndMs(f, wasResting, now + ZONE_EFFECTS.revive.riseMs) : now + ZONE_EFFECTS.revive.riseMs;
         var g = stripGuard(f, guardSetOf(f, m.guardSetIndex));
         if (g.join() !== m.guard.join()) setGuard(f, guardSetOf(f, m.guardSetIndex), 'stagger', events);
         events.push({
@@ -23775,7 +23787,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
 });
 
 System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './burst.ts', './curve.ts', './combat.ts', './floors.ts', './rules-test.ts', './monsters.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, isTestFight, startRest, startOwnBurst, takeNextHit, windupPlan, testPose, nextAfterHit, betweenHits, stageIntroEndMs, levelCurveMs, DODGE, MONSTER_TIMING, DARKNESS, DEEP_GUARD, SWEEP_PLAYED_NORMAL, MONSTERS, nextRandom, pick, nextInt;
+  var _createForOfIteratorHelperLoose, cclegacy, isTestFight, startRest, startOwnBurst, takeNextHit, windupPlan, testPose, nextAfterHit, betweenHits, breakInRestEndMs, levelCurveMs, DODGE, MONSTER_TIMING, DARKNESS, DEEP_GUARD, SWEEP_PLAYED_NORMAL, MONSTERS, nextRandom, pick, nextInt;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -23790,7 +23802,7 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
       testPose = module.testPose;
       nextAfterHit = module.nextAfterHit;
       betweenHits = module.betweenHits;
-      stageIntroEndMs = module.stageIntroEndMs;
+      breakInRestEndMs = module.breakInRestEndMs;
     }, function (module) {
       levelCurveMs = module.levelCurveMs;
     }, function (module) {
@@ -24399,8 +24411,8 @@ System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpe
         });
         setGuard(f, guardSetOf(f, 0), 'stage', events);
         m.phase = 'idle';
-        // Test version: a change during a rest does not stretch it (core/burst.ts stageIntroEndMs).
-        m.phaseUntilMs = isTestFight(f) ? stageIntroEndMs(f, wasResting, f.timeMs + st.introMs) : f.timeMs + st.introMs;
+        // Test version: a change during a rest does not stretch it (core/burst.ts breakInRestEndMs).
+        m.phaseUntilMs = isTestFight(f) ? breakInRestEndMs(f, wasResting, f.timeMs + st.introMs) : f.timeMs + st.introMs;
         return true;
       }
       cclegacy._RF.pop();
@@ -31704,10 +31716,10 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         },
         // average 61 % -> 46 % (25-60 %)
         myconidQueen: {
-          hp: 0.95,
-          damage: 0.66
+          hp: 1,
+          damage: 0.62
         },
-        // expert 13 % -> 55 % (50-85 %), average 26 % (0-30 %); build 47 (guess 294): x0.95 HP, x0.66 damage
+        // expert 13 % -> 55 % (50-85 %), average 26 % (0-30 %); build 47 (guess 294): x0.95 HP, x0.66 damage; build 48 (guess 297): x1 HP, x0.62 damage (average 21-30 %, expert 52-59 % over six seeds)
         tideHag: {
           hp: 1,
           damage: 0.77
@@ -31744,10 +31756,10 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         },
         // average 3 % -> 45 % (25-60 %); was x1.55 before TEST_ZONE_SCALE
         ashenTyrant: {
-          hp: 1,
-          damage: 0.71
+          hp: 0.7,
+          damage: 1.25
         },
-        // expert 43 % -> 67 % (50-85 %)
+        // expert 43 % -> 67 % (50-85 %) at x0.71 damage; build 48 (guess 296): x0.7 HP, x1.25 damage (the average's lost fight was 1.9 times v0.3's)
         'fungalBrute@6': {
           hp: 1,
           damage: 1.14
@@ -31789,30 +31801,30 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         },
         // expert 0 % (fights past 2.5 min) -> 67 % (50-85 %)
         'forgemaster@9': {
-          hp: 1,
-          damage: 1.4
+          hp: 0.8,
+          damage: 2
         },
-        // floor 220: average 62 % -> 45 % (25-60 %)
+        // floor 220: average 62 % -> 45 % (25-60 %) at x1.4 damage; build 48 (guess 296): x0.8 HP, x2 damage (the expert's fight was 1.7 times v0.3's)
         boneMonarch: {
-          hp: 0.75,
-          damage: 1.24
+          hp: 0.65,
+          damage: 1.6
         },
-        // expert 1 % (fights past 2 min) -> 66 % (50-85 %)
+        // expert 1 % (fights past 2 min) -> 66 % (50-85 %) at x0.75 HP, x1.24 damage; build 48 (guess 296): x0.65 HP, x1.6 damage (the average's lost fight was 1.36 times v0.3's)
         abyssWatcher: {
-          hp: 1,
-          damage: 1.68
+          hp: 0.85,
+          damage: 2
         },
-        // floor 238: average 98 % -> 75 % (60-90 %)
+        // floor 238: average 98 % -> 75 % (60-90 %) at x1.68 damage; build 48 (guess 296): x0.85 HP, x2 damage
         'glacierSentinel@10': {
-          hp: 1,
-          damage: 2.28
+          hp: 0.8,
+          damage: 3
         },
-        // floor 230: average 89 % -> 47 % (25-60 %)
+        // floor 230: average 89 % -> 47 % (25-60 %) at x2.28 damage; build 48 (guess 296): x0.8 HP, x3 damage (the expert's fight was 1.8 times v0.3's)
         'forgemaster@10': {
-          hp: 1,
-          damage: 1.66
+          hp: 0.8,
+          damage: 2.3
         },
-        // floor 240: average 91 % -> 44 % (25-60 %)
+        // floor 240: average 91 % -> 44 % (25-60 %) at x1.66 damage; build 48 (guess 296): x0.8 HP, x2.3 damage (the expert's fight was 1.8 times v0.3's)
         abyssalOne: {
           hp: 0.7,
           damage: 1.6
@@ -31823,8 +31835,61 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
         faceless: {
           hp: 1,
           damage: 1.6
-        }
+        },
+        // Build 48 (guess 296): their first rows. Their test-version fights were 1.25 to 1.7 times v0.3's in the same cell
+        // (mostly the zone factors' x1.4 to x1.6 HP); less HP and more damage bring them to about 0.95 to 1.25 times, win
+        // shares inside their bands (300 fights a cell).
+        forgeHound: {
+          hp: 0.9,
+          damage: 1.2
+        },
+        // floor 103
+        shadowStalker: {
+          hp: 0.9,
+          damage: 1
+        },
+        // floor 161
+        prismElemental: {
+          hp: 0.9,
+          damage: 1.2
+        },
+        // floor 188
+        crystalWeaver: {
+          hp: 0.9,
+          damage: 1.2
+        },
+        // floor 186
+        mirrorKnight: {
+          hp: 0.9,
+          damage: 1.3
+        },
+        // floor 187
+        ghoulHound: {
+          hp: 0.9,
+          damage: 1.25
+        },
+        // floor 211
+        barrowWight: {
+          hp: 0.8,
+          damage: 1.25
+        },
+        // floor 212
+        boneGolem: {
+          hp: 0.8,
+          damage: 1.5
+        },
+        // floor 213
+        rattlingSkeleton: {
+          hp: 0.85,
+          damage: 1.3
+        },
+        // floor 214
+        heartspore: {
+          hp: 0.85,
+          damage: 1.5
+        } // floor 236
       });
+
       cclegacy._RF.pop();
     }
   };
