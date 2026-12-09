@@ -14,7 +14,9 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
     }],
     execute: function () {
       exports({
+        checkTargets: checkTargets,
         formatBalance: formatBalance,
+        formatTargetTable: formatTargetTable,
         runBalance: runBalance
       });
       cclegacy._RF.push({}, "39b18MG3vxJSqO0f8hzS4Qs", "balance", undefined);
@@ -42,6 +44,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
           blocked: 0,
           parried: 0,
           dodged: 0,
+          guardBroken: 0,
           cancelled: 0,
           damage: 0
         };
@@ -72,6 +75,17 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               break;
             case 'parried':
               line(e.dir).parried++;
+              break;
+            case 'guardBreak':
+              line(e.dir).guardBroken++;
+              line(e.dir).damage += e.damage;
+              a.damageTaken += e.damage;
+              break;
+            case 'windupFeint':
+              a.feints++;
+              break;
+            case 'stageChange':
+              a.stages++;
               break;
             case 'dodged':
               line(e.dir).dodged++;
@@ -121,10 +135,13 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               strikes: 0,
               covered: 0,
               refused: 0,
+              feints: 0,
+              stages: 0,
               mistakes: {
                 wrongDir: 0,
                 ignoredTell: 0,
-                wrongTarget: 0
+                wrongTarget: 0,
+                misreadKind: 0
               }
             };
             for (var i = 0; i < opts.fightsEach; i++) {
@@ -133,7 +150,8 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
                 monsterId: monsterId,
                 profile: profile,
                 tuning: opts.tuning,
-                maxFightMs: opts.maxFightMs
+                maxFightMs: opts.maxFightMs,
+                speed: opts.speed
               });
               a.lengths.push(r.timeMs);
               if (r.winner === 'player') a.wins++;else if (r.winner === 'monster') a.losses++;else a.timeouts++;
@@ -142,6 +160,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               a.mistakes.wrongDir += r.mistakes.wrongDir;
               a.mistakes.ignoredTell += r.mistakes.ignoredTell;
               a.mistakes.wrongTarget += r.mistakes.wrongTarget;
+              a.mistakes.misreadKind += r.mistakes.misreadKind;
             }
             var n = Math.max(1, opts.fightsEach);
             var sorted = a.lengths.slice().sort(function (x, y) {
@@ -174,8 +193,11 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
                 blocked: sum('blocked'),
                 parried: sum('parried'),
                 dodged: sum('dodged'),
+                guardBroken: sum('guardBroken'),
                 cancelled: sum('cancelled')
               },
+              feintsPerFight: a.feints / n,
+              stageChangesPerFight: a.stages / n,
               attacksByDir: lines,
               damageBySource: a.bySource,
               damageInParryStagger: a.inParry,
@@ -185,7 +207,8 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
               mistakesPerFight: {
                 wrongDir: a.mistakes.wrongDir / n,
                 ignoredTell: a.mistakes.ignoredTell / n,
-                wrongTarget: a.mistakes.wrongTarget / n
+                wrongTarget: a.mistakes.wrongTarget / n,
+                misreadKind: a.mistakes.misreadKind / n
               }
             });
           });
@@ -198,7 +221,8 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
             }),
             fightsEach: opts.fightsEach,
             seed: opts.seed,
-            tuning: opts.tuning === undefined ? null : opts.tuning
+            tuning: opts.tuning === undefined ? null : opts.tuning,
+            speed: opts.speed === undefined ? 1 : opts.speed
           },
           cells: cells
         };
@@ -218,7 +242,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
         var out = [];
         var o = r.options;
         out.push('# ' + title, '');
-        out.push('- fights per monster and profile: ' + o.fightsEach + ', seed ' + o.seed + ', tuning: ' + (o.tuning === null ? 'defaults' : JSON.stringify(o.tuning)));
+        out.push('- fights per monster and profile: ' + o.fightsEach + ', seed ' + o.seed + ', tuning: ' + (o.tuning === null ? 'defaults' : JSON.stringify(o.tuning)) + ', game speed ' + o.speed + 'x');
         out.push('- profiles: ' + o.profiles.join(', '), '');
         var _loop = function _loop() {
           var m = _step2.value;
@@ -233,7 +257,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
             out.push('- fight length: median ' + sec(c.lengthMedianMs) + ', 90th percentile ' + sec(c.lengthP90Ms));
             out.push('- HP lost per fight: ' + c.hpLostMean.toFixed(1) + ' (landed attack damage ' + c.attackDamageMean.toFixed(1) + ', the killing hit counted in full)');
             var pf = c.perFight;
-            out.push('- monster attacks per fight: ' + pf.attacks.toFixed(1) + ' (hit ' + pf.hit.toFixed(1) + ', blocked ' + pf.blocked.toFixed(1) + ', parried ' + pf.parried.toFixed(1) + ', dodged ' + pf.dodged.toFixed(1) + ', cancelled ' + pf.cancelled.toFixed(1) + ')');
+            out.push('- monster attacks per fight: ' + pf.attacks.toFixed(1) + ' (hit ' + pf.hit.toFixed(1) + ', blocked ' + pf.blocked.toFixed(1) + ', parried ' + pf.parried.toFixed(1) + ', dodged ' + pf.dodged.toFixed(1) + ', guard broken ' + pf.guardBroken.toFixed(1) + ', cancelled ' + pf.cancelled.toFixed(1) + '); feints ' + c.feintsPerFight.toFixed(1) + (c.stageChangesPerFight ? ', stage changes ' + c.stageChangesPerFight.toFixed(2) : ''));
             var dirs = c.attacksByDir.map(function (l) {
               return l.dir + ' ' + (l.attacks ? pct(l.hit / l.attacks) : '-') + ' landed, ' + (l.damage / Math.max(1, c.fights)).toFixed(1) + ' dmg/fight';
             }).join('; ');
@@ -246,7 +270,7 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
             out.push('- player damage by source: ' + src);
             out.push('- player damage during parry staggers ' + pct(c.damageInParryStagger / totalDmg) + ', during skill stuns ' + pct(c.damageInSkillStun / totalDmg) + '; strikes into a covered side ' + pct(c.coveredStrikeShare));
             var mk = c.mistakesPerFight;
-            out.push('- bot per fight: refused commands ' + c.refusedPerFight.toFixed(1) + ', wrong-side defenses ' + mk.wrongDir.toFixed(1) + ', ignored tells ' + mk.ignoredTell.toFixed(1) + ', wrong targets ' + mk.wrongTarget.toFixed(1));
+            out.push('- bot per fight: refused commands ' + c.refusedPerFight.toFixed(1) + ', wrong-side defenses ' + mk.wrongDir.toFixed(1) + ', ignored tells ' + mk.ignoredTell.toFixed(1) + ', wrong targets ' + mk.wrongTarget.toFixed(1) + ', misread special tells ' + mk.misreadKind.toFixed(1));
             out.push('');
           };
           for (var _iterator3 = _createForOfIteratorHelperLoose(r.cells.filter(function (x) {
@@ -258,6 +282,75 @@ System.register("chunks:///_virtual/balance.ts", ['./rollupPluginModLoBabelHelpe
         for (var _iterator2 = _createForOfIteratorHelperLoose(o.monsters), _step2; !(_step2 = _iterator2()).done;) {
           _loop();
         }
+        return out.join('\n');
+      }
+
+      // ---------------- targets ----------------
+
+      /** One miss against data/targets.ts: the measured share is outside [min - tolerance, max + tolerance]. */
+      /**
+       * Compares a report with the targets (win share per monster and profile, and one profile's median fight
+       * length). Win shares get `winTolerance` (share points) and lengths `lengthToleranceMs` on each side.
+       */
+      function checkTargets(r, targets, winTolerance, lengthToleranceMs) {
+        var misses = [];
+        for (var _iterator4 = _createForOfIteratorHelperLoose(r.cells), _step4; !(_step4 = _iterator4()).done;) {
+          var c = _step4.value;
+          var t = targets[c.monsterId];
+          if (!t) continue;
+          var w = t.win[c.profileId];
+          if (w && (c.winShare < w[0] - winTolerance || c.winShare > w[1] + winTolerance)) {
+            misses.push({
+              monsterId: c.monsterId,
+              profileId: c.profileId,
+              what: 'win',
+              measured: c.winShare,
+              min: w[0],
+              max: w[1]
+            });
+          }
+          if (c.profileId === t.length.profile) {
+            var l = t.length.ms;
+            if (c.lengthMedianMs < l[0] - lengthToleranceMs || c.lengthMedianMs > l[1] + lengthToleranceMs) {
+              misses.push({
+                monsterId: c.monsterId,
+                profileId: c.profileId,
+                what: 'length',
+                measured: c.lengthMedianMs,
+                min: l[0],
+                max: l[1]
+              });
+            }
+          }
+        }
+        return misses;
+      }
+
+      /** Short lists of win shares per monster and profile, with the target beside each (for the report). */
+      function formatTargetTable(r, targets) {
+        var out = ['## Against the targets (data/targets.ts)', ''];
+        var _loop3 = function _loop3() {
+          var m = _step5.value;
+          var t = targets[m];
+          var parts = [];
+          for (var _iterator6 = _createForOfIteratorHelperLoose(r.cells.filter(function (x) {
+              return x.monsterId === m;
+            })), _step6; !(_step6 = _iterator6()).done;) {
+            var c = _step6.value;
+            var w = t && t.win[c.profileId];
+            parts.push(c.profileId + ' ' + pct(c.winShare) + (w ? ' (target ' + Math.round(w[0] * 100) + '-' + Math.round(w[1] * 100) + ')' : ''));
+          }
+          var lp = t ? t.length.profile : 'average';
+          var lc = r.cells.find(function (x) {
+            return x.monsterId === m && x.profileId === lp;
+          });
+          var len = lc ? ', ' + lp + ' median ' + sec(lc.lengthMedianMs) + (t ? ' (target ' + sec(t.length.ms[0]) + '-' + sec(t.length.ms[1]) + ')' : '') : '';
+          out.push('- ' + m + ': ' + parts.join(', ') + len);
+        };
+        for (var _iterator5 = _createForOfIteratorHelperLoose(r.options.monsters), _step5; !(_step5 = _iterator5()).done;) {
+          _loop3();
+        }
+        out.push('');
         return out.join('\n');
       }
       cclegacy._RF.pop();
@@ -408,9 +501,17 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
 
       /** One command the bot sent, with why. */
 
-      function createBot(profile, seed, fight) {
+      /**
+       * A bot for this fight. `speed` is the game speed (fight clock = speed x real time): reaction, gesture gaps
+       * and timing error are human times in real ms, so in fight ms they are multiplied by the speed.
+       */
+      function createBot(profile, seed, fight, speed) {
+        if (speed === void 0) {
+          speed = 1;
+        }
         var b = {
           profile: typeof profile === 'string' ? botProfile(profile) : profile,
+          speed: speed,
           rng: seedRng(seed),
           nextGestureAtMs: 0,
           perceptions: [],
@@ -428,7 +529,8 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           mistakes: {
             wrongDir: 0,
             ignoredTell: 0,
-            wrongTarget: 0
+            wrongTarget: 0,
+            misreadKind: 0
           }
         };
         // The fight appearing on screen is a change like any other: the first move needs a reaction.
@@ -448,13 +550,13 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         var r = b.profile.reaction;
         var floor = Math.max(r.minMs, BOT_HUMAN.minReactionMs);
         var x = normal(b, r.meanMs, r.sdMs);
-        return Math.round(Math.min(Math.max(x, floor), r.meanMs + 4 * r.sdMs));
+        return Math.round(Math.min(Math.max(x, floor), r.meanMs + 4 * r.sdMs) * b.speed);
       }
       function gestureGapMs(b) {
         var g = b.profile.gesture;
         var min = Math.max(g.minGapMs, BOT_HUMAN.minGestureGapMs);
         var extra = g.extraMeanMs > 0 ? -g.extraMeanMs * Math.log(1 - nextRandom(b)) : 0;
-        return Math.round(min + extra);
+        return Math.round((min + extra) * b.speed);
       }
       function chance(b, p) {
         return p > 0 && nextRandom(b) < p;
@@ -496,11 +598,31 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
               case 'windupStart':
                 b.belief.tell = {
                   dir: e.dir,
+                  kind: e.kind,
                   startedAtMs: e.atMs,
                   hitAtMs: e.hitAtMs,
-                  seenAtMs: p.seenAtMs
+                  seenAtMs: p.seenAtMs,
+                  feintAtMs: null
                 };
                 b.plan = null;
+                break;
+              case 'windupFeint':
+                // The pose jumped to another side: answer the new side with the same kind of defense.
+                if (b.belief.tell) {
+                  b.belief.tell.dir = e.dir;
+                  b.belief.tell.feintAtMs = e.atMs;
+                }
+                if (b.plan && (b.plan.action === 'block' || b.plan.action === 'parry')) {
+                  b.plan.dir = e.dir;
+                  b.plan.feintAtMs = e.atMs;
+                  if (b.plan.action === 'block') {
+                    b.plan.done = false;
+                    b.plan.actAtMs = p.seenAtMs;
+                  } else if (b.plan.done) {
+                    b.plan.done = false;
+                    b.plan.actAtMs = p.seenAtMs;
+                  }
+                }
                 break;
               case 'windupCancelled':
                 b.belief.tell = null;
@@ -544,6 +666,7 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
             } : null,
             dodging: !!p.dodge,
             busyUntilMs: p.busyUntilMs,
+            stunUntilMs: p.stunUntilMs,
             combo: p.combo.map(function (c) {
               return c.input;
             })
@@ -562,7 +685,7 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         var i = DIRS.indexOf(d);
         return DIRS[(i + (chance(b, 0.5) ? 1 : DIRS.length - 1)) % DIRS.length];
       }
-      function makePlan(b, v) {
+      function makePlan(b, v, f) {
         var t = v.monster.tell;
         var prof = b.profile;
         var plan = {
@@ -570,7 +693,8 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           action: 'ignore',
           dir: t.dir,
           actAtMs: v.timeMs,
-          done: false
+          done: false,
+          feintAtMs: t.feintAtMs
         };
         if (chance(b, prof.mistakes.ignoreTell)) {
           b.mistakes.ignoredTell++;
@@ -581,6 +705,10 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         var r = nextRandom(b) * total;
         var action = 'block';
         if ((r -= w.parry) < 0) action = 'parry';else if ((r -= w.block) < 0) action = 'block';else action = 'dodge';
+        // A special tell (its own colour on screen): a bot that reads it answers the only way that works.
+        if (t.kind !== 'normal') {
+          if (chance(b, prof.reads.tellKind)) action = t.kind === 'unblockable' ? 'dodge' : 'parry';else b.mistakes.misreadKind++;
+        }
         if (action === 'dodge' && v.player.stamina < COMBAT.staminaCost.dodge) action = 'block';
         if (action !== 'dodge' && v.player.stamina <= 0) return plan; // cannot block: takes the hit
         plan.action = action;
@@ -588,8 +716,9 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           b.mistakes.wrongDir++;
           plan.dir = neighbour(b, t.dir);
         }
-        var sd = prof.timing.sdMs;
-        if (action === 'parry') plan.actAtMs = Math.round(t.hitAtMs - prof.timing.parryAimBeforeHitMs + normal(b, 0, sd));else if (action === 'dodge') plan.actAtMs = Math.round(t.hitAtMs - prof.timing.dodgeAimBeforeHitMs + normal(b, 0, sd));
+        var sd = prof.timing.sdMs * b.speed;
+        // Parry: aim at the middle of the window the screen shows (the gold arc).
+        if (action === 'parry') plan.actAtMs = Math.round(t.hitAtMs - f.tuning.parryWindowMs / 2 + normal(b, 0, sd));else if (action === 'dodge') plan.actAtMs = Math.round(t.hitAtMs - prof.timing.dodgeAimBeforeHitMs + normal(b, 0, sd));
         if (plan.actAtMs < v.timeMs) plan.actAtMs = v.timeMs;
         return plan;
       }
@@ -715,8 +844,9 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
         var v = botView(b, f);
         var now = v.timeMs;
         var prof = b.profile;
-        if (v.monster.tell && !b.plan) b.plan = makePlan(b, v);
+        if (v.monster.tell && !b.plan) b.plan = makePlan(b, v, f);
         if (now < b.nextGestureAtMs) return wait(b.nextGestureAtMs);
+        if (now < v.player.stunUntilMs) return wait(v.player.stunUntilMs);
         var plan = b.plan;
         var defending = !!(plan && plan.action !== 'ignore' && v.monster.tell);
         if (plan && defending) {
@@ -731,10 +861,12 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
                 dir: plan.dir
               };
               b.combo = [];
+              var followsFeintAtMs = plan.feintAtMs !== null && plan.dir === v.monster.tell.dir ? plan.feintAtMs : null;
               return {
                 command: command,
                 why: 'defend',
                 answersTellAtMs: plan.tellStartedAtMs,
+                followsFeintAtMs: followsFeintAtMs,
                 wakeAtMs: now
               };
             }
@@ -783,7 +915,10 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
       /** The earliest moment a fight timer can fire: used only to cut steps, never shown to the bot. */
       function nextFightTimerMs(f) {
         var t = f.monster.phaseUntilMs;
+        var w = f.monster.windup;
+        if (w && w.feintAtMs !== null && w.feintAtMs < t) t = w.feintAtMs;
         if (f.player.dodge && f.player.dodge.untilMs < t) t = f.player.dodge.untilMs;
+        if (f.player.stunUntilMs > 0 && f.player.stunUntilMs < t) t = f.player.stunUntilMs;
         return t;
       }
 
@@ -794,9 +929,10 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           monsterId: opts.monsterId
         };
         if (opts.skillRanks) fightOptions.skillRanks = opts.skillRanks;
+        if (opts.perkRanks) fightOptions.perkRanks = opts.perkRanks;
         if (opts.tuning !== undefined) fightOptions.tuning = opts.tuning;
         var fight = createFight(fightOptions);
-        var bot = createBot(opts.profile, opts.botSeed === undefined ? botSeedFor(opts.seed) : opts.botSeed, fight);
+        var bot = createBot(opts.profile, opts.botSeed === undefined ? botSeedFor(opts.seed) : opts.botSeed, fight, opts.speed === undefined ? 1 : opts.speed);
         var maxMs = opts.maxFightMs === undefined ? BOT_HUMAN.maxFightMs : opts.maxFightMs;
         var log = [];
         var events = [];
@@ -805,12 +941,14 @@ System.register("chunks:///_virtual/bots.ts", ['./rollupPluginModLoBabelHelpers.
           var d = botDecide(bot, fight);
           var commands = [];
           if (d.command) {
+            var _d$followsFeintAtMs;
             commands.push(d.command);
             bot.log.push({
               atMs: now,
               command: d.command,
               answersTellAtMs: d.answersTellAtMs,
-              why: d.why
+              why: d.why,
+              followsFeintAtMs: (_d$followsFeintAtMs = d.followsFeintAtMs) != null ? _d$followsFeintAtMs : null
             });
             bot.nextGestureAtMs = now + gestureGapMs(bot);
           }
@@ -888,9 +1026,11 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
             parry: 0.05
           },
           timing: {
-            parryAimBeforeHitMs: 150,
             dodgeAimBeforeHitMs: 175,
             sdMs: 130
+          },
+          reads: {
+            tellKind: 0.6
           },
           mistakes: {
             wrongDir: 0.15,
@@ -926,9 +1066,11 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
             dodge: 0.15
           },
           timing: {
-            parryAimBeforeHitMs: 150,
             dodgeAimBeforeHitMs: 175,
             sdMs: 80
+          },
+          reads: {
+            tellKind: 0.85
           },
           mistakes: {
             wrongDir: 0.07,
@@ -964,9 +1106,11 @@ System.register("chunks:///_virtual/bots2.ts", ['./rollupPluginModLoBabelHelpers
             dodge: 0.05
           },
           timing: {
-            parryAimBeforeHitMs: 150,
             dodgeAimBeforeHitMs: 175,
             sdMs: 45
+          },
+          reads: {
+            tellKind: 0.97
           },
           mistakes: {
             wrongDir: 0.02,
@@ -1067,6 +1211,10 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [{
+        build: 5,
+        date: '2026-12-08 20:05',
+        text: 'Ten monsters, one per floor, the tenth a two-stage boss: pick any after a fight. Monsters hold a pose, then strike. Purple attacks must be dodged, white ones parried; blocks cost health and can break; feints.'
+      }, {
         build: 4,
         date: '2026-12-08 19:40',
         text: "The build number and this What's new list are at the bottom of the fight screen. Copy in the Tune panel now works in WeChat too, and the Tune panel fully hides the fight behind it."
@@ -1083,6 +1231,498 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
         date: '2026-12-08 15:30',
         text: 'First playable duel: swipe to slash, tap the monster to stab, hold on a side to block (just before the hit to parry), flick at a screen edge to dodge. After each fight, fight again or pick one of three monsters.'
       }]);
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/character.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './character2.ts', './combat.ts', './skills.ts', './tuning.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, playerStrikeGapMs, CHARACTER, GENDERS, RACES, PERK_COST_PER_RANK, STAT_IDS, SKILL_UNLOCKS, PERKS, COMBAT, SKILLS, DEFAULT_TUNING;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      playerStrikeGapMs = module.playerStrikeGapMs;
+    }, function (module) {
+      CHARACTER = module.CHARACTER;
+      GENDERS = module.GENDERS;
+      RACES = module.RACES;
+      PERK_COST_PER_RANK = module.PERK_COST_PER_RANK;
+      STAT_IDS = module.STAT_IDS;
+      SKILL_UNLOCKS = module.SKILL_UNLOCKS;
+    }, function (module) {
+      PERKS = module.PERKS;
+      COMBAT = module.COMBAT;
+    }, function (module) {
+      SKILLS = module.SKILLS;
+    }, function (module) {
+      DEFAULT_TUNING = module.DEFAULT_TUNING;
+    }],
+    execute: function () {
+      exports({
+        addWin: addWin,
+        addXp: addXp,
+        buyPerk: buyPerk,
+        cleanName: cleanName,
+        copyCharacter: copyCharacter,
+        createCharacter: createCharacter,
+        isBossFloor: isBossFloor,
+        markFloorCleared: markFloorCleared,
+        monsterLevelForFloor: monsterLevelForFloor,
+        perkPointsEarned: perkPointsEarned,
+        perkPointsSpent: perkPointsSpent,
+        spendStat: spendStat,
+        statPointsEarned: statPointsEarned,
+        statPointsSpent: statPointsSpent,
+        toFightOptions: toFightOptions,
+        upgradeSkill: upgradeSkill,
+        xpForWin: xpForWin,
+        xpToNext: xpToNext
+      });
+      cclegacy._RF.push({}, "0bbb41KcPtAJ6sfvPujXtH+", "character", undefined);
+
+      /** Perks a character can buy: every perk combat knows (data/combat.ts PERKS). */
+
+      var PERK_IDS = exports('PERK_IDS', Object.keys(PERKS));
+      var ok = function ok(value) {
+        return {
+          ok: true,
+          value: value
+        };
+      };
+      var fail = function fail(reason) {
+        return {
+          ok: false,
+          reason: reason
+        };
+      };
+      var APPEARANCE_KEYS = exports('APPEARANCE_KEYS', Object.keys(CHARACTER.appearanceCounts));
+
+      /** A copy that shares nothing with the input. */
+      function copyCharacter(c) {
+        return _extends({}, c, {
+          appearance: _extends({}, c.appearance),
+          stats: _extends({}, c.stats),
+          perks: _extends({}, c.perks),
+          skills: _extends({}, c.skills)
+        });
+      }
+
+      // ---- creation ----
+
+      function cleanName(name) {
+        if (typeof name !== 'string') return null;
+        var n = name.trim();
+        if (n.length < 1 || Array.from(n).length > CHARACTER.nameMaxLength) return null;
+        return n;
+      }
+      function validIndex(v, count) {
+        return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < count;
+      }
+
+      /** A new level-1 character, or the first thing wrong with the choices. */
+      function createCharacter(choices) {
+        var name = cleanName(choices.name);
+        if (name === null) return fail('name must be 1 to ' + CHARACTER.nameMaxLength + ' characters');
+        if (!GENDERS.includes(choices.gender)) return fail('unknown gender');
+        if (!Object.prototype.hasOwnProperty.call(RACES, choices.race)) return fail('unknown race');
+        var appearance = {
+          face: 0,
+          hair: 0,
+          skin: 0,
+          outfit: 0
+        };
+        for (var _iterator = _createForOfIteratorHelperLoose(APPEARANCE_KEYS), _step; !(_step = _iterator()).done;) {
+          var k = _step.value;
+          var v = choices.appearance ? choices.appearance[k] : undefined;
+          if (v === undefined) continue;
+          if (!validIndex(v, CHARACTER.appearanceCounts[k])) return fail('appearance ' + k + ' out of range');
+          appearance[k] = v;
+        }
+        var stats = {};
+        for (var _iterator2 = _createForOfIteratorHelperLoose(STAT_IDS), _step2; !(_step2 = _iterator2()).done;) {
+          var s = _step2.value;
+          stats[s] = CHARACTER.startStat;
+        }
+        var perks = {};
+        for (var _iterator3 = _createForOfIteratorHelperLoose(PERK_IDS), _step3; !(_step3 = _iterator3()).done;) {
+          var p = _step3.value;
+          perks[p] = 0;
+        }
+        return ok({
+          name: name,
+          gender: choices.gender,
+          race: choices.race,
+          appearance: appearance,
+          level: 1,
+          xp: 0,
+          stats: stats,
+          statPoints: 0,
+          perkPoints: 0,
+          perks: perks,
+          skills: unlockedSkills(1, {}),
+          highestFloorCleared: 0
+        });
+      }
+
+      // ---- levels and experience ----
+
+      /** EXP needed to go from `level` to level + 1 (Infinity at the cap). Outline: 50 x level^1.6. */
+      function xpToNext(level) {
+        if (level >= CHARACTER.levelCap) return Infinity;
+        return Math.round(CHARACTER.xpCurveBase * Math.pow(level, CHARACTER.xpCurveExponent));
+      }
+
+      /** Outline 4.3: monster level ~ floor x 0.5, at least 1. */
+      function monsterLevelForFloor(floor) {
+        return Math.max(1, Math.round(floor * CHARACTER.monsterLevelPerFloor));
+      }
+      function isBossFloor(floor) {
+        return floor > 0 && floor % CHARACTER.bossEvery === 0;
+      }
+
+      /** EXP a won fight gives this race against a monster of this level (before level-ups). */
+      function xpForWin(race, monsterLevel, boss) {
+        var lvl = Math.max(1, Math.floor(monsterLevel));
+        var base = CHARACTER.xpPerWinBase * Math.pow(lvl, CHARACTER.xpPerWinExponent) * (boss ? CHARACTER.bossXpMult : 1);
+        return Math.round(base * RACES[race].xpScale);
+      }
+
+      /** Skill ranks after reaching `level`: every skill unlocked by then is known (new ones at rank 1). */
+      function unlockedSkills(level, skills) {
+        var out = {};
+        for (var _iterator4 = _createForOfIteratorHelperLoose(SKILL_UNLOCKS), _step4; !(_step4 = _iterator4()).done;) {
+          var u = _step4.value;
+          if (u.level <= level) out[u.id] = skills[u.id] && skills[u.id] >= 1 ? skills[u.id] : 1;
+        }
+        return out;
+      }
+      /** Adds the EXP of a won fight; levels up as often as it reaches (each level: stat and perk points). */
+      function addWin(c, win) {
+        return addXp(c, xpForWin(c.race, win.monsterLevel, !!win.boss));
+      }
+
+      /** Adds EXP (a whole number >= 0); at the cap extra EXP is dropped. */
+      function addXp(c, amount) {
+        var out = copyCharacter(c);
+        var gained = Number.isFinite(amount) && amount > 0 ? Math.floor(amount) : 0;
+        var startLevel = out.level;
+        var before = Object.keys(out.skills);
+        out.xp += gained;
+        while (out.level < CHARACTER.levelCap && out.xp >= xpToNext(out.level)) {
+          out.xp -= xpToNext(out.level);
+          out.level += 1;
+          out.statPoints += CHARACTER.statPointsPerLevel;
+          out.perkPoints += CHARACTER.perkPointsPerLevel;
+        }
+        if (out.level >= CHARACTER.levelCap) out.xp = 0;
+        out.skills = unlockedSkills(out.level, out.skills);
+        var skillsUnlocked = Object.keys(out.skills).filter(function (id) {
+          return !before.includes(id);
+        });
+        return {
+          character: out,
+          xpGained: gained,
+          levelsGained: out.level - startLevel,
+          skillsUnlocked: skillsUnlocked
+        };
+      }
+
+      /** Records a cleared floor. The first clear of a boss floor gives perk points (outline: "some from bosses"). */
+      function markFloorCleared(c, floor) {
+        if (!Number.isInteger(floor) || floor < 1 || floor > CHARACTER.floorCount) return fail('floor out of range');
+        var out = copyCharacter(c);
+        if (floor > out.highestFloorCleared) {
+          out.perkPoints += (bossFloorsUpTo(floor) - bossFloorsUpTo(out.highestFloorCleared)) * CHARACTER.perkPointsPerBossFloor;
+          out.highestFloorCleared = floor;
+        }
+        return ok(out);
+      }
+      function bossFloorsUpTo(floor) {
+        return Math.floor(Math.max(0, floor) / CHARACTER.bossEvery);
+      }
+
+      // ---- points: earned and spent (save.ts checks the same sums) ----
+
+      function statPointsEarned(level) {
+        return (level - 1) * CHARACTER.statPointsPerLevel;
+      }
+      function perkPointsEarned(level, highestFloorCleared) {
+        return (level - 1) * CHARACTER.perkPointsPerLevel + bossFloorsUpTo(highestFloorCleared) * CHARACTER.perkPointsPerBossFloor;
+      }
+      function statPointsSpent(stats) {
+        var n = 0;
+        for (var _iterator5 = _createForOfIteratorHelperLoose(STAT_IDS), _step5; !(_step5 = _iterator5()).done;) {
+          var s = _step5.value;
+          n += stats[s] - CHARACTER.startStat;
+        }
+        return n;
+      }
+      function perkPointsSpent(perks, skills) {
+        var n = 0;
+        for (var _iterator6 = _createForOfIteratorHelperLoose(PERK_IDS), _step6; !(_step6 = _iterator6()).done;) {
+          var p = _step6.value;
+          n += perks[p] * PERK_COST_PER_RANK;
+        }
+        for (var _i = 0, _Object$keys = Object.keys(skills); _i < _Object$keys.length; _i++) {
+          var _id = _Object$keys[_i];
+          n += skills[_id] - 1;
+        }
+        return n;
+      }
+
+      // ---- spending ----
+
+      function positiveInt(n) {
+        return Number.isInteger(n) && n > 0;
+      }
+
+      /** Puts `amount` unspent stat points into one stat. */
+      function spendStat(c, stat, amount) {
+        if (amount === void 0) {
+          amount = 1;
+        }
+        if (!STAT_IDS.includes(stat)) return fail('unknown stat');
+        if (!positiveInt(amount)) return fail('amount must be a whole number above 0');
+        if (amount > c.statPoints) return fail('not enough stat points');
+        var out = copyCharacter(c);
+        out.stats[stat] += amount;
+        out.statPoints -= amount;
+        return ok(out);
+      }
+
+      /** Raises a perk by one rank. */
+      function buyPerk(c, perk) {
+        if (!Object.prototype.hasOwnProperty.call(PERKS, perk)) return fail('unknown perk');
+        if (c.perks[perk] >= PERKS[perk].maxRank) return fail('perk at max rank');
+        if (c.perkPoints < PERK_COST_PER_RANK) return fail('not enough perk points');
+        var out = copyCharacter(c);
+        out.perks[perk] += 1;
+        out.perkPoints -= PERK_COST_PER_RANK;
+        return ok(out);
+      }
+
+      /** Raises a known skill by one rank (one perk point). */
+      function upgradeSkill(c, skillId) {
+        if (!Object.prototype.hasOwnProperty.call(c.skills, skillId)) return fail('skill not known');
+        if (c.skills[skillId] >= CHARACTER.skillMaxRank) return fail('skill at max rank');
+        if (c.perkPoints < 1) return fail('not enough perk points');
+        var out = copyCharacter(c);
+        out.skills[skillId] += 1;
+        out.perkPoints -= 1;
+        return ok(out);
+      }
+
+      // ---- what a fight needs ----
+
+      /** Everything about the character that a fight uses. Keys not yet read by createFight are listed in USE.md. */
+      /** Turns a character into the inputs of createFight; pass with `{ seed, monsterId, ...toFightOptions(c) }`. */
+      function toFightOptions(c) {
+        var race = RACES[c.race];
+        var per = CHARACTER.perStat;
+        var above = function above(s) {
+          return c.stats[s] - CHARACTER.startStat;
+        };
+        var skillRanks = {};
+        for (var _iterator7 = _createForOfIteratorHelperLoose(SKILLS), _step7; !(_step7 = _iterator7()).done;) {
+          var def = _step7.value;
+          if (c.skills[def.id]) skillRanks[def.id] = Math.min(c.skills[def.id], def.maxRank);
+        }
+        var perkRanks = {};
+        for (var _iterator8 = _createForOfIteratorHelperLoose(PERK_IDS), _step8; !(_step8 = _iterator8()).done;) {
+          var p = _step8.value;
+          perkRanks[p] = c.perks[p];
+        }
+        return {
+          skillRanks: skillRanks,
+          perkRanks: perkRanks,
+          strikeGapMs: playerStrikeGapMs(DEFAULT_TUNING, perkRanks),
+          maxHp: Math.round((COMBAT.player.maxHp + above('vit') * per.vitMaxHp) * race.maxHpScale),
+          maxStamina: COMBAT.player.maxStamina + above('end') * per.endMaxStamina,
+          slashDamageScale: 1 + above('str') * per.strSlashDamage,
+          stabDamageScale: 1 + above('agi') * per.agiStabDamage,
+          skillDamageScale: 1 + above('int') * per.intSkillDamage,
+          critChanceBonus: above('agi') * per.agiCritChance,
+          staminaRegenScale: race.staminaRegenScale,
+          dodgeScale: race.dodgeScale,
+          rageBelowHpShare: race.rageBelowHpShare,
+          rageDamageBonus: race.rageDamageBonus,
+          combatHpRegenPerSec: race.combatHpRegenPerSec,
+          poisonImmune: race.poisonImmune
+        };
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc'], function (exports) {
+  var _extends, cclegacy;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "ddfb5IYDe9HiKTBuLEuvQqX", "character", undefined); // Character numbers: creation choices, races, stats, leveling, perks. "outline" = Eric's Karaya outline
+      // v0.1 (sections 2, 3.3, 4.3, 5); "Eric" = his words in docs/owner-words.md; everything else is an agent's
+      // guess (listed in games/karaya/docs/guesses.md, section 七) and only a starting value.
+      var GENDERS = exports('GENDERS', ['male', 'female']); // outline: looks only, no stat difference
+      var STAT_IDS = exports('STAT_IDS', ['str', 'agi', 'vit', 'end', 'int']); // outline: the 5 base stats
+
+      /** What each race changes (outline section 2: one passive perk and one small weakness). 1 = no change. */
+      var PLAIN = {
+        xpScale: 1,
+        goldScale: 1,
+        maxHpScale: 1,
+        staminaRegenScale: 1,
+        dodgeScale: 1,
+        rageBelowHpShare: 0,
+        rageDamageBonus: 0,
+        magicRechargeScale: 1,
+        poisonImmune: false,
+        combatHpRegenPerSec: 0,
+        coldDamageTakenScale: 1,
+        armorScale: 1,
+        findScale: 1
+      };
+      var RACES = exports('RACES', {
+        human: _extends({}, PLAIN, {
+          id: 'human',
+          name: 'Human',
+          xpScale: 1.1,
+          goldScale: 1.1
+        }),
+        orc: _extends({}, PLAIN, {
+          id: 'orc',
+          name: 'Orc',
+          maxHpScale: 1.15,
+          rageBelowHpShare: 0.3,
+          rageDamageBonus: 0.2 /* agent */,
+          staminaRegenScale: 0.9
+        }),
+        elf: _extends({}, PLAIN, {
+          id: 'elf',
+          name: 'Elf',
+          dodgeScale: 1.1,
+          magicRechargeScale: 0.9 /* agent */,
+          maxHpScale: 0.9
+        }),
+        lizardfolk: _extends({}, PLAIN, {
+          id: 'lizardfolk',
+          name: 'Lizardfolk',
+          poisonImmune: true,
+          combatHpRegenPerSec: 0.5 /* agent */,
+          coldDamageTakenScale: 1.15 /* agent */
+        }),
+
+        dwarf: _extends({}, PLAIN, {
+          id: 'dwarf',
+          name: 'Dwarf',
+          armorScale: 1.15,
+          findScale: 1.2,
+          dodgeScale: 0.9 /* agent */
+        })
+      });
+
+      var RACE_IDS = exports('RACE_IDS', Object.keys(RACES));
+      var CHARACTER = exports('CHARACTER', {
+        /** Name length after trimming (agent). */
+        nameMaxLength: 12,
+        /** Appearance choices (outline: face, hair, skin/scale colour, starting outfit); how many of each (agent: placeholders until Eric's art). */
+        appearanceCounts: {
+          face: 4,
+          hair: 4,
+          skin: 4,
+          outfit: 3
+        },
+        /** Every stat at creation, the same for every race (agent). */
+        startStat: 5,
+        /** outline section 5. */
+        levelCap: 125,
+        /** outline: EXP to next level = xpCurveBase x level^xpCurveExponent (rounded). */
+        xpCurveBase: 50,
+        xpCurveExponent: 1.6,
+        /** outline: +3 stat points and +1 perk point per level. */
+        statPointsPerLevel: 3,
+        perkPointsPerLevel: 1,
+        /** outline: "plus some from bosses": perk points for the first clear of a boss floor (amount agent). */
+        perkPointsPerBossFloor: 1,
+        /** outline: every 10th floor is a boss; 250 floors. */
+        bossEvery: 10,
+        floorCount: 250,
+        /** outline: monster level ~ floor x 0.5 (at least 1, rounded: agent). */
+        monsterLevelPerFloor: 0.5,
+        /** EXP for a won fight = xpPerWinBase x monsterLevel^xpPerWinExponent, x bossXpMult for a boss (agent:
+         * about five wins against monsters of your own level give one level). */
+        xpPerWinBase: 10,
+        xpPerWinExponent: 1.6,
+        bossXpMult: 3,
+        /** What one stat point above startStat gives (agent). */
+        perStat: {
+          vitMaxHp: 5,
+          // VIT: max HP (outline)
+          endMaxStamina: 3,
+          // END: stamina (outline)
+          strSlashDamage: 0.02,
+          // STR: slash damage (outline), +2% per point
+          agiStabDamage: 0.02,
+          // AGI: stab damage (outline), +2% per point
+          agiCritChance: 0.002,
+          // AGI: critical chance (outline), +0.2 percentage points per point
+          intSkillDamage: 0.02 // INT: skill power (outline), +2% per point
+        },
+
+        /** outline: skills upgrade "max 5". */
+        skillMaxRank: 5
+      });
+
+      /** outline section 3.3: the level each skill unlocks at (rank 1, free). Ids of the first three match data/skills.ts. */
+      var SKILL_UNLOCKS = exports('SKILL_UNLOCKS', [{
+        id: 'crossCut',
+        level: 3
+      }, {
+        id: 'piercingThrust',
+        level: 5
+      }, {
+        id: 'risingMoon',
+        level: 8
+      }, {
+        id: 'shieldBreaker',
+        level: 12
+      }, {
+        id: 'whirlwind',
+        level: 18
+      }, {
+        id: 'bleedingEdge',
+        level: 25
+      }, {
+        id: 'ironWall',
+        level: 30
+      }, {
+        id: 'arcaneBlade',
+        level: 40
+      }, {
+        id: 'executioner',
+        level: 60
+      }, {
+        id: 'abyssBreaker',
+        level: 90
+      }]);
+
+      /**
+       * Perks are bought with perk points (the same points that raise skill ranks, outline 3.3). What each perk
+       * does in a fight, its max rank and its numbers live with combat: PERKS in data/combat.ts (Quick Hands,
+       * Eric 2026-12-08: "he can upgrade his perks" to shorten the strike gap). Here only the price.
+       */
+      var PERK_COST_PER_RANK = exports('PERK_COST_PER_RANK', 1); // agent
+
+      /** Save format version written by core/save.ts. Raise it with a migration when the Character shape changes. */
+      var SAVE_VERSION = exports('SAVE_VERSION', 1);
       cclegacy._RF.pop();
     }
   };
@@ -1149,8 +1789,9 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
     }],
     execute: function () {
       cclegacy._RF.push({}, "88222dw1lRBM426dxFzzP8u", "combat", undefined);
-      // Combat numbers. "outline" = Eric's Karaya outline v0.1 section 3.2/3.3; everything else
-      // is an agent's choice (listed in docs/components/combat/USE.md) and only a starting value.
+      // Combat numbers. "outline" = Eric's Karaya outline v0.1 section 3.2/3.3; "Eric 2026-12-08" = his timing
+      // request (docs/owner-words.md); everything else is an agent's choice (listed in
+      // docs/components/combat/USE.md and docs/guesses.md) and only a starting value.
 
       var COMBAT = exports('COMBAT', {
         player: {
@@ -1165,7 +1806,7 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
           stab: 6,
           // outline
           blockPerHit: 8,
-          // outline
+          // outline (a heavy attack costs more: its blockCostScale, data/monsters.ts)
           dodge: 15 // outline
         },
 
@@ -1174,20 +1815,20 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
           // agent
           restedPerSec: 30,
           // agent: "regen is faster when you don't act" (outline)
-          restAfterMs: 800 // agent: idle this long (and not holding block) to get the rested rate
+          restAfterMs: 800,
+          // agent: idle this long (and not holding block) to get the rested rate
+          whileBlockingPerSec: 4 // agent: holding a block slows regen, so holding it all the time is not free
         },
 
         attack: {
           slash: {
             damage: 12,
-            critChance: 0.05,
-            recoveryMs: 250
+            critChance: 0.05
           },
           // agent
           stab: {
             damage: 8,
-            critChance: 0.25,
-            recoveryMs: 150
+            critChance: 0.25
           } // agent: "fast, low stamina, high crit" (outline)
         },
 
@@ -1195,24 +1836,100 @@ System.register("chunks:///_virtual/combat.ts", ['cc'], function (exports) {
         // agent
         coveredSideDamageFactor: 0.2,
         // agent: "blocked (little damage)" (outline)
-        parryWindowMs: 300,
-        // outline: "parry in the last 0.3 s"
-        parryStaggerMs: 1200,
+        parryWindowMs: 150,
+        // agent: a block that starts during the strike (Eric's 0.15 s) parries; outline said 0.3 s
+        parryStaggerMs: 1500,
         // agent: the counter window after a parry
-        blockedHitDamageFactor: 0,
-        // agent: a blocked monster hit does no HP damage
+        blockedHitDamageFactor: 0.25,
+        // agent: a blocked monster hit still chips this share of its damage
+        /** Guard break: a block that runs out of stamina, or a plain block against a parry-only attack. */
+        guardBreak: {
+          stunMs: 900,
+          // agent: no attack, block or dodge for this long
+          damageFactor: 1 // agent: the breaking hit lands in full
+        },
+
         dodgeMs: 350,
         // agent: hits landing during this time miss
         comboWindowMs: 1500 // outline: "three inputs in a row (within 1.5 s)"
       });
 
+      /**
+       * Eric 2026-12-08: "when monster strikes, it will hold the pose for a while (0.25s) and then strike (0.15s).
+       * The monster's initial strike gaps is like (1s per strike) ... lv 50 monster strike gap is 0.3s per strike.
+       * Lv 100 monster strike gap is 0.1 s per strike."
+       */
+      var MONSTER_TIMING = exports('MONSTER_TIMING', {
+        holdMs: 250,
+        // Eric 2026-12-08
+        strikeMs: 150,
+        // Eric 2026-12-08
+        /** Strike gap at these levels: a table anyone can change. Levels 1, 50, 100 are Eric's; the others are his
+         * assistant's suggested in-between points (guesses). Between two points the gap shrinks by the same factor
+         * per level (agent's choice); past the last point it keeps the last factor. Levels in increasing order. */
+        gapAnchors: [{
+          level: 1,
+          gapMs: 1000
+        },
+        // Eric 2026-12-08
+        {
+          level: 10,
+          gapMs: 800
+        },
+        // guess: his assistant's timing chart
+        {
+          level: 25,
+          gapMs: 550
+        },
+        // guess: his assistant's timing chart
+        {
+          level: 50,
+          gapMs: 300
+        },
+        // Eric 2026-12-08
+        {
+          level: 75,
+          gapMs: 170
+        },
+        // guess: his assistant's timing chart
+        {
+          level: 100,
+          gapMs: 100
+        },
+        // Eric 2026-12-08
+        {
+          level: 125,
+          gapMs: 70
+        } // guess: his assistant's timing chart
+        ]
+      });
+
+      /**
+       * Eric 2026-12-08: "When player is moving finger for strike, there should also be a strike gap. For example
+       * lv 1 player the strike gap is (0.7s per strike) as player levels up( he can upgrade his perks ...".
+       */
+      var PLAYER_TIMING = exports('PLAYER_TIMING', {
+        strikeGapMs: 700 // Eric 2026-12-08 (level 1)
+      });
+
+      /** Perks that change combat. Ranks come from the character (later item); createFight takes them. */
+      var PERKS = exports('PERKS', {
+        /** Reading of Eric's "upgrade his perks": a shorter strike gap. Name, -50 ms per rank, 0.25 s floor and
+         * 10 ranks (1 rank per 5 levels, his assistant's chart) are guesses. */
+        quickHands: {
+          name: 'Quick Hands',
+          gapPerRankMs: 50,
+          minGapMs: 250,
+          maxRank: 10
+        }
+      });
       cclegacy._RF.pop();
     }
   };
 });
 
 System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat.ts', './skills.ts', './tuning.ts', './monster.ts', './rng.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, cclegacy, COMBAT, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, monsterType, scheduleThink, monsterThink, seedRng, nextRandom;
+  var _createForOfIteratorHelperLoose, cclegacy, COMBAT, PERKS, DEFAULT_SKILL_RANKS, SKILLS, resolveTuning, monsterType, startGap, onPlayerStrike, checkStage, feintSwitch, currentStage, gapEnd, gapMiddle, attackById, restoreGuardAfterAttack, afterAttack, seedRng, nextRandom;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -1220,6 +1937,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
       cclegacy = module.cclegacy;
     }, function (module) {
       COMBAT = module.COMBAT;
+      PERKS = module.PERKS;
     }, function (module) {
       DEFAULT_SKILL_RANKS = module.DEFAULT_SKILL_RANKS;
       SKILLS = module.SKILLS;
@@ -1227,8 +1945,16 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
       resolveTuning = module.resolveTuning;
     }, function (module) {
       monsterType = module.monsterType;
-      scheduleThink = module.scheduleThink;
-      monsterThink = module.monsterThink;
+      startGap = module.startGap;
+      onPlayerStrike = module.onPlayerStrike;
+      checkStage = module.checkStage;
+      feintSwitch = module.feintSwitch;
+      currentStage = module.currentStage;
+      gapEnd = module.gapEnd;
+      gapMiddle = module.gapMiddle;
+      attackById = module.attackById;
+      restoreGuardAfterAttack = module.restoreGuardAfterAttack;
+      afterAttack = module.afterAttack;
     }, function (module) {
       seedRng = module.seedRng;
       nextRandom = module.nextRandom;
@@ -1236,10 +1962,20 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
     execute: function () {
       exports({
         createFight: createFight,
+        playerStrikeGapMs: playerStrikeGapMs,
         replayFight: replayFight,
         step: step
       });
       cclegacy._RF.push({}, "a4d30RzX1hAyJQ/C3zkrquI", "combat", undefined);
+      /** The player's strike gap: the tuning's level-1 gap, shortened by Quick Hands ranks, never under its floor. */
+      function playerStrikeGapMs(tuning, perkRanks) {
+        var q = PERKS.quickHands;
+        var rank = Math.max(0, Math.min(q.maxRank, perkRanks.quickHands || 0));
+        var base = tuning.playerStrikeGapMs;
+        if (rank === 0) return base;
+        return Math.max(Math.min(q.minGapMs, base), base - rank * q.gapPerRankMs);
+      }
+
       /** A new fight at time 0, both sides full. */
       function createFight(opts) {
         var type = monsterType(opts.monsterId);
@@ -1249,12 +1985,18 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           var id = _Object$keys[_i];
           skillRanks[id] = ranks[id];
         }
+        var perkRanks = {};
+        if (opts.perkRanks) for (var _i2 = 0, _Object$keys2 = Object.keys(opts.perkRanks); _i2 < _Object$keys2.length; _i2++) {
+          var _id = _Object$keys2[_i2];
+          perkRanks[_id] = opts.perkRanks[_id];
+        }
+        var tuning = resolveTuning(opts.tuning);
         var f = {
           timeMs: 0,
           seed: opts.seed,
           rng: seedRng(opts.seed),
           winner: null,
-          tuning: resolveTuning(opts.tuning),
+          tuning: tuning,
           player: {
             hp: COMBAT.player.maxHp,
             maxHp: COMBAT.player.maxHp,
@@ -1265,20 +2007,26 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             busyUntilMs: 0,
             lastActionAtMs: 0,
             combo: [],
-            skillRanks: skillRanks
+            skillRanks: skillRanks,
+            perkRanks: perkRanks,
+            strikeGapMs: playerStrikeGapMs(tuning, perkRanks),
+            stunUntilMs: 0
           },
           monster: {
             typeId: type.id,
             hp: type.maxHp,
             maxHp: type.maxHp,
-            guard: type.guardSets[0].slice(),
+            stage: 0,
+            guard: type.stages[0].guardSets[0].slice(),
             guardSetIndex: 0,
             phase: 'idle',
             phaseUntilMs: 0,
-            windup: null
+            gapRestMs: 0,
+            windup: null,
+            repeat: null
           }
         };
-        scheduleThink(f);
+        startGap(f);
         return f;
       }
 
@@ -1348,6 +2096,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
       function applyCommand(f, c, events) {
         var p = f.player;
         var now = f.timeMs;
+        if (c.kind !== 'blockStop' && now < p.stunUntilMs) return refuse(f, events, c.kind, 'stunned');
         switch (c.kind) {
           case 'slash':
           case 'stab':
@@ -1359,6 +2108,8 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
               if (skill) {
                 endBlock(f, events, 'attack');
                 fireSkill(f, skill, input, events);
+                if (!f.winner) onPlayerStrike(f, input, guardedFor(f, input, skill.strike.ignoresGuardOnHitSide), events);
+                if (!f.winner) checkStage(f, events);
                 return;
               }
               var cost = COMBAT.staminaCost[c.kind];
@@ -1366,13 +2117,16 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
               endBlock(f, events, 'attack');
               p.stamina -= cost;
               p.lastActionAtMs = now;
-              p.busyUntilMs = now + COMBAT.attack[c.kind].recoveryMs;
+              p.busyUntilMs = now + p.strikeGapMs;
               p.combo.push({
                 input: input,
                 atMs: now
               });
               trimCombo(f);
+              var intoGuard = guardedFor(f, input, false);
               strike(f, c.kind, input, 1, 0, false, null, events);
+              if (!f.winner) onPlayerStrike(f, input, intoGuard, events);
+              if (!f.winner) checkStage(f, events);
               return;
             }
           case 'blockStart':
@@ -1473,7 +2227,7 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         var k = s.strike;
         p.stamina -= s.staminaCost;
         p.lastActionAtMs = now;
-        p.busyUntilMs = now + s.recoveryMs;
+        p.busyUntilMs = now + Math.max(p.strikeGapMs, s.recoveryMs);
         p.combo = [];
         events.push({
           type: 'skillFired',
@@ -1492,6 +2246,11 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
       }
 
       // ---------------- hits ----------------
+
+      /** True if a strike on this input would hit a covered side right now. */
+      function guardedFor(f, input, ignoreGuard) {
+        return !ignoreGuard && f.monster.guard.indexOf(input) >= 0;
+      }
 
       /** One player hit on the monster. Returns true if it landed on an open side. */
       function strike(f, attack, input, damageMult, critBonus, ignoreGuard, skillId, events) {
@@ -1548,7 +2307,8 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
           events.push({
             type: 'guardChange',
             atMs: now,
-            guard: []
+            guard: [],
+            reason: 'stagger'
           });
         }
       }
@@ -1560,51 +2320,75 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         var now = f.timeMs;
         var w = m.windup;
         if (!w) return;
-        var type = monsterType(m.typeId);
-        var hitDamage = Math.round(type.damage * f.tuning.monsterDamageScale);
+        var attack = attackById(currentStage(f), w.attackId);
+        var hitDamage = Math.round(attack.damage * f.tuning.monsterDamageScale);
         m.windup = null;
         m.phase = 'recover';
-        m.phaseUntilMs = now + type.recoverMs;
-        if (p.dodge) {
-          events.push({
-            type: 'dodged',
-            atMs: now,
-            dir: w.dir
-          });
-          return;
-        }
-        if (p.block && p.block.dir === w.dir) {
-          if (now - p.block.sinceMs <= f.tuning.parryWindowMs) {
-            events.push({
-              type: 'parried',
-              atMs: now,
-              dir: w.dir
-            });
-            stagger(f, f.tuning.parryStaggerMs, 'parry', events);
-            return;
-          }
-          var cost = Math.min(p.stamina, f.tuning.blockStaminaCost);
-          p.stamina -= cost;
-          var damage = Math.round(hitDamage * COMBAT.blockedHitDamageFactor);
-          p.hp = Math.max(0, p.hp - damage);
-          events.push({
-            type: 'blocked',
-            atMs: now,
-            dir: w.dir,
-            damage: damage,
-            staminaCost: cost
-          });
-          if (p.stamina <= 0) endBlock(f, events, 'noStamina');
-        } else {
+        restoreGuardAfterAttack(f, w.attackId, events);
+        var hit = function hit(guardIgnored) {
           p.hp = Math.max(0, p.hp - hitDamage);
           events.push({
             type: 'monsterHit',
             atMs: now,
             dir: w.dir,
-            damage: hitDamage
+            damage: hitDamage,
+            kind: w.kind,
+            guardIgnored: guardIgnored
           });
+        };
+        var blockedHere = !!p.block && p.block.dir === w.dir;
+        if (p.dodge) {
+          if (w.kind === 'parryOnly') hit(true);else events.push({
+            type: 'dodged',
+            atMs: now,
+            dir: w.dir
+          });
+        } else if (blockedHere && w.kind === 'unblockable') {
+          hit(true);
+        } else if (blockedHere && now - p.block.sinceMs <= f.tuning.parryWindowMs) {
+          events.push({
+            type: 'parried',
+            atMs: now,
+            dir: w.dir
+          });
+          stagger(f, Math.round(f.tuning.parryStaggerMs * currentStage(f).staggerScale), 'parry', events);
+          return;
+        } else if (blockedHere) {
+          var cost = Math.round(f.tuning.blockStaminaCost * (attack.blockCostScale === undefined ? 1 : attack.blockCostScale));
+          if (w.kind === 'parryOnly' || p.stamina < cost) {
+            var damage = Math.round(hitDamage * COMBAT.guardBreak.damageFactor);
+            p.hp = Math.max(0, p.hp - damage);
+            p.stamina = 0;
+            p.stunUntilMs = now + COMBAT.guardBreak.stunMs;
+            endBlock(f, events, 'noStamina');
+            events.push({
+              type: 'guardBreak',
+              atMs: now,
+              dir: w.dir,
+              damage: damage,
+              untilMs: p.stunUntilMs
+            });
+          } else {
+            p.stamina -= cost;
+            var _damage = Math.round(hitDamage * COMBAT.blockedHitDamageFactor);
+            p.hp = Math.max(0, p.hp - _damage);
+            events.push({
+              type: 'blocked',
+              atMs: now,
+              dir: w.dir,
+              damage: _damage,
+              staminaCost: cost
+            });
+            if (p.stamina <= 0) endBlock(f, events, 'noStamina');
+          }
+        } else {
+          hit(false);
         }
-        if (p.hp <= 0) finish(f, 'monster', events);
+        if (p.hp <= 0) {
+          finish(f, 'monster', events);
+          return;
+        }
+        afterAttack(f, w.attackId, events);
       }
       function finish(f, winner, events) {
         if (f.winner) return;
@@ -1627,7 +2411,10 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
 
       function nextTimerMs(f) {
         var t = f.monster.phaseUntilMs;
+        var w = f.monster.windup;
+        if (w && w.feintAtMs !== null && w.feintAtMs < t) t = w.feintAtMs;
         if (f.player.dodge && f.player.dodge.untilMs < t) t = f.player.dodge.untilMs;
+        if (f.player.stunUntilMs > 0 && f.player.stunUntilMs < t) t = f.player.stunUntilMs;
         return t;
       }
 
@@ -1635,21 +2422,22 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
       function fireTimers(f, events) {
         var now = f.timeMs;
         var m = f.monster;
+        if (m.windup && m.windup.feintAtMs !== null && m.windup.feintAtMs <= now) feintSwitch(f, events);
         if (m.phaseUntilMs <= now) {
           switch (m.phase) {
+            case 'recover':
+              gapMiddle(f, events);
+              break;
             case 'idle':
-              monsterThink(f, events);
+              gapEnd(f, events);
               break;
             case 'windup':
               resolveMonsterHit(f, events);
               break;
-            case 'recover':
-              scheduleThink(f);
-              break;
             case 'staggered':
               {
-                var t = monsterType(m.typeId);
-                m.guard = t.guardSets[m.guardSetIndex].slice();
+                var st = currentStage(f);
+                m.guard = st.guardSets[m.guardSetIndex].slice();
                 events.push({
                   type: 'staggerEnd',
                   atMs: now
@@ -1657,9 +2445,10 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
                 events.push({
                   type: 'guardChange',
                   atMs: now,
-                  guard: m.guard.slice()
+                  guard: m.guard.slice(),
+                  reason: 'stagger'
                 });
-                scheduleThink(f);
+                startGap(f);
                 break;
               }
           }
@@ -1672,6 +2461,13 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
             atMs: now
           });
         }
+        if (!f.winner && p.stunUntilMs > 0 && p.stunUntilMs <= now) {
+          p.stunUntilMs = 0;
+          events.push({
+            type: 'guardBreakEnd',
+            atMs: now
+          });
+        }
       }
 
       /** Stamina regen from f.timeMs to t: normal rate, rested rate after restAfterMs without acting (not while blocking). */
@@ -1681,7 +2477,12 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
         var scale = f.tuning.staminaRegenScale;
         var from = f.timeMs;
         if (t <= from || p.stamina >= p.maxStamina) return;
-        var restAt = p.block ? Infinity : p.lastActionAtMs + r.restAfterMs;
+        if (p.block) {
+          p.stamina += (t - from) * r.whileBlockingPerSec * scale / 1000;
+          if (p.stamina > p.maxStamina) p.stamina = p.maxStamina;
+          return;
+        }
+        var restAt = p.lastActionAtMs + r.restAfterMs;
         if (from < restAt) {
           var until = t < restAt ? t : restAt;
           p.stamina += (until - from) * r.perSec * scale / 1000;
@@ -1695,18 +2496,16 @@ System.register("chunks:///_virtual/combat2.ts", ['./rollupPluginModLoBabelHelpe
   };
 });
 
-System.register("chunks:///_virtual/config.ts", ['cc'], function (exports) {
-  var cclegacy;
+System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts'], function (exports) {
+  var cclegacy, MONSTER_ORDER;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      MONSTER_ORDER = module.MONSTER_ORDER;
     }],
     execute: function () {
       cclegacy._RF.push({}, "6964coeOYJKPonOSnDPvL9f", "config", undefined);
-      // Numbers of the fight page: gesture thresholds and screen layout. All are an agent's choices
-      // (see games/karaya/docs/components/fight/USE.md), to be tuned by playing on a phone.
-      // Units: design pixels (the screen is 750 x 1334, origin at the centre, y up) and milliseconds.
-
       var FIGHT_INPUT = exports('FIGHT_INPUT', {
         /** A finger that moves this far (before it became a block) is a swipe = slash. Fired while moving. */
         swipeMinDist: 70,
@@ -1736,6 +2535,8 @@ System.register("chunks:///_virtual/config.ts", ['cc'], function (exports) {
         markerRadius: 30,
         bodyRadius: 88,
         monsterBarY: 590,
+        /** Width the monster's name may take, centred (between the Tune button and the speed row). */
+        nameMaxWidth: 280,
         eventsY: -70,
         comboY: -215,
         hintY: -330,
@@ -1766,8 +2567,25 @@ System.register("chunks:///_virtual/config.ts", ['cc'], function (exports) {
         gap: 6
       });
 
-      /** Monsters the end screen offers, in order. */
-      var FIGHT_MONSTERS = exports('FIGHT_MONSTERS', ['mossRat', 'caveGoblin', 'stoneGolem']);
+      /** Monsters the end screen offers, in floor order (all ten for now; a floor map comes later). */
+      var FIGHT_MONSTERS = exports('FIGHT_MONSTERS', MONSTER_ORDER);
+
+      /** End screen: result, the monster's how-to text, and the monster grid (design pixels). */
+      var FIGHT_PICKER = exports('FIGHT_PICKER', {
+        titleY: 520,
+        againY: 410,
+        infoY: 235,
+        infoFont: 20,
+        /** Characters per line of the monster's description. */
+        infoChars: 58,
+        pickTitleY: 75,
+        firstRowY: 10,
+        columns: 2,
+        buttonW: 330,
+        buttonH: 70,
+        gapX: 20,
+        gapY: 14
+      });
       cclegacy._RF.pop();
     }
   };
@@ -1800,6 +2618,38 @@ System.register("chunks:///_virtual/config2.ts", ['cc'], function (exports) {
         max: 4,
         step: 0.05,
         unit: 'x'
+      }, {
+        key: 'monsterHoldMs',
+        name: 'Monster pose hold (tell)',
+        target: 'core',
+        min: 50,
+        max: 1500,
+        step: 10,
+        unit: 'ms'
+      }, {
+        key: 'monsterStrikeMs',
+        name: 'Monster strike',
+        target: 'core',
+        min: 50,
+        max: 800,
+        step: 10,
+        unit: 'ms'
+      }, {
+        key: 'monsterGapScale',
+        name: 'Monster gap between strikes',
+        target: 'core',
+        min: 0.25,
+        max: 4,
+        step: 0.05,
+        unit: 'x'
+      }, {
+        key: 'playerStrikeGapMs',
+        name: 'Your gap between strikes',
+        target: 'core',
+        min: 100,
+        max: 1500,
+        step: 10,
+        unit: 'ms'
       }, {
         key: 'parryWindowMs',
         name: 'Parry window',
@@ -1878,15 +2728,15 @@ System.register("chunks:///_virtual/config2.ts", ['cc'], function (exports) {
         buttonH: 48,
         titleY: 615,
         /** First slider row (its name line), and the distance between rows. */
-        firstRowY: 548,
-        rowGap: 80,
+        firstRowY: 556,
+        rowGap: 58,
         /** The track sits this far under the row's name line; touches within trackHitH/2 of it grab the slider. */
         trackDy: 30,
         trackHalfW: 290,
-        trackHitH: 64,
+        trackHitH: 52,
         knobRadius: 17,
         /** The change list: top line and line height (font 19). */
-        changesTopY: -258,
+        changesTopY: -282,
         changesLineH: 24,
         /** Bottom buttons: Reset all, Copy, Close. */
         buttonsY: -590,
@@ -1902,7 +2752,7 @@ System.register("chunks:///_virtual/config2.ts", ['cc'], function (exports) {
 });
 
 System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './skills.ts', './config.ts', './frame.ts', './gestures.ts', './tune-panel.ts', './whats-new.ts', './tune-store.ts', './tune-values.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_MONSTERS, FIGHT_INPUT, speedButtonRect, runFightFrame, speedButtonAt, Gestures, dirVector, TunePanel, WhatsNew, setTuneValue, tuneValues, coreChanged, coreTuning;
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, input, Input, Graphics, makeLabel, createFight, COMBAT, MONSTERS, SKILLS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_MONSTERS, FIGHT_INPUT, FIGHT_PICKER, speedButtonRect, runFightFrame, speedButtonAt, Gestures, dirVector, TunePanel, WhatsNew, setTuneValue, tuneValues, coreChanged, coreTuning;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -1932,6 +2782,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       FIGHT_SPEED = module.FIGHT_SPEED;
       FIGHT_MONSTERS = module.FIGHT_MONSTERS;
       FIGHT_INPUT = module.FIGHT_INPUT;
+      FIGHT_PICKER = module.FIGHT_PICKER;
     }, function (module) {
       speedButtonRect = module.speedButtonRect;
       runFightFrame = module.runFightFrame;
@@ -1984,6 +2835,51 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       var C_GOLD = rgba(255, 215, 70);
       var C_RED = rgba(255, 90, 80);
       var C_CYAN = rgba(90, 220, 255);
+      var C_PURPLE = rgba(185, 90, 255);
+      var C_ORANGE = rgba(255, 160, 60);
+
+      /** Wind-up colours per tell kind: normal red, unblockable purple (dodge it), parry-only white (parry it). */
+      var TELL = {
+        normal: {
+          line: rgba(255, 80, 60),
+          disc: rgba(90, 20, 20),
+          fill: rgba(255, 70, 50),
+          rim: rgba(255, 140, 120),
+          word: 'PARRY',
+          wordColor: rgba(40, 30, 0)
+        },
+        unblockable: {
+          line: C_PURPLE,
+          disc: rgba(55, 15, 90),
+          fill: rgba(170, 70, 255),
+          rim: rgba(225, 180, 255),
+          word: 'DODGE',
+          wordColor: rgba(255, 255, 255)
+        },
+        parryOnly: {
+          line: rgba(255, 250, 225),
+          disc: rgba(90, 85, 60),
+          fill: rgba(255, 250, 225),
+          rim: rgba(255, 215, 70),
+          word: 'PARRY!',
+          wordColor: rgba(40, 30, 0)
+        }
+      };
+
+      /** Splits text into lines of at most `max` characters (labels here have no width limit). */
+      function wrap(text, max) {
+        var out = [];
+        var line = '';
+        for (var _iterator = _createForOfIteratorHelperLoose(text.split(' ')), _step; !(_step = _iterator()).done;) {
+          var w = _step.value;
+          if (line && line.length + 1 + w.length > max) {
+            out.push(line);
+            line = w;
+          } else line = line ? line + ' ' + w : w;
+        }
+        if (line) out.push(line);
+        return out.join('\n');
+      }
       var FightPage = exports('FightPage', /*#__PURE__*/function () {
         function FightPage(monsterId) {
           if (monsterId === void 0) {
@@ -2022,6 +2918,11 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.hpText = void 0;
           this.staminaText = void 0;
           this.resultTitle = void 0;
+          this.resultInfo = void 0;
+          /** A feint's first side, drawn fading for a moment after the pose switched (page clock). */
+          this.feintGhost = null;
+          /** Fight time the boss's current stage began (for its roar text). */
+          this.stageAtMs = 0;
           this.buttons = [];
           this.speedLabels = [];
           /** Touches that went down on a speed button: never passed to the gestures (no swipe, tap or block). */
@@ -2044,7 +2945,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               return ARROW[i];
             }).join('');
           }).join('   '), 20, 0, FIGHT_LAYOUT.comboY - 46, C_DIM);
-          this.hintLabel = makeLabel(root, 'Swipe = slash   ·   Tap the monster = stab\nHold on a side = block (just before the hit = parry)\nQuick sideways flick at a screen edge = dodge', 25, 0, FIGHT_LAYOUT.hintY, C_TEXT);
+          this.hintLabel = makeLabel(root, 'Swipe = slash   ·   Tap the monster = stab\nHold on a side = block (as it strikes = parry)\nQuick sideways flick at a screen edge = dodge\nPurple = only a dodge works · White = only a parry', 24, 0, FIGHT_LAYOUT.hintY, C_TEXT);
           this.statusLabel = makeLabel(root, '', 28, 0, FIGHT_LAYOUT.statusY, C_CYAN);
           this.hpText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.playerHpY, C_TEXT);
           this.staminaText = makeLabel(root, '', 22, 0, FIGHT_LAYOUT.playerStaminaY, C_TEXT);
@@ -2057,15 +2958,23 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.overlay.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
           root.addChild(this.overlay);
           this.overlayG = this.addGraphics(this.overlay);
-          this.resultTitle = makeLabel(this.overlay, '', 76, 0, 230, C_TEXT);
-          this.buttons.push(this.makeButton(0, 60, 380, 100, 'Fight again', function () {
+          var P = FIGHT_PICKER;
+          this.resultTitle = makeLabel(this.overlay, '', 70, 0, P.titleY, C_TEXT);
+          this.buttons.push(this.makeButton(0, P.againY, 380, 90, 'Fight again', function () {
             return _this.startFight(_this.monsterId);
           }));
-          makeLabel(this.overlay, 'or pick the next monster:', 26, 0, -60, C_DIM);
+          this.resultInfo = makeLabel(this.overlay, '', P.infoFont, 0, P.infoY, C_DIM);
+          makeLabel(this.overlay, 'or pick a monster (floor 1 to 10):', 26, 0, P.pickTitleY, C_DIM);
           FIGHT_MONSTERS.forEach(function (id, i) {
-            _this.buttons.push(_this.makeButton((i - 1) * 235, -150, 215, 90, MONSTERS[id].name, function () {
+            var col = i % P.columns,
+              row = Math.floor(i / P.columns);
+            var x = (col - (P.columns - 1) / 2) * (P.buttonW + P.gapX);
+            var y = P.firstRowY - row * (P.buttonH + P.gapY);
+            var b = _this.makeButton(x, y, P.buttonW, P.buttonH, MONSTERS[id].floor + '. ' + MONSTERS[id].name, function () {
               return _this.startFight(id);
-            }));
+            });
+            b.monsterId = id;
+            _this.buttons.push(b);
           });
           // Above the end screen, so the stamp, What's new and Tune also work after a fight.
           this.news = new WhatsNew(root, FIGHT_LAYOUT.halfW, FIGHT_LAYOUT.halfH);
@@ -2131,14 +3040,15 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             tuning: coreTuning(tuneValues())
           });
           this.eventLines = [];
-          for (var _iterator = _createForOfIteratorHelperLoose(this.popups), _step; !(_step = _iterator()).done;) {
-            var p = _step.value;
+          for (var _iterator2 = _createForOfIteratorHelperLoose(this.popups), _step2; !(_step2 = _iterator2()).done;) {
+            var p = _step2.value;
             p.label.node.destroy();
           }
           this.popups = [];
           this.flash = null;
+          this.feintGhost = null;
           this.overlay.active = false;
-          this.monsterName.string = MONSTERS[monsterId].name;
+          this.setMonsterName(MONSTERS[monsterId].name);
           this.fightStartedAtClockMs = this.clockMs;
         };
         _proto.update = function update(dt) {
@@ -2147,8 +3057,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.tune.update(dt * 1000);
           if (!this.fight.winner && !this.tune.isOpen && !this.news.isOpen) {
             var events = runFightFrame(this.fight, this.gestures, this.pending, this.log, this.clockMs, dt * 1000, tuneValues().gameSpeed, FIGHT_LAYOUT.maxFrameMs);
-            for (var _iterator2 = _createForOfIteratorHelperLoose(events), _step2; !(_step2 = _iterator2()).done;) {
-              var e = _step2.value;
+            for (var _iterator3 = _createForOfIteratorHelperLoose(events), _step3; !(_step3 = _iterator3()).done;) {
+              var e = _step3.value;
               this.onEvent(e);
             }
           }
@@ -2225,8 +3135,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
             return;
           }
           if (this.fight.winner) {
-            for (var _iterator3 = _createForOfIteratorHelperLoose(this.buttons), _step3; !(_step3 = _iterator3()).done;) {
-              var b = _step3.value;
+            for (var _iterator4 = _createForOfIteratorHelperLoose(this.buttons), _step4; !(_step4 = _iterator4()).done;) {
+              var b = _step4.value;
               if (Math.abs(p.x - b.x) <= b.w / 2 && Math.abs(p.y - b.y) <= b.h / 2) {
                 b.action();
                 return;
@@ -2237,8 +3147,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.queue(this.gestures.up(this.touchId(e), p.x, p.y, this.clockMs));
         };
         _proto.queue = function queue(cs) {
-          for (var _iterator4 = _createForOfIteratorHelperLoose(cs), _step4; !(_step4 = _iterator4()).done;) {
-            var c = _step4.value;
+          for (var _iterator5 = _createForOfIteratorHelperLoose(cs), _step5; !(_step5 = _iterator5()).done;) {
+            var c = _step5.value;
             this.pending.push(c);
           }
         }
@@ -2275,16 +3185,43 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               this.say('Dodged', C_CYAN);
               break;
             case 'monsterHit':
-              this.say('Hit  -' + e.damage, C_RED);
+              this.say(e.guardIgnored ? (e.kind === 'unblockable' ? "Can't block that  -" : 'Only a parry stops that  -') + e.damage : 'Hit  -' + e.damage, C_RED);
               this.popup('-' + e.damage, -200, FIGHT_LAYOUT.playerHpY + 50, C_RED, 44);
               this.flashScreen(C_RED);
               break;
             case 'refused':
-              if (e.reason === 'noStamina') this.say('No stamina', C_RED);else if (e.reason === 'busy') this.say('Too fast', C_DIM);else if (e.reason === 'dodging') this.say('Dodging...', C_DIM);
+              if (e.reason === 'noStamina') this.say('No stamina', C_RED);else if (e.reason === 'stunned') this.say('Stunned...', C_DIM);else if (e.reason === 'busy') this.say('Too fast', C_DIM);else if (e.reason === 'dodging') this.say('Dodging...', C_DIM);
               break;
             // notBlocking: a release after the core already ended the block; nothing to show
             case 'blockEnd':
-              if (e.reason === 'noStamina') this.say('Block broken: no stamina', C_RED);
+              if (e.reason === 'noStamina' && this.fight.player.stunUntilMs === 0) this.say('Block dropped: no stamina', C_RED);
+              break;
+            case 'guardBreak':
+              this.say('Guard broken!  -' + e.damage, C_RED);
+              this.popup('-' + e.damage, -200, FIGHT_LAYOUT.playerHpY + 50, C_RED, 44);
+              this.flashScreen(C_RED);
+              break;
+            case 'guardBreakEnd':
+              this.say('Guard back', C_CYAN);
+              break;
+            case 'windupStart':
+              if (e.riposte) this.say('Counter!', C_ORANGE);else if (e.kind === 'unblockable') this.say("Purple: can't be blocked, dodge!", C_PURPLE);else if (e.kind === 'parryOnly') this.say('White: only a parry stops it', rgba(255, 250, 225));
+              break;
+            case 'windupFeint':
+              this.say('Feint!', C_ORANGE);
+              this.feintGhost = {
+                dir: e.from,
+                untilMs: this.clockMs + 400
+              };
+              break;
+            case 'guardChange':
+              if (e.reason === 'read') this.say('It reads you: guard moved', C_DIM);
+              break;
+            case 'stageChange':
+              this.stageAtMs = e.atMs;
+              this.say(e.name + '!', C_RED);
+              this.flashScreen(C_RED);
+              this.setMonsterName(MONSTERS[this.monsterId].name + ' · ' + e.name);
               break;
             case 'staggerStart':
               this.say(e.reason === 'parry' ? 'Staggered! Strike now' : 'Stunned!', C_GOLD);
@@ -2293,6 +3230,13 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
               this.showResult(e.winner === 'player');
               break;
           }
+        }
+
+        /** The name between the Tune button and the speed row: smaller type for long names so it never overlaps them. */;
+        _proto.setMonsterName = function setMonsterName(text) {
+          this.monsterName.string = text;
+          this.monsterName.fontSize = Math.min(34, Math.floor(FIGHT_LAYOUT.nameMaxWidth / (0.56 * text.length)));
+          this.monsterName.lineHeight = Math.round(this.monsterName.fontSize * 1.25);
         };
         _proto.say = function say(text, color) {
           this.eventLines.unshift({
@@ -2323,6 +3267,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.overlay.active = true;
           this.resultTitle.string = won ? 'You win' : 'You died';
           this.resultTitle.color = won ? C_GOLD : C_RED;
+          var t = MONSTERS[this.monsterId];
+          this.resultInfo.string = wrap(t.name + ' (floor ' + t.floor + '): ' + t.description.join(' '), FIGHT_PICKER.infoChars);
         }
 
         // ---------------- drawing ----------------
@@ -2407,43 +3353,118 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         };
         _proto.drawMonster = function drawMonster(g, f) {
           var m = f.monster;
+          var type = MONSTERS[m.typeId];
           var stag = m.phase === 'staggered';
           var wob = stag ? Math.sin(this.clockMs / 40) * 7 : 0;
           var x = FIGHT_LAYOUT.monsterX + wob,
             y = FIGHT_LAYOUT.monsterY,
             r = FIGHT_LAYOUT.bodyRadius;
-          var base = {
-            mossRat: rgba(110, 140, 80),
-            caveGoblin: rgba(80, 160, 90),
-            stoneGolem: rgba(130, 125, 120)
-          };
-          var body = stag ? rgba(150, 110, 190) : base[m.typeId] || rgba(150, 150, 150);
+          var _type$looks$color = type.looks.color,
+            cr = _type$looks$color[0],
+            cg = _type$looks$color[1],
+            cb = _type$looks$color[2];
+          // A boss in a later stage turns redder.
+          var body = stag ? rgba(150, 110, 190) : m.stage > 0 ? rgba(Math.min(255, cr + 90), Math.max(0, cg - 30), Math.max(0, cb - 30)) : rgba(cr, cg, cb);
           g.fillColor = body;
-          if (m.typeId === 'stoneGolem') {
-            g.roundRect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7, 22);
-            g.fill();
-            g.roundRect(x - r * 0.55, y + r * 0.55, r * 1.1, r * 0.45, 10);
-            g.fill();
-          } else if (m.typeId === 'caveGoblin') {
-            g.circle(x, y, r * 0.8);
-            g.fill();
-            g.moveTo(x - r * 0.7, y + r * 0.2);
-            g.lineTo(x - r * 1.05, y + r * 0.75);
-            g.lineTo(x - r * 0.35, y + r * 0.55);
+          var tri = function tri(ax, ay, bx, by, qx, qy) {
+            g.moveTo(ax, ay);
+            g.lineTo(bx, by);
+            g.lineTo(qx, qy);
             g.close();
             g.fill();
-            g.moveTo(x + r * 0.7, y + r * 0.2);
-            g.lineTo(x + r * 1.05, y + r * 0.75);
-            g.lineTo(x + r * 0.35, y + r * 0.55);
-            g.close();
-            g.fill();
-          } else {
-            g.ellipse(x, y - 8, r * 0.9, r * 0.7);
-            g.fill();
-            g.circle(x - r * 0.5, y + r * 0.55, r * 0.25);
-            g.fill();
-            g.circle(x + r * 0.5, y + r * 0.55, r * 0.25);
-            g.fill();
+          };
+          switch (type.looks.shape) {
+            case 'golem':
+              g.roundRect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7, 22);
+              g.fill();
+              g.roundRect(x - r * 0.55, y + r * 0.55, r * 1.1, r * 0.45, 10);
+              g.fill();
+              break;
+            case 'goblin':
+              g.circle(x, y, r * 0.8);
+              g.fill();
+              tri(x - r * 0.7, y + r * 0.2, x - r * 1.05, y + r * 0.75, x - r * 0.35, y + r * 0.55);
+              tri(x + r * 0.7, y + r * 0.2, x + r * 1.05, y + r * 0.75, x + r * 0.35, y + r * 0.55);
+              break;
+            case 'bat':
+              g.circle(x, y, r * 0.5);
+              g.fill();
+              tri(x - r * 0.4, y + r * 0.2, x - r * 1.15, y + r * 0.5, x - r * 0.9, y - r * 0.35);
+              tri(x + r * 0.4, y + r * 0.2, x + r * 1.15, y + r * 0.5, x + r * 0.9, y - r * 0.35);
+              tri(x - r * 0.35, y + r * 0.35, x - r * 0.25, y + r * 0.75, x - r * 0.05, y + r * 0.45);
+              tri(x + r * 0.35, y + r * 0.35, x + r * 0.25, y + r * 0.75, x + r * 0.05, y + r * 0.45);
+              break;
+            case 'toad':
+              g.ellipse(x, y - r * 0.15, r * 1.0, r * 0.7);
+              g.fill();
+              g.circle(x - r * 0.45, y + r * 0.45, r * 0.3);
+              g.fill();
+              g.circle(x + r * 0.45, y + r * 0.45, r * 0.3);
+              g.fill();
+              break;
+            case 'spider':
+              g.strokeColor = body;
+              g.lineWidth = 7;
+              for (var _i2 = 0, _arr = [-1, 1]; _i2 < _arr.length; _i2++) {
+                var sx = _arr[_i2];
+                for (var _k = 0; _k < 4; _k++) {
+                  var ly = y + r * (0.35 - _k * 0.3);
+                  g.moveTo(x + sx * r * 0.3, ly);
+                  g.lineTo(x + sx * r * 0.95, ly + r * 0.25);
+                  g.lineTo(x + sx * r * 1.15, ly - r * 0.2);
+                }
+              }
+              g.stroke();
+              g.circle(x, y, r * 0.55);
+              g.fill();
+              break;
+            case 'knight':
+              g.roundRect(x - r * 0.6, y - r * 0.85, r * 1.2, r * 1.3, 18);
+              g.fill();
+              g.roundRect(x - r * 0.45, y + r * 0.35, r * 0.9, r * 0.6, 12);
+              g.fill();
+              g.fillColor = rgba(30, 30, 40);
+              g.rect(x - r * 0.35, y + r * 0.52, r * 0.7, r * 0.1);
+              g.fill();
+              g.fillColor = body;
+              break;
+            case 'serpent':
+              g.ellipse(x, y - r * 0.55, r * 0.9, r * 0.3);
+              g.fill();
+              g.ellipse(x + r * 0.2, y - r * 0.1, r * 0.6, r * 0.28);
+              g.fill();
+              g.ellipse(x, y + r * 0.35, r * 0.55, r * 0.42);
+              g.fill();
+              break;
+            case 'wraith':
+              g.circle(x, y + r * 0.2, r * 0.6);
+              g.fill();
+              tri(x - r * 0.6, y + r * 0.1, x + r * 0.6, y + r * 0.1, x, y - r * 1.0);
+              tri(x - r * 0.6, y + r * 0.1, x - r * 0.9, y - r * 0.8, x - r * 0.2, y - r * 0.3);
+              tri(x + r * 0.6, y + r * 0.1, x + r * 0.9, y - r * 0.8, x + r * 0.2, y - r * 0.3);
+              break;
+            case 'warden':
+              g.roundRect(x - r * 0.75, y - r * 0.9, r * 1.5, r * 1.4, 20);
+              g.fill();
+              g.circle(x, y + r * 0.55, r * 0.42);
+              g.fill();
+              tri(x - r * 0.4, y + r * 0.85, x - r * 0.15, y + r * 1.2, x - r * 0.05, y + r * 0.85);
+              tri(x + r * 0.4, y + r * 0.85, x + r * 0.15, y + r * 1.2, x + r * 0.05, y + r * 0.85);
+              g.strokeColor = rgba(200, 190, 150);
+              g.lineWidth = 8;
+              g.moveTo(x + r * 0.95, y - r * 1.0);
+              g.lineTo(x + r * 0.95, y + r * 1.1);
+              g.stroke();
+              tri(x + r * 0.95, y + r * 1.1, x + r * 1.25, y + r * 0.8, x + r * 0.95, y + r * 0.7);
+              break;
+            default:
+              // rat
+              g.ellipse(x, y - 8, r * 0.9, r * 0.7);
+              g.fill();
+              g.circle(x - r * 0.5, y + r * 0.55, r * 0.25);
+              g.fill();
+              g.circle(x + r * 0.5, y + r * 0.55, r * 0.25);
+              g.fill();
           }
           // Eyes: red while winding up, crosses while staggered.
           var ey = y + r * 0.12,
@@ -2451,16 +3472,17 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           if (stag) {
             g.strokeColor = rgba(30, 20, 40);
             g.lineWidth = 5;
-            for (var _i2 = 0, _arr = [-ex, ex]; _i2 < _arr.length; _i2++) {
-              var sx = _arr[_i2];
-              g.moveTo(x + sx - 9, ey - 9);
-              g.lineTo(x + sx + 9, ey + 9);
-              g.moveTo(x + sx - 9, ey + 9);
-              g.lineTo(x + sx + 9, ey - 9);
+            for (var _i3 = 0, _arr2 = [-ex, ex]; _i3 < _arr2.length; _i3++) {
+              var _sx = _arr2[_i3];
+              g.moveTo(x + _sx - 9, ey - 9);
+              g.lineTo(x + _sx + 9, ey + 9);
+              g.moveTo(x + _sx - 9, ey + 9);
+              g.lineTo(x + _sx + 9, ey - 9);
             }
             g.stroke();
           } else {
-            g.fillColor = m.phase === 'windup' ? rgba(255, 70, 50) : rgba(250, 245, 220);
+            var w = m.windup;
+            g.fillColor = w ? TELL[w.kind].fill : rgba(250, 245, 220);
             g.circle(x - ex, ey, 10);
             g.fill();
             g.circle(x + ex, ey, 10);
@@ -2470,38 +3492,55 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         _proto.drawWindup = function drawWindup(g, f) {
           var w = f.monster.windup;
           this.parryText.node.active = false;
+          if (this.feintGhost && this.clockMs < this.feintGhost.untilMs) {
+            // The side the pose came from: a fading grey ring.
+            var q = this.inputPos(this.feintGhost.dir);
+            g.lineWidth = 6;
+            g.strokeColor = rgba(200, 200, 210, Math.round(200 * (this.feintGhost.untilMs - this.clockMs) / 400));
+            g.circle(q.x, q.y, FIGHT_LAYOUT.markerRadius + 16);
+            g.stroke();
+          }
           if (!w) return;
+          var k = TELL[w.kind];
           var total = w.hitAtMs - w.startedAtMs;
           var left = w.hitAtMs - f.timeMs;
           var prog = Math.max(0, Math.min(1, 1 - left / total));
-          var inParry = left <= f.tuning.parryWindowMs;
+          // Hold (the pose) then strike: the strike makes the marker bigger and the line solid.
+          var striking = f.timeMs >= w.strikeAtMs;
+          var canParry = w.kind !== 'unblockable';
+          var inParry = canParry && left <= f.tuning.parryWindowMs;
           var p = this.inputPos(w.dir);
           var v = dirVector(w.dir);
           var pulse = 0.5 + 0.5 * Math.sin(this.clockMs / 45);
-          var r = FIGHT_LAYOUT.markerRadius + 16;
+          var r = FIGHT_LAYOUT.markerRadius + (striking ? 24 : 16);
           // Strike line from the body to the marker.
-          g.lineWidth = inParry ? 12 : 8;
-          g.strokeColor = inParry ? C_GOLD : rgba(255, 80, 60, Math.round(120 + 135 * pulse));
+          g.lineWidth = striking ? 14 : 8;
+          g.strokeColor = inParry && w.kind === 'normal' ? C_GOLD : rgba(k.line.r, k.line.g, k.line.b, striking ? 255 : Math.round(120 + 135 * pulse));
           g.moveTo(FIGHT_LAYOUT.monsterX + v.x * (FIGHT_LAYOUT.bodyRadius + 18), FIGHT_LAYOUT.monsterY + v.y * (FIGHT_LAYOUT.bodyRadius + 18));
           g.lineTo(p.x - v.x * r, p.y - v.y * r);
           g.stroke();
           // Marker: dark disc, the parry window as a gold arc on the rim, and the elapsed time as a filling pie.
-          g.fillColor = inParry ? rgba(120, 90, 0) : rgba(90, 20, 20);
+          g.fillColor = inParry && w.kind === 'normal' ? rgba(120, 90, 0) : k.disc;
           g.circle(p.x, p.y, r);
           g.fill();
-          var parryFrom = Math.max(0, 1 - f.tuning.parryWindowMs / total);
-          g.lineWidth = 6;
-          g.strokeColor = rgba(255, 215, 70, 200);
-          this.arcPath(g, p.x, p.y, r + 7, parryFrom, 1);
-          g.stroke();
-          g.fillColor = inParry ? C_GOLD : rgba(255, 70, 50, Math.round(150 + 105 * pulse));
+          if (canParry) {
+            var parryFrom = Math.max(0, 1 - f.tuning.parryWindowMs / total);
+            g.lineWidth = 6;
+            g.strokeColor = rgba(255, 215, 70, 200);
+            this.arcPath(g, p.x, p.y, r + 7, parryFrom, 1);
+            g.stroke();
+          }
+          g.fillColor = inParry && w.kind === 'normal' ? C_GOLD : rgba(k.fill.r, k.fill.g, k.fill.b, Math.round(150 + 105 * pulse));
           this.piePath(g, p.x, p.y, r - 4, prog);
           g.fill();
-          g.lineWidth = inParry ? 6 : 4;
-          g.strokeColor = inParry ? rgba(255, 255, 255) : rgba(255, 140, 120);
+          g.lineWidth = striking ? 6 : 4;
+          g.strokeColor = inParry ? rgba(255, 255, 255) : k.rim;
           g.circle(p.x, p.y, r);
           g.stroke();
-          if (inParry) {
+          // The word on the marker: PARRY in the window (normal), DODGE all along (purple), PARRY! all along (white).
+          if (inParry || w.kind !== 'normal') {
+            this.parryText.string = k.word;
+            this.parryText.color = k.wordColor;
             this.parryText.node.active = true;
             this.parryText.node.setPosition(p.x, p.y, 0);
           }
@@ -2561,7 +3600,9 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         };
         _proto.drawTexts = function drawTexts(f) {
           var m = f.monster;
-          this.monsterState.string = m.phase === 'staggered' ? 'STAGGERED' : '';
+          var roaring = m.stage > 0 && !m.windup && m.phase === 'idle' && f.timeMs < this.stageAtMs + MONSTERS[m.typeId].stages[m.stage].introMs;
+          this.monsterState.string = m.phase === 'staggered' ? 'STAGGERED' : roaring ? MONSTERS[m.typeId].stages[m.stage].name.toUpperCase() + '!' : '';
+          this.monsterState.color = roaring ? C_RED : C_GOLD;
           for (var i = 0; i < this.eventLabels.length; i++) {
             var line = this.eventLines[i];
             var l = this.eventLabels[i];
@@ -2576,7 +3617,9 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.comboLabel.color = fresh ? C_TEXT : C_DIM;
           var b = f.player.block,
             d = f.player.dodge;
-          this.statusLabel.string = d ? 'Dodging ' + (d.side === 'left' ? '←' : '→') : b ? 'Blocking ' + ARROW[b.dir] : ' ';
+          var stunned = f.player.stunUntilMs > f.timeMs;
+          this.statusLabel.string = stunned ? 'GUARD BROKEN' : d ? 'Dodging ' + (d.side === 'left' ? '←' : '→') : b ? 'Blocking ' + ARROW[b.dir] : ' ';
+          this.statusLabel.color = stunned ? C_RED : C_CYAN;
           var shown = this.clockMs - this.fightStartedAtClockMs;
           var fade = Math.max(0, Math.min(1, (FIGHT_LAYOUT.hintMs - shown) / FIGHT_LAYOUT.hintFadeMs));
           this.hintLabel.node.active = fade > 0;
@@ -2617,9 +3660,9 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           g.fillColor = rgba(10, 10, 16, 242);
           g.rect(-FIGHT_LAYOUT.halfW, -FIGHT_LAYOUT.halfH, FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
           g.fill();
-          for (var _iterator5 = _createForOfIteratorHelperLoose(this.buttons), _step5; !(_step5 = _iterator5()).done;) {
-            var b = _step5.value;
-            var current = b.label.string === MONSTERS[this.monsterId].name;
+          for (var _iterator6 = _createForOfIteratorHelperLoose(this.buttons), _step6; !(_step6 = _iterator6()).done;) {
+            var b = _step6.value;
+            var current = b.monsterId === this.monsterId;
             g.fillColor = current ? rgba(70, 90, 140) : rgba(50, 50, 66);
             g.strokeColor = b.label.string === 'Fight again' ? C_GOLD : rgba(150, 150, 170);
             g.lineWidth = 4;
@@ -2636,7 +3679,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           return n.addComponent(Graphics);
         };
         _proto.makeButton = function makeButton(x, y, w, h, text, action) {
-          var label = makeLabel(this.overlay, text, h >= 100 ? 40 : 27, x, y, C_TEXT);
+          var label = makeLabel(this.overlay, text, h >= 90 ? 40 : 25, x, y, C_TEXT);
           return {
             x: x,
             y: y,
@@ -2909,9 +3952,9 @@ System.register("chunks:///_virtual/gestures.ts", ['cc'], function (exports) {
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './combat2.ts', './bots2.ts', './changes.ts', './combat.ts', './monsters.ts', './skills.ts', './tuning.ts', './monster.ts', './rng.ts', './types.ts', './main.ts', './whats-new-text.ts', './whats-new.ts', './config.ts', './fight-page.ts', './frame.ts', './gestures.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './clipboard.ts', './storage.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './character.ts', './combat2.ts', './bots2.ts', './changes.ts', './character2.ts', './combat.ts', './monsters.ts', './skills.ts', './targets.ts', './tuning.ts', './monster.ts', './rng.ts', './save.ts', './types.ts', './main.ts', './whats-new-text.ts', './whats-new.ts', './config.ts', './fight-page.ts', './frame.ts', './gestures.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './clipboard.ts', './save-slot.ts', './storage.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
@@ -2938,23 +3981,37 @@ System.register("chunks:///_virtual/main.ts", ['cc', './boot.ts', './fight-page.
   };
 });
 
-System.register("chunks:///_virtual/monster.ts", ['cc', './monsters.ts', './rng.ts'], function (exports) {
-  var cclegacy, MONSTERS, nextInt, nextRandom, pick;
+System.register("chunks:///_virtual/monster.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat.ts', './monsters.ts', './rng.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, MONSTER_TIMING, MONSTERS, nextRandom, pick, nextInt;
   return {
     setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
       cclegacy = module.cclegacy;
+    }, function (module) {
+      MONSTER_TIMING = module.MONSTER_TIMING;
     }, function (module) {
       MONSTERS = module.MONSTERS;
     }, function (module) {
-      nextInt = module.nextInt;
       nextRandom = module.nextRandom;
       pick = module.pick;
+      nextInt = module.nextInt;
     }],
     execute: function () {
       exports({
-        monsterThink: monsterThink,
+        afterAttack: afterAttack,
+        attackById: attackById,
+        checkStage: checkStage,
+        currentStage: currentStage,
+        feintSwitch: feintSwitch,
+        gapEnd: gapEnd,
+        gapMiddle: gapMiddle,
+        levelGapMs: levelGapMs,
         monsterType: monsterType,
-        scheduleThink: scheduleThink
+        onPlayerStrike: onPlayerStrike,
+        restoreGuardAfterAttack: restoreGuardAfterAttack,
+        startAttack: startAttack,
+        startGap: startGap
       });
       cclegacy._RF.push({}, "4b39d4MQhtDNqHFYobCF/QP", "monster", undefined);
       function monsterType(typeId) {
@@ -2962,104 +4019,774 @@ System.register("chunks:///_virtual/monster.ts", ['cc', './monsters.ts', './rng.
         if (!t) throw new Error('unknown monster type: ' + typeId);
         return t;
       }
-
-      /** Goes idle and sets the next decision time. */
-      function scheduleThink(f) {
-        var t = monsterType(f.monster.typeId);
-        f.monster.phase = 'idle';
-        f.monster.phaseUntilMs = f.timeMs + nextInt(f, t.thinkMinMs, t.thinkMaxMs);
+      function currentStage(f) {
+        return monsterType(f.monster.typeId).stages[f.monster.stage];
+      }
+      function attackById(stage, id) {
+        for (var _iterator = _createForOfIteratorHelperLoose(stage.attacks), _step; !(_step = _iterator()).done;) {
+          var a = _step.value;
+          if (a.id === id) return a;
+        }
+        throw new Error('unknown attack: ' + id);
       }
 
-      /** One decision, at f.timeMs: attack (wind-up starts now) or change guard. */
-      function monsterThink(f, events) {
+      /** Strike gap of a monster level: through Eric's anchor points, the same factor per level in between. */
+      function levelGapMs(level) {
+        var pts = MONSTER_TIMING.gapAnchors;
+        if (level <= pts[0].level) return pts[0].gapMs;
+        for (var i = 1; i < pts.length; i++) {
+          var a = pts[i - 1];
+          var b = pts[i];
+          if (level <= b.level || i === pts.length - 1) {
+            var perLevel = Math.pow(b.gapMs / a.gapMs, 1 / (b.level - a.level));
+            return a.gapMs * Math.pow(perLevel, level - a.level);
+          }
+        }
+        return pts[pts.length - 1].gapMs;
+      }
+
+      /** The gap after an attack (or at the start): recover until its middle, then idle until its end. */
+      function startGap(f) {
         var m = f.monster;
-        var t = monsterType(m.typeId);
-        if (nextRandom(f) < t.attackChance) {
-          var dir = pick(f, t.attackDirs);
-          var hitAtMs = f.timeMs + Math.round(t.windupMs * f.tuning.monsterWindupScale);
-          m.phase = 'windup';
-          m.phaseUntilMs = hitAtMs;
-          m.windup = {
-            dir: dir,
-            startedAtMs: f.timeMs,
-            hitAtMs: hitAtMs
-          };
-          events.push({
-            type: 'windupStart',
-            atMs: f.timeMs,
-            dir: dir,
-            hitAtMs: hitAtMs
-          });
-          return;
+        var type = monsterType(m.typeId);
+        var st = currentStage(f);
+        var gap = levelGapMs(type.level) * st.gapScale * f.tuning.monsterGapScale;
+        if (st.gapJitter > 0) gap *= 1 + st.gapJitter * nextRandom(f);
+        var total = Math.max(1, Math.round(gap));
+        var half = Math.floor(total / 2);
+        m.phase = 'recover';
+        m.phaseUntilMs = f.timeMs + half;
+        m.gapRestMs = total - half;
+      }
+      function setGuard(f, guard, reason, events) {
+        f.monster.guard = guard.slice();
+        events.push({
+          type: 'guardChange',
+          atMs: f.timeMs,
+          guard: guard.slice(),
+          reason: reason
+        });
+      }
+      function moveGuard(f, events) {
+        var m = f.monster;
+        var st = currentStage(f);
+        var n = st.guardSets.length;
+        if (n < 2) return;
+        m.guardSetIndex = st.guardMove === 'cycle' ? (m.guardSetIndex + 1) % n : (m.guardSetIndex + nextInt(f, 1, n - 1)) % n;
+        setGuard(f, st.guardSets[m.guardSetIndex], 'move', events);
+      }
+
+      /** The middle of the gap: maybe move the guard; then wait for the rest of the gap. */
+      function gapMiddle(f, events) {
+        var m = f.monster;
+        var st = currentStage(f);
+        if (st.guardChangeChance > 0 && nextRandom(f) < st.guardChangeChance) moveGuard(f, events);
+        m.phase = 'idle';
+        m.phaseUntilMs = f.timeMs + m.gapRestMs;
+      }
+      function pickAttack(f) {
+        var st = currentStage(f);
+        var total = 0;
+        for (var _iterator2 = _createForOfIteratorHelperLoose(st.attacks), _step2; !(_step2 = _iterator2()).done;) {
+          var a = _step2.value;
+          total += a.weight;
         }
-        var n = t.guardSets.length;
-        if (n > 1) {
-          // Any set other than the current one.
-          m.guardSetIndex = (m.guardSetIndex + nextInt(f, 1, n - 1)) % n;
-          m.guard = t.guardSets[m.guardSetIndex].slice();
-          events.push({
-            type: 'guardChange',
-            atMs: f.timeMs,
-            guard: m.guard.slice()
-          });
+        var r = nextRandom(f) * total;
+        for (var _iterator3 = _createForOfIteratorHelperLoose(st.attacks), _step3; !(_step3 = _iterator3()).done;) {
+          var _a = _step3.value;
+          if (_a.weight <= 0) continue;
+          if ((r -= _a.weight) < 0) return _a;
         }
-        scheduleThink(f);
+        for (var _iterator4 = _createForOfIteratorHelperLoose(st.attacks), _step4; !(_step4 = _iterator4()).done;) {
+          var _a2 = _step4.value;
+          if (_a2.weight > 0) return _a2;
+        }
+        return st.attacks[0];
+      }
+
+      /** The end of the gap: the next attack starts. */
+      function gapEnd(f, events) {
+        startAttack(f, pickAttack(f), false, events);
+      }
+
+      /** Winds up an attack now: hold (twice for a feint, on two sides), then strike; the hit lands at the end. */
+      function startAttack(f, a, riposte, events) {
+        var m = f.monster;
+        var now = f.timeMs;
+        var scale = f.tuning.monsterWindupScale;
+        var hold = Math.max(0, Math.round(f.tuning.monsterHoldMs * (a.holdScale === undefined ? 1 : a.holdScale) * scale));
+        var strike = Math.max(1, Math.round(f.tuning.monsterStrikeMs * (a.strikeScale === undefined ? 1 : a.strikeScale) * scale));
+        var dir = pick(f, a.dirs);
+        var feint = !!a.feintChance && a.dirs.length > 1 && nextRandom(f) < a.feintChance;
+        var strikeAtMs = now + (feint ? 2 * hold : hold);
+        var hitAtMs = strikeAtMs + strike;
+        m.phase = 'windup';
+        m.phaseUntilMs = hitAtMs;
+        m.windup = {
+          attackId: a.id,
+          dir: dir,
+          kind: a.kind,
+          startedAtMs: now,
+          feintAtMs: feint ? now + hold : null,
+          strikeAtMs: strikeAtMs,
+          hitAtMs: hitAtMs
+        };
+        if (a.guardDuring) setGuard(f, a.guardDuring, 'attack', events);
+        events.push({
+          type: 'windupStart',
+          atMs: now,
+          dir: dir,
+          hitAtMs: hitAtMs,
+          strikeAtMs: strikeAtMs,
+          kind: a.kind,
+          attackId: a.id,
+          riposte: riposte
+        });
+      }
+
+      /** A feint's first pose ends: the attack switches to another of its sides. */
+      function feintSwitch(f, events) {
+        var w = f.monster.windup;
+        if (!w) return;
+        var a = attackById(currentStage(f), w.attackId);
+        var others = a.dirs.filter(function (d) {
+          return d !== w.dir;
+        });
+        var from = w.dir;
+        w.dir = others.length ? pick(f, others) : w.dir;
+        w.feintAtMs = null;
+        events.push({
+          type: 'windupFeint',
+          atMs: f.timeMs,
+          from: from,
+          dir: w.dir
+        });
+      }
+
+      /** After a wind-up ends (hit or cancel): an attack's own guard goes back to the guard set. */
+      function restoreGuardAfterAttack(f, attackId, events) {
+        var st = currentStage(f);
+        var a = st.attacks.find(function (x) {
+          return x.id === attackId;
+        });
+        if (a && a.guardDuring && f.monster.phase !== 'staggered') setGuard(f, st.guardSets[f.monster.guardSetIndex], 'attack', events);
+      }
+
+      /** After an attack has landed (not parried): the next hit of its string, or the gap. */
+      function afterAttack(f, attackId, events) {
+        var st = currentStage(f);
+        var a = st.attacks.find(function (x) {
+          return x.id === attackId;
+        });
+        if (a && a.then) startAttack(f, attackById(st, a.then), false, events);else startGap(f);
+      }
+
+      /**
+       * The player struck `input` (one call per accepted strike or skill). Counts repeats; a monster that reads
+       * repeats covers that input once the count is reached. A strike into a covered side may draw a riposte.
+       */
+      function onPlayerStrike(f, input, intoGuard, events) {
+        var m = f.monster;
+        if (f.winner) return;
+        var st = currentStage(f);
+        if (m.repeat && m.repeat.input === input) m.repeat.count++;else m.repeat = {
+          input: input,
+          count: 1
+        };
+        var free = m.phase === 'idle' || m.phase === 'recover';
+        if (st.readsRepeats > 0 && m.repeat.count >= st.readsRepeats && free && m.guard.indexOf(input) < 0) {
+          m.repeat.count = 0;
+          var idx = -1;
+          for (var i = 0; i < st.guardSets.length; i++) if (st.guardSets[i].indexOf(input) >= 0) {
+            idx = i;
+            break;
+          }
+          if (idx >= 0) {
+            m.guardSetIndex = idx;
+            setGuard(f, st.guardSets[idx], 'read', events);
+          } else {
+            setGuard(f, m.guard.concat([input]), 'read', events);
+          }
+        }
+        if (intoGuard && free && st.riposte && st.riposteChance > 0 && nextRandom(f) < st.riposteChance) {
+          startAttack(f, attackById(st, st.riposte), true, events);
+        }
+      }
+
+      /** Moves to a later stage once its HP share is reached (boss phases). Returns true if the stage changed. */
+      function checkStage(f, events) {
+        var m = f.monster;
+        var type = monsterType(m.typeId);
+        var next = m.stage;
+        for (var i = m.stage + 1; i < type.stages.length; i++) if (m.hp <= type.stages[i].fromHpShare * m.maxHp) next = i;
+        if (next === m.stage || f.winner) return false;
+        if (m.windup) {
+          events.push({
+            type: 'windupCancelled',
+            atMs: f.timeMs,
+            dir: m.windup.dir
+          });
+          m.windup = null;
+        }
+        if (m.phase === 'staggered') events.push({
+          type: 'staggerEnd',
+          atMs: f.timeMs
+        });
+        m.stage = next;
+        m.guardSetIndex = 0;
+        m.repeat = null;
+        var st = type.stages[next];
+        events.push({
+          type: 'stageChange',
+          atMs: f.timeMs,
+          stage: next,
+          name: st.name
+        });
+        setGuard(f, st.guardSets[0], 'stage', events);
+        m.phase = 'idle';
+        m.phaseUntilMs = f.timeMs + st.introMs;
+        return true;
       }
       cclegacy._RF.pop();
     }
   };
 });
 
-System.register("chunks:///_virtual/monsters.ts", ['cc'], function (exports) {
-  var cclegacy;
+System.register("chunks:///_virtual/monsters.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc'], function (exports) {
+  var _extends, cclegacy;
   return {
     setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
       cclegacy = module.cclegacy;
     }],
     execute: function () {
-      cclegacy._RF.push({}, "3d82dML5+dHjq+4ycdFJ95x", "monsters", undefined); // Monster types for the first floors. Names and all numbers are an agent's placeholders
-      // until Eric sets them (outline v0.1 section 9: "3 monster types + 1 boss").
+      cclegacy._RF.push({}, "3d82dML5+dHjq+4ycdFJ95x", "monsters", undefined); // Monsters of floors 1 to 10, one per floor; floor 10 is a boss with two stages. Names, looks, attack sets,
+      // guards, HP and damage are an agent's guesses until Eric sets them (outline v0.1 sections 3.2, 4 and 9).
+      // Timing follows Eric's rule (2026-12-08): hold 0.25 s, strike 0.15 s, then the level's strike gap
+      // (data/combat.ts). Levels are the outline's "monster level = floor x 0.5" rounded up (a guess for floors
+      // 1..10). Any `holdScale`, `strikeScale` or `gapScale` other than 1 deviates from Eric's times: marked
+      // "deviation" below, for him to rule on. How to add a monster: docs/components/monsters/USE.md.
+      var STRAIGHT = ['N', 'E', 'S', 'W'];
+      var DIAGONAL = ['NE', 'SE', 'SW', 'NW'];
+      var ALL = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+      /** A stage with the quiet defaults (no riposte, no reading, fixed rhythm); each monster overrides. */
+      function stage(s) {
+        return _extends({
+          name: '',
+          fromHpShare: 1,
+          guardMove: 'random',
+          guardChangeChance: 0.5,
+          gapScale: 1,
+          gapJitter: 0,
+          readsRepeats: 0,
+          riposteChance: 0,
+          riposte: null,
+          staggerScale: 1,
+          introMs: 0
+        }, s);
+      }
+      var g = function g() {
+        for (var _len = arguments.length, sets = new Array(_len), _key = 0; _key < _len; _key++) {
+          sets[_key] = arguments[_key];
+        }
+        return sets;
+      };
       var MONSTERS = exports('MONSTERS', {
         mossRat: {
           id: 'mossRat',
           name: 'Moss Rat',
-          maxHp: 60,
-          damage: 8,
-          windupMs: 700,
-          recoverMs: 400,
-          thinkMinMs: 500,
-          thinkMaxMs: 1100,
-          attackChance: 0.65,
-          attackDirs: ['W', 'E', 'N', 'S'],
-          guardSets: [['W'], ['E'], ['N'], ['S']]
+          floor: 1,
+          level: 1,
+          description: ['Bites from the four straight sides only (up, down, left, right), one bite at a time.', 'It guards one side and turns that guard clockwise around itself: strike the side it just left.'],
+          looks: {
+            shape: 'rat',
+            color: [110, 140, 80]
+          },
+          maxHp: 360,
+          stages: [stage({
+            attacks: [{
+              id: 'bite',
+              name: 'Bite',
+              weight: 1,
+              dirs: STRAIGHT,
+              damage: 10,
+              kind: 'normal'
+            }],
+            guardSets: g(['W'], ['N'], ['E'], ['S']),
+            guardMove: 'cycle',
+            guardChangeChance: 0.6
+          })]
+        },
+        caveBat: {
+          id: 'caveBat',
+          name: 'Cave Bat',
+          floor: 2,
+          level: 1,
+          description: ['Swoops from the corners, often twice: the second swoop always comes from the opposite corner.', 'Its rhythm is uneven. It covers its top or its bottom, never its middle: stab it.'],
+          looks: {
+            shape: 'bat',
+            color: [95, 80, 120]
+          },
+          maxHp: 330,
+          stages: [stage({
+            attacks: [{
+              id: 'swoop',
+              name: 'Swoop',
+              weight: 3,
+              dirs: DIAGONAL,
+              damage: 11,
+              kind: 'normal'
+            }, {
+              id: 'crossA',
+              name: 'Double swoop',
+              weight: 1,
+              dirs: ['NE'],
+              damage: 11,
+              kind: 'normal',
+              then: 'crossA2'
+            }, {
+              id: 'crossA2',
+              name: 'Double swoop (back)',
+              weight: 0,
+              dirs: ['SW'],
+              damage: 11,
+              kind: 'normal'
+            }, {
+              id: 'crossB',
+              name: 'Double swoop',
+              weight: 1,
+              dirs: ['NW'],
+              damage: 11,
+              kind: 'normal',
+              then: 'crossB2'
+            }, {
+              id: 'crossB2',
+              name: 'Double swoop (back)',
+              weight: 0,
+              dirs: ['SE'],
+              damage: 11,
+              kind: 'normal'
+            }],
+            guardSets: g(['N', 'NE', 'NW'], ['S', 'SE', 'SW']),
+            guardChangeChance: 0.5,
+            gapJitter: 0.6
+          })]
         },
         caveGoblin: {
           id: 'caveGoblin',
           name: 'Cave Goblin',
-          maxHp: 100,
-          damage: 12,
-          windupMs: 900,
-          recoverMs: 500,
-          thinkMinMs: 600,
-          thinkMaxMs: 1400,
-          attackChance: 0.55,
-          attackDirs: ['NW', 'NE', 'W', 'E', 'SW', 'SE'],
-          guardSets: [['W', 'NW'], ['E', 'NE'], ['N', 'C'], ['S', 'SW']]
+          floor: 3,
+          level: 2,
+          description: ['Cuts from the sides and likes to feint: when its pose jumps from left to right (or back), the cut comes from the new side.', 'Hitting its shield makes it bash back at once. Hit where its shield is not.'],
+          looks: {
+            shape: 'goblin',
+            color: [80, 160, 90]
+          },
+          maxHp: 430,
+          stages: [stage({
+            attacks: [{
+              id: 'cut',
+              name: 'Cut',
+              weight: 2,
+              dirs: ['W', 'E', 'NW', 'NE'],
+              damage: 12,
+              kind: 'normal'
+            }, {
+              id: 'trickCut',
+              name: 'Trick cut',
+              weight: 2,
+              dirs: ['W', 'E'],
+              damage: 12,
+              kind: 'normal',
+              feintChance: 0.6
+            }, {
+              id: 'shieldBash',
+              name: 'Shield bash',
+              weight: 0,
+              dirs: ['N', 'S'],
+              damage: 9,
+              kind: 'normal'
+            }],
+            guardSets: g(['W', 'NW'], ['E', 'NE'], ['N', 'C'], ['S', 'SW']),
+            guardChangeChance: 0.5,
+            riposteChance: 0.6,
+            riposte: 'shieldBash'
+          })]
+        },
+        sporeToad: {
+          id: 'sporeToad',
+          name: 'Spore Toad',
+          floor: 4,
+          level: 2,
+          description: ['Its belly slam is heavy: a plain block costs a lot of stamina, so parry or dodge it.', 'It spits spores low (purple): that cannot be blocked, only dodged.', 'Its belly (the centre) is always covered: slash its sides.'],
+          looks: {
+            shape: 'toad',
+            color: [150, 130, 70]
+          },
+          maxHp: 410,
+          stages: [stage({
+            attacks: [
+            // deviation: the slam holds its pose twice as long (0.5 s), because it is the heavy attack.
+            {
+              id: 'slam',
+              name: 'Belly slam',
+              weight: 3,
+              dirs: ['N', 'NW', 'NE'],
+              damage: 8,
+              kind: 'normal',
+              holdScale: 2,
+              blockCostScale: 1.5
+            }, {
+              id: 'spit',
+              name: 'Spore spit',
+              weight: 1,
+              dirs: ['S', 'SW', 'SE'],
+              damage: 6,
+              kind: 'unblockable'
+            }],
+            guardSets: g(['C', 'N'], ['C', 'S'], ['C', 'W', 'E']),
+            guardChangeChance: 0.4,
+            readsRepeats: 3
+          })]
+        },
+        tunnelSpider: {
+          id: 'tunnelSpider',
+          name: 'Tunnel Spider',
+          floor: 5,
+          level: 3,
+          description: ['Bites in strings of three from any side, quickly one after another; keep your eyes on the next flash.', 'Shoots web from above (purple): dodge it.', 'It covers either its four straight sides or its four corners and swaps every time: strike the other kind.'],
+          looks: {
+            shape: 'spider',
+            color: [70, 60, 60]
+          },
+          maxHp: 400,
+          stages: [stage({
+            attacks: [{
+              id: 'bite',
+              name: 'Bite',
+              weight: 2,
+              dirs: ALL,
+              damage: 10,
+              kind: 'normal'
+            }, {
+              id: 'triple1',
+              name: 'Triple bite',
+              weight: 2,
+              dirs: ALL,
+              damage: 7,
+              kind: 'normal',
+              then: 'triple2'
+            }, {
+              id: 'triple2',
+              name: 'Triple bite',
+              weight: 0,
+              dirs: ALL,
+              damage: 7,
+              kind: 'normal',
+              then: 'triple3'
+            }, {
+              id: 'triple3',
+              name: 'Triple bite',
+              weight: 0,
+              dirs: ALL,
+              damage: 7,
+              kind: 'normal'
+            }, {
+              id: 'web',
+              name: 'Web',
+              weight: 1,
+              dirs: ['N', 'NE', 'NW'],
+              damage: 12,
+              kind: 'unblockable'
+            }],
+            guardSets: g(['NE', 'SE', 'SW', 'NW'], ['N', 'E', 'S', 'W']),
+            guardMove: 'cycle',
+            guardChangeChance: 0.7
+          })]
         },
         stoneGolem: {
           id: 'stoneGolem',
           name: 'Stone Golem',
-          maxHp: 180,
-          damage: 20,
-          windupMs: 1300,
-          recoverMs: 800,
-          thinkMinMs: 900,
-          thinkMaxMs: 1800,
-          attackChance: 0.45,
-          attackDirs: ['N', 'NW', 'NE'],
-          guardSets: [['N', 'C', 'S'], ['W', 'NW', 'SW'], ['E', 'NE', 'SE']]
+          floor: 6,
+          level: 3,
+          description: ['Slow, heavy punches from above; blocking them costs double stamina. Its guard is wide: three sides and the centre.', 'When it raises both arms (purple, a long pose) it drops its whole guard: hit it, then dodge the slam, which cannot be blocked.'],
+          looks: {
+            shape: 'golem',
+            color: [130, 125, 120]
+          },
+          maxHp: 380,
+          stages: [stage({
+            attacks: [{
+              id: 'punch',
+              name: 'Punch',
+              weight: 3,
+              dirs: ['N', 'NW', 'NE'],
+              damage: 8,
+              kind: 'normal',
+              blockCostScale: 2
+            },
+            // deviation: the slam holds 2.5x Eric's pose (0.625 s): the opening the player is meant to use.
+            {
+              id: 'slam',
+              name: 'Ground slam',
+              weight: 1,
+              dirs: ['N', 'S'],
+              damage: 12,
+              kind: 'unblockable',
+              holdScale: 2.5,
+              guardDuring: []
+            }],
+            guardSets: g(['N', 'NE', 'NW', 'C'], ['W', 'NW', 'SW', 'C'], ['E', 'NE', 'SE', 'C']),
+            guardChangeChance: 0.4,
+            staggerScale: 0.8
+          })]
+        },
+        hollowKnight: {
+          id: 'hollowKnight',
+          name: 'Hollow Knight',
+          floor: 7,
+          level: 4,
+          description: ['A trained swordsman: its guard covers a quarter of its body and turns clockwise; the side opposite its guard is always open.', 'Hit the same side twice and it covers it; hit its guard and it answers with a quick pommel strike.', 'Cuts from any side, sometimes feints, and cuts twice left-right.'],
+          looks: {
+            shape: 'knight',
+            color: [120, 130, 150]
+          },
+          maxHp: 460,
+          stages: [stage({
+            attacks: [{
+              id: 'cut',
+              name: 'Cut',
+              weight: 3,
+              dirs: ALL,
+              damage: 13,
+              kind: 'normal',
+              feintChance: 0.15
+            }, {
+              id: 'twinCut',
+              name: 'Twin cut',
+              weight: 2,
+              dirs: ['W'],
+              damage: 11,
+              kind: 'normal',
+              then: 'twinCut2'
+            }, {
+              id: 'twinCut2',
+              name: 'Twin cut',
+              weight: 0,
+              dirs: ['E'],
+              damage: 11,
+              kind: 'normal'
+            }, {
+              id: 'pommel',
+              name: 'Pommel strike',
+              weight: 0,
+              dirs: ['N'],
+              damage: 9,
+              kind: 'normal'
+            }],
+            guardSets: g(['NW', 'N', 'NE', 'C'], ['NE', 'E', 'SE', 'C'], ['SE', 'S', 'SW', 'C'], ['SW', 'W', 'NW', 'C']),
+            guardMove: 'cycle',
+            guardChangeChance: 0.8,
+            readsRepeats: 2,
+            riposteChance: 0.6,
+            riposte: 'pommel'
+          })]
+        },
+        deepSerpent: {
+          id: 'deepSerpent',
+          name: 'Deep Serpent',
+          floor: 8,
+          level: 4,
+          description: ['Lunges low from below and feints often.', 'Its coil from the side (gold-white) can only be parried: a plain block is crushed and a dodge does not get away. Wait for the strike, then hold.', 'It keeps its head (top) covered; its low body is always open.'],
+          looks: {
+            shape: 'serpent',
+            color: [60, 120, 130]
+          },
+          maxHp: 320,
+          stages: [stage({
+            attacks: [{
+              id: 'lunge',
+              name: 'Lunge',
+              weight: 3,
+              dirs: ['S', 'SW', 'SE'],
+              damage: 36,
+              kind: 'normal',
+              feintChance: 0.2
+            },
+            // deviation: the coil holds 1.6x Eric's pose (0.4 s) so a parry is learnable.
+            {
+              id: 'coil',
+              name: 'Coil',
+              weight: 1,
+              dirs: ['W', 'E'],
+              damage: 14,
+              kind: 'parryOnly',
+              holdScale: 1.6
+            }],
+            guardSets: g(['N', 'NE', 'NW'], ['N', 'C', 'NE'], ['N', 'C', 'NW']),
+            guardChangeChance: 0.5,
+            readsRepeats: 3
+          })]
+        },
+        abyssWraith: {
+          id: 'abyssWraith',
+          name: 'Abyss Wraith',
+          floor: 9,
+          level: 5,
+          description: ['Most of its claws are feints: wait for the second pose. Its void grasp (purple) cannot be blocked: dodge.', 'It covers all but two sides and moves its guard almost every breath; it covers a side you hit twice.', 'A parried wraith stays stunned almost twice as long: parrying is the way to beat it.'],
+          looks: {
+            shape: 'wraith',
+            color: [140, 120, 190]
+          },
+          maxHp: 440,
+          stages: [stage({
+            attacks: [{
+              id: 'claw',
+              name: 'Claw',
+              weight: 4,
+              dirs: ALL,
+              damage: 24,
+              kind: 'normal',
+              feintChance: 0.6
+            }, {
+              id: 'grasp',
+              name: 'Void grasp',
+              weight: 2,
+              dirs: ALL,
+              damage: 29,
+              kind: 'unblockable'
+            }],
+            guardSets: g(['N', 'NE', 'E', 'SE', 'S', 'SW', 'C'], ['NE', 'E', 'SE', 'S', 'SW', 'W', 'C'], ['SE', 'S', 'SW', 'W', 'NW', 'N', 'C'], ['SW', 'W', 'NW', 'N', 'NE', 'E', 'C']),
+            guardChangeChance: 0.9,
+            readsRepeats: 2,
+            staggerScale: 1.8
+          })]
+        },
+        mossgateWarden: {
+          id: 'mossgateWarden',
+          name: 'Mossgate Warden',
+          floor: 10,
+          level: 5,
+          description: ['Boss of the first ten floors. First stage: halberd sweeps from the sides (some feinted), a thrust from above that can only be parried (gold-white), and a pommel answer when you hit its guard, which turns clockwise.', 'At half health it enrages: faster, strings of three blows, a ground quake from below (purple: dodge) and a guard that jumps and covers what you repeat.', 'Save stamina for the second stage and parry the thrust: it opens the Warden for a long counter.'],
+          looks: {
+            shape: 'warden',
+            color: [90, 110, 70]
+          },
+          maxHp: 1250,
+          stages: [stage({
+            name: 'Warden',
+            attacks: [{
+              id: 'sweep',
+              name: 'Halberd sweep',
+              weight: 3,
+              dirs: ['W', 'E', 'SW', 'SE'],
+              damage: 45,
+              kind: 'normal',
+              feintChance: 0.3
+            },
+            // deviation: the thrust holds 1.6x Eric's pose (0.4 s) so a parry is learnable.
+            {
+              id: 'thrust',
+              name: 'Thrust',
+              weight: 1,
+              dirs: ['N', 'NE', 'NW'],
+              damage: 59,
+              kind: 'parryOnly',
+              holdScale: 1.6
+            }, {
+              id: 'pommel',
+              name: 'Pommel strike',
+              weight: 0,
+              dirs: ['N'],
+              damage: 34,
+              kind: 'normal'
+            }],
+            guardSets: g(['N', 'NE', 'NW', 'C'], ['E', 'NE', 'SE'], ['S', 'SE', 'SW', 'C'], ['W', 'SW', 'NW']),
+            guardMove: 'cycle',
+            guardChangeChance: 0.6,
+            readsRepeats: 3,
+            riposteChance: 0.5,
+            riposte: 'pommel',
+            staggerScale: 1.3
+          }), stage({
+            name: 'Enraged',
+            fromHpShare: 0.5,
+            attacks: [{
+              id: 'fury1',
+              name: 'Fury',
+              weight: 2,
+              dirs: ALL,
+              damage: 34,
+              kind: 'normal',
+              then: 'fury2'
+            }, {
+              id: 'fury2',
+              name: 'Fury',
+              weight: 0,
+              dirs: ALL,
+              damage: 34,
+              kind: 'normal',
+              then: 'fury3'
+            }, {
+              id: 'fury3',
+              name: 'Fury',
+              weight: 0,
+              dirs: ALL,
+              damage: 44,
+              kind: 'normal'
+            }, {
+              id: 'sweep',
+              name: 'Halberd sweep',
+              weight: 2,
+              dirs: ['W', 'E', 'SW', 'SE'],
+              damage: 49,
+              kind: 'normal',
+              feintChance: 0.5
+            }, {
+              id: 'quake',
+              name: 'Ground quake',
+              weight: 1,
+              dirs: ['S', 'SW', 'SE'],
+              damage: 66,
+              kind: 'unblockable'
+            },
+            // deviation: as in stage one.
+            {
+              id: 'thrust',
+              name: 'Thrust',
+              weight: 1,
+              dirs: ['N', 'NE', 'NW'],
+              damage: 66,
+              kind: 'parryOnly',
+              holdScale: 1.6
+            }, {
+              id: 'pommel',
+              name: 'Pommel strike',
+              weight: 0,
+              dirs: ['N'],
+              damage: 37,
+              kind: 'normal'
+            }],
+            guardSets: g(['N', 'NE', 'NW', 'C', 'E'], ['E', 'NE', 'SE', 'S'], ['S', 'SE', 'SW', 'C', 'W'], ['W', 'SW', 'NW', 'N']),
+            guardMove: 'random',
+            guardChangeChance: 0.7,
+            // deviation: the enraged Warden's gaps are 0.8x its level's gap.
+            gapScale: 0.8,
+            readsRepeats: 2,
+            riposteChance: 0.6,
+            riposte: 'pommel',
+            staggerScale: 1.3,
+            introMs: 1500
+          })]
         }
       });
+
+      /** Monster ids in floor order (floor 1 first). */
+      var MONSTER_ORDER = exports('MONSTER_ORDER', Object.keys(MONSTERS).sort(function (a, b) {
+        return MONSTERS[a].floor - MONSTERS[b].floor;
+      }));
       cclegacy._RF.pop();
     }
   };
@@ -3102,6 +4829,253 @@ System.register("chunks:///_virtual/rng.ts", ['cc'], function (exports) {
       /** One element of a non-empty list. */
       function pick(holder, list) {
         return list[Math.floor(nextRandom(holder) * list.length)];
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/save-slot.ts", ['cc', './save.ts', './storage.ts'], function (exports) {
+  var cclegacy, deserialize, serialize, storage;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      deserialize = module.deserialize;
+      serialize = module.serialize;
+    }, function (module) {
+      storage = module;
+    }],
+    execute: function () {
+      exports({
+        clearSave: clearSave,
+        loadCharacter: loadCharacter,
+        saveCharacter: saveCharacter
+      });
+      cclegacy._RF.push({}, "68fe2J1Rx5LHbbj7ks/jbeR", "save-slot", undefined); // The one character save slot on this device, through platform/storage.ts. Before each save the current
+      var SAVE_KEY = exports('SAVE_KEY', 'karaya.save.v1');
+      var BACKUP_KEY = exports('BACKUP_KEY', 'karaya.save.v1.backup');
+
+      /** Where a load came from: the main slot, the backup (main was bad or missing), or nothing usable. */
+
+      /** Saves the character; the previous save, if it still reads as a good character, becomes the backup. */
+      function saveCharacter(c, store) {
+        if (store === void 0) {
+          store = storage;
+        }
+        var prev = store.get(SAVE_KEY);
+        if (prev !== null && deserialize(prev).ok) store.set(BACKUP_KEY, prev);
+        store.set(SAVE_KEY, serialize(c));
+      }
+
+      /** The saved character, or the backup if the main save is missing or bad, or null. */
+      function loadCharacter(store) {
+        if (store === void 0) {
+          store = storage;
+        }
+        var main = store.get(SAVE_KEY);
+        if (main !== null) {
+          var r = deserialize(main);
+          if (r.ok) return {
+            character: r.value,
+            source: 'main'
+          };
+        }
+        var backup = store.get(BACKUP_KEY);
+        if (backup !== null) {
+          var _r = deserialize(backup);
+          if (_r.ok) return {
+            character: _r.value,
+            source: 'backup'
+          };
+        }
+        return {
+          character: null,
+          source: 'none'
+        };
+      }
+
+      /** Deletes both copies (a new game). */
+      function clearSave(store) {
+        if (store === void 0) {
+          store = storage;
+        }
+        store.remove(SAVE_KEY);
+        store.remove(BACKUP_KEY);
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './combat.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, cleanName, statPointsSpent, statPointsEarned, perkPointsSpent, APPEARANCE_KEYS, xpToNext, PERK_IDS, perkPointsEarned, SAVE_VERSION, GENDERS, RACES, CHARACTER, STAT_IDS, SKILL_UNLOCKS, PERKS;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      cleanName = module.cleanName;
+      statPointsSpent = module.statPointsSpent;
+      statPointsEarned = module.statPointsEarned;
+      perkPointsSpent = module.perkPointsSpent;
+      APPEARANCE_KEYS = module.APPEARANCE_KEYS;
+      xpToNext = module.xpToNext;
+      PERK_IDS = module.PERK_IDS;
+      perkPointsEarned = module.perkPointsEarned;
+    }, function (module) {
+      SAVE_VERSION = module.SAVE_VERSION;
+      GENDERS = module.GENDERS;
+      RACES = module.RACES;
+      CHARACTER = module.CHARACTER;
+      STAT_IDS = module.STAT_IDS;
+      SKILL_UNLOCKS = module.SKILL_UNLOCKS;
+    }, function (module) {
+      PERKS = module.PERKS;
+    }],
+    execute: function () {
+      exports({
+        deserialize: deserialize,
+        serialize: serialize,
+        validateCharacter: validateCharacter
+      });
+      cclegacy._RF.push({}, "11d4eval6VFRZV/xnYUsQ15", "save", undefined);
+
+      /** Longest save string accepted (a real one is well under 1 KB). */
+      var MAX_SAVE_LENGTH = 20000;
+      /** One step per old version: MIGRATIONS[n] turns a version-n character into a version-(n + 1) one. */
+      var MIGRATIONS = {
+        // Version 1 is the first; add `1: (old) => ...` when SAVE_VERSION becomes 2.
+      };
+      function serialize(c) {
+        var file = {
+          v: SAVE_VERSION,
+          character: c
+        };
+        return JSON.stringify(file);
+      }
+      function deserialize(text) {
+        if (typeof text !== 'string') return bad('not a string');
+        if (text.length > MAX_SAVE_LENGTH) return bad('too long');
+        var parsed;
+        try {
+          parsed = JSON.parse(text);
+        } catch (_unused) {
+          return bad('not JSON');
+        }
+        if (!isObject(parsed)) return bad('not an object');
+        var v = parsed.v;
+        if (typeof v !== 'number' || !Number.isInteger(v) || v < 1) return bad('no version');
+        if (v > SAVE_VERSION) return bad('made by a newer game (version ' + v + ')');
+        var data = parsed.character;
+        for (var from = v; from < SAVE_VERSION; from++) {
+          var m = MIGRATIONS[from];
+          if (!m) return bad('no migration from version ' + from);
+          data = m(data);
+        }
+        return validateCharacter(data);
+      }
+
+      /** Checks every field of a current-version character; see the file comment for what is clamped. */
+      function validateCharacter(d) {
+        if (!isObject(d)) return bad('character is not an object');
+        var name = cleanName(d.name);
+        if (name === null) return bad('name');
+        if (typeof d.gender !== 'string' || !GENDERS.includes(d.gender)) return bad('gender');
+        if (typeof d.race !== 'string' || !own(RACES, d.race)) return bad('race');
+        var race = d.race;
+        if (!isObject(d.appearance)) return bad('appearance');
+        var appearance = {};
+        for (var _iterator = _createForOfIteratorHelperLoose(APPEARANCE_KEYS), _step; !(_step = _iterator()).done;) {
+          var _k = _step.value;
+          var n = num(d.appearance[_k]);
+          if (n === null) return bad('appearance.' + _k);
+          appearance[_k] = clampInt(n, 0, CHARACTER.appearanceCounts[_k] - 1);
+        }
+        var levelN = num(d.level);
+        if (levelN === null) return bad('level');
+        var level = clampInt(levelN, 1, CHARACTER.levelCap);
+        var xpN = num(d.xp);
+        if (xpN === null) return bad('xp');
+        var xp = level >= CHARACTER.levelCap ? 0 : clampInt(xpN, 0, xpToNext(level) - 1);
+        var floorN = num(d.highestFloorCleared);
+        if (floorN === null) return bad('highestFloorCleared');
+        var highestFloorCleared = clampInt(floorN, 0, CHARACTER.floorCount);
+        if (!isObject(d.stats)) return bad('stats');
+        var stats = {};
+        for (var _iterator2 = _createForOfIteratorHelperLoose(STAT_IDS), _step2; !(_step2 = _iterator2()).done;) {
+          var s = _step2.value;
+          var _n = num(d.stats[s]);
+          if (_n === null) return bad('stats.' + s);
+          stats[s] = clampInt(_n, CHARACTER.startStat, CHARACTER.startStat + statPointsEarned(level));
+        }
+        if (statPointsSpent(stats) > statPointsEarned(level)) return bad('more stat points spent than earned');
+        if (!isObject(d.perks)) return bad('perks');
+        var perks = {};
+        for (var _iterator3 = _createForOfIteratorHelperLoose(PERK_IDS), _step3; !(_step3 = _iterator3()).done;) {
+          var p = _step3.value;
+          var raw = d.perks[p];
+          var _n2 = raw === undefined ? 0 : num(raw);
+          if (_n2 === null) return bad('perks.' + p);
+          perks[p] = clampInt(_n2, 0, PERKS[p].maxRank);
+        }
+        if (!isObject(d.skills)) return bad('skills');
+        var skills = {};
+        for (var _iterator4 = _createForOfIteratorHelperLoose(SKILL_UNLOCKS), _step4; !(_step4 = _iterator4()).done;) {
+          var u = _step4.value;
+          if (u.level > level) continue; // a skill not unlocked at this level is dropped
+          var _raw = d.skills[u.id];
+          var _n3 = _raw === undefined ? 1 : num(_raw);
+          if (_n3 === null) return bad('skills.' + u.id);
+          skills[u.id] = clampInt(_n3, 1, CHARACTER.skillMaxRank);
+        }
+        var perkEarned = perkPointsEarned(level, highestFloorCleared);
+        if (perkPointsSpent(perks, skills) > perkEarned) return bad('more perk points spent than earned');
+
+        // The unspent points are whatever is left: a hand-edited count cannot add points.
+        if (num(d.statPoints) === null) return bad('statPoints');
+        if (num(d.perkPoints) === null) return bad('perkPoints');
+        var statPoints = statPointsEarned(level) - statPointsSpent(stats);
+        var perkPoints = perkEarned - perkPointsSpent(perks, skills);
+        return {
+          ok: true,
+          value: {
+            name: name,
+            gender: d.gender,
+            race: race,
+            appearance: appearance,
+            level: level,
+            xp: xp,
+            stats: stats,
+            statPoints: statPoints,
+            perkPoints: perkPoints,
+            perks: perks,
+            skills: skills,
+            highestFloorCleared: highestFloorCleared
+          }
+        };
+      }
+      function bad(reason) {
+        return {
+          ok: false,
+          reason: 'bad save: ' + reason
+        };
+      }
+      function isObject(v) {
+        return typeof v === 'object' && v !== null && !Array.isArray(v);
+      }
+      function own(o, k) {
+        return Object.prototype.hasOwnProperty.call(o, k);
+      }
+
+      /** A finite number, or null (strings, NaN, Infinity, missing are not numbers). */
+      function num(v) {
+        return typeof v === 'number' && Number.isFinite(v) ? v : null;
+      }
+      function clampInt(n, min, max) {
+        var i = Math.floor(n);
+        return i < min ? min : i > max ? max : i;
       }
       cclegacy._RF.pop();
     }
@@ -3158,7 +5132,8 @@ System.register("chunks:///_virtual/skills.ts", ['cc'], function (exports) {
           attack: 'stab',
           hits: 3,
           // outline: "3 fast stabs"
-          damageMult: 1,
+          damageMult: 0.6,
+          // agent (balance pass): with Eric's strike gap, full-damage stabs made stab spam the best play
           damageMultPerRank: 0,
           critBonus: 0.25,
           // agent: "high crit"
@@ -3272,6 +5247,150 @@ System.register("chunks:///_virtual/storage.ts", ['cc'], function (exports) {
           // nothing to do
         }
       }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/targets.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "629dcTFYmdEaJBcb80PL0RI", "targets", undefined); // Balance targets: the win share each bot profile should reach per monster, and how long an average
+      // player's fight should last. ALL are guesses (EricGame session's brief of 2026-12-08, in-between floors
+      // filled in by an agent), not Eric's words. They assume a FRESH LEVEL-1 CHARACTER WITH NO UPGRADES (all three
+      // MVP skills at rank 1, no perks); leveling (a later item) will shift them. Measured at the game's default
+      // speed (BALANCE_SPEED, the fight page's default 0.5x): the bots' human times are real time, so at 0.5x they
+      // are half as long in fight time. Checked by tests/balance-targets.test.ts and tools/balance.ts.
+      /** Game speed the targets are measured at (the fight page's default, pages/fight/config.ts FIGHT_SPEED). */
+      var BALANCE_SPEED = exports('BALANCE_SPEED', 0.5);
+
+      /** Tolerances the balance test allows around each range (reduced fight count, any seed). */
+      var TARGET_TOLERANCE = exports('TARGET_TOLERANCE', {
+        winShare: 0.12,
+        lengthMs: 8000
+      });
+      var WIN_TARGETS = exports('WIN_TARGETS', {
+        // floor 1: beginner about 90 %+ (brief)
+        mossRat: {
+          win: {
+            beginner: [0.9, 1],
+            average: [0.97, 1],
+            expert: [0.99, 1]
+          },
+          length: {
+            profile: 'average',
+            ms: [20000, 40000]
+          }
+        },
+        // floors 2-3: in between (agent)
+        caveBat: {
+          win: {
+            beginner: [0.8, 0.97],
+            average: [0.95, 1],
+            expert: [0.99, 1]
+          },
+          length: {
+            profile: 'average',
+            ms: [20000, 40000]
+          }
+        },
+        caveGoblin: {
+          win: {
+            beginner: [0.7, 0.9],
+            average: [0.92, 1],
+            expert: [0.98, 1]
+          },
+          length: {
+            profile: 'average',
+            ms: [20000, 40000]
+          }
+        },
+        // floors 4-6: beginner about 50-70 %, average 85 %+ (brief)
+        sporeToad: {
+          win: {
+            beginner: [0.5, 0.7],
+            average: [0.85, 1],
+            expert: [0.97, 1]
+          },
+          length: {
+            profile: 'average',
+            ms: [20000, 40000]
+          }
+        },
+        tunnelSpider: {
+          win: {
+            beginner: [0.5, 0.7],
+            average: [0.85, 1],
+            expert: [0.97, 1]
+          },
+          length: {
+            profile: 'average',
+            ms: [20000, 40000]
+          }
+        },
+        stoneGolem: {
+          win: {
+            beginner: [0.5, 0.7],
+            average: [0.85, 1],
+            expert: [0.95, 1]
+          },
+          length: {
+            profile: 'average',
+            ms: [20000, 40000]
+          }
+        },
+        // floors 7-8: in between (agent)
+        hollowKnight: {
+          win: {
+            beginner: [0.3, 0.5],
+            average: [0.7, 0.85],
+            expert: [0.93, 1]
+          },
+          length: {
+            profile: 'average',
+            ms: [20000, 40000]
+          }
+        },
+        deepSerpent: {
+          win: {
+            beginner: [0.25, 0.45],
+            average: [0.6, 0.75],
+            expert: [0.92, 1]
+          },
+          length: {
+            profile: 'average',
+            ms: [20000, 40000]
+          }
+        },
+        // floor 9: beginner under 25 %, average about 50-60 %, expert 90 %+ (brief)
+        abyssWraith: {
+          win: {
+            beginner: [0, 0.25],
+            average: [0.5, 0.6],
+            expert: [0.9, 1]
+          },
+          length: {
+            profile: 'average',
+            ms: [20000, 40000]
+          }
+        },
+        // floor 10 boss: average under 35 %, expert about 60-75 % (brief); fight 60-90 s
+        mossgateWarden: {
+          win: {
+            beginner: [0, 0.1],
+            average: [0, 0.35],
+            expert: [0.6, 0.75]
+          },
+          length: {
+            profile: 'expert',
+            ms: [60000, 90000]
+          }
+        }
+      });
       cclegacy._RF.pop();
     }
   };
@@ -3627,6 +5746,10 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         return {
           gameSpeed: FIGHT_SPEED["default"],
           monsterWindupScale: DEFAULT_TUNING.monsterWindupScale,
+          monsterHoldMs: DEFAULT_TUNING.monsterHoldMs,
+          monsterStrikeMs: DEFAULT_TUNING.monsterStrikeMs,
+          monsterGapScale: DEFAULT_TUNING.monsterGapScale,
+          playerStrikeGapMs: DEFAULT_TUNING.playerStrikeGapMs,
           parryWindowMs: DEFAULT_TUNING.parryWindowMs,
           blockStaminaCost: DEFAULT_TUNING.blockStaminaCost,
           playerDamageScale: DEFAULT_TUNING.playerDamageScale,
@@ -3688,6 +5811,10 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
       function coreTuning(values) {
         return {
           monsterWindupScale: values.monsterWindupScale,
+          monsterHoldMs: values.monsterHoldMs,
+          monsterStrikeMs: values.monsterStrikeMs,
+          monsterGapScale: values.monsterGapScale,
+          playerStrikeGapMs: values.playerStrikeGapMs,
           parryWindowMs: values.parryWindowMs,
           blockStaminaCost: values.blockStaminaCost,
           playerDamageScale: values.playerDamageScale,
@@ -3740,13 +5867,15 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
 });
 
 System.register("chunks:///_virtual/tuning.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat.ts'], function (exports) {
-  var _extends, cclegacy, COMBAT;
+  var _extends, cclegacy, MONSTER_TIMING, PLAYER_TIMING, COMBAT;
   return {
     setters: [function (module) {
       _extends = module.extends;
     }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
+      MONSTER_TIMING = module.MONSTER_TIMING;
+      PLAYER_TIMING = module.PLAYER_TIMING;
       COMBAT = module.COMBAT;
     }],
     execute: function () {
@@ -3754,6 +5883,10 @@ System.register("chunks:///_virtual/tuning.ts", ['./rollupPluginModLoBabelHelper
       cclegacy._RF.push({}, "cff69GEg5xEToXBeisEy0Rj", "tuning", undefined); // Default feel numbers of a fight: exactly today's values from data/combat.ts (scales are 1). The tune
       var DEFAULT_TUNING = exports('DEFAULT_TUNING', Object.freeze({
         monsterWindupScale: 1,
+        monsterHoldMs: MONSTER_TIMING.holdMs,
+        monsterStrikeMs: MONSTER_TIMING.strikeMs,
+        monsterGapScale: 1,
+        playerStrikeGapMs: PLAYER_TIMING.strikeGapMs,
         parryWindowMs: COMBAT.parryWindowMs,
         blockStaminaCost: COMBAT.staminaCost.blockPerHit,
         playerDamageScale: 1,
@@ -3791,6 +5924,17 @@ System.register("chunks:///_virtual/types.ts", ['cc'], function () {
       /** A combat input: one of the 8 directions or the centre ('C' = stab). */
       /** What the page sends. Block is held: blockStart when the finger goes down, blockStop when it lifts. */
       // ---- data shapes (values live in data/*.ts) ----
+      /**
+       * How a monster attack may be answered. 'normal': block, parry or dodge. 'unblockable': only a dodge avoids
+       * it (a held block does nothing, a parry is impossible). 'parryOnly': only a parry stops it (a plain block
+       * is broken, a dodge does not get far enough).
+       */
+      /**
+       * One monster attack. Timing (Eric, 2026-12-08): the monster holds the pose (the tell) for the hold time,
+       * then strikes (the strike time); the hit lands at the end of the strike. Hold and strike are the fight's
+       * tuning values (data/combat.ts MONSTER_TIMING) x this attack's scales.
+       */
+      /** How the monster fights in one stage (a boss has two; others one). */
       /**
        * Feel numbers a fight is created with (values in data/tuning.ts; the tune panel changes them). They are
        * copied into FightState.tuning, so replay = seed + tuning + commands. Defaults reproduce the data files.
