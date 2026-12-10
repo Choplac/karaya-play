@@ -4156,6 +4156,13 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- The same knight everywhere (Eric, R-20261210-0653) ----
+      {
+        build: 58,
+        date: '2026-12-10 07:02',
+        text: 'Test version: the same 3D knight in your gear everywhere: character creation (drag to turn him), your town portrait, Character & Gear and fights. A new character starts in the full knight set.',
+        zh: '测试版：你的骑士到处都是同一个样子：创建角色时就是穿着装备的 3D 骑士（拖动可转身），城镇里的头像、角色与装备、战斗里也是他。新角色一开始就穿着整套骑士装备。'
+      },
       // ---- The character and equipment screen (Eric, R-20261209-2036) ----
       {
         build: 57,
@@ -10058,8 +10065,8 @@ System.register("chunks:///_virtual/config2.ts", ['./rollupPluginModLoBabelHelpe
   };
 });
 
-System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, cclegacy, APPEARANCE_KEYS, createCharacter, GENDERS, RACE_IDS, CHARACTER, t, raceName, racePerk, raceWeakness, raceStyle;
+System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './character2.ts', './i18n.ts', './names.ts', './town.ts', './chibi-knight.ts', './outfit-model.ts'], function (exports) {
+  var _extends, cclegacy, APPEARANCE_KEYS, createCharacter, GENDERS, RACE_IDS, CHARACTER, t, raceName, racePerk, raceWeakness, raceStyle, giveSamplePieces, outfitOf, samplesDue;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -10079,11 +10086,18 @@ System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabel
       racePerk = module.racePerk;
       raceWeakness = module.raceWeakness;
       raceStyle = module.raceStyle;
+    }, function (module) {
+      giveSamplePieces = module.giveSamplePieces;
+    }, function (module) {
+      outfitOf = module.outfitOf;
+    }, function (module) {
+      samplesDue = module.samplesDue;
     }],
     execute: function () {
       exports({
         appearanceText: appearanceText,
         checkDraft: checkDraft,
+        createdOutfit: createdOutfit,
         cycleAppearance: cycleAppearance,
         defaultDraft: defaultDraft,
         raceButtonAt: raceButtonAt,
@@ -10192,6 +10206,23 @@ System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabel
         };
       }
 
+      /**
+       * What the new character wears (build 58, Eric R-20261210-0653: the creation page shows the same knight as the game):
+       * a new character's gear and, under the test version's rules, the sample pieces the flow gives it the moment it is
+       * created (flow.ts create; core/town.ts giveSamplePieces), so the knight here is the one he plays. Gear does not depend
+       * on name, race, gender or looks.
+       */
+      function createdOutfit(rules) {
+        var r = checkDraft(defaultDraft());
+        if (!r.ok) return outfitOf(null);
+        var c = r.character;
+        if (samplesDue(c, rules)) {
+          var g = giveSamplePieces(c);
+          if (g.ok) c = g.value;
+        }
+        return outfitOf(c.inventory.equipped);
+      }
+
       /** The creation page's layout (design px, centre origin; agent's). Every pressable thing is 88 px or more in its
        * smaller side (build 30): the name box, gender and race buttons, the appearance arrows, Enter and Back. The card
        * (style, perk, weakness) sits under the races; each appearance row has its name over its value, between its
@@ -10227,6 +10258,15 @@ System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabel
         partLabelFont: 22,
         partValueDy: -14,
         messageY: -365,
+        /** The figure's panel (the drawn figure in its middle at figureScale; in the test version the 3D knight fills it and
+         * a drag across it turns him, build 58). Clear of the appearance rows and the message. */
+        figure: {
+          x: -210,
+          y: -175,
+          w: 300,
+          h: 330
+        },
+        figureScale: 0.85,
         enterY: -450,
         enterW: 480,
         enterH: 100,
@@ -10250,14 +10290,16 @@ System.register("chunks:///_virtual/create-model.ts", ['./rollupPluginModLoBabel
   };
 });
 
-System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './i18n.ts', './names.ts', './portrait.ts', './ui-page.ts', './create-model.ts'], function (exports) {
-  var _inheritsLoose, _createClass, cclegacy, Label, UITransform, Node, Layers, EditBox, HorizontalTextAlignment, VerticalTextAlignment, GENDERS, CHARACTER, t, genderName, raceName, drawPortrait, UI, rgba, UiPage, withName, withGender, selectableRaces, withRace, raceCard, APPEARANCE_PARTS, cycleAppearance, appearanceText, CREATE_LAYOUT, checkDraft, defaultDraft, raceButtonAt;
+System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character2.ts', './i18n.ts', './names.ts', './rules.ts', './hit.ts', './player-figure.ts', './player-figure-model.ts', './ui-page.ts', './upright-cover.ts', './outfit-config.ts', './outfit-drag.ts', './create-model.ts'], function (exports) {
+  var _inheritsLoose, _createClass, cclegacy, input, Input, Label, UITransform, Node, Layers, EditBox, HorizontalTextAlignment, VerticalTextAlignment, GENDERS, CHARACTER, t, genderName, raceName, rulesSetting, inside, PlayerFigure, menuFigureFor, UI, rgba, UiPage, uprightShown, OUTFIT_TURNTABLE, gestureDown, gestureMove, gestureUp, gestureCancel, createGesture, withName, createdOutfit, CREATE_LAYOUT, withGender, selectableRaces, withRace, raceCard, APPEARANCE_PARTS, cycleAppearance, appearanceText, checkDraft, defaultDraft, raceButtonAt;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
       _createClass = module.createClass;
     }, function (module) {
       cclegacy = module.cclegacy;
+      input = module.input;
+      Input = module.Input;
       Label = module.Label;
       UITransform = module.UITransform;
       Node = module.Node;
@@ -10274,13 +10316,31 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
       genderName = module.genderName;
       raceName = module.raceName;
     }, function (module) {
-      drawPortrait = module.drawPortrait;
+      rulesSetting = module.rulesSetting;
+    }, function (module) {
+      inside = module.inside;
+    }, function (module) {
+      PlayerFigure = module.PlayerFigure;
+    }, function (module) {
+      menuFigureFor = module.menuFigureFor;
     }, function (module) {
       UI = module.UI;
       rgba = module.rgba;
       UiPage = module.UiPage;
     }, function (module) {
+      uprightShown = module.uprightShown;
+    }, function (module) {
+      OUTFIT_TURNTABLE = module.OUTFIT_TURNTABLE;
+    }, function (module) {
+      gestureDown = module.gestureDown;
+      gestureMove = module.gestureMove;
+      gestureUp = module.gestureUp;
+      gestureCancel = module.gestureCancel;
+      createGesture = module.createGesture;
+    }, function (module) {
       withName = module.withName;
+      createdOutfit = module.createdOutfit;
+      CREATE_LAYOUT = module.CREATE_LAYOUT;
       withGender = module.withGender;
       selectableRaces = module.selectableRaces;
       withRace = module.withRace;
@@ -10288,7 +10348,6 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
       APPEARANCE_PARTS = module.APPEARANCE_PARTS;
       cycleAppearance = module.cycleAppearance;
       appearanceText = module.appearanceText;
-      CREATE_LAYOUT = module.CREATE_LAYOUT;
       checkDraft = module.checkDraft;
       defaultDraft = module.defaultDraft;
       raceButtonAt = module.raceButtonAt;
@@ -10303,6 +10362,10 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
           _this.draft = defaultDraft();
           _this.message = '';
           _this.nameBox = null;
+          /** The figure: the test version's knight (turned by a drag across his panel, the character screen's gesture) or the
+           * drawn one. */
+          _this.figure = new PlayerFigure(menuFigureFor(rulesSetting()), CREATE_LAYOUT.figure, 'full', OUTFIT_TURNTABLE.startYawDeg);
+          _this.turn = createGesture(OUTFIT_TURNTABLE.startYawDeg);
           _this.on = on;
           return _this;
         }
@@ -10314,6 +10377,51 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
           this.draft = withName(this.draft, name);
           this.message = '';
           this.refresh();
+        }
+        /** Debug handle: the figure (its knight: outfit, angle). */;
+        _proto.enter = function enter(root) {
+          _UiPage.prototype.enter.call(this, root);
+          this.figure.mount(root, this.content, createdOutfit(rulesSetting()));
+          if (!this.figure.showsKnight) return;
+          input.on(Input.EventType.TOUCH_START, this.turnStart, this);
+          input.on(Input.EventType.TOUCH_MOVE, this.turnMove, this);
+          input.on(Input.EventType.TOUCH_END, this.turnEnd, this);
+          input.on(Input.EventType.TOUCH_CANCEL, this.turnCancel, this);
+        };
+        _proto.exit = function exit() {
+          _UiPage.prototype.exit.call(this);
+          input.off(Input.EventType.TOUCH_START, this.turnStart, this);
+          input.off(Input.EventType.TOUCH_MOVE, this.turnMove, this);
+          input.off(Input.EventType.TOUCH_END, this.turnEnd, this);
+          input.off(Input.EventType.TOUCH_CANCEL, this.turnCancel, this);
+          this.figure.destroy();
+        }
+
+        // A drag that starts on the knight's panel turns him (one finger; the buttons are UiPage's, none is on the panel).
+        ;
+
+        _proto.turnStart = function turnStart(e) {
+          if (uprightShown() || this.news.isOpen) return;
+          var p = e.getUILocation(),
+            x = p.x - UI.halfW,
+            y = p.y - UI.halfH;
+          if (inside(CREATE_LAYOUT.figure, x, y)) gestureDown(this.turn, e.getID() || 0, x, y, {
+            kind: 'knight'
+          });
+        };
+        _proto.turnMove = function turnMove(e) {
+          if (this.turn.mode !== 'turn') return;
+          var p = e.getUILocation();
+          gestureMove(this.turn, e.getID() || 0, p.x - UI.halfW, p.y - UI.halfH);
+          this.figure.setYaw(this.turn.yawDeg);
+        };
+        _proto.turnEnd = function turnEnd(e) {
+          var p = e.getUILocation();
+          gestureUp(this.turn, e.getID() || 0, p.x - UI.halfW, p.y - UI.halfH);
+          this.figure.setYaw(this.turn.yawDeg);
+        };
+        _proto.turnCancel = function turnCancel() {
+          gestureCancel(this.turn);
         };
         _proto.build = function build() {
           var _this2 = this;
@@ -10392,10 +10500,11 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
           g.roundRect(-L.nameBoxW / 2, L.nameY - L.nameBoxH / 2, L.nameBoxW, L.nameBoxH, 12);
           g.fill();
           g.stroke();
+          var F = L.figure;
           g.fillColor = UI.panel;
-          g.roundRect(-360, -340, 300, 330, 16);
+          g.roundRect(F.x - F.w / 2, F.y - F.h / 2, F.w, F.h, 16);
           g.fill();
-          drawPortrait(g, -210, -170, 0.85, this.draft.race, this.draft.gender, this.draft.appearance);
+          this.figure.draw(g, F.x, F.y + 5, L.figureScale, this.draft);
         };
         _proto.makeNameBox = function makeNameBox() {
           var _this3 = this;
@@ -10457,6 +10566,11 @@ System.register("chunks:///_virtual/create-page.ts", ['./rollupPluginModLoBabelH
           key: "state",
           get: function get() {
             return this.draft;
+          }
+        }, {
+          key: "player",
+          get: function get() {
+            return this.figure;
           }
         }]);
         return CreatePage;
@@ -12072,8 +12186,8 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './fight-sounds.ts', './impact-hold.ts', './gestures.ts', './lines-view.ts', './tune-store.ts', './guide-arrow.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './chibi-knight.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, impactScale, planImpacts, freezeYields, breaksFreeze, testNumberStyle, testHitOf, numberPopScale, ImpactQueue, Gestures, dirVector, LinesView, knightStyleSetting, setTuneValue, tuneValues, guideLinesSetting, monsterAnimsSetting, perfectGuardSetting, thirdStrikeSetting, impactStrengthSetting, guideLinesFor, MonsterView, PlayerView, playerViewFor, Player3DView, outfitOf, guardPoint, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, fightHintText, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
+System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './fight-sounds.ts', './impact-hold.ts', './gestures.ts', './lines-view.ts', './tune-store.ts', './guide-arrow.ts', './monster-view.ts', './player-3d-view.ts', './chibi-knight.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, impactScale, planImpacts, freezeYields, breaksFreeze, testNumberStyle, testHitOf, numberPopScale, ImpactQueue, Gestures, dirVector, LinesView, knightStyleSetting, setTuneValue, tuneValues, guideLinesSetting, monsterAnimsSetting, perfectGuardSetting, thirdStrikeSetting, impactStrengthSetting, guideLinesFor, MonsterView, playerViewFor, Player3DView, outfitOf, guardPoint, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, fightHintText, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -12158,8 +12272,6 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       guideLinesFor = module.guideLinesFor;
     }, function (module) {
       MonsterView = module.MonsterView;
-    }, function (module) {
-      PlayerView = module.PlayerView;
     }, function (module) {
       playerViewFor = module.playerViewFor;
       Player3DView = module.Player3DView;
@@ -12267,8 +12379,9 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           /** Drawing of the arena (Eric's prototype): monster with limbs, the 8 direction lines, the player figure. */
           this.monsterView = new MonsterView();
           this.linesView = new LinesView();
-          /** The drawn back (v0.3), or Eric's 3D knight in the test version (player-3d-view.ts). */
-          this.playerView = new PlayerView();
+          /** The drawn back (v0.3), or Eric's 3D knight in the test version (player-3d-view.ts playerViewFor, made in enter; build
+           * 58: destroyed in exit, so no knight's nodes and camera stay behind a closed fight). */
+          this.playerView = void 0;
           /** The arena behind the duel: cave backdrop, floor, vignette (scene-view.ts; the drawn camera: scene-projection.ts). */
           this.sceneView = new SceneView();
           /** The two dodge buttons in the bottom corners (dodge-buttons.ts), beside the bars, above the bottom row. */
@@ -12529,6 +12642,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           input.off(Input.EventType.TOUCH_END, this.onTouchEnd, this);
           input.off(Input.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
           if (globalThis.karayaFightPage === this) globalThis.karayaFightPage = null;
+          if (this.playerView) this.playerView.destroy();
         }
 
         /** The current fight (read-only use: drawing, debugging). */;
@@ -14620,9 +14734,12 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
           if (character && character.run) flow.run();else flow.town();
         },
         create: function create() {
+          // Build 58 (Eric R-20261210-0653): under the test version's rules the samples come with the new character, so the
+          // knight the creation page showed is the one in the tutorial's fight and the town (create-model.ts createdOutfit).
           showPage(new CreatePage({
             created: function created(c) {
               save(c);
+              flow.giveSamples();
               deathsInRow = 0;
               flow.town();
             },
@@ -23364,14 +23481,12 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
 });
 
 System.register("chunks:///_virtual/knight-turntable.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './chibi-knight.ts', './knight-pose.ts', './player-3d-view.ts', './outfit-config.ts'], function (exports) {
-  var _createClass, cclegacy, RenderTexture, SpriteFrame, Node, Layers, UITransform, Sprite, Camera, Color, MeshRenderer, FRONT_LIGHT, fightOutfit, CHIBI_RIG, createKnightPose, knightPose, partOffset, PART_COUNT, has3D, unlit, KNIGHT_LAYER, chibiMeshes, chibiTriangles, OUTFIT_TURNTABLE;
+  var _createClass, cclegacy, Node, Layers, UITransform, Sprite, Camera, Color, MeshRenderer, RenderTexture, SpriteFrame, FRONT_LIGHT, fightOutfit, CHIBI_RIG, createKnightPose, knightPose, partOffset, PART_COUNT, has3D, unlit, KNIGHT_LAYER, chibiMeshes, chibiTriangles, OUTFIT_TURNTABLE, KNIGHT_FRAMING;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
     }, function (module) {
       cclegacy = module.cclegacy;
-      RenderTexture = module.RenderTexture;
-      SpriteFrame = module.SpriteFrame;
       Node = module.Node;
       Layers = module.Layers;
       UITransform = module.UITransform;
@@ -23379,6 +23494,8 @@ System.register("chunks:///_virtual/knight-turntable.ts", ['./rollupPluginModLoB
       Camera = module.Camera;
       Color = module.Color;
       MeshRenderer = module.MeshRenderer;
+      RenderTexture = module.RenderTexture;
+      SpriteFrame = module.SpriteFrame;
     }, function (module) {
       FRONT_LIGHT = module.FRONT_LIGHT;
       fightOutfit = module.fightOutfit;
@@ -23396,12 +23513,33 @@ System.register("chunks:///_virtual/knight-turntable.ts", ['./rollupPluginModLoB
       chibiTriangles = module.chibiTriangles;
     }, function (module) {
       OUTFIT_TURNTABLE = module.OUTFIT_TURNTABLE;
+      KNIGHT_FRAMING = module.KNIGHT_FRAMING;
     }],
     execute: function () {
       cclegacy._RF.push({}, "bc6167vL3FMeLu+vHSSdau9", "knight-turntable", undefined);
-
-      /** The material and the render texture, made once and kept (one character screen at a time). */
-      var shared = null;
+      /** The material, made once and kept; one render texture per picture size (a page shows one view; the sizes are the
+       * few boxes the pages use, so the textures are made once each and kept, never one per visit). */
+      var mat = null;
+      var pictures = new Map();
+      function pictureOf(w, h) {
+        var key = w + 'x' + h;
+        var p = pictures.get(key);
+        if (!p) {
+          var rt = new RenderTexture();
+          rt.reset({
+            width: w,
+            height: h
+          });
+          var frame = new SpriteFrame();
+          frame.texture = rt;
+          p = {
+            rt: rt,
+            frame: frame
+          };
+          pictures.set(key, p);
+        }
+        return p;
+      }
       var KnightTurntable = exports('KnightTurntable', /*#__PURE__*/function () {
         function KnightTurntable() {
           this.node = null;
@@ -23417,11 +23555,15 @@ System.register("chunks:///_virtual/knight-turntable.ts", ['./rollupPluginModLoB
           };
         }
         var _proto = KnightTurntable.prototype;
-        /** Makes the view in `box` (design px) under `parent`; false when the build has no 3D module. */
-        _proto.build = function build(parent, box, outfit, yawDeg) {
+        /** Makes the view in `box` (design px) under `parent`, the knight framed whole or as a bust; false when the build
+         * has no 3D module. */
+        _proto.build = function build(parent, box, outfit, yawDeg, framing) {
+          if (framing === void 0) {
+            framing = 'full';
+          }
           if (!has3D()) return false;
           try {
-            this.make(parent, box, outfit);
+            this.make(parent, box, outfit, framing);
             this.setYaw(yawDeg);
             return true;
           } catch (e) {
@@ -23431,26 +23573,11 @@ System.register("chunks:///_virtual/knight-turntable.ts", ['./rollupPluginModLoB
             return false;
           }
         };
-        _proto.make = function make(parent, box, outfit) {
+        _proto.make = function make(parent, box, outfit, framing) {
           var _this = this;
-          var w = Math.round(box.w * OUTFIT_TURNTABLE.renderScale),
-            h = Math.round(box.h * OUTFIT_TURNTABLE.renderScale);
-          if (!shared || shared.w !== w || shared.h !== h) {
-            var _rt = new RenderTexture();
-            _rt.reset({
-              width: w,
-              height: h
-            });
-            var frame = new SpriteFrame();
-            frame.texture = _rt;
-            shared = {
-              mat: shared ? shared.mat : unlit(),
-              rt: _rt,
-              frame: frame,
-              w: w,
-              h: h
-            };
-          }
+          var shared = pictureOf(Math.round(box.w * OUTFIT_TURNTABLE.renderScale), Math.round(box.h * OUTFIT_TURNTABLE.renderScale));
+          if (!mat) mat = unlit();
+          var F = KNIGHT_FRAMING[framing];
           var root = new Node('outfit-knight');
           root.layer = Layers.Enum.UI_2D;
           root.addComponent(UITransform).setContentSize(box.w, box.h);
@@ -23467,11 +23594,11 @@ System.register("chunks:///_virtual/knight-turntable.ts", ['./rollupPluginModLoB
           var camNode = new Node('outfit-camera');
           camNode.layer = KNIGHT_LAYER;
           stage.addChild(camNode);
-          camNode.setPosition(OUTFIT_TURNTABLE.camera.x, OUTFIT_TURNTABLE.camera.y, OUTFIT_TURNTABLE.camera.z);
+          camNode.setPosition(F.camera.x, F.camera.y, F.camera.z);
           var cam = camNode.addComponent(Camera);
           cam.projection = Camera.ProjectionType.PERSPECTIVE;
           cam.fovAxis = Camera.FOVAxis.VERTICAL;
-          cam.fov = OUTFIT_TURNTABLE.fovDeg;
+          cam.fov = F.fovDeg;
           cam.near = 0.5;
           cam.far = 20;
           cam.visibility = KNIGHT_LAYER;
@@ -23510,7 +23637,7 @@ System.register("chunks:///_virtual/knight-turntable.ts", ['./rollupPluginModLoB
             n.layer = KNIGHT_LAYER;
             var mr = n.addComponent(MeshRenderer);
             mr.mesh = ms.meshes[i];
-            mr.setSharedMaterial(shared.mat, 0);
+            mr.setSharedMaterial(mat, 0);
             _this.renderers.push(mr);
             partOffset(i, off, rig);
             n.setPosition(off[0], off[1], off[2]);
@@ -23530,7 +23657,7 @@ System.register("chunks:///_virtual/knight-turntable.ts", ['./rollupPluginModLoB
           this.swordNode.layer = KNIGHT_LAYER;
           this.swordRenderer = this.swordNode.addComponent(MeshRenderer);
           this.swordRenderer.mesh = ms.sword;
-          this.swordRenderer.setSharedMaterial(shared.mat, 0);
+          this.swordRenderer.setSharedMaterial(mat, 0);
           this.turn.addChild(this.swordNode);
           var sw = pose.sword;
           this.swordNode.setPosition(sw[0], sw[1], sw[2]);
@@ -23564,11 +23691,18 @@ System.register("chunks:///_virtual/knight-turntable.ts", ['./rollupPluginModLoB
           if (this.node && this.node.isValid) this.node.destroy();
           this.node = null;
           this.renderers = [];
+          this.yaw = NaN;
         };
         _createClass(KnightTurntable, [{
           key: "yawDeg",
           get: function get() {
             return this.yaw;
+          }
+          /** The picture's node (null before build, after destroy, or with no 3D module): the page orders it among its own. */
+        }, {
+          key: "pictureNode",
+          get: function get() {
+            return this.node;
           }
         }]);
         return KnightTurntable;
@@ -24830,9 +24964,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './npc-model.ts', './npc.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './chibi-knight.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './guide-arrow.ts', './hint-model.ts', './impact-hold.ts', './knight-gear.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-motion.ts', './monster-tell.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './knight-turntable.ts', './outfit-config.ts', './outfit-drag.ts', './outfit-icons.ts', './outfit-model.ts', './outfit-page.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-scene-art.ts', './town-scene-config.ts', './town-scene-model.ts', './town-scene-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './npc-model.ts', './npc.ts', './player-figure-model.ts', './player-figure.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './chibi-knight.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './guide-arrow.ts', './hint-model.ts', './impact-hold.ts', './knight-gear.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-motion.ts', './monster-tell.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './knight-turntable.ts', './outfit-config.ts', './outfit-drag.ts', './outfit-icons.ts', './outfit-model.ts', './outfit-page.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-scene-art.ts', './town-scene-config.ts', './town-scene-model.ts', './town-scene-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
@@ -33919,12 +34053,35 @@ System.register("chunks:///_virtual/outfit-config.ts", ['cc'], function (exports
       var OUTFIT_TURNTABLE = exports('OUTFIT_TURNTABLE', {
         camera: {
           x: 0,
-          y: 1.26,
+          y: 1.24,
           z: 3.8
         },
         fovDeg: 24,
         renderScale: 1.5,
         startYawDeg: -20
+      });
+
+      /** How much of the knight a view shows (build 58; Eric R-20261210-0653: "Please make the design consist"): 'full' = all
+       * of him (the character screen, the creation page), 'bust' = his helmet, horns and shoulders (the town's portrait, a
+       * small box). Each: the camera (metres, the model's axes; it looks straight back along -z) and its vertical field of
+       * view. The full framing is the character screen's own. Agent's numbers (guess 344), checked in
+       * tests/player-figure.test.ts against the posed model (every part inside the full frame, the helmet and horns inside
+       * the bust's).
+       */
+
+      var KNIGHT_FRAMING = exports('KNIGHT_FRAMING', {
+        full: {
+          camera: OUTFIT_TURNTABLE.camera,
+          fovDeg: OUTFIT_TURNTABLE.fovDeg
+        },
+        bust: {
+          camera: {
+            x: 0,
+            y: 1.5,
+            z: 2.5
+          },
+          fovDeg: 24
+        }
       });
       /** Colours. Guess 339. */
       var OUTFIT_COLORS = exports('OUTFIT_COLORS', {
@@ -35822,6 +35979,86 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
         return f === 'drawn' ? new PlayerView() : new Player3DView(f, outfit);
       }
       var LOOK_KEYS = Object.keys(FULL_OUTFIT);
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/player-figure-model.ts", ['cc', './rules.ts'], function (exports) {
+  var cclegacy, isTestRules;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      isTestRules = module.isTestRules;
+    }],
+    execute: function () {
+      exports('menuFigureFor', menuFigureFor);
+      cclegacy._RF.push({}, "cb112yJgztPIr7kCHeTm6I+", "player-figure-model", undefined);
+      /** The figure a menu page (creation, town) shows for the rules version chosen on the title screen. */
+      function menuFigureFor(rules) {
+        return isTestRules(rules) ? 'knight' : 'drawn';
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/player-figure.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './knight-turntable.ts', './portrait.ts'], function (exports) {
+  var _createClass, cclegacy, KnightTurntable, drawPortrait;
+  return {
+    setters: [function (module) {
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      KnightTurntable = module.KnightTurntable;
+    }, function (module) {
+      drawPortrait = module.drawPortrait;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "23bdfbduFlEcaFRDXubwakX", "player-figure", undefined); // The player's figure on a menu page (build 58; Eric R-20261210-0653: "Please make the design consist"): in the test
+      var PlayerFigure = exports('PlayerFigure', /*#__PURE__*/function () {
+        /** `kind`: menuFigureFor(rules); `box`: the knight's picture (design px); `yawDeg`: the angle he first shows. */
+        function PlayerFigure(kind, box, framing, yawDeg) {
+          this.knight = new KnightTurntable();
+          this.shown = false;
+          this.kind = kind;
+          this.box = box;
+          this.framing = framing;
+          this.yawDeg = yawDeg;
+        }
+
+        /** True while the knight is on screen (else the drawn figure is drawn). */
+        var _proto = PlayerFigure.prototype;
+        /** After the page's enter (its content node made): the knight's picture just over the page's drawing, under the
+         * What's new row and panel. Nothing for the drawn figure. */
+        _proto.mount = function mount(root, content, outfit) {
+          if (this.kind !== 'knight' || this.shown) return;
+          this.shown = this.knight.build(root, this.box, outfit, this.yawDeg, this.framing);
+          var n = this.knight.pictureNode;
+          if (n) n.setSiblingIndex(content.getSiblingIndex() + 1);
+        }
+
+        /** The drawn figure centred at (x, y), scale `s`, only where no knight shows (v0.3, or no 3D module). */;
+        _proto.draw = function draw(g, x, y, s, who) {
+          if (!this.shown) drawPortrait(g, x, y, s, who.race, who.gender, who.appearance);
+        };
+        _proto.setYaw = function setYaw(deg) {
+          this.knight.setYaw(deg);
+        };
+        _proto.destroy = function destroy() {
+          this.knight.destroy();
+          this.shown = false;
+        };
+        _createClass(PlayerFigure, [{
+          key: "showsKnight",
+          get: function get() {
+            return this.shown;
+          }
+        }]);
+        return PlayerFigure;
+      }());
       cclegacy._RF.pop();
     }
   };
@@ -44938,6 +45175,20 @@ System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './
     execute: function () {
       exports('townView', townView);
       cclegacy._RF.push({}, "baaeavJ37FLv7zW/TSwvSCC", "town-model", undefined);
+
+      /** The classic town page's portrait: the drawn figure's middle and scale (v0.3), and the test version's knight bust box
+       * inside the character panel, left of the text column (build 58, Eric R-20261210-0653; guess 345). */
+      var TOWN_PORTRAIT = exports('TOWN_PORTRAIT', {
+        x: -265,
+        y: 372,
+        scale: 0.42,
+        knight: {
+          x: -262,
+          y: 389,
+          w: 180,
+          h: 236
+        }
+      });
       /** `day` = today (pages/common/day.ts localDay): the guild hall's button counts the rewards waiting. */
       function townView(c, day) {
         if (day === void 0) {
@@ -45014,8 +45265,8 @@ System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './
   };
 });
 
-System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './day.ts', './hit.ts', './portrait.ts', './ui-page.ts', './town-header.ts', './town-model.ts'], function (exports) {
-  var _inheritsLoose, _createClass, cclegacy, language, localDay, wrapText, drawPortrait, UI, rgba, UiPage, drawTownHeader, townView;
+System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './day.ts', './hit.ts', './rules.ts', './chibi-knight.ts', './player-figure.ts', './player-figure-model.ts', './outfit-config.ts', './ui-page.ts', './town-header.ts', './town-model.ts'], function (exports) {
+  var _inheritsLoose, _createClass, cclegacy, language, localDay, wrapText, rulesSetting, outfitOf, PlayerFigure, menuFigureFor, OUTFIT_TURNTABLE, UI, rgba, UiPage, drawTownHeader, townView, TOWN_PORTRAIT;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -45029,7 +45280,15 @@ System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHel
     }, function (module) {
       wrapText = module.wrapText;
     }, function (module) {
-      drawPortrait = module.drawPortrait;
+      rulesSetting = module.rulesSetting;
+    }, function (module) {
+      outfitOf = module.outfitOf;
+    }, function (module) {
+      PlayerFigure = module.PlayerFigure;
+    }, function (module) {
+      menuFigureFor = module.menuFigureFor;
+    }, function (module) {
+      OUTFIT_TURNTABLE = module.OUTFIT_TURNTABLE;
     }, function (module) {
       UI = module.UI;
       rgba = module.rgba;
@@ -45038,6 +45297,7 @@ System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHel
       drawTownHeader = module.drawTownHeader;
     }, function (module) {
       townView = module.townView;
+      TOWN_PORTRAIT = module.TOWN_PORTRAIT;
     }],
     execute: function () {
       cclegacy._RF.push({}, "e0500aLEotLm67ikD/0wQEn", "town-page", undefined); // The town of Karaya between runs: the character, gold, ore and potions, and the places: the Abyss gate,
@@ -45049,14 +45309,25 @@ System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHel
             notice = '';
           }
           _this = _UiPage.call(this) || this;
+          /** Build 58: the portrait: the game's knight as a bust in the test version (the Tune switch's classic town), the drawn
+           * figure under v0.3. */
+          _this.figure = new PlayerFigure(menuFigureFor(rulesSetting()), TOWN_PORTRAIT.knight, 'bust', OUTFIT_TURNTABLE.startYawDeg);
           _this.c = c;
           _this.on = on;
           _this.notice = notice;
           return _this;
         }
-
-        /** Debug handle for browser checks. */
         var _proto = TownPage.prototype;
+        _proto.enter = function enter(root) {
+          _UiPage.prototype.enter.call(this, root);
+          this.figure.mount(root, this.content, outfitOf(this.c.inventory.equipped));
+        };
+        _proto.exit = function exit() {
+          _UiPage.prototype.exit.call(this);
+          this.figure.destroy();
+        }
+
+        /** Debug handle: the portrait (its knight: outfit). */;
         _proto.press = function press(p) {
           this.on[p]();
         };
@@ -45115,9 +45386,16 @@ System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHel
             g.roundRect(-150, 406, 480 * v.xpShare, 14, 6);
             g.fill();
           }
-          drawPortrait(g, -265, 372, 0.42, this.c.race, this.c.gender, this.c.appearance);
+          this.figure.draw(g, TOWN_PORTRAIT.x, TOWN_PORTRAIT.y, TOWN_PORTRAIT.scale, this.c);
         };
         _createClass(TownPage, [{
+          key: "player",
+          get: function get() {
+            return this.figure;
+          }
+
+          /** Debug handle for browser checks. */
+        }, {
           key: "view",
           get: function get() {
             return townView(this.c, localDay());
@@ -45855,6 +46133,14 @@ System.register("chunks:///_virtual/town-scene-config.ts", ['cc'], function (exp
           w: 124,
           h: 170
         },
+        /** Build 58 (Eric R-20261210-0653: "Please make the design consist"): the test version's portrait is the game's 3D
+         * knight as a bust (helmet, horns, shoulders), in this box just inside the gold rim. Guess 345. */
+        portraitKnight: {
+          x: -292,
+          y: 476,
+          w: 116,
+          h: 162
+        },
         /** Panel text lines (y) and sizes: name, level (+ the EXP text at expX), bar, body, purse, deepest, points. */
         lines: {
           nameY: 546,
@@ -46142,8 +46428,8 @@ System.register("chunks:///_virtual/town-scene-model.ts", ['./rollupPluginModLoB
   };
 });
 
-System.register("chunks:///_virtual/town-scene-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './day.ts', './hit.ts', './npc-model.ts', './npc.ts', './portrait.ts', './ui-page.ts', './town-header.ts', './town-scene-art.ts', './town-scene-config.ts', './town-scene-model.ts'], function (exports) {
-  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, Graphics, UIOpacity, t, localDay, wrapText, breatheOpacity, layerNode, NpcView, drawPortrait, UI, rgba, UiPage, drawTownHeader, drawLift, drawLiftKeeper, drawLanternLight, drawPitGlow, drawMist, drawSceneGround, drawPit, drawSign, drawGuildHall, drawBlacksmith, drawMarket, drawHome, drawPracticeYard, TOWN_SCENE_TOUCH, TOWN_SCENE, LIFT_KEEPER, TOWN_SCENE_COLORS, townSceneView, signWidth;
+System.register("chunks:///_virtual/town-scene-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './day.ts', './hit.ts', './npc-model.ts', './npc.ts', './rules.ts', './chibi-knight.ts', './player-figure.ts', './player-figure-model.ts', './outfit-config.ts', './ui-page.ts', './town-header.ts', './town-scene-art.ts', './town-scene-config.ts', './town-scene-model.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, Graphics, UIOpacity, t, localDay, wrapText, breatheOpacity, layerNode, NpcView, rulesSetting, outfitOf, PlayerFigure, menuFigureFor, OUTFIT_TURNTABLE, UI, rgba, UiPage, drawTownHeader, drawLift, drawLiftKeeper, drawLanternLight, drawPitGlow, drawMist, drawSceneGround, drawPit, drawSign, drawGuildHall, drawBlacksmith, drawMarket, drawHome, drawPracticeYard, TOWN_SCENE_TOUCH, TOWN_SCENE, LIFT_KEEPER, TOWN_SCENE_COLORS, townSceneView, signWidth;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -46165,7 +46451,15 @@ System.register("chunks:///_virtual/town-scene-page.ts", ['./rollupPluginModLoBa
       layerNode = module.layerNode;
       NpcView = module.NpcView;
     }, function (module) {
-      drawPortrait = module.drawPortrait;
+      rulesSetting = module.rulesSetting;
+    }, function (module) {
+      outfitOf = module.outfitOf;
+    }, function (module) {
+      PlayerFigure = module.PlayerFigure;
+    }, function (module) {
+      menuFigureFor = module.menuFigureFor;
+    }, function (module) {
+      OUTFIT_TURNTABLE = module.OUTFIT_TURNTABLE;
     }, function (module) {
       UI = module.UI;
       rgba = module.rgba;
@@ -46217,14 +46511,24 @@ System.register("chunks:///_virtual/town-scene-page.ts", ['./rollupPluginModLoBa
           _this.mist = [];
           _this.glowOpacity = null;
           _this.tMs = 0;
+          /** Build 58: the portrait: the game's knight as a bust in the test version (the drawn figure under v0.3). */
+          _this.figure = new PlayerFigure(menuFigureFor(rulesSetting()), TOWN_SCENE.portraitKnight, 'bust', OUTFIT_TURNTABLE.startYawDeg);
           _this.c = c;
           _this.on = on;
           _this.notice = notice;
           return _this;
         }
-
-        /** Debug handles for browser checks. */
         var _proto = TownScenePage.prototype;
+        _proto.enter = function enter(root) {
+          _UiPage.prototype.enter.call(this, root);
+          this.figure.mount(root, this.content, outfitOf(this.c.inventory.equipped));
+        };
+        _proto.exit = function exit() {
+          _UiPage.prototype.exit.call(this);
+          this.figure.destroy();
+        }
+
+        /** Debug handle: the portrait (its knight: outfit). */;
         /** A tap on a place: where the classic town page's button goes; the keeper greets. */
         _proto.press = function press(p) {
           if (p === 'keeper') {
@@ -46385,7 +46689,7 @@ System.register("chunks:///_virtual/town-scene-page.ts", ['./rollupPluginModLoBa
             g.roundRect(P.textX, L.barY - P.xpBarH / 2, P.xpBarW * share, P.xpBarH, 5);
             g.fill();
           }
-          drawPortrait(g, P.portraitX, P.portraitY, P.portraitScale, this.c.race, this.c.gender, this.c.appearance);
+          this.figure.draw(g, P.portraitX, P.portraitY, P.portraitScale, this.c);
           // Build 57: a gold rim says the portrait can be tapped (it opens the character and equipment screen).
           var PT = TOWN_SCENE.portraitTouch;
           g.strokeColor = UI.gold;
@@ -46394,6 +46698,13 @@ System.register("chunks:///_virtual/town-scene-page.ts", ['./rollupPluginModLoBa
           g.stroke();
         };
         _createClass(TownScenePage, [{
+          key: "player",
+          get: function get() {
+            return this.figure;
+          }
+
+          /** Debug handles for browser checks. */
+        }, {
           key: "view",
           get: function get() {
             return townSceneView(this.c, localDay());
