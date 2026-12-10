@@ -4156,6 +4156,13 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- The character and equipment screen (Eric, R-20261209-2036) ----
+      {
+        build: 57,
+        date: '2026-12-09 21:34',
+        text: 'Test version: tap your portrait in town (or Inventory) for Character & Gear: your knight in 3D (drag to turn him), gear slots around him, the bag below. Drag gear on or off; a few samples let you try looks.',
+        zh: '测试版：在城镇点你的头像（或"背包"）打开"角色与装备"：中间是你的 3D 骑士（拖动可转身），周围是装备槽，下面是背包。把装备拖上身就穿上，拖回背包就脱下；另送几件样品可以试外观。'
+      },
       // ---- The town as a scene (Eric, R-20261209-2029, step 1) ----
       {
         build: 56,
@@ -5019,8 +5026,9 @@ System.register("chunks:///_virtual/character2.ts", ['./rollupPluginModLoBabelHe
 
       /** Save format version written by core/save.ts. Raise it with a migration when the Character shape changes.
        * 1: first; 2: gold (2026-12-08); 3: inventory (gear, ore, potions) and the run in progress (2026-12-08);
-       * 4: the home (furniture, training) and the guild hall's quests, achievements and records (2026-12-09). */
-      var SAVE_VERSION = exports('SAVE_VERSION', 4);
+       * 4: the home (furniture, training) and the guild hall's quests, achievements and records (2026-12-09);
+       * 5: the look-only gear slots and the test version's samples flag (build 57, Eric R-20261209-2036, 2026-12-09). */
+      var SAVE_VERSION = exports('SAVE_VERSION', 5);
       cclegacy._RF.pop();
     }
   };
@@ -5527,8 +5535,8 @@ System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBab
   };
 });
 
-System.register("chunks:///_virtual/chibi-knight.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './knight-gear.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, CHIBI_PALETTE, CHIBI_TOON, CHIBI_BODY, TIER_HORNED_KNIGHT, GEAR_SLOTS;
+System.register("chunks:///_virtual/chibi-knight.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './knight-gear.ts', './gear.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, CHIBI_PALETTE, CHIBI_TOON, CHIBI_BODY, TIER_PIECES, BARE_PIECES, FULL_OUTFIT, TIER_HORNED_KNIGHT, GEAR_SLOTS, LOOK_SLOTS, gearTier;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -5539,24 +5547,37 @@ System.register("chunks:///_virtual/chibi-knight.ts", ['./rollupPluginModLoBabel
       CHIBI_PALETTE = module.CHIBI_PALETTE;
       CHIBI_TOON = module.CHIBI_TOON;
       CHIBI_BODY = module.CHIBI_BODY;
+      TIER_PIECES = module.TIER_PIECES;
+      BARE_PIECES = module.BARE_PIECES;
+      FULL_OUTFIT = module.FULL_OUTFIT;
       TIER_HORNED_KNIGHT = module.TIER_HORNED_KNIGHT;
       GEAR_SLOTS = module.GEAR_SLOTS;
+      LOOK_SLOTS = module.LOOK_SLOTS;
+    }, function (module) {
+      gearTier = module.gearTier;
     }],
     execute: function () {
       exports({
         buildChibiParts: buildChibiParts,
+        builtTiers: builtTiers,
         chibiMeasures: chibiMeasures,
+        fightOutfit: fightOutfit,
         gearMeshes: gearMeshes,
         knightFigureFor: knightFigureFor,
+        outfitMeshes: outfitMeshes,
+        outfitOf: outfitOf,
+        outfitParts: outfitParts,
         outlineShell: outlineShell,
+        partKey: partKey,
         shapeMesh: shapeMesh,
+        shownTier: shownTier,
         slotMesh: slotMesh,
+        slotPieces: slotPieces,
         sweep: sweep,
         toonShade: toonShade,
         volume: volume
       });
       cclegacy._RF.push({}, "5706cUaNv1Ar58aiH1Av/ba", "chibi-knight", undefined); // The chibi knight (rules version "v0.3 test", build 55; Eric R-20261209-1717 and the ruling R-20261209-1758), the
-
       /** The palette as a list (ModelPart.col indexes it); the outline's brown is the last colour. */
       var CHIBI_COLOURS = exports('CHIBI_COLOURS', Object.keys(CHIBI_PALETTE));
       var CHIBI_PALETTE_LIST = exports('CHIBI_PALETTE_LIST', [].concat(CHIBI_COLOURS.map(function (c) {
@@ -5641,15 +5662,20 @@ System.register("chunks:///_virtual/chibi-knight.ts", ['./rollupPluginModLoBabel
       function knightFigureFor(testRules, style) {
         return testRules ? style : 'drawn';
       }
-      var LIGHT = function () {
-        var l = CHIBI_TOON.light,
-          n = Math.hypot(l[0], l[1], l[2]);
+      var norm = function norm(l) {
+        var n = Math.hypot(l[0], l[1], l[2]);
         return [l[0] / n, l[1] / n, l[2] / n];
-      }();
+      };
+      var LIGHT = norm(CHIBI_TOON.light);
+      /** The character screen's light (build 57): from the front, above and his left, so the side you look at is lit. */
+      var FRONT_LIGHT = exports('FRONT_LIGHT', norm([CHIBI_TOON.light[0], CHIBI_TOON.light[1], -CHIBI_TOON.light[2]]));
       /** A triangle's toon brightness from its unit normal (the part's own frame): the first band whose threshold its facing
-       * to the light passes (CHIBI_TOON.bands). */
-      function toonShade(nx, ny, nz) {
-        var d = nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2];
+       * to the light passes (CHIBI_TOON.bands). `light`: a unit vector (default the fight's, from behind). */
+      function toonShade(nx, ny, nz, light) {
+        if (light === void 0) {
+          light = LIGHT;
+        }
+        var d = nx * light[0] + ny * light[1] + nz * light[2];
         for (var _iterator = _createForOfIteratorHelperLoose(CHIBI_TOON.bands), _step; !(_step = _iterator()).done;) {
           var b = _step.value;
           if (d > b.above) return b.k;
@@ -5986,6 +6012,131 @@ System.register("chunks:///_virtual/chibi-knight.ts", ['./rollupPluginModLoBabel
           leanScale: CHIBI_BODY.leanScale
         }
       });
+
+      // ---------------- build 57: what he wears (Eric, R-20261209-2036) ----------------
+
+      /**
+       * Which worn gear slot (core/data/gear.ts) dresses which slot of the knight: Eric's 盔甲 is the outline's armor, his
+       * 护腕 the outline's gloves; 肩甲, 腰带 and 护腿 are the look-only slots (sample pieces only). The ring has no place on
+       * the model. One table for the character screen and the fight, so both show the same thing.
+       */
+      var LOOK_SOURCE = exports('LOOK_SOURCE', {
+        helmet: 'helmet',
+        chest: 'armor',
+        shoulders: 'shoulders',
+        arms: 'gloves',
+        belt: 'belt',
+        legs: 'legs',
+        boots: 'boots',
+        weapon: 'weapon'
+      });
+
+      /** The tiers a slot has a look for (tier 3 everywhere; 1 and 2 for the helmet, chest and weapon). */
+      function builtTiers(slot) {
+        return Object.keys(TIER_PIECES).map(Number).filter(function (t) {
+          return !!TIER_PIECES[t][slot];
+        }).sort(function (a, b) {
+          return a - b;
+        });
+      }
+
+      /** The tier whose look a piece of tier `tier` shows: its own when built, else the highest built under it, else the
+       * lowest built (tiers 4 and 5 show tier 3; a tier 1 or 2 piece in a slot with only tier 3 shows tier 3). */
+      function shownTier(slot, tier) {
+        var b = builtTiers(slot);
+        if (b.indexOf(tier) >= 0) return tier;
+        var under = b.filter(function (t) {
+          return t < tier;
+        });
+        return under.length ? under[under.length - 1] : b[0];
+      }
+
+      /** A slot's pieces as worn: its tier's look, or (null) what shows when it is empty. */
+      function slotPieces(slot, tier) {
+        return tier === null ? BARE_PIECES[slot] || [] : TIER_PIECES[shownTier(slot, tier)][slot] || [];
+      }
+
+      /** The knight's outfit from worn gear: each slot's piece's tier (by its item level, core/gear.ts gearTier), null when
+       * empty. No gear at all (Practice without a character): Eric's whole horned knight. */
+      function outfitOf(equipped) {
+        if (!equipped) return _extends({}, FULL_OUTFIT);
+        var o = {};
+        for (var _iterator11 = _createForOfIteratorHelperLoose(LOOK_SLOTS), _step11; !(_step11 = _iterator11()).done;) {
+          var s = _step11.value;
+          var p = equipped[LOOK_SOURCE[s]];
+          o[s] = p ? gearTier(p.level) : null;
+        }
+        return o;
+      }
+
+      /** A fight's outfit: as worn, but an empty hand holds the recruit's plain sword (looks only): the chain pips, the trail
+       * and the ready flash are drawn along the blade (agent's choice, guess 335). */
+      function fightOutfit(o) {
+        return o.weapon === null ? _extends({}, o, {
+          weapon: 1
+        }) : o;
+      }
+
+      /** The key of a slot as worn ("helmet:2", "helmet:-"): the same key, the same mesh. */
+      function slotKey(slot, tier) {
+        return slot + ':' + (tier === null ? '-' : shownTier(slot, tier));
+      }
+      var slotCache = new Map();
+      /** Every slot's mesh of an outfit (each slot's mesh is built once per look and kept: a handful in all). */
+      function outfitMeshes(o) {
+        var r = {};
+        for (var _iterator12 = _createForOfIteratorHelperLoose(GEAR_SLOTS), _step12; !(_step12 = _iterator12()).done;) {
+          var s = _step12.value;
+          var tier = s === 'body' ? 3 : o[s];
+          var key = s === 'body' ? 'body' : slotKey(s, tier);
+          var m = slotCache.get(key);
+          if (!m) {
+            m = slotMesh(s, s === 'body' ? TIER_HORNED_KNIGHT.body : slotPieces(s, tier));
+            slotCache.set(key, m);
+          }
+          r[s] = m;
+        }
+        return r;
+      }
+
+      /** The 14 parts and the sword of an outfit (buildChibiParts of outfitMeshes). */
+      function outfitParts(o) {
+        return buildChibiParts(outfitMeshes(o));
+      }
+
+      /** The joints a slot's looks hang from (any tier or bare). */
+      var SLOT_JOINTS = function () {
+        var r = {};
+        for (var _iterator13 = _createForOfIteratorHelperLoose(LOOK_SLOTS), _step13; !(_step13 = _iterator13()).done;) {
+          var s = _step13.value;
+          var j = new Set();
+          for (var _iterator14 = _createForOfIteratorHelperLoose(builtTiers(s)), _step14; !(_step14 = _iterator14()).done;) {
+            var t = _step14.value;
+            for (var _iterator16 = _createForOfIteratorHelperLoose(TIER_PIECES[t][s]), _step16; !(_step16 = _iterator16()).done;) {
+              var p = _step16.value;
+              j.add(p.joint);
+              if (p.mirror) j.add(p.joint.replace(/_L$/, '_R'));
+            }
+          }
+          for (var _iterator15 = _createForOfIteratorHelperLoose(BARE_PIECES[s] || []), _step15; !(_step15 = _iterator15()).done;) {
+            var _p2 = _step15.value;
+            j.add(_p2.joint);
+            if (_p2.mirror) j.add(_p2.joint.replace(/_L$/, '_R'));
+          }
+          r[s] = Array.from(j);
+        }
+        return r;
+      }();
+
+      /** The key of one part's mesh in an outfit: the part changes only when a slot hanging from it changes look. */
+      function partKey(o, joint) {
+        var k = joint;
+        for (var _iterator17 = _createForOfIteratorHelperLoose(LOOK_SLOTS), _step17; !(_step17 = _iterator17()).done;) {
+          var s = _step17.value;
+          if (SLOT_JOINTS[s].indexOf(joint) >= 0) k += '|' + slotKey(s, o[s]);
+        }
+        return k;
+      }
       cclegacy._RF.pop();
     }
   };
@@ -11921,8 +12072,8 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
   };
 });
 
-System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './fight-sounds.ts', './impact-hold.ts', './gestures.ts', './lines-view.ts', './tune-store.ts', './guide-arrow.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, impactScale, planImpacts, freezeYields, breaksFreeze, testNumberStyle, testHitOf, numberPopScale, ImpactQueue, Gestures, dirVector, LinesView, knightStyleSetting, setTuneValue, tuneValues, guideLinesSetting, monsterAnimsSetting, perfectGuardSetting, thirdStrikeSetting, impactStrengthSetting, guideLinesFor, MonsterView, PlayerView, playerViewFor, Player3DView, guardPoint, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, fightHintText, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
+System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './fight-sounds.ts', './impact-hold.ts', './gestures.ts', './lines-view.ts', './tune-store.ts', './guide-arrow.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './chibi-knight.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, impactScale, planImpacts, freezeYields, breaksFreeze, testNumberStyle, testHitOf, numberPopScale, ImpactQueue, Gestures, dirVector, LinesView, knightStyleSetting, setTuneValue, tuneValues, guideLinesSetting, monsterAnimsSetting, perfectGuardSetting, thirdStrikeSetting, impactStrengthSetting, guideLinesFor, MonsterView, PlayerView, playerViewFor, Player3DView, outfitOf, guardPoint, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, fightHintText, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -12012,6 +12163,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
     }, function (module) {
       playerViewFor = module.playerViewFor;
       Player3DView = module.Player3DView;
+    }, function (module) {
+      outfitOf = module.outfitOf;
     }, function (module) {
       guardPoint = module.guardPoint;
       playerHitPoint = module.playerHitPoint;
@@ -12253,7 +12406,9 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.sceneView.vignetteNode.setSiblingIndex(1);
           this.monsterView.build(this.arena);
           this.linesView.build(this.arena);
-          this.playerView = playerViewFor(isTestRules(this.opts.fight && this.opts.fight.rules), knightStyleSetting());
+          // Build 57: the test version's knight wears the character's gear (none: Eric's whole horned knight).
+          var lookOf = this.opts.look;
+          this.playerView = playerViewFor(isTestRules(this.opts.fight && this.opts.fight.rules), knightStyleSetting(), outfitOf(lookOf && lookOf.inventory ? lookOf.inventory.equipped : null));
           this.playerView.build(this.arena);
           this.playerView.setLook(this.opts.look || null);
           this.monsterView.buildFront(this.arena);
@@ -14302,8 +14457,8 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
   };
 });
 
-System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', './floors2.ts', './rules-setting.ts', './rules.ts', './guild2.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './day.ts', './board-page.ts', './guild-page.ts', './house-page.ts', './training-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './run-model.ts', './town-page.ts', './town-scene-page.ts', './town-scene-model.ts', './tune-store.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
-  var cclegacy, showPage, t, zoneOf, chooseRules, rulesSetting, setRulesInPlay, rulesOf, noteRunEnd, startRun, duelInProgress, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, startDuel, winDuel, loseDuel, duelHpToSave, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, localDay, BoardPage, GuildPage, HousePage, TrainingPage, HomePage, InventoryPage, MerchantPage, saveFailedText, ResultPage, RunPage, duelFightTexts, TownPage, TownScenePage, townLookFor, townLookSetting, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
+System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', './floors2.ts', './rules-setting.ts', './rules.ts', './town.ts', './guild2.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './day.ts', './board-page.ts', './guild-page.ts', './house-page.ts', './training-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './outfit-page.ts', './outfit-model.ts', './result-model.ts', './result-page.ts', './run-page.ts', './run-model.ts', './town-page.ts', './town-scene-page.ts', './town-scene-model.ts', './tune-store.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
+  var cclegacy, showPage, t, zoneOf, chooseRules, rulesSetting, setRulesInPlay, rulesOf, giveSamplePieces, noteRunEnd, startRun, duelInProgress, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, startDuel, winDuel, loseDuel, duelHpToSave, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, localDay, BoardPage, GuildPage, HousePage, TrainingPage, HomePage, InventoryPage, MerchantPage, OutfitPage, inventoryPageFor, samplesDue, saveFailedText, ResultPage, RunPage, duelFightTexts, TownPage, TownScenePage, townLookFor, townLookSetting, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -14319,6 +14474,8 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
       rulesSetting = module.rulesSetting;
       setRulesInPlay = module.setRulesInPlay;
       rulesOf = module.rulesOf;
+    }, function (module) {
+      giveSamplePieces = module.giveSamplePieces;
     }, function (module) {
       noteRunEnd = module.noteRunEnd;
     }, function (module) {
@@ -14361,6 +14518,11 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
       InventoryPage = module.InventoryPage;
     }, function (module) {
       MerchantPage = module.MerchantPage;
+    }, function (module) {
+      OutfitPage = module.OutfitPage;
+    }, function (module) {
+      inventoryPageFor = module.inventoryPageFor;
+      samplesDue = module.samplesDue;
     }, function (module) {
       saveFailedText = module.saveFailedText;
     }, function (module) {
@@ -14477,6 +14639,7 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
             hintNextDuel = true;
             flow.town();
           }, 'town');
+          flow.giveSamples();
           var actions = {
             gate: function gate() {
               return flow.gate();
@@ -14677,8 +14840,22 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
             }
           }, saveNotice));
         },
+        /** Inventory: under the test version's rules the character and equipment screen (build 57, Eric R-20261209-2036;
+         * also the town scene's portrait), else the inventory page. Both change gear through core/town.ts. */
         inventory: function inventory() {
           if (!character) return flow.home();
+          if (character.run) return flow.run();
+          if (inventoryPageFor(rulesSetting()) === 'outfit') {
+            flow.giveSamples();
+            return showPage(new OutfitPage(character, {
+              changed: function changed(c) {
+                return save(c);
+              },
+              back: function back() {
+                return flow.town();
+              }
+            }, saveNotice));
+          }
           showPage(new InventoryPage(character, {
             changed: function changed(c) {
               return save(c);
@@ -14687,6 +14864,13 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
               return flow.town();
             }
           }, saveNotice));
+        },
+        /** Under the test version's rules, once per character: the sample pieces to try looks (core/town.ts giveSamplePieces;
+         * worn where a slot is empty, else in the bag). v0.3 never gives them. */
+        giveSamples: function giveSamples() {
+          if (!character || !samplesDue(character, rulesSetting())) return;
+          var r = giveSamplePieces(character);
+          if (r.ok) save(r.value);
         },
         blacksmith: function blacksmith() {
           if (!character) return flow.home();
@@ -15331,6 +15515,8 @@ System.register("chunks:///_virtual/gear-view.ts", ['cc', './character.ts', './g
 
       /** "Rare Rusty Sword +2" in one line (lists). */
       function pieceShort(p) {
+        // A sample (build 57) has no rarity to speak of: its name says what it is.
+        if (p.sample) return pieceName(p);
         return t('gear.short', {
           rarity: rarityName(p.rarity),
           name: pieceName(p)
@@ -15397,7 +15583,7 @@ System.register("chunks:///_virtual/gear-view.ts", ['cc', './character.ts', './g
 });
 
 System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './gear2.ts', './i18n.ts', './names.ts', './rng.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, cclegacy, SLOTS, RARITIES, GEAR, GEAR_STATS, SLOT_IDS, MERCHANT, RARITY_IDS, GEAR_STAT_IDS, t, itemName, gearStatName, nextInt, nextRandom;
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, SLOT_IDS, SLOTS, RARITIES, GEAR, GEAR_STATS, GEAR_TIER_FLOORS, MERCHANT, RARITY_IDS, WORN_SLOT_IDS, GEAR_STAT_IDS, t, itemName, gearStatName, nextInt, nextRandom;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -15405,13 +15591,15 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
     }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
+      SLOT_IDS = module.SLOT_IDS;
       SLOTS = module.SLOTS;
       RARITIES = module.RARITIES;
       GEAR = module.GEAR;
       GEAR_STATS = module.GEAR_STATS;
-      SLOT_IDS = module.SLOT_IDS;
+      GEAR_TIER_FLOORS = module.GEAR_TIER_FLOORS;
       MERCHANT = module.MERCHANT;
       RARITY_IDS = module.RARITY_IDS;
+      WORN_SLOT_IDS = module.WORN_SLOT_IDS;
       GEAR_STAT_IDS = module.GEAR_STAT_IDS;
     }, function (module) {
       t = module.t;
@@ -15430,7 +15618,9 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
         emptyInventory: emptyInventory,
         findPiece: findPiece,
         gearFightBonuses: gearFightBonuses,
+        gearTier: gearTier,
         gearTotals: gearTotals,
+        isStatSlot: isStatSlot,
         merchantPrice: merchantPrice,
         merchantStock: merchantStock,
         pieceName: pieceName,
@@ -15441,8 +15631,10 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
         rollOre: rollOre,
         rollPiece: rollPiece,
         rollRarity: rollRarity,
+        samplePiece: samplePiece,
         sellPrice: sellPrice,
         statText: statText,
+        tierLevel: tierLevel,
         upgradeCost: upgradeCost,
         zeroTotals: zeroTotals
       });
@@ -15459,12 +15651,16 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
             helmet: null,
             gloves: null,
             boots: null,
-            ring: null
+            ring: null,
+            shoulders: null,
+            belt: null,
+            legs: null
           },
           bag: [],
           nextId: 1,
           ore: 0,
-          potions: 0
+          potions: 0,
+          samplesGiven: false
         };
       }
       function copyPiece(p) {
@@ -15476,7 +15672,7 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
       }
       function copyInventory(inv) {
         var equipped = {};
-        for (var _iterator = _createForOfIteratorHelperLoose(SLOT_IDS), _step; !(_step = _iterator()).done;) {
+        for (var _iterator = _createForOfIteratorHelperLoose(WORN_SLOT_IDS), _step; !(_step = _iterator()).done;) {
           var s = _step.value;
           equipped[s] = inv.equipped[s] ? copyPiece(inv.equipped[s]) : null;
         }
@@ -15485,7 +15681,8 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
           bag: inv.bag.map(copyPiece),
           nextId: inv.nextId,
           ore: inv.ore,
-          potions: inv.potions
+          potions: inv.potions,
+          samplesGiven: inv.samplesGiven
         };
       }
 
@@ -15505,8 +15702,9 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
         return d.unit * levelFactor(level, d.perLevel) * RARITIES[rarity].power * (1 + upgrade * GEAR.upgradeStep);
       }
 
-      /** The piece's lines: the slot's main stat first, then the extras. */
+      /** The piece's lines: the slot's main stat first, then the extras. A sample has none. */
       function pieceStats(p) {
+        if (p.sample || !isStatSlot(p.slot)) return [];
         var main = SLOTS[p.slot].main;
         var out = [{
           stat: main,
@@ -15525,9 +15723,47 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
         return out;
       }
 
-      /** "Rusty Sword +2" (the rarity is shown apart, in its colour). */
+      /** "Rusty Sword +2" (the rarity is shown apart, in its colour); a sample: "Sample: Padded Cap". */
       function pieceName(p) {
+        if (p.sample || !isStatSlot(p.slot)) return t('gear.sample', {
+          name: t('gear.look.' + p.slot + '.' + gearTier(p.level))
+        });
         return itemName(p.slot, p.level, p.upgrade);
+      }
+
+      /** True for the outline's six slots (they have stats, drops and prices); false for the look-only ones. */
+      function isStatSlot(s) {
+        return SLOT_IDS.indexOf(s) >= 0;
+      }
+
+      /** The catalog's tier (1..5) of an item level (data/gear.ts GEAR_TIER_FLOORS). Looks only. */
+      function gearTier(level) {
+        var tier = GEAR_TIER_FLOORS[0].tier;
+        for (var _iterator3 = _createForOfIteratorHelperLoose(GEAR_TIER_FLOORS), _step3; !(_step3 = _iterator3()).done;) {
+          var f = _step3.value;
+          if (level >= f.from) tier = f.tier;
+        }
+        return tier;
+      }
+
+      /** The item level a sample of this tier has (the tier's first floor). */
+      function tierLevel(tier) {
+        var f = GEAR_TIER_FLOORS.find(function (x) {
+          return x.tier === tier;
+        });
+        return f ? f.from : 1;
+      }
+
+      /** A sample piece (build 57): Common, +0, no extras, the tier's first item level. */
+      function samplePiece(slot, tier) {
+        return {
+          slot: slot,
+          rarity: 'common',
+          level: tierLevel(tier),
+          upgrade: 0,
+          extras: [],
+          sample: true
+        };
       }
 
       /** "+12 Max HP", "+5.5% Slash damage". */
@@ -15540,8 +15776,8 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
       }
       function zeroTotals() {
         var t = {};
-        for (var _iterator3 = _createForOfIteratorHelperLoose(GEAR_STAT_IDS), _step3; !(_step3 = _iterator3()).done;) {
-          var s = _step3.value;
+        for (var _iterator4 = _createForOfIteratorHelperLoose(GEAR_STAT_IDS), _step4; !(_step4 = _iterator4()).done;) {
+          var s = _step4.value;
           t[s] = 0;
         }
         return t;
@@ -15550,17 +15786,17 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
       /** Every worn piece's lines added up, each stat at most its cap. */
       function gearTotals(equipped) {
         var t = zeroTotals();
-        for (var _iterator4 = _createForOfIteratorHelperLoose(SLOT_IDS), _step4; !(_step4 = _iterator4()).done;) {
-          var s = _step4.value;
+        for (var _iterator5 = _createForOfIteratorHelperLoose(WORN_SLOT_IDS), _step5; !(_step5 = _iterator5()).done;) {
+          var s = _step5.value;
           var p = equipped[s];
           if (!p) continue;
-          for (var _iterator6 = _createForOfIteratorHelperLoose(pieceStats(p)), _step6; !(_step6 = _iterator6()).done;) {
-            var l = _step6.value;
+          for (var _iterator7 = _createForOfIteratorHelperLoose(pieceStats(p)), _step7; !(_step7 = _iterator7()).done;) {
+            var l = _step7.value;
             t[l.stat] += l.value;
           }
         }
-        for (var _iterator5 = _createForOfIteratorHelperLoose(GEAR_STAT_IDS), _step5; !(_step5 = _iterator5()).done;) {
-          var _s = _step5.value;
+        for (var _iterator6 = _createForOfIteratorHelperLoose(GEAR_STAT_IDS), _step6; !(_step6 = _iterator6()).done;) {
+          var _s = _step6.value;
           t[_s] = Math.min(GEAR_STATS[_s].cap, roundStat(_s, t[_s]));
         }
         return t;
@@ -15589,12 +15825,13 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
       // ---- prices ----
 
       function sellPrice(p) {
+        if (p.sample) return 0;
         return Math.max(1, Math.round(GEAR.sellBase * levelFactor(p.level, GEAR.priceLevelGrowth) * RARITIES[p.rarity].sellMult * (1 + GEAR.sellPerUpgrade * p.upgrade)));
       }
 
       /** Blacksmith price of the next +1, or null at the top. */
       function upgradeCost(p) {
-        if (p.upgrade >= GEAR.maxUpgrade) return null;
+        if (p.sample || p.upgrade >= GEAR.maxUpgrade) return null;
         var n = p.upgrade + 1;
         var r = RARITIES[p.rarity];
         return {
@@ -15713,17 +15950,28 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
         if (!isObj(d)) return null;
         var id = finite(d.id);
         if (id === null || id < 1 || id > 1e9) return null;
-        if (typeof d.slot !== 'string' || !SLOT_IDS.includes(d.slot)) return null;
+        if (typeof d.slot !== 'string' || !WORN_SLOT_IDS.includes(d.slot)) return null;
         if (typeof d.rarity !== 'string' || !RARITY_IDS.includes(d.rarity)) return null;
         var level = finite(d.level);
         var upgrade = finite(d.upgrade);
         if (level === null || upgrade === null) return null;
         var slot = d.slot;
+        // A sample is always Common, +0, without extras (it can carry no number); a look-only slot holds samples only.
+        if (d.sample === true) return {
+          id: Math.floor(id),
+          slot: slot,
+          rarity: 'common',
+          level: clampI(level, 1, GEAR.maxItemLevel),
+          upgrade: 0,
+          extras: [],
+          sample: true
+        };
+        if (!isStatSlot(slot)) return null;
         var rarity = d.rarity;
         var extras = [];
         if (Array.isArray(d.extras)) {
           var _loop = function _loop() {
-              var e = _step7.value;
+              var e = _step8.value;
               if (extras.length >= RARITIES[rarity].extraLines) return 0; // break
               if (!isObj(e) || typeof e.stat !== 'string') return 1; // continue
               var stat = e.stat;
@@ -15738,7 +15986,7 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
               });
             },
             _ret;
-          for (var _iterator7 = _createForOfIteratorHelperLoose(d.extras), _step7; !(_step7 = _iterator7()).done;) {
+          for (var _iterator8 = _createForOfIteratorHelperLoose(d.extras), _step8; !(_step8 = _iterator8()).done;) {
             _ret = _loop();
             if (_ret === 0) break;
             if (_ret === 1) continue;
@@ -15768,16 +16016,16 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
         };
         var toBag = [];
         if (isObj(d.equipped)) {
-          for (var _iterator8 = _createForOfIteratorHelperLoose(SLOT_IDS), _step8; !(_step8 = _iterator8()).done;) {
-            var s = _step8.value;
+          for (var _iterator9 = _createForOfIteratorHelperLoose(WORN_SLOT_IDS), _step9; !(_step9 = _iterator9()).done;) {
+            var s = _step9.value;
             var p = take(d.equipped[s]);
             if (!p) continue;
             if (p.slot === s) inv.equipped[s] = p;else toBag.push(p);
           }
         }
         if (Array.isArray(d.bag)) {
-          for (var _iterator9 = _createForOfIteratorHelperLoose(d.bag.slice(0, GEAR.bagSize * 4)), _step9; !(_step9 = _iterator9()).done;) {
-            var raw = _step9.value;
+          for (var _iterator10 = _createForOfIteratorHelperLoose(d.bag.slice(0, GEAR.bagSize * 4)), _step10; !(_step10 = _iterator10()).done;) {
+            var raw = _step10.value;
             var _p = take(raw);
             if (_p) toBag.push(_p);
           }
@@ -15794,21 +16042,22 @@ System.register("chunks:///_virtual/gear.ts", ['./rollupPluginModLoBabelHelpers.
         inv.ore = ore === null ? 0 : clampI(ore, 0, MAX_ORE);
         var potions = finite(d.potions);
         inv.potions = potions === null ? 0 : clampI(potions, 0, MERCHANT.potionMax);
+        inv.samplesGiven = d.samplesGiven === true;
         return inv;
       }
 
       /** Worn pieces then the bag. */
       function allPieces(inv) {
         var out = [];
-        for (var _iterator10 = _createForOfIteratorHelperLoose(SLOT_IDS), _step10; !(_step10 = _iterator10()).done;) {
-          var s = _step10.value;
+        for (var _iterator11 = _createForOfIteratorHelperLoose(WORN_SLOT_IDS), _step11; !(_step11 = _iterator11()).done;) {
+          var s = _step11.value;
           if (inv.equipped[s]) out.push(inv.equipped[s]);
         }
         return out.concat(inv.bag);
       }
       function findPiece(inv, id) {
-        for (var _iterator11 = _createForOfIteratorHelperLoose(SLOT_IDS), _step11; !(_step11 = _iterator11()).done;) {
-          var s = _step11.value;
+        for (var _iterator12 = _createForOfIteratorHelperLoose(WORN_SLOT_IDS), _step12; !(_step12 = _iterator12()).done;) {
+          var s = _step12.value;
           if (inv.equipped[s] && inv.equipped[s].id === id) return {
             piece: inv.equipped[s],
             where: s
@@ -15844,6 +16093,92 @@ System.register("chunks:///_virtual/gear2.ts", ['cc'], function (exports) {
       /** outline 5: Common -> Rare -> Epic -> Legendary -> Abyssal. */
       var RARITY_IDS = exports('RARITY_IDS', ['common', 'rare', 'epic', 'legendary', 'abyssal']);
       var GEAR_STAT_IDS = exports('GEAR_STAT_IDS', ['hp', 'stamina', 'slash', 'stab', 'skill', 'crit', 'armor', 'regen', 'dodge']);
+
+      /**
+       * Look-only slots (build 57; Eric, 2026-12-09, R-20261209-2036: "同时再增加一个主角展示和装备栏界面。（可以看到玩家装备，武器，盔甲，护腿，
+       * 鞋子，腰带，头盔，护腕）..."). The character screen shows eight places on the knight; six of them are the outline's slots
+       * above (weapon, armor = 盔甲, helmet, gloves = 护腕, boots = 鞋子; the ring has no place on the model). 肩甲 shoulders,
+       * 腰带 belt and 护腿 legs have no gear in the outline's rules: they only hold SAMPLE pieces (placeholders so Eric can
+       * try the looks), which give nothing in a fight, drop nowhere and are sold by nobody. Agent's choice (guess 330).
+       */
+
+      var LOOK_SLOT_IDS = exports('LOOK_SLOT_IDS', ['shoulders', 'belt', 'legs']);
+      /** Every place a piece can be worn: the outline's six, then the look-only three (saves since version 5). */
+      var WORN_SLOT_IDS = exports('WORN_SLOT_IDS', [].concat(SLOT_IDS, LOOK_SLOT_IDS));
+
+      /**
+       * The catalog's gear tiers by item level (= the floor a piece dropped on), from Eric's assistant's gear catalog
+       * (笔记/游戏/Karaya_gear_catalog.md, 2026-12-09: "1 Recruit 1-25, 2 Man-at-arms 26-75, 3 Knight 76-150,
+       * 4 Knight-commander 151-225, 5 Abyss 226-250"). Looks only: a tier changes no number (R-20261209-2036).
+       */
+      var GEAR_TIER_FLOORS = exports('GEAR_TIER_FLOORS', [{
+        tier: 1,
+        from: 1
+      }, {
+        tier: 2,
+        from: 26
+      }, {
+        tier: 3,
+        from: 76
+      }, {
+        tier: 4,
+        from: 151
+      }, {
+        tier: 5,
+        from: 226
+      }]);
+
+      /**
+       * The sample pieces the test version gives once (R-20261209-2036, his assistant: "Starter bag can hold a few placeholder
+       * items from tiers 1-3 so swapping can be tested"). Each is worn if its slot is empty, else put in the bag if there is
+       * room, else left out. `onlyIfEmpty`: given only when the slot is empty (so the knight is whole at first; no bag copy).
+       * Tiers 1 and 2 exist only where their look is built (helmet, armor = chest, weapon). Agent's list (guess 331).
+       */
+      var SAMPLE_PIECES = exports('SAMPLE_PIECES', [{
+        slot: 'shoulders',
+        tier: 3
+      }, {
+        slot: 'belt',
+        tier: 3
+      }, {
+        slot: 'legs',
+        tier: 3
+      }, {
+        slot: 'gloves',
+        tier: 3,
+        onlyIfEmpty: true
+      }, {
+        slot: 'boots',
+        tier: 3,
+        onlyIfEmpty: true
+      }, {
+        slot: 'helmet',
+        tier: 3
+      }, {
+        slot: 'armor',
+        tier: 3
+      }, {
+        slot: 'weapon',
+        tier: 3
+      }, {
+        slot: 'helmet',
+        tier: 1
+      }, {
+        slot: 'helmet',
+        tier: 2
+      }, {
+        slot: 'armor',
+        tier: 1
+      }, {
+        slot: 'armor',
+        tier: 2
+      }, {
+        slot: 'weapon',
+        tier: 1
+      }, {
+        slot: 'weapon',
+        tier: 2
+      }]);
 
       /** Rarity names, stat names, slot names, the slot's item word and the material words are texts by id:
        * gear.rarity.<id>, gear.stat.<id>, gear.slot.<slot>, gear.item.<slot>, gear.material.<zone index 0..9>
@@ -20721,18 +21056,26 @@ System.register("chunks:///_virtual/knight-gear.ts", ['cc'], function (exports) 
         gold: [240, 194, 82],
         horn: [246, 236, 212],
         skin: [248, 216, 188],
-        cloth: [96, 72, 84]
+        cloth: [96, 72, 84],
+        // Build 57 (R-20261209-2036): his own head and the tier 1 and 2 looks. The catalog: "cloth & leather, earthy colors"
+        // (tier 1), "leather + mail" (tier 2); "steel = light grey/blue-grey, leather = warm brown, cloth = cream". Guess 333.
+        eye: [58, 40, 36],
+        hair: [120, 74, 44],
+        padding: [222, 196, 150],
+        quilt: [176, 140, 96],
+        mail: [150, 160, 178]
       });
 
-      /** The gear tiers of the catalog (only tier 3 is built: Eric's horned knight). */
+      /** The gear tiers of the catalog. Tier 3 (Eric's horned knight) has every slot; tiers 1 and 2 (build 57) only the
+       * helmet, the chest and the weapon (R-20261209-2036: "the three most visible slots"); TIER_PIECES says which. */
       var GEAR_TIERS = exports('GEAR_TIERS', [{
         tier: 1,
-        name: 'Recruit',
-        built: false
+        name: 'Recruit (padded cap, gambeson, plain short sword)',
+        built: true
       }, {
         tier: 2,
-        name: 'Man-at-arms',
-        built: false
+        name: 'Man-at-arms (nasal helm, mail hauberk with a short tabard, arming sword)',
+        built: true
       }, {
         tier: 3,
         name: 'Knight (horned helm, brigandine, pauldrons)',
@@ -21240,6 +21583,445 @@ System.register("chunks:///_virtual/knight-gear.ts", ['cc'], function (exports) 
             rings: 4
           }
         }]
+      });
+
+      // ---------------- build 57: the character screen's looks (Eric, R-20261209-2036) ----------------
+      // Eric, 2026-12-09: "同时再增加一个主角展示和装备栏界面。（可以看到玩家装备，武器，盔甲，护腿，鞋子，腰带，头盔，护腕），点击玩家头像可以看到
+      // 自己的角色。角色可旋转。同时背包也打开，可以托动不同装备换装。" Tiers 1 and 2 of the catalog for the three most visible
+      // slots (helmet, chest, weapon), and what shows when a slot is empty (he must not look broken). Same shapes, bands and
+      // brown outline as tier 3. Every shape, size and colour is an agent's choice (guesses 332-334).
+
+      /** His own head: shown under the tier 1 and 2 helmets (they leave the face open) and with no helmet. */
+      var HEAD = [{
+        name: 'head',
+        joint: 'head',
+        colour: 'skin',
+        shape: {
+          kind: 'ball',
+          at: [0, 1.64, 0.03],
+          r: [0.21, 0.19, 0.21],
+          seg: 10,
+          rings: 7
+        }
+      }, {
+        name: 'eye',
+        joint: 'head',
+        colour: 'eye',
+        mirror: true,
+        noOutline: true,
+        shape: {
+          kind: 'ball',
+          at: [0.075, 1.6, 0.225],
+          r: [0.026, 0.036, 0.02],
+          seg: 6,
+          rings: 4
+        }
+      }];
+
+      /** Tier 1, Recruit (catalog: "padded coif or cloth cap", "gambeson (quilted padded coat)"; a plain short sword). */
+      var TIER_RECRUIT = exports('TIER_RECRUIT', {
+        helmet: [].concat(HEAD, [
+        // A puffy quilted cap sitting high: its lower half is narrower than the head, so the face and cheeks show.
+        {
+          name: 'padded cap',
+          joint: 'head',
+          colour: 'padding',
+          shape: {
+            kind: 'ball',
+            at: [0, 1.75, 0],
+            r: [0.245, 0.2, 0.24],
+            seg: 10,
+            rings: 7
+          }
+        }, {
+          name: 'cap seam',
+          joint: 'head',
+          colour: 'quilt',
+          shape: {
+            kind: 'tube',
+            from: [0, 1.79, 0],
+            to: [0, 1.81, 0],
+            r0: [0.243, 0.238],
+            r1: [0.241, 0.236],
+            seg: 10
+          }
+        }, {
+          name: 'ear flap',
+          joint: 'head',
+          colour: 'padding',
+          mirror: true,
+          shape: {
+            kind: 'ball',
+            at: [0.2, 1.6, -0.02],
+            r: [0.05, 0.09, 0.08],
+            seg: 6,
+            rings: 4
+          }
+        }]),
+        chest: [{
+          name: 'gambeson',
+          joint: 'torso',
+          colour: 'padding',
+          shape: {
+            kind: 'sweep',
+            path: [[0, 0.84, 0], [0, 0.93, 0], [0, 1.18, 0], [0, 1.36, 0], [0, 1.47, 0]],
+            r: [[0.255, 0.215], [0.243, 0.203], [0.236, 0.196], [0.24, 0.196], [0.16, 0.14]],
+            seg: 10
+          }
+        }].concat([[1.07, 0.247, 0.207], [1.19, 0.244, 0.204], [1.31, 0.247, 0.204]].map(function (_ref) {
+          var y = _ref[0],
+            rx = _ref[1],
+            rz = _ref[2];
+          return {
+            name: 'quilting',
+            joint: 'torso',
+            colour: 'quilt',
+            shape: {
+              kind: 'tube',
+              from: [0, y - 0.012, 0],
+              to: [0, y + 0.012, 0],
+              r0: [rx, rz],
+              r1: [rx, rz],
+              seg: 10
+            }
+          };
+        }), [{
+          name: 'gambeson hem',
+          joint: 'torso',
+          colour: 'quilt',
+          shape: {
+            kind: 'tube',
+            from: [0, 0.835, 0],
+            to: [0, 0.865, 0],
+            r0: [0.264, 0.224],
+            r1: [0.26, 0.22],
+            seg: 10
+          }
+        }, {
+          name: 'gambeson collar',
+          joint: 'torso',
+          colour: 'cream',
+          shape: {
+            kind: 'tube',
+            from: [0, 1.42, 0],
+            to: [0, 1.49, 0],
+            r0: [0.18, 0.155],
+            r1: [0.13, 0.11],
+            seg: 10
+          }
+        }, {
+          name: 'lacing',
+          joint: 'torso',
+          colour: 'leather',
+          shape: {
+            kind: 'tube',
+            from: [0, 0.92, 0.214],
+            to: [0, 1.38, 0.2],
+            r0: [0.016, 0.01],
+            r1: [0.014, 0.009],
+            seg: 4,
+            phase: Math.PI / 4
+          }
+        }]),
+        weapon: [{
+          name: 'blade',
+          joint: 'sword',
+          colour: 'steel',
+          shape: {
+            kind: 'sweep',
+            path: [[0, 0.1, 0], [0, 0.6, 0], [0, S.swordReach, 0]],
+            r: [[0.048, 0.013], [0.048, 0.013], [0, 0]],
+            seg: 4
+          }
+        }, {
+          name: 'crossguard',
+          joint: 'sword',
+          colour: 'darkSteel',
+          shape: {
+            kind: 'tube',
+            from: [-0.1, 0.085, 0],
+            to: [0.1, 0.085, 0],
+            r0: [0.024, 0.024],
+            r1: [0.024, 0.024],
+            seg: 4,
+            phase: Math.PI / 4
+          }
+        }, {
+          name: 'grip',
+          joint: 'sword',
+          colour: 'leather',
+          shape: {
+            kind: 'tube',
+            from: [0, -0.08, 0],
+            to: [0, 0.07, 0],
+            r0: [0.025, 0.025],
+            r1: [0.025, 0.025],
+            seg: 6
+          }
+        }, {
+          name: 'pommel',
+          joint: 'sword',
+          colour: 'darkSteel',
+          shape: {
+            kind: 'ball',
+            at: [0, -0.105, 0],
+            r: [0.036, 0.036, 0.036],
+            seg: 6,
+            rings: 4
+          }
+        }]
+      });
+
+      /** Tier 2, Man-at-arms (catalog: "nasal helm (cone helmet with nose bar)", "chainmail hauberk over gambeson", "short
+       * tabard"; an arming sword with a fuller and curved quillons). */
+      var TIER_MAN_AT_ARMS = exports('TIER_MAN_AT_ARMS', {
+        helmet: [].concat(HEAD, [{
+          name: 'nasal helm',
+          joint: 'head',
+          colour: 'steel',
+          shape: {
+            kind: 'sweep',
+            path: [[0, 1.99, 0.03], [0, 1.94, 0.03], [0, 1.86, 0.03], [0, 1.78, 0.03], [0, 1.71, 0.03], [0, 1.67, 0.03]],
+            r: [[0, 0], [0.08, 0.08], [0.17, 0.165], [0.228, 0.222], [0.25, 0.244], [0.252, 0.246]],
+            seg: 10
+          }
+        }, {
+          name: 'helm band',
+          joint: 'head',
+          colour: 'darkSteel',
+          shape: {
+            kind: 'tube',
+            from: [0, 1.665, 0.03],
+            to: [0, 1.705, 0.03],
+            r0: [0.262, 0.256],
+            r1: [0.26, 0.254],
+            seg: 10
+          }
+        }, {
+          name: 'nose bar',
+          joint: 'head',
+          colour: 'steel',
+          shape: {
+            kind: 'tube',
+            from: [0, 1.7, 0.285],
+            to: [0, 1.555, 0.265],
+            r0: [0.026, 0.016],
+            r1: [0.024, 0.014],
+            seg: 4,
+            phase: Math.PI / 4
+          }
+        }, {
+          name: 'aventail',
+          joint: 'head',
+          colour: 'mail',
+          shape: {
+            kind: 'ball',
+            at: [0, 1.56, -0.04],
+            r: [0.23, 0.13, 0.2],
+            seg: 10,
+            rings: 5
+          }
+        }]),
+        chest: [{
+          name: 'hauberk',
+          joint: 'torso',
+          colour: 'mail',
+          shape: {
+            kind: 'sweep',
+            path: [[0, 0.8, 0], [0, 0.9, 0], [0, 1.18, 0], [0, 1.36, 0], [0, 1.47, 0]],
+            r: [[0.27, 0.23], [0.25, 0.21], [0.242, 0.2], [0.246, 0.2], [0.16, 0.14]],
+            seg: 10
+          }
+        }, {
+          name: 'padded collar',
+          joint: 'torso',
+          colour: 'padding',
+          shape: {
+            kind: 'tube',
+            from: [0, 1.42, 0],
+            to: [0, 1.5, 0],
+            r0: [0.185, 0.16],
+            r1: [0.135, 0.115],
+            seg: 10
+          }
+        }, {
+          name: 'tabard',
+          joint: 'torso',
+          colour: 'red',
+          shape: {
+            kind: 'tube',
+            from: [0, 0.83, 0.218],
+            to: [0, 1.33, 0.212],
+            r0: [0.14, 0.016],
+            r1: [0.14, 0.016],
+            seg: 4,
+            phase: Math.PI / 4
+          }
+        }, {
+          name: 'tabard back',
+          joint: 'torso',
+          colour: 'red',
+          shape: {
+            kind: 'tube',
+            from: [0, 0.83, -0.218],
+            to: [0, 1.33, -0.212],
+            r0: [0.14, 0.016],
+            r1: [0.14, 0.016],
+            seg: 4,
+            phase: Math.PI / 4
+          }
+        }, {
+          name: 'mail sleeve',
+          joint: 'upperarm_L',
+          colour: 'mail',
+          mirror: true,
+          shape: {
+            kind: 'tube',
+            from: arm(-0.01),
+            to: arm(0.2),
+            r0: [0.09, 0.09],
+            r1: [0.085, 0.085],
+            seg: 8
+          }
+        }],
+        weapon: [{
+          name: 'blade',
+          joint: 'sword',
+          colour: 'steel',
+          shape: {
+            kind: 'sweep',
+            path: [[0, 0.1, 0], [0, 0.62, 0], [0, S.swordReach, 0]],
+            r: [[0.055, 0.015], [0.05, 0.015], [0, 0]],
+            seg: 4
+          }
+        }, {
+          name: 'fuller',
+          joint: 'sword',
+          colour: 'darkSteel',
+          noOutline: true,
+          shape: {
+            kind: 'sweep',
+            path: [[0, 0.13, 0], [0, 0.5, 0]],
+            r: [[0.012, 0.019], [0.008, 0.019]],
+            seg: 4
+          }
+        }, {
+          name: 'quillons',
+          joint: 'sword',
+          colour: 'steel',
+          shape: {
+            kind: 'sweep',
+            path: [[-0.15, 0.11, 0], [-0.08, 0.085, 0], [0.08, 0.085, 0], [0.15, 0.11, 0]],
+            r: [[0.018, 0.018], [0.026, 0.026], [0.026, 0.026], [0.018, 0.018]],
+            seg: 6
+          }
+        }, {
+          name: 'grip',
+          joint: 'sword',
+          colour: 'leather',
+          shape: {
+            kind: 'tube',
+            from: [0, -0.08, 0],
+            to: [0, 0.07, 0],
+            r0: [0.026, 0.026],
+            r1: [0.026, 0.026],
+            seg: 6
+          }
+        }, {
+          name: 'pommel',
+          joint: 'sword',
+          colour: 'steel',
+          shape: {
+            kind: 'ball',
+            at: [0, -0.105, 0],
+            r: [0.05, 0.05, 0.026],
+            seg: 8,
+            rings: 4
+          }
+        }]
+      });
+
+      /** The slots a character screen and a fight show on the knight (body is always there). */
+
+      var LOOK_SLOTS = exports('LOOK_SLOTS', ['helmet', 'chest', 'shoulders', 'arms', 'belt', 'legs', 'boots', 'weapon']);
+
+      /** Every built tier's pieces per slot: tier 3 has all slots, tiers 1 and 2 the helmet, chest and weapon. */
+      var TIER_PIECES = exports('TIER_PIECES', {
+        1: TIER_RECRUIT,
+        2: TIER_MAN_AT_ARMS,
+        3: TIER_HORNED_KNIGHT
+      });
+
+      /**
+       * What shows when a slot is empty, so he never looks broken (checked slot by slot, tests/outfit.test.ts): no helmet =
+       * his head with short hair; no chest = cloth breeches over the hips (the shirt and sleeves are the body's); no boots =
+       * plain leather shoes. Shoulders, arms, belt, legs and weapon need nothing (sleeves, hands, the shirt's hem and the cloth
+       * legs are the body's; the hand is empty).
+       */
+      var BARE_PIECES = exports('BARE_PIECES', {
+        helmet: [].concat(HEAD, [{
+          name: 'hair',
+          joint: 'head',
+          colour: 'hair',
+          shape: {
+            kind: 'sweep',
+            path: [[0, 1.875, 0.02], [0, 1.85, 0.02], [0, 1.8, 0.02], [0, 1.74, 0.02], [0, 1.68, 0.02], [0, 1.64, 0.02]],
+            r: [[0, 0], [0.12, 0.12], [0.19, 0.19], [0.225, 0.225], [0.232, 0.232], [0.226, 0.226]],
+            seg: 10
+          }
+        }, {
+          name: 'back hair',
+          joint: 'head',
+          colour: 'hair',
+          shape: {
+            kind: 'ball',
+            at: [0, 1.6, -0.06],
+            r: [0.2, 0.15, 0.16],
+            seg: 8,
+            rings: 5
+          }
+        }]),
+        chest: [{
+          name: 'breeches',
+          joint: 'torso',
+          colour: 'cloth',
+          shape: {
+            kind: 'tube',
+            from: [0, 0.9, 0],
+            to: [0, 1.0, 0],
+            r0: [0.2, 0.16],
+            r1: [0.195, 0.155],
+            seg: 10
+          }
+        }],
+        boots: [{
+          name: 'shoe',
+          joint: 'foot_L',
+          colour: 'leather',
+          mirror: true,
+          shape: {
+            kind: 'ball',
+            at: [LX, G + 0.045, 0.04],
+            r: [0.07, 0.045, 0.11],
+            seg: 8,
+            rings: 4
+          }
+        }]
+      });
+
+      /** What the knight wears: per slot the gear tier (1..5, the catalog's) or null for an empty slot. */
+
+      /** Eric's horned knight whole (tier 3 everywhere): the figure of builds 55-56, of Practice without a character and of a
+       * fight before the character's gear is known. */
+      var FULL_OUTFIT = exports('FULL_OUTFIT', {
+        helmet: 3,
+        chest: 3,
+        shoulders: 3,
+        arms: 3,
+        belt: 3,
+        legs: 3,
+        boots: 3,
+        weapon: 3
       });
       cclegacy._RF.pop();
     }
@@ -22581,6 +23363,221 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
   };
 });
 
+System.register("chunks:///_virtual/knight-turntable.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './chibi-knight.ts', './knight-pose.ts', './player-3d-view.ts', './outfit-config.ts'], function (exports) {
+  var _createClass, cclegacy, RenderTexture, SpriteFrame, Node, Layers, UITransform, Sprite, Camera, Color, MeshRenderer, FRONT_LIGHT, fightOutfit, CHIBI_RIG, createKnightPose, knightPose, partOffset, PART_COUNT, has3D, unlit, KNIGHT_LAYER, chibiMeshes, chibiTriangles, OUTFIT_TURNTABLE;
+  return {
+    setters: [function (module) {
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+      RenderTexture = module.RenderTexture;
+      SpriteFrame = module.SpriteFrame;
+      Node = module.Node;
+      Layers = module.Layers;
+      UITransform = module.UITransform;
+      Sprite = module.Sprite;
+      Camera = module.Camera;
+      Color = module.Color;
+      MeshRenderer = module.MeshRenderer;
+    }, function (module) {
+      FRONT_LIGHT = module.FRONT_LIGHT;
+      fightOutfit = module.fightOutfit;
+      CHIBI_RIG = module.CHIBI_RIG;
+    }, function (module) {
+      createKnightPose = module.createKnightPose;
+      knightPose = module.knightPose;
+      partOffset = module.partOffset;
+      PART_COUNT = module.PART_COUNT;
+    }, function (module) {
+      has3D = module.has3D;
+      unlit = module.unlit;
+      KNIGHT_LAYER = module.KNIGHT_LAYER;
+      chibiMeshes = module.chibiMeshes;
+      chibiTriangles = module.chibiTriangles;
+    }, function (module) {
+      OUTFIT_TURNTABLE = module.OUTFIT_TURNTABLE;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "bc6167vL3FMeLu+vHSSdau9", "knight-turntable", undefined);
+
+      /** The material and the render texture, made once and kept (one character screen at a time). */
+      var shared = null;
+      var KnightTurntable = exports('KnightTurntable', /*#__PURE__*/function () {
+        function KnightTurntable() {
+          this.node = null;
+          this.turn = void 0;
+          this.renderers = [];
+          this.swordRenderer = void 0;
+          this.swordNode = void 0;
+          this.yaw = NaN;
+          /** Debug handles: what he wears, his angle, his triangles. */
+          this.outfit = null;
+          this.stats = {
+            triangles: 0
+          };
+        }
+        var _proto = KnightTurntable.prototype;
+        /** Makes the view in `box` (design px) under `parent`; false when the build has no 3D module. */
+        _proto.build = function build(parent, box, outfit, yawDeg) {
+          if (!has3D()) return false;
+          try {
+            this.make(parent, box, outfit);
+            this.setYaw(yawDeg);
+            return true;
+          } catch (e) {
+            console.warn('[karaya] character screen: 3D knight unavailable:', e);
+            if (this.node && this.node.isValid) this.node.destroy();
+            this.node = null;
+            return false;
+          }
+        };
+        _proto.make = function make(parent, box, outfit) {
+          var _this = this;
+          var w = Math.round(box.w * OUTFIT_TURNTABLE.renderScale),
+            h = Math.round(box.h * OUTFIT_TURNTABLE.renderScale);
+          if (!shared || shared.w !== w || shared.h !== h) {
+            var _rt = new RenderTexture();
+            _rt.reset({
+              width: w,
+              height: h
+            });
+            var frame = new SpriteFrame();
+            frame.texture = _rt;
+            shared = {
+              mat: shared ? shared.mat : unlit(),
+              rt: _rt,
+              frame: frame,
+              w: w,
+              h: h
+            };
+          }
+          var root = new Node('outfit-knight');
+          root.layer = Layers.Enum.UI_2D;
+          root.addComponent(UITransform).setContentSize(box.w, box.h);
+          root.setPosition(box.x, box.y, 0);
+          parent.addChild(root);
+          this.node = root;
+          var sprite = root.addComponent(Sprite);
+          sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+          sprite.spriteFrame = shared.frame;
+          // The 3D stage: camera in front of him, looking back along -z; the turntable turns him about the vertical.
+          var stage = new Node('outfit-stage');
+          stage.layer = KNIGHT_LAYER;
+          root.addChild(stage);
+          var camNode = new Node('outfit-camera');
+          camNode.layer = KNIGHT_LAYER;
+          stage.addChild(camNode);
+          camNode.setPosition(OUTFIT_TURNTABLE.camera.x, OUTFIT_TURNTABLE.camera.y, OUTFIT_TURNTABLE.camera.z);
+          var cam = camNode.addComponent(Camera);
+          cam.projection = Camera.ProjectionType.PERSPECTIVE;
+          cam.fovAxis = Camera.FOVAxis.VERTICAL;
+          cam.fov = OUTFIT_TURNTABLE.fovDeg;
+          cam.near = 0.5;
+          cam.far = 20;
+          cam.visibility = KNIGHT_LAYER;
+          cam.clearFlags = Camera.ClearFlag.SOLID_COLOR;
+          cam.clearColor = new Color(0, 0, 0, 0);
+          cam.priority = -1;
+          cam.targetTexture = shared.rt;
+          this.turn = new Node('turntable');
+          this.turn.layer = KNIGHT_LAYER;
+          stage.addChild(this.turn);
+          var pelvis = new Node('pelvis');
+          pelvis.layer = KNIGHT_LAYER;
+          this.turn.addChild(pelvis);
+          // His guard (knight-pose.ts idle at time 0), set once.
+          var rig = CHIBI_RIG,
+            pose = createKnightPose(rig);
+          var idle = {
+            nowMs: 0,
+            lastAttack: null,
+            blockDir: null,
+            dodgeSide: null,
+            stunned: false,
+            hitAtMs: null,
+            counterAtMs: null,
+            dodgeShift: 0,
+            blockHitAtMs: null,
+            bounceAtMs: null,
+            outcome: null
+          };
+          knightPose(idle, pose);
+          // An empty hand hides the sword node; its mesh is the plain sword's (a part needs triangles).
+          var ms = chibiMeshes(fightOutfit(outfit), FRONT_LIGHT, 'front');
+          var off = [0, 0, 0];
+          var nodes = rig.parts.map(function (p, i) {
+            var n = new Node(p.name);
+            n.layer = KNIGHT_LAYER;
+            var mr = n.addComponent(MeshRenderer);
+            mr.mesh = ms.meshes[i];
+            mr.setSharedMaterial(shared.mat, 0);
+            _this.renderers.push(mr);
+            partOffset(i, off, rig);
+            n.setPosition(off[0], off[1], off[2]);
+            return n;
+          });
+          rig.parts.forEach(function (p, i) {
+            var pi = rig.parts.findIndex(function (q) {
+              return q.name === p.parent;
+            });
+            (pi >= 0 ? nodes[pi] : pelvis).addChild(nodes[i]);
+          });
+          var rt = pose.root;
+          pelvis.setPosition(rt[0], rt[1], rt[2]);
+          pelvis.setRotation(rt[3], rt[4], rt[5], rt[6]);
+          for (var i = 0; i < PART_COUNT; i++) nodes[i].setRotation(pose.local[i * 4], pose.local[i * 4 + 1], pose.local[i * 4 + 2], pose.local[i * 4 + 3]);
+          this.swordNode = new Node('sword');
+          this.swordNode.layer = KNIGHT_LAYER;
+          this.swordRenderer = this.swordNode.addComponent(MeshRenderer);
+          this.swordRenderer.mesh = ms.sword;
+          this.swordRenderer.setSharedMaterial(shared.mat, 0);
+          this.turn.addChild(this.swordNode);
+          var sw = pose.sword;
+          this.swordNode.setPosition(sw[0], sw[1], sw[2]);
+          this.swordNode.setRotation(sw[3], sw[4], sw[5], sw[6]);
+          this.outfit = outfit;
+          this.swordNode.active = outfit.weapon !== null;
+          this.stats.triangles = chibiTriangles(outfit);
+        }
+
+        /** Dresses him: exchanges the part meshes whose look changed (made once per look and kept). */;
+        _proto.setOutfit = function setOutfit(o) {
+          if (!this.node) return;
+          var ms = chibiMeshes(fightOutfit(o), FRONT_LIGHT, 'front');
+          this.renderers.forEach(function (r, i) {
+            if (r.mesh !== ms.meshes[i]) r.mesh = ms.meshes[i];
+          });
+          if (this.swordRenderer.mesh !== ms.sword) this.swordRenderer.mesh = ms.sword;
+          // An empty hand: no sword (in a fight he holds the recruit's plain one: chibi-knight.ts fightOutfit).
+          this.swordNode.active = o.weapon !== null;
+          this.outfit = o;
+          this.stats.triangles = chibiTriangles(o);
+        }
+
+        /** Turns him to `deg` about the vertical (only when it changed). */;
+        _proto.setYaw = function setYaw(deg) {
+          if (!this.node || deg === this.yaw) return;
+          this.yaw = deg;
+          this.turn.setRotationFromEuler(0, deg, 0);
+        };
+        _proto.destroy = function destroy() {
+          if (this.node && this.node.isValid) this.node.destroy();
+          this.node = null;
+          this.renderers = [];
+        };
+        _createClass(KnightTurntable, [{
+          key: "yawDeg",
+          get: function get() {
+            return this.yaw;
+          }
+        }]);
+        return KnightTurntable;
+      }());
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/lang.ts", ['cc', './i18n.ts', './storage.ts'], function (exports) {
   var cclegacy, isLang, setLanguage, storage;
   return {
@@ -23833,9 +24830,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './npc-model.ts', './npc.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './chibi-knight.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './guide-arrow.ts', './hint-model.ts', './impact-hold.ts', './knight-gear.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-motion.ts', './monster-tell.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-scene-art.ts', './town-scene-config.ts', './town-scene-model.ts', './town-scene-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './npc-model.ts', './npc.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './chibi-knight.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './guide-arrow.ts', './hint-model.ts', './impact-hold.ts', './knight-gear.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-motion.ts', './monster-tell.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './knight-turntable.ts', './outfit-config.ts', './outfit-drag.ts', './outfit-icons.ts', './outfit-model.ts', './outfit-page.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-scene-art.ts', './town-scene-config.ts', './town-scene-model.ts', './town-scene-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
@@ -32734,6 +33731,1144 @@ System.register("chunks:///_virtual/npc.ts", ['./rollupPluginModLoBabelHelpers.j
   };
 });
 
+System.register("chunks:///_virtual/outfit-config.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "1d787IkFg5DdaZunSZAZxDn", "outfit-config", undefined); // The character and equipment screen of the v0.3 test version (build 57): every position, size, colour and number, no
+      // engine. Eric, 2026-12-09, request R-20261209-2036: "同时再增加一个主角展示和装备栏界面。（可以看到玩家装备，武器，盔甲，护腿，鞋子，
+      // 腰带，头盔，护腕），点击玩家头像可以看到自己的角色。角色可旋转。同时背包也打开，可以托动不同装备换装。"
+      // His assistant's details (same request): the knight in the middle, turned by dragging one finger; the slots around him
+      // (武器 weapon, 头盔 helmet, 盔甲 armor, 护腕 bracers, 腰带 belt, 护腿 leg armor, 鞋子 boots; 肩甲 shoulders as an extra);
+      // the bag open at the same time as a grid; drag to wear and take off, a wrong slot snaps back; a tap shows the piece.
+      // Every number below is an agent's guess (games/karaya/docs/guesses.md section 三十八, guesses 336-339).
+      // Design px, origin at the screen's centre, y up; the screen is 750 x 1334 (shown whole on every phone, SHOW_ALL).
+      // See games/karaya/docs/components/outfit/USE.md.
+      /** A place on the screen that holds one worn piece: the knight's eight (Eric's seven and 肩甲) and the ring. */
+      /**
+       * The slots: which worn gear slot each holds (core/data/gear.ts; chibi-knight.ts LOOK_SOURCE gives the same for the
+       * model), and its tap area. Left column: helmet, shoulders, armor, bracers (top down, as on the body); right column:
+       * weapon, belt, legs, boots; the ring under the knight (it has no place on the model). Guess 336.
+       */
+      var OUTFIT_SLOTS = exports('OUTFIT_SLOTS', [{
+        id: 'helmet',
+        worn: 'helmet',
+        touch: {
+          x: -262,
+          y: 550,
+          w: 116,
+          h: 92
+        }
+      }, {
+        id: 'shoulders',
+        worn: 'shoulders',
+        touch: {
+          x: -262,
+          y: 450,
+          w: 116,
+          h: 92
+        }
+      }, {
+        id: 'chest',
+        worn: 'armor',
+        touch: {
+          x: -262,
+          y: 350,
+          w: 116,
+          h: 92
+        }
+      }, {
+        id: 'arms',
+        worn: 'gloves',
+        touch: {
+          x: -262,
+          y: 250,
+          w: 116,
+          h: 92
+        }
+      }, {
+        id: 'weapon',
+        worn: 'weapon',
+        touch: {
+          x: 262,
+          y: 550,
+          w: 116,
+          h: 92
+        }
+      }, {
+        id: 'belt',
+        worn: 'belt',
+        touch: {
+          x: 262,
+          y: 450,
+          w: 116,
+          h: 92
+        }
+      }, {
+        id: 'legs',
+        worn: 'legs',
+        touch: {
+          x: 262,
+          y: 350,
+          w: 116,
+          h: 92
+        }
+      }, {
+        id: 'boots',
+        worn: 'boots',
+        touch: {
+          x: 262,
+          y: 250,
+          w: 116,
+          h: 92
+        }
+      }, {
+        id: 'ring',
+        worn: 'ring',
+        touch: {
+          x: 0,
+          y: 150,
+          w: 116,
+          h: 92
+        }
+      }]);
+      var OUTFIT_LAYOUT = exports('OUTFIT_LAYOUT', {
+        titleY: 626,
+        titleSize: 34,
+        /** The knight's box (the 3D picture), between the two slot columns. Drag here to turn him. */
+        stageTouch: {
+          x: 0,
+          y: 403,
+          w: 360,
+          h: 390
+        },
+        /** Texts in a slot: its name at the top, the piece's tier at the bottom, the icon between (its middle at slotIconDy,
+         * about 2 x slotIconS across). */
+        slotNameDy: 31,
+        slotNameSize: 18,
+        slotTierDy: -33,
+        slotTierSize: 16,
+        slotIconDy: -3,
+        slotIconS: 17,
+        /** The round floor under his feet (its middle at floorShare of the stage's height under its middle). */
+        floorShare: 0.43,
+        /** The piece's details (a tap) or the hint: a box and its lines (y of each line's middle). */
+        info: {
+          x: 0,
+          y: 7,
+          w: 710,
+          h: 170,
+          nameY: 70,
+          nameSize: 24,
+          lineY: 38,
+          lineStep: 27,
+          lineSize: 18,
+          wrap: 70,
+          maxLines: 4
+        },
+        /** The bag: its heading, and the grid (cols x rows a page) of cells `cell` wide, `gap` apart, the first row at gridTop. */
+        bagTitleX: -340,
+        bagTitleY: -112,
+        bagTitleSize: 22,
+        grid: {
+          cols: 6,
+          rows: 3,
+          cell: 100,
+          gap: 10,
+          top: -130
+        },
+        /** A drop anywhere in the bag's box takes a worn piece off (it goes to the end of the bag). */
+        bagTouch: {
+          x: 0,
+          y: -287,
+          w: 700,
+          h: 350
+        },
+        /** "1 / 2" at the right end of the bag's heading row. */
+        pageLineX: 300,
+        pageLineY: -112,
+        pageLineSize: 20,
+        /** The bottom row: < Back > (clear of the What's new button's touch area, x 150..350 from y -579 down). */
+        backY: -530,
+        backW: 280,
+        backH: 88,
+        pagerX: 240,
+        pagerW: 130,
+        pagerH: 88,
+        /** Texts in a bag cell: the tier at the bottom. */
+        cellTierDy: -34,
+        cellTierSize: 15
+      });
+
+      /** Dragging: a finger must move this far before a press becomes a drag (less = a tap); a refused drop glides back
+       * over snapMs; the knight turns turnDegPerPx degrees per pixel dragged across (a full turn in 600 px). Guess 337. */
+      var OUTFIT_DRAG = exports('OUTFIT_DRAG', {
+        startPx: 14,
+        snapMs: 160,
+        turnDegPerPx: 0.6
+      });
+
+      /**
+       * The knight's turntable (front view): a camera in front of him at `camera` (metres; the model's axes, chibi-knight.ts),
+       * looking straight back along -z; its vertical field of view; the render texture is the stage's box x renderScale.
+       * He stands in his guard (knight-pose.ts idle). The first turn shows him a little from his left. Guess 338.
+       */
+      var OUTFIT_TURNTABLE = exports('OUTFIT_TURNTABLE', {
+        camera: {
+          x: 0,
+          y: 1.26,
+          z: 3.8
+        },
+        fovDeg: 24,
+        renderScale: 1.5,
+        startYawDeg: -20
+      });
+      /** Colours. Guess 339. */
+      var OUTFIT_COLORS = exports('OUTFIT_COLORS', {
+        stage: [34, 30, 46],
+        stageRim: [70, 62, 92],
+        floor: [52, 46, 66],
+        slot: [44, 42, 58],
+        slotEmpty: [32, 30, 42],
+        slotRim: [110, 104, 130],
+        selected: [255, 215, 70],
+        target: [90, 220, 255],
+        cell: [44, 42, 58],
+        cellEmpty: [28, 26, 36],
+        info: [30, 28, 42],
+        sample: [170, 170, 180],
+        icon: [215, 220, 232],
+        iconEmpty: [72, 70, 88]
+      });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/outfit-drag.ts", ['cc', './outfit-config.ts'], function (exports) {
+  var cclegacy, OUTFIT_DRAG;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      OUTFIT_DRAG = module.OUTFIT_DRAG;
+    }],
+    execute: function () {
+      exports({
+        createGesture: createGesture,
+        gestureCancel: gestureCancel,
+        gestureDown: gestureDown,
+        gestureMove: gestureMove,
+        gestureUp: gestureUp
+      });
+      cclegacy._RF.push({}, "7425b0rsd9Bsov0DjetJqvE", "outfit-drag", undefined);
+      function createGesture(yawDeg) {
+        if (yawDeg === void 0) {
+          yawDeg = 0;
+        }
+        return {
+          mode: 'none',
+          finger: -1,
+          pieceId: -1,
+          from: null,
+          startX: 0,
+          startY: 0,
+          x: 0,
+          y: 0,
+          yawDeg: wrap(yawDeg),
+          yawAtStart: 0
+        };
+      }
+      function wrap(deg) {
+        var d = deg % 360;
+        return d < 0 ? d + 360 : d;
+      }
+
+      /** A finger went down over `on` (outfit-model.ts outfitTargetAt). Returns true when the screen takes this touch. */
+      function gestureDown(g, finger, x, y, on) {
+        if (g.mode !== 'none') return false;
+        g.finger = finger;
+        g.startX = g.x = x;
+        g.startY = g.y = y;
+        if (on && (on.kind === 'slot' || on.kind === 'cell') && on.pieceId !== null) {
+          g.mode = 'press';
+          g.pieceId = on.pieceId;
+          g.from = on;
+          return true;
+        }
+        if (on && on.kind === 'knight') {
+          g.mode = 'turn';
+          g.yawAtStart = g.yawDeg;
+          return true;
+        }
+        g.finger = -1;
+        return false;
+      }
+
+      /** The finger moved: a press far enough becomes a drag; a turn follows the finger across. */
+      function gestureMove(g, finger, x, y) {
+        if (g.mode === 'none' || finger !== g.finger) return;
+        g.x = x;
+        g.y = y;
+        if (g.mode === 'press' && Math.hypot(x - g.startX, y - g.startY) >= OUTFIT_DRAG.startPx) g.mode = 'drag';else if (g.mode === 'turn') g.yawDeg = wrap(g.yawAtStart + (x - g.startX) * OUTFIT_DRAG.turnDegPerPx);
+      }
+
+      /** What lifting the finger means: a tap on a piece, a drop of a piece at (x, y), or nothing (a turn ends where it is). */
+
+      function gestureUp(g, finger, x, y) {
+        if (g.mode === 'none' || finger !== g.finger) return {
+          kind: 'none'
+        };
+        gestureMove(g, finger, x, y);
+        var mode = g.mode,
+          id = g.pieceId;
+        g.mode = 'none';
+        g.finger = -1;
+        g.pieceId = -1;
+        g.from = null;
+        if (mode === 'press') return {
+          kind: 'tap',
+          pieceId: id
+        };
+        if (mode === 'drag') return {
+          kind: 'drop',
+          pieceId: id,
+          x: x,
+          y: y
+        };
+        return {
+          kind: 'none'
+        };
+      }
+
+      /** The touch was taken away (a call, the phone turned): a drag snaps back, a turn stays where it is. */
+      function gestureCancel(g) {
+        g.mode = 'none';
+        g.finger = -1;
+        g.pieceId = -1;
+        g.from = null;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/outfit-icons.ts", ['cc'], function (exports) {
+  var cclegacy, Color;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+      Color = module.Color;
+    }],
+    execute: function () {
+      exports('drawSlotIcon', drawSlotIcon);
+      cclegacy._RF.push({}, "c3eb5rq0w5CkbADWMuweuCg", "outfit-icons", undefined);
+      var col = new Color();
+      /** An [r, g, b] colour (a tuple or a list). */
+
+      function c(rgb, a) {
+        if (a === void 0) {
+          a = 255;
+        }
+        return col.set(rgb[0], rgb[1], rgb[2], a);
+      }
+
+      /** Draws the icon of `id` centred at (x, y), about 2 x `s` across, in `rgb`. */
+      function drawSlotIcon(g, id, x, y, s, rgb, alpha) {
+        if (alpha === void 0) {
+          alpha = 255;
+        }
+        g.fillColor = c(rgb, alpha);
+        g.strokeColor = c(rgb, alpha);
+        g.lineWidth = Math.max(2, s * 0.14);
+        switch (id) {
+          case 'helmet':
+            g.moveTo(x - s * 0.8, y - s * 0.35);
+            g.bezierCurveTo(x - s * 0.85, y + s * 0.7, x + s * 0.85, y + s * 0.7, x + s * 0.8, y - s * 0.35);
+            g.close();
+            g.fill();
+            g.rect(x - s * 0.9, y - s * 0.55, s * 1.8, s * 0.22);
+            g.fill();
+            g.moveTo(x - s * 0.6, y + s * 0.25);
+            g.quadraticCurveTo(x - s * 1.05, y + s * 0.4, x - s * 0.95, y + s * 0.85);
+            g.stroke();
+            g.moveTo(x + s * 0.6, y + s * 0.25);
+            g.quadraticCurveTo(x + s * 1.05, y + s * 0.4, x + s * 0.95, y + s * 0.85);
+            g.stroke();
+            break;
+          case 'shoulders':
+            for (var _i = 0, _arr = [-1, 1]; _i < _arr.length; _i++) {
+              var sx = _arr[_i];
+              g.moveTo(x + sx * s * 0.1, y - s * 0.3);
+              g.bezierCurveTo(x + sx * s * 0.1, y + s * 0.6, x + sx * s * 1.0, y + s * 0.6, x + sx * s * 1.0, y - s * 0.3);
+              g.close();
+              g.fill();
+            }
+            break;
+          case 'chest':
+            g.moveTo(x - s * 0.85, y + s * 0.6);
+            g.lineTo(x - s * 0.3, y + s * 0.75);
+            g.lineTo(x, y + s * 0.45);
+            g.lineTo(x + s * 0.3, y + s * 0.75);
+            g.lineTo(x + s * 0.85, y + s * 0.6);
+            g.lineTo(x + s * 0.65, y - s * 0.8);
+            g.lineTo(x - s * 0.65, y - s * 0.8);
+            g.close();
+            g.fill();
+            break;
+          case 'arms':
+            g.roundRect(x - s * 0.4, y - s * 0.75, s * 0.8, s * 1.3, s * 0.25);
+            g.fill();
+            g.rect(x - s * 0.5, y + s * 0.45, s * 1.0, s * 0.25);
+            g.fill();
+            break;
+          case 'weapon':
+            g.lineWidth = Math.max(3, s * 0.26);
+            g.moveTo(x - s * 0.55, y - s * 0.55);
+            g.lineTo(x + s * 0.8, y + s * 0.8);
+            g.stroke();
+            g.lineWidth = Math.max(2, s * 0.16);
+            g.moveTo(x - s * 0.75, y - s * 0.1);
+            g.lineTo(x - s * 0.1, y - s * 0.75);
+            g.stroke();
+            g.circle(x - s * 0.8, y - s * 0.8, s * 0.16);
+            g.fill();
+            break;
+          case 'belt':
+            g.rect(x - s * 0.95, y - s * 0.2, s * 1.9, s * 0.4);
+            g.fill();
+            g.strokeColor = c(rgb, alpha);
+            g.lineWidth = Math.max(2, s * 0.12);
+            g.rect(x - s * 0.3, y - s * 0.38, s * 0.6, s * 0.76);
+            g.stroke();
+            break;
+          case 'legs':
+            for (var _i2 = 0, _arr2 = [-1, 1]; _i2 < _arr2.length; _i2++) {
+              var _sx = _arr2[_i2];
+              g.roundRect(x + _sx * s * 0.45 - s * 0.28, y - s * 0.85, s * 0.56, s * 1.6, s * 0.2);
+              g.fill();
+            }
+            break;
+          case 'boots':
+            g.moveTo(x - s * 0.5, y + s * 0.8);
+            g.lineTo(x + s * 0.15, y + s * 0.8);
+            g.lineTo(x + s * 0.15, y - s * 0.15);
+            g.lineTo(x + s * 0.9, y - s * 0.35);
+            g.lineTo(x + s * 0.9, y - s * 0.8);
+            g.lineTo(x - s * 0.5, y - s * 0.8);
+            g.close();
+            g.fill();
+            break;
+          case 'ring':
+            g.lineWidth = Math.max(2, s * 0.2);
+            g.circle(x, y - s * 0.15, s * 0.55);
+            g.stroke();
+            g.circle(x, y + s * 0.55, s * 0.22);
+            g.fill();
+            break;
+        }
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/outfit-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './gear2.ts', './gear.ts', './i18n.ts', './names.ts', './town.ts', './rules.ts', './hit.ts', './gear-text.ts', './gear-view.ts', './outfit-config.ts'], function (exports) {
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, GEAR, findPiece, gearTier, t, rarityName, equip, unequip, isTestRules, inside, wrapText, GEAR_TEXT, pieceView, OUTFIT_LAYOUT, OUTFIT_SLOTS;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      GEAR = module.GEAR;
+    }, function (module) {
+      findPiece = module.findPiece;
+      gearTier = module.gearTier;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      rarityName = module.rarityName;
+    }, function (module) {
+      equip = module.equip;
+      unequip = module.unequip;
+    }, function (module) {
+      isTestRules = module.isTestRules;
+    }, function (module) {
+      inside = module.inside;
+      wrapText = module.wrapText;
+    }, function (module) {
+      GEAR_TEXT = module.GEAR_TEXT;
+    }, function (module) {
+      pieceView = module.pieceView;
+    }, function (module) {
+      OUTFIT_LAYOUT = module.OUTFIT_LAYOUT;
+      OUTFIT_SLOTS = module.OUTFIT_SLOTS;
+    }],
+    execute: function () {
+      exports({
+        bagPages: bagPages,
+        cellRect: cellRect,
+        dropPiece: dropPiece,
+        inventoryPageFor: inventoryPageFor,
+        outfitHint: outfitHint,
+        outfitSlotName: outfitSlotName,
+        outfitTargetAt: outfitTargetAt,
+        outfitView: outfitView,
+        pieceInfo: pieceInfo,
+        samplesDue: samplesDue,
+        slotFor: slotFor
+      });
+      cclegacy._RF.push({}, "cc7e016ajJGqozT6uip9KW4", "outfit-model", undefined); // The character and equipment screen (v0.3 test version, build 57; Eric R-20261209-2036), without the engine: what each
+      /** Which page Inventory (and the town scene's portrait) opens: this screen under the test version's rules (Eric's
+       * request is for the v0.3 test), the old inventory page under v0.3 (unchanged). */
+      function inventoryPageFor(rules) {
+        return isTestRules(rules) ? 'outfit' : 'inventory';
+      }
+
+      /** True when the flow gives this character the sample pieces now: test version, in town, not given before. */
+      function samplesDue(c, rules) {
+        return isTestRules(rules) && !c.run && !c.inventory.samplesGiven;
+      }
+
+      /** Bag cells a page shows (cols x rows). */
+      var BAG_PER_PAGE = exports('BAG_PER_PAGE', OUTFIT_LAYOUT.grid.cols * OUTFIT_LAYOUT.grid.rows);
+
+      /** What a cell or a slot shows of a piece. */
+
+      /** The screen slot a worn slot shows in (OUTFIT_SLOTS). */
+      function slotFor(worn) {
+        var s = OUTFIT_SLOTS.find(function (x) {
+          return x.worn === worn;
+        });
+        return s ? s.id : null;
+      }
+
+      /** The slot's name as Eric wrote it (头盔, 盔甲, 护腕 ...). */
+      function outfitSlotName(id) {
+        return t('outfit.slot.' + id);
+      }
+      function cellOf(p) {
+        var tier = gearTier(p.level);
+        var tierText = t('outfit.tierShort', {
+          n: tier
+        }) + (p.sample ? ' ' + t('outfit.sampleTag') : '');
+        return {
+          id: p.id,
+          icon: slotFor(p.slot) || 'ring',
+          tier: tier,
+          rarity: p.rarity,
+          sample: !!p.sample,
+          tierText: tierText
+        };
+      }
+
+      /** Where cell `k` (0-based on a page) of the bag grid is. */
+      function cellRect(k) {
+        var G = OUTFIT_LAYOUT.grid,
+          step = G.cell + G.gap;
+        var x0 = -((G.cols - 1) * step) / 2;
+        var col = k % G.cols,
+          row = Math.floor(k / G.cols);
+        return {
+          x: x0 + col * step,
+          y: G.top - G.cell / 2 - row * step,
+          w: G.cell,
+          h: G.cell
+        };
+      }
+
+      /** The bag's pages (at least one) and the page shown, clamped. */
+      function bagPages(c, page) {
+        var pages = Math.max(1, Math.ceil(GEAR.bagSize / BAG_PER_PAGE));
+        return {
+          page: Math.max(0, Math.min(pages - 1, Math.floor(Number.isFinite(page) ? page : 0))),
+          pages: pages
+        };
+      }
+      function outfitView(c, page) {
+        if (page === void 0) {
+          page = 0;
+        }
+        var inv = c.inventory;
+        var slots = OUTFIT_SLOTS.map(function (s) {
+          var p = inv.equipped[s.worn];
+          return _extends({}, s.touch, {
+            id: s.id,
+            name: outfitSlotName(s.id),
+            piece: p ? cellOf(p) : null
+          });
+        });
+        var pg = bagPages(c, page);
+        var cells = [];
+        for (var k = 0; k < BAG_PER_PAGE; k++) {
+          var index = pg.page * BAG_PER_PAGE + k;
+          if (index >= GEAR.bagSize) break;
+          var p = inv.bag[index];
+          cells.push(_extends({}, cellRect(k), {
+            index: index,
+            piece: p ? cellOf(p) : null
+          }));
+        }
+        return {
+          title: t('outfit.title'),
+          slots: slots,
+          bagTitle: t('outfit.bag', {
+            n: inv.bag.length,
+            max: GEAR.bagSize
+          }),
+          cells: cells,
+          page: pg.page,
+          pages: pg.pages,
+          pageLine: t('outfit.page', {
+            p: pg.page + 1,
+            n: pg.pages
+          })
+        };
+      }
+
+      /** What a touch can start on or end over: a slot, a bag cell (with or without a piece), the bag's box, the knight. */
+
+      /** The thing under (x, y) on this view, or null (nothing there). */
+      function outfitTargetAt(v, x, y) {
+        for (var _iterator = _createForOfIteratorHelperLoose(v.slots), _step; !(_step = _iterator()).done;) {
+          var s = _step.value;
+          if (inside(s, x, y)) return {
+            kind: 'slot',
+            slot: s.id,
+            pieceId: s.piece ? s.piece.id : null
+          };
+        }
+        for (var _iterator2 = _createForOfIteratorHelperLoose(v.cells), _step2; !(_step2 = _iterator2()).done;) {
+          var c = _step2.value;
+          if (inside(c, x, y)) return {
+            kind: 'cell',
+            index: c.index,
+            pieceId: c.piece ? c.piece.id : null
+          };
+        }
+        if (inside(OUTFIT_LAYOUT.bagTouch, x, y)) return {
+          kind: 'bag'
+        };
+        if (inside(OUTFIT_LAYOUT.stageTouch, x, y)) return {
+          kind: 'knight'
+        };
+        return null;
+      }
+
+      /** What a drop did: a change to save, or nothing with the reason it snapped back ('' = no message). */
+
+      /**
+       * A piece dragged from a slot or the bag and let go over `to`. From the bag onto its own slot: worn (the piece there goes
+       * into the bag in its place, core/town.ts equip). From a slot onto the bag (a cell or the box): taken off (unequip;
+       * refused when the bag is full). Anything else snaps back: another slot ("That piece goes in the Helmet slot."), the bag
+       * onto the bag, outside.
+       */
+      function dropPiece(c, pieceId, to) {
+        var f = findPiece(c.inventory, pieceId);
+        if (!f) return {
+          ok: false,
+          message: ''
+        };
+        var home = slotFor(f.piece.slot);
+        var fromBag = f.where === 'bag';
+        if (to && to.kind === 'slot') {
+          if (!fromBag && f.where === OUTFIT_SLOTS.find(function (s) {
+            return s.id === to.slot;
+          }).worn) return {
+            ok: false,
+            message: ''
+          };
+          if (to.slot !== home) return {
+            ok: false,
+            message: t('outfit.wrongSlot', {
+              slot: outfitSlotName(home || 'ring')
+            })
+          };
+          if (!fromBag) return {
+            ok: false,
+            message: ''
+          };
+          return done(equip(c, pieceId));
+        }
+        if (to && (to.kind === 'cell' || to.kind === 'bag')) {
+          if (fromBag) return {
+            ok: false,
+            message: ''
+          };
+          if (c.inventory.bag.length >= GEAR.bagSize) return {
+            ok: false,
+            message: t('outfit.bagFull')
+          };
+          return done(unequip(c, f.where));
+        }
+        return {
+          ok: false,
+          message: ''
+        };
+      }
+      function done(r) {
+        return r.ok ? {
+          ok: true,
+          character: r.value
+        } : {
+          ok: false,
+          message: ''
+        };
+      }
+
+      /** The lines of a tapped piece: its name (in its rarity's colour), tier, rarity, where it is, and its numbers. */
+
+      function pieceInfo(c, pieceId) {
+        var f = findPiece(c.inventory, pieceId);
+        if (!f) return null;
+        var p = f.piece,
+          tier = gearTier(p.level),
+          v = pieceView(p);
+        var where = f.where === 'bag' ? GEAR_TEXT.inBag : GEAR_TEXT.wornNow;
+        var parts = [t('gear.tierLine', {
+          n: tier,
+          name: t('gear.tier.' + tier)
+        })];
+        if (!p.sample) parts.push(GEAR_TEXT.rarityLine(rarityName(p.rarity), p.level));
+        parts.push(where);
+        var stats = p.sample ? t('outfit.sampleNote') : v.lines.length ? v.lines.join(' · ') : t('outfit.noStats');
+        return {
+          name: v.name,
+          rarity: p.rarity,
+          sample: !!p.sample,
+          line: wrapText(parts.join(' · '), OUTFIT_LAYOUT.info.wrap),
+          stats: wrapText(stats, OUTFIT_LAYOUT.info.wrap)
+        };
+      }
+
+      /** The hint shown while nothing is picked. */
+      function outfitHint() {
+        return wrapText(t('outfit.hint'), OUTFIT_LAYOUT.info.wrap);
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/outfit-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './chibi-knight.ts', './gear-view.ts', './hit.ts', './ui-page.ts', './upright-cover.ts', './i18n.ts', './outfit-config.ts', './outfit-drag.ts', './outfit-model.ts', './outfit-icons.ts', './knight-turntable.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, Node, Layers, UITransform, Graphics, input, Input, outfitOf, RARITY_RGB, hitIndex, UI, rgba, UiPage, uprightShown, t, OUTFIT_LAYOUT, OUTFIT_COLORS, OUTFIT_DRAG, OUTFIT_TURNTABLE, gestureDown, gestureMove, gestureUp, gestureCancel, createGesture, outfitView, pieceInfo, outfitHint, outfitTargetAt, dropPiece, drawSlotIcon, KnightTurntable;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+      Node = module.Node;
+      Layers = module.Layers;
+      UITransform = module.UITransform;
+      Graphics = module.Graphics;
+      input = module.input;
+      Input = module.Input;
+    }, function (module) {
+      outfitOf = module.outfitOf;
+    }, function (module) {
+      RARITY_RGB = module.RARITY_RGB;
+    }, function (module) {
+      hitIndex = module.hitIndex;
+    }, function (module) {
+      UI = module.UI;
+      rgba = module.rgba;
+      UiPage = module.UiPage;
+    }, function (module) {
+      uprightShown = module.uprightShown;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      OUTFIT_LAYOUT = module.OUTFIT_LAYOUT;
+      OUTFIT_COLORS = module.OUTFIT_COLORS;
+      OUTFIT_DRAG = module.OUTFIT_DRAG;
+      OUTFIT_TURNTABLE = module.OUTFIT_TURNTABLE;
+    }, function (module) {
+      gestureDown = module.gestureDown;
+      gestureMove = module.gestureMove;
+      gestureUp = module.gestureUp;
+      gestureCancel = module.gestureCancel;
+      createGesture = module.createGesture;
+    }, function (module) {
+      outfitView = module.outfitView;
+      pieceInfo = module.pieceInfo;
+      outfitHint = module.outfitHint;
+      outfitTargetAt = module.outfitTargetAt;
+      dropPiece = module.dropPiece;
+    }, function (module) {
+      drawSlotIcon = module.drawSlotIcon;
+    }, function (module) {
+      KnightTurntable = module.KnightTurntable;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "9f4e0uBU+dLCYB4YX2M3Y8B", "outfit-page", undefined);
+      var rgb = function rgb(c) {
+        return rgba(c[0], c[1], c[2], c[3] === undefined ? 255 : c[3]);
+      };
+      var OutfitPage = exports('OutfitPage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(OutfitPage, _UiPage);
+        function OutfitPage(c, on, notice) {
+          var _this;
+          if (notice === void 0) {
+            notice = '';
+          }
+          _this = _UiPage.call(this) || this;
+          _this.v = void 0;
+          _this.page = 0;
+          _this.selected = null;
+          _this.message = '';
+          _this.gesture = createGesture(OUTFIT_TURNTABLE.startYawDeg);
+          _this.table = new KnightTurntable();
+          _this.ghost = null;
+          _this.ghostG = null;
+          /** The piece being dragged (drawn dim in its place) and a refused drop gliding back. */
+          _this.dragging = null;
+          _this.snap = null;
+          _this.c = c;
+          _this.on = on;
+          _this.notice = notice;
+          return _this;
+        }
+
+        /** Debug handles for browser checks. */
+        var _proto = OutfitPage.prototype;
+        /** Debug: the same as a finger's tap on the piece (shows it). */
+        _proto.select = function select(id) {
+          this.selected = id;
+          this.message = '';
+          this.refresh();
+        }
+        /** Debug: the same as dragging the piece onto a target and letting go there. */;
+        _proto.dropOn = function dropOn(id, to) {
+          return this.drop(id, to);
+        }
+        /** Debug: turn him to this angle (as a drag over him would). */;
+        _proto.turnTo = function turnTo(deg) {
+          this.gesture.yawDeg = (deg % 360 + 360) % 360;
+          this.table.setYaw(this.gesture.yawDeg);
+        };
+        _proto.showPage = function showPage(p) {
+          this.page = p;
+          this.refresh();
+        };
+        _proto.enter = function enter(root) {
+          _UiPage.prototype.enter.call(this, root);
+          // The knight's picture just over the page's drawing (under the What's new panel); the dragged piece over all.
+          this.table.build(root, OUTFIT_LAYOUT.stageTouch, outfitOf(this.c.inventory.equipped), this.gesture.yawDeg);
+          var kn = root.getChildByName('outfit-knight');
+          if (kn) kn.setSiblingIndex(this.content.getSiblingIndex() + 1);
+          var gn = new Node('outfit-drag');
+          gn.layer = Layers.Enum.UI_2D;
+          gn.addComponent(UITransform).setContentSize(OUTFIT_LAYOUT.grid.cell, OUTFIT_LAYOUT.grid.cell);
+          gn.active = false;
+          root.addChild(gn);
+          this.ghost = gn;
+          this.ghostG = gn.addComponent(Graphics);
+          input.on(Input.EventType.TOUCH_START, this.touchStart, this);
+          input.on(Input.EventType.TOUCH_MOVE, this.touchMove, this);
+          input.on(Input.EventType.TOUCH_END, this.touchEnd, this);
+          input.on(Input.EventType.TOUCH_CANCEL, this.touchCancel, this);
+        };
+        _proto.exit = function exit() {
+          _UiPage.prototype.exit.call(this);
+          input.off(Input.EventType.TOUCH_START, this.touchStart, this);
+          input.off(Input.EventType.TOUCH_MOVE, this.touchMove, this);
+          input.off(Input.EventType.TOUCH_END, this.touchEnd, this);
+          input.off(Input.EventType.TOUCH_CANCEL, this.touchCancel, this);
+          this.table.destroy();
+        };
+        _proto.build = function build() {
+          var _this2 = this;
+          var v = this.v = outfitView(this.c, this.page);
+          this.page = v.page;
+          this.label(v.title, OUTFIT_LAYOUT.titleSize, 0, OUTFIT_LAYOUT.titleY, UI.gold);
+          for (var _iterator = _createForOfIteratorHelperLoose(v.slots), _step; !(_step = _iterator()).done;) {
+            var s = _step.value;
+            var name = this.label(s.name, OUTFIT_LAYOUT.slotNameSize, s.x, s.y + OUTFIT_LAYOUT.slotNameDy, s.piece ? UI.text : UI.dim);
+            this.fitWidth(name, s.w - 8);
+            if (s.piece) this.label(s.piece.tierText, OUTFIT_LAYOUT.slotTierSize, s.x, s.y + OUTFIT_LAYOUT.slotTierDy, s.piece.sample ? rgb(OUTFIT_COLORS.sample) : UI.gold);
+          }
+          this.leftLabel(v.bagTitle, OUTFIT_LAYOUT.bagTitleSize, OUTFIT_LAYOUT.bagTitleX, OUTFIT_LAYOUT.bagTitleY, UI.text);
+          for (var _iterator2 = _createForOfIteratorHelperLoose(v.cells), _step2; !(_step2 = _iterator2()).done;) {
+            var cl = _step2.value;
+            if (!cl.piece) continue;
+            var lb = this.label(cl.piece.tierText, OUTFIT_LAYOUT.cellTierSize, cl.x, cl.y + OUTFIT_LAYOUT.cellTierDy, cl.piece.sample ? rgb(OUTFIT_COLORS.sample) : UI.gold);
+            this.fitWidth(lb, cl.w - 6);
+          }
+          this.buildInfo();
+          if (v.pages > 1) {
+            this.label(v.pageLine, OUTFIT_LAYOUT.pageLineSize, OUTFIT_LAYOUT.pageLineX, OUTFIT_LAYOUT.pageLineY, UI.dim);
+            this.button(-OUTFIT_LAYOUT.pagerX, OUTFIT_LAYOUT.backY, OUTFIT_LAYOUT.pagerW, OUTFIT_LAYOUT.pagerH, '<', function () {
+              return _this2.showPage(_this2.page - 1);
+            }, {
+              enabled: v.page > 0
+            });
+            this.button(OUTFIT_LAYOUT.pagerX, OUTFIT_LAYOUT.backY, OUTFIT_LAYOUT.pagerW, OUTFIT_LAYOUT.pagerH, '>', function () {
+              return _this2.showPage(_this2.page + 1);
+            }, {
+              enabled: v.page < v.pages - 1
+            });
+          }
+          this.button(0, OUTFIT_LAYOUT.backY, OUTFIT_LAYOUT.backW, OUTFIT_LAYOUT.backH, t('common.backToTown'), function () {
+            return _this2.on.back();
+          });
+        };
+        _proto.buildInfo = function buildInfo() {
+          var _this3 = this;
+          var I = OUTFIT_LAYOUT.info;
+          var info = this.selected !== null ? pieceInfo(this.c, this.selected) : null;
+          if (!info) this.selected = null;
+          var y = I.lineY;
+          var line = function line(text, color) {
+            if (color === void 0) {
+              color = UI.text;
+            }
+            for (var _iterator3 = _createForOfIteratorHelperLoose(text.split('\n')), _step3; !(_step3 = _iterator3()).done;) {
+              var part = _step3.value;
+              if (y < I.lineY - I.lineStep * (I.maxLines - 1) - 1) return;
+              _this3.label(part, I.lineSize, 0, y, color);
+              y -= I.lineStep;
+            }
+          };
+          if (info) {
+            var r = info.sample ? OUTFIT_COLORS.sample : RARITY_RGB[info.rarity];
+            this.label(info.name, I.nameSize, 0, I.nameY, rgba(r[0], r[1], r[2]));
+            line(info.line, UI.dim);
+            line(info.stats, UI.text);
+          } else y = I.nameY;
+          var msg = this.message || this.notice;
+          if (msg) line(msg, this.notice && !this.message ? UI.red : UI.gold);else if (!info) line(outfitHint(), UI.dim);
+        };
+        _proto.drawExtra = function drawExtra(g) {
+          var v = this.v,
+            S = OUTFIT_LAYOUT.stageTouch,
+            I = OUTFIT_LAYOUT.info;
+          // The knight's stage: a panel with a round floor under his feet.
+          g.fillColor = rgb(OUTFIT_COLORS.stage);
+          g.strokeColor = rgb(OUTFIT_COLORS.stageRim);
+          g.lineWidth = 3;
+          g.roundRect(S.x - S.w / 2, S.y - S.h / 2, S.w, S.h, 18);
+          g.fill();
+          g.stroke();
+          g.fillColor = rgb(OUTFIT_COLORS.floor);
+          g.ellipse(S.x, S.y - S.h * OUTFIT_LAYOUT.floorShare, S.w * 0.34, S.h * 0.06);
+          g.fill();
+          var fits = this.dragging ? this.dropSlotOf(this.dragging.pieceId) : null;
+          for (var _iterator4 = _createForOfIteratorHelperLoose(v.slots), _step4; !(_step4 = _iterator4()).done;) {
+            var s = _step4.value;
+            var sel = s.piece && s.piece.id === this.selected;
+            var glow = fits === s.id;
+            this.box(g, s, s.piece ? OUTFIT_COLORS.slot : OUTFIT_COLORS.slotEmpty, glow ? OUTFIT_COLORS.target : sel ? OUTFIT_COLORS.selected : OUTFIT_COLORS.slotRim, glow || sel ? 4 : 2);
+            this.icon(g, s.id, s.x, s.y + OUTFIT_LAYOUT.slotIconDy, s.piece, OUTFIT_LAYOUT.slotIconS);
+          }
+          // The bag: its box glows while a worn piece is dragged (a drop there takes it off).
+          var B = OUTFIT_LAYOUT.bagTouch;
+          if (this.dragging && fits === null) {
+            g.strokeColor = rgb(OUTFIT_COLORS.target);
+            g.lineWidth = 4;
+            g.roundRect(B.x - B.w / 2, B.y - B.h / 2, B.w, B.h, 16);
+            g.stroke();
+          }
+          for (var _iterator5 = _createForOfIteratorHelperLoose(v.cells), _step5; !(_step5 = _iterator5()).done;) {
+            var cl = _step5.value;
+            var _sel = cl.piece && cl.piece.id === this.selected;
+            this.box(g, cl, cl.piece ? OUTFIT_COLORS.cell : OUTFIT_COLORS.cellEmpty, _sel ? OUTFIT_COLORS.selected : OUTFIT_COLORS.slotRim, _sel ? 4 : 2);
+            if (cl.piece) this.icon(g, cl.piece.icon, cl.x, cl.y + 8, cl.piece, 24);
+          }
+          g.fillColor = rgb(OUTFIT_COLORS.info);
+          g.roundRect(I.x - I.w / 2, I.y - I.h / 2, I.w, I.h, 14);
+          g.fill();
+        }
+
+        /** The slot a dragged bag piece fits (glows), or null for a worn piece (the bag glows). */;
+        _proto.dropSlotOf = function dropSlotOf(pieceId) {
+          for (var _iterator6 = _createForOfIteratorHelperLoose(this.v.cells), _step6; !(_step6 = _iterator6()).done;) {
+            var cl = _step6.value;
+            if (cl.piece && cl.piece.id === pieceId) return cl.piece.icon;
+          }
+          return null;
+        };
+        _proto.box = function box(g, r, fill, rim, width) {
+          g.fillColor = rgb(fill);
+          g.strokeColor = rgb(rim);
+          g.lineWidth = width;
+          g.roundRect(r.x - r.w / 2, r.y - r.h / 2, r.w, r.h, 12);
+          g.fill();
+          g.stroke();
+        }
+
+        /** A slot's or cell's picture: the piece's (in its rarity's colour, dim while it is dragged) or the empty slot's. */;
+        _proto.icon = function icon(g, id, x, y, p, s) {
+          if (!p) {
+            drawSlotIcon(g, id, x, y, s, OUTFIT_COLORS.iconEmpty);
+            return;
+          }
+          var col = p.sample ? OUTFIT_COLORS.sample : RARITY_RGB[p.rarity];
+          drawSlotIcon(g, p.icon, x, y, s, col, this.dragging && this.dragging.pieceId === p.id ? 70 : 255);
+        }
+
+        // ---------------- touches (outfit-drag.ts) ----------------
+        ;
+
+        _proto.touchPos = function touchPos(e) {
+          var p = e.getUILocation();
+          return {
+            x: p.x - UI.halfW,
+            y: p.y - UI.halfH
+          };
+        };
+        _proto.touchStart = function touchStart(e) {
+          if (uprightShown() || this.news.isOpen || this.snap) return;
+          var p = this.touchPos(e);
+          if (hitIndex(this.buttons, p.x, p.y) >= 0) return; // Back and the page buttons are UiPage's
+          gestureDown(this.gesture, e.getID() || 0, p.x, p.y, outfitTargetAt(this.v, p.x, p.y));
+        };
+        _proto.touchMove = function touchMove(e) {
+          var g = this.gesture;
+          if (g.mode === 'none') return;
+          var p = this.touchPos(e);
+          var was = g.mode;
+          gestureMove(g, e.getID() || 0, p.x, p.y);
+          if (g.mode === 'turn') this.table.setYaw(g.yawDeg);else if (g.mode === 'drag') {
+            if (was !== 'drag') this.startDrag();
+            if (this.ghost) this.ghost.setPosition(g.x, g.y, 0);
+          }
+        };
+        _proto.touchEnd = function touchEnd(e) {
+          var p = this.touchPos(e);
+          var end = gestureUp(this.gesture, e.getID() || 0, p.x, p.y);
+          if (end.kind === 'tap') {
+            this.select(end.pieceId);
+            return;
+          }
+          if (end.kind === 'drop') this.drop(end.pieceId, outfitTargetAt(this.v, end.x, end.y), end.x, end.y);
+        };
+        _proto.touchCancel = function touchCancel() {
+          var id = this.gesture.mode === 'drag' ? this.gesture.pieceId : -1;
+          var x = this.gesture.x,
+            y = this.gesture.y;
+          gestureCancel(this.gesture);
+          if (id >= 0) this.drop(id, null, x, y);
+        }
+
+        /** The piece leaves its place: a copy follows the finger (drawn once), its place goes dim, its slot or the bag glows. */;
+        _proto.startDrag = function startDrag() {
+          var g = this.gesture,
+            from = g.from;
+          var place = from.kind === 'slot' ? this.v.slots.find(function (s) {
+            return s.id === from.slot;
+          }) : this.v.cells.find(function (c) {
+            return from.kind === 'cell' && c.index === from.index;
+          });
+          var r = place,
+            piece = place.piece;
+          this.dragging = {
+            pieceId: g.pieceId,
+            from: {
+              x: r.x,
+              y: r.y,
+              w: r.w,
+              h: r.h
+            }
+          };
+          var gg = this.ghostG,
+            sz = OUTFIT_LAYOUT.grid.cell;
+          gg.clear();
+          this.box(gg, {
+            x: 0,
+            y: 0,
+            w: sz,
+            h: sz
+          }, OUTFIT_COLORS.cell, OUTFIT_COLORS.selected, 4);
+          if (piece) drawSlotIcon(gg, piece.icon, 0, 6, 26, piece.sample ? OUTFIT_COLORS.sample : RARITY_RGB[piece.rarity]);
+          this.ghost.active = true;
+          this.ghost.setSiblingIndex(this.ghost.parent.children.length - 1);
+          this.redrawSoon();
+        }
+
+        /** A drop: worn or taken off (saved at once, the knight dressed at once), else it glides back with the reason. */;
+        _proto.drop = function drop(pieceId, to, x, y) {
+          var r = dropPiece(this.c, pieceId, to);
+          if (r.ok) {
+            this.c = r.character;
+            var saved = this.on.changed(r.character);
+            this.notice = saved === false ? this.notice : '';
+            this.message = '';
+            this.selected = pieceId;
+            this.table.setOutfit(outfitOf(this.c.inventory.equipped));
+            this.endDrag();
+            this.refresh();
+            return true;
+          }
+          this.message = r.message;
+          if (this.dragging && x !== undefined && y !== undefined) {
+            var f = this.dragging.from;
+            this.snap = {
+              x0: x,
+              y0: y,
+              x1: f.x,
+              y1: f.y,
+              ms: 0
+            };
+          } else this.endDrag();
+          this.refresh();
+          return false;
+        };
+        _proto.endDrag = function endDrag() {
+          this.dragging = null;
+          this.snap = null;
+          if (this.ghost) this.ghost.active = false;
+          this.redrawSoon();
+        };
+        _proto.update = function update(dt) {
+          _UiPage.prototype.update.call(this, dt);
+          var s = this.snap;
+          if (!s || !this.ghost) return;
+          s.ms += dt * 1000;
+          var k = Math.min(1, s.ms / OUTFIT_DRAG.snapMs),
+            e = 1 - (1 - k) * (1 - k);
+          this.ghost.setPosition(s.x0 + (s.x1 - s.x0) * e, s.y0 + (s.y1 - s.y0) * e, 0);
+          if (k >= 1) this.endDrag();
+        };
+        _createClass(OutfitPage, [{
+          key: "view",
+          get: function get() {
+            return this.v;
+          }
+        }, {
+          key: "character",
+          get: function get() {
+            return this.c;
+          }
+        }, {
+          key: "yaw",
+          get: function get() {
+            return this.gesture.yawDeg;
+          }
+        }, {
+          key: "knight",
+          get: function get() {
+            return this.table;
+          }
+        }, {
+          key: "info",
+          get: function get() {
+            return this.message;
+          }
+        }]);
+        return OutfitPage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './hit.ts', './i18n.ts', './config.ts'], function (exports) {
   var _createClass, _extends, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, inside, t, PAUSE_LAYOUT;
   return {
@@ -32896,8 +35031,8 @@ System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './config.ts', './feel-model.ts', './impact-hold.ts', './gestures.ts', './combat.ts', './player-pose.ts', './player-look.ts', './scene-projection.ts', './player-view.ts', './knight-model-data.ts', './knight-pose.ts', './chibi-knight.ts'], function (exports) {
-  var _createClass, cclegacy, MeshRenderer, utils, Node, Layers, UITransform, Sprite, Color, Graphics, Camera, RenderTexture, SpriteFrame, Material, guardCharged, FIGHT_LAYOUT, FIGHT_FIGURE, FIGHT_FEEL, FIGHT_FEEL_TEST, FIGHT_SCENE, approach, contactDelayMs, dirVector, PLAYER_TIMING, chainReadiness, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint, PlayerView, KNIGHT_PALETTE, CLASSIC_RIG, KNIGHT_3D, partOffset, createKnightPose, resetKnightBlend, knightPose, PART_COUNT, bladeOnScreen, pipRadius, knightCropShare, createKnightBlend, KNIGHT_CAMERA_ROTATION, CHIBI_RIG, knightFigureFor, OUTLINE_COLOUR, toonShade, CHIBI_PALETTE_LIST;
+System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './config.ts', './feel-model.ts', './impact-hold.ts', './gestures.ts', './combat.ts', './player-pose.ts', './player-look.ts', './scene-projection.ts', './player-view.ts', './knight-model-data.ts', './knight-pose.ts', './chibi-knight.ts', './knight-gear.ts'], function (exports) {
+  var _createClass, cclegacy, MeshRenderer, utils, Material, Node, Layers, UITransform, Sprite, Color, Graphics, Camera, RenderTexture, SpriteFrame, guardCharged, FIGHT_LAYOUT, FIGHT_FIGURE, FIGHT_FEEL, FIGHT_FEEL_TEST, FIGHT_SCENE, approach, contactDelayMs, dirVector, PLAYER_TIMING, chainReadiness, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint, PlayerView, KNIGHT_PALETTE, KNIGHT_3D, CLASSIC_RIG, partOffset, createKnightPose, resetKnightBlend, knightPose, PART_COUNT, bladeOnScreen, pipRadius, knightCropShare, createKnightBlend, KNIGHT_CAMERA_ROTATION, OUTLINE_COLOUR, toonShade, partKey, outfitParts, CHIBI_RIG, fightOutfit, outfitOf, CHIBI_PALETTE_LIST, knightFigureFor, FULL_OUTFIT;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -32905,6 +35040,7 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
       cclegacy = module.cclegacy;
       MeshRenderer = module.MeshRenderer;
       utils = module.utils;
+      Material = module.Material;
       Node = module.Node;
       Layers = module.Layers;
       UITransform = module.UITransform;
@@ -32914,7 +35050,6 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
       Camera = module.Camera;
       RenderTexture = module.RenderTexture;
       SpriteFrame = module.SpriteFrame;
-      Material = module.Material;
     }, function (module) {
       guardCharged = module.guardCharged;
     }, function (module) {
@@ -32946,8 +35081,8 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
     }, function (module) {
       KNIGHT_PALETTE = module.KNIGHT_PALETTE;
     }, function (module) {
-      CLASSIC_RIG = module.CLASSIC_RIG;
       KNIGHT_3D = module.KNIGHT_3D;
+      CLASSIC_RIG = module.CLASSIC_RIG;
       partOffset = module.partOffset;
       createKnightPose = module.createKnightPose;
       resetKnightBlend = module.resetKnightBlend;
@@ -32959,21 +35094,31 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
       createKnightBlend = module.createKnightBlend;
       KNIGHT_CAMERA_ROTATION = module.KNIGHT_CAMERA_ROTATION;
     }, function (module) {
-      CHIBI_RIG = module.CHIBI_RIG;
-      knightFigureFor = module.knightFigureFor;
       OUTLINE_COLOUR = module.OUTLINE_COLOUR;
       toonShade = module.toonShade;
+      partKey = module.partKey;
+      outfitParts = module.outfitParts;
+      CHIBI_RIG = module.CHIBI_RIG;
+      fightOutfit = module.fightOutfit;
+      outfitOf = module.outfitOf;
       CHIBI_PALETTE_LIST = module.CHIBI_PALETTE_LIST;
+      knightFigureFor = module.knightFigureFor;
+    }, function (module) {
+      FULL_OUTFIT = module.FULL_OUTFIT;
     }],
     execute: function () {
       exports({
+        chibiMeshes: chibiMeshes,
+        chibiTriangles: chibiTriangles,
         has3D: has3D,
-        playerViewFor: playerViewFor
+        partMesh: partMesh,
+        playerViewFor: playerViewFor,
+        unlit: unlit
       });
       cclegacy._RF.push({}, "8c14bRRVndCMIGey/9T+Vkk", "player-3d-view", undefined);
-
-      /** The layer only the knight's camera sees (bit 6: unused by the engine's named layers and by the game). */
-      var KNIGHT_LAYER = 1 << 6;
+      /** The layer only the knight's camera sees (bit 6: unused by the engine's named layers and by the game). The character
+       * screen's turntable uses it too (never on screen at the same time as a fight). */
+      var KNIGHT_LAYER = exports('KNIGHT_LAYER', 1 << 6);
       /** Tip positions kept for the slash trail (screen, design px). */
       var TRAIL = 8;
 
@@ -32994,7 +35139,7 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
        * One part's mesh: three corners per triangle (flat shading), each triangle's colour shaded by its facing: the classic
        * knight's smooth light, or (toon) the chibi's flat bands, its outline triangles unshaded brown.
        */
-      function partMesh(p, toon) {
+      function partMesh(p, toon, light) {
         var n = p.tri.length,
           pos = new Array(n * 3),
           col = new Array(n * 4),
@@ -33016,7 +35161,7 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
             nz = ux * vy - uy * vx,
             nl = Math.hypot(nx, ny, nz) || 1;
           var ci = p.col[t / 3];
-          var lit = toon ? ci === OUTLINE_COLOUR ? 1 : toonShade(nx / nl, ny / nl, nz / nl) : KNIGHT_3D.shade.ambient + KNIGHT_3D.shade.diffuse * Math.max(0, (nx * l[0] + ny * l[1] + nz * l[2]) / (nl * ll));
+          var lit = toon ? ci === OUTLINE_COLOUR ? 1 : toonShade(nx / nl, ny / nl, nz / nl, light) : KNIGHT_3D.shade.ambient + KNIGHT_3D.shade.diffuse * Math.max(0, (nx * l[0] + ny * l[1] + nz * l[2]) / (nl * ll));
           var rgb = toon ? CHIBI_PALETTE_LIST[ci] : KNIGHT_PALETTE[ci];
           for (var k = 0; k < 3; k++) {
             var v = p.tri[t + k] * 3;
@@ -33066,28 +35211,79 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
         return shared;
       }
 
-      /** A style's body and its meshes (made once per style). */
+      /** A style's body and its meshes (the classic's made once; the chibi's per outfit look, chibiMeshes). */
       function rigOf(style) {
         return style === 'chibi' ? CHIBI_RIG : CLASSIC_RIG;
       }
-      function meshesOf(style) {
+      function meshesOf(style, outfit) {
+        if (outfit === void 0) {
+          outfit = FULL_OUTFIT;
+        }
+        if (style === 'chibi') return chibiMeshes(outfit);
         if (!styleMeshes[style]) {
-          var rig = rigOf(style),
-            toon = style === 'chibi';
+          var rig = rigOf(style);
           styleMeshes[style] = {
             meshes: rig.parts.map(function (p) {
-              return partMesh(p, toon);
+              return partMesh(p, false);
             }),
-            sword: partMesh(rig.sword, toon)
+            sword: partMesh(rig.sword, false)
           };
         }
         return styleMeshes[style];
       }
+      var chibiCache = new Map();
+      /**
+       * The chibi's 14 part meshes and sword for an outfit, lit from behind (the fight) or, with `light`, another way (the
+       * character screen). Each part's mesh is made once per look (partKey) and kept: the looks are few (4 helmets, ...).
+       */
+      function chibiMeshes(o, light, lightName) {
+        if (lightName === void 0) {
+          lightName = 'back';
+        }
+        var rig = CHIBI_RIG;
+        var keys = rig.parts.map(function (p) {
+          return lightName + '/' + partKey(o, p.name);
+        });
+        var swordKey = lightName + '/' + partKey(o, 'sword');
+        var built = null;
+        var get = function get(key, part) {
+          var m = chibiCache.get(key);
+          if (!m) {
+            m = partMesh(part(), true, light);
+            chibiCache.set(key, m);
+          }
+          return m;
+        };
+        var parts = function parts() {
+          return built = built || outfitParts(o);
+        };
+        return {
+          meshes: keys.map(function (k, i) {
+            return get(k, function () {
+              return parts().parts[i];
+            });
+          }),
+          sword: get(swordKey, function () {
+            return parts().sword;
+          })
+        };
+      }
+
+      /** Triangles of an outfit's chibi (stats, debug). */
+      function chibiTriangles(o) {
+        var b = outfitParts(o);
+        return b.parts.reduce(function (s, p) {
+          return s + p.col.length;
+        }, 0) + b.sword.col.length;
+      }
       var Player3DView = exports('Player3DView', /*#__PURE__*/function () {
         /** @param style the chibi knight (build 55, the test version's default) or the classic model (builds 43-54). */
-        function Player3DView(style) {
+        function Player3DView(style, outfit) {
           if (style === void 0) {
             style = 'chibi';
+          }
+          if (outfit === void 0) {
+            outfit = FULL_OUTFIT;
           }
           /** The drawn figure, used instead when the build has no 3D module. */
           this.fallback = null;
@@ -33097,6 +35293,10 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           this.camera = void 0;
           this.rootNode = void 0;
           this.parts = [];
+          this.renderers = [];
+          this.swordRenderer = null;
+          /** What the chibi wears (build 57): the character's gear, set by the constructor and setLook. */
+          this.outfit = FULL_OUTFIT;
           this.swordNode = void 0;
           this.g = void 0;
           this.pose = void 0;
@@ -33154,6 +35354,7 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           };
           this.style = style;
           this.pose = createKnightPose(rigOf(style));
+          this.outfit = fightOutfit(outfit);
         }
 
         /** Which body is shown ('chibi' or 'classic'). */
@@ -33176,7 +35377,7 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           var _this = this;
           var sh = makeShared(),
             rig = rigOf(this.style),
-            ms = meshesOf(this.style);
+            ms = meshesOf(this.style, this.outfit);
           this.parent = parent;
           this.node = new Node('player-3d');
           this.node.layer = Layers.Enum.UI_2D;
@@ -33232,10 +35433,12 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           this.rootNode.layer = KNIGHT_LAYER;
           stage.addChild(this.rootNode);
           var off = [0, 0, 0];
+          this.renderers = [];
           this.parts = rig.parts.map(function (p, i) {
             var n = new Node(p.name);
             n.layer = KNIGHT_LAYER;
             var mr = n.addComponent(MeshRenderer);
+            _this.renderers.push(mr);
             mr.mesh = ms.meshes[i];
             mr.setSharedMaterial(sh.body, 0);
             partOffset(i, off, rig);
@@ -33253,10 +35456,29 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           var smr = this.swordNode.addComponent(MeshRenderer);
           smr.mesh = ms.sword;
           smr.setSharedMaterial(sh.blade, 0);
+          this.swordRenderer = smr;
           stage.addChild(this.swordNode);
-          this.stats.triangles = rig.parts.reduce(function (s, p) {
+          this.stats.triangles = this.style === 'chibi' ? chibiTriangles(this.outfit) : rig.parts.reduce(function (s, p) {
             return s + p.col.length;
           }, 0) + rig.sword.col.length;
+        }
+
+        /** What the chibi wears (build 57; debug handle for browser checks). */;
+        /** Dresses the chibi in an outfit: only the meshes are exchanged (no node is made). */
+        _proto.setOutfit = function setOutfit(o) {
+          var _this2 = this;
+          var next = fightOutfit(o);
+          if (LOOK_KEYS.every(function (k) {
+            return next[k] === _this2.outfit[k];
+          })) return;
+          this.outfit = next;
+          if (this.style !== 'chibi' || this.fallback || !this.swordRenderer) return;
+          var ms = chibiMeshes(next);
+          this.renderers.forEach(function (r, i) {
+            r.mesh = ms.meshes[i];
+          });
+          this.swordRenderer.mesh = ms.sword;
+          this.stats.triangles = chibiTriangles(next);
         }
 
         /**
@@ -33278,13 +35500,15 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           this.bladeKey = -1;
         }
 
-        /** The saved character's look: the knight is always Eric's knight; only the weapon's rarity glow is taken. */;
+        /** The saved character's look: the knight is always Eric's knight, in the character's worn gear (build 57: each slot's
+         * tier, bare when empty; none = the whole horned knight); the weapon's rarity glow as before. */;
         _proto.setLook = function setLook(c) {
           if (this.fallback) {
             this.fallback.setLook(c);
             return;
           }
           this.look = playerLook(c);
+          this.setOutfit(outfitOf(c && c.inventory ? c.inventory.equipped : null));
         };
         _proto.reset = function reset() {
           if (this.fallback) {
@@ -33576,19 +35800,28 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           get: function get() {
             return this.fallback ? this.fallback.currentLook : this.look;
           }
+        }, {
+          key: "currentOutfit",
+          get: function get() {
+            return this.outfit;
+          }
         }]);
         return Player3DView;
       }());
 
       /** The fight page's player figure for a rules version: the knight for the test version (the Tune switch's chibi or
-       * classic), else the drawn back (knightFigureFor in chibi-knight.ts). */
-      function playerViewFor(testRules, style) {
+       * classic; the chibi in `outfit`, build 57), else the drawn back (knightFigureFor in chibi-knight.ts). */
+      function playerViewFor(testRules, style, outfit) {
         if (style === void 0) {
           style = 'chibi';
         }
+        if (outfit === void 0) {
+          outfit = FULL_OUTFIT;
+        }
         var f = knightFigureFor(testRules, style);
-        return f === 'drawn' ? new PlayerView() : new Player3DView(f);
+        return f === 'drawn' ? new PlayerView() : new Player3DView(f, outfit);
       }
+      var LOOK_KEYS = Object.keys(FULL_OUTFIT);
       cclegacy._RF.pop();
     }
   };
@@ -38267,6 +40500,20 @@ System.register("chunks:///_virtual/save.ts", ['./rollupPluginModLoBabelHelpers.
             home: emptyHome(),
             guild: emptyGuild()
           }) : old;
+        },
+        // 4 -> 5 (build 57, R-20261209-2036): the look-only slots (shoulders, belt, legs) arrive empty and the test version's
+        // sample pieces are not given yet; every piece and number stays as it was.
+        4: function _(old) {
+          return isObject(old) && isObject(old.inventory) ? _extends({}, old, {
+            inventory: _extends({}, old.inventory, {
+              equipped: _extends({}, isObject(old.inventory.equipped) ? old.inventory.equipped : {}, {
+                shoulders: null,
+                belt: null,
+                legs: null
+              }),
+              samplesGiven: false
+            })
+          }) : old;
         }
       };
       function serialize(c) {
@@ -40529,6 +42776,50 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "gear.item.gloves": "Gloves",
         "gear.item.boots": "Boots",
         "gear.item.ring": "Ring",
+        "gear.slot.shoulders": "Shoulders",
+        "gear.slot.belt": "Belt",
+        "gear.slot.legs": "Legs",
+        "gear.sample": "Sample: {name}",
+        "gear.look.helmet.1": "Padded Cap",
+        "gear.look.helmet.2": "Nasal Helm",
+        "gear.look.helmet.3": "Horned Helm",
+        "gear.look.armor.1": "Gambeson",
+        "gear.look.armor.2": "Mail Hauberk",
+        "gear.look.armor.3": "Brigandine",
+        "gear.look.weapon.1": "Plain Short Sword",
+        "gear.look.weapon.2": "Arming Sword",
+        "gear.look.weapon.3": "Knight's Short Sword",
+        "gear.look.gloves.3": "Vambraces",
+        "gear.look.boots.3": "Knight's Boots",
+        "gear.look.shoulders.3": "Pauldrons",
+        "gear.look.belt.3": "Knight's Belt",
+        "gear.look.legs.3": "Knee Cops and Greaves",
+        "gear.tier.1": "Recruit",
+        "gear.tier.2": "Man-at-arms",
+        "gear.tier.3": "Knight",
+        "gear.tier.4": "Knight-commander",
+        "gear.tier.5": "Abyss",
+        "gear.tierLine": "Tier {n} {name}",
+        "outfit.title": "Character & Gear",
+        "outfit.slot.helmet": "Helmet",
+        "outfit.slot.shoulders": "Shoulders",
+        "outfit.slot.chest": "Armor",
+        "outfit.slot.arms": "Bracers",
+        "outfit.slot.weapon": "Weapon",
+        "outfit.slot.belt": "Belt",
+        "outfit.slot.legs": "Legs",
+        "outfit.slot.boots": "Boots",
+        "outfit.slot.ring": "Ring",
+        "outfit.bag": "Bag {n}/{max}",
+        "outfit.page": "{p} / {n}",
+        "outfit.hint": "Drag gear between the bag and the slots to wear it or take it off. Tap a piece to see it. Drag the knight to turn him.",
+        "outfit.wrongSlot": "That piece goes in the {slot} slot.",
+        "outfit.bagFull": "The bag is full: no room to take it off.",
+        "outfit.sampleNote": "A sample to try the look: no effect in fights.",
+        "outfit.noStats": "No numbers.",
+        "outfit.tierShort": "T{n}",
+        "outfit.sampleTag": "sample",
+        "outfit.where": "{tier} · {rarity} · {where}",
         "gear.material.0": "Rusty",
         "gear.material.1": "Fungal",
         "gear.material.2": "Drowned",
@@ -41774,6 +44065,50 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "gear.item.gloves": "手套",
         "gear.item.boots": "战靴",
         "gear.item.ring": "戒指",
+        "gear.slot.shoulders": "肩甲",
+        "gear.slot.belt": "腰带",
+        "gear.slot.legs": "护腿",
+        "gear.sample": "样品：{name}",
+        "gear.look.helmet.1": "布帽",
+        "gear.look.helmet.2": "护鼻盔",
+        "gear.look.helmet.3": "牛角盔",
+        "gear.look.armor.1": "棉甲",
+        "gear.look.armor.2": "锁子甲",
+        "gear.look.armor.3": "镶钉甲",
+        "gear.look.weapon.1": "朴素短剑",
+        "gear.look.weapon.2": "骑士剑",
+        "gear.look.weapon.3": "骑士短剑",
+        "gear.look.gloves.3": "护腕",
+        "gear.look.boots.3": "骑士靴",
+        "gear.look.shoulders.3": "圆肩甲",
+        "gear.look.belt.3": "骑士腰带",
+        "gear.look.legs.3": "护膝和护胫",
+        "gear.tier.1": "新兵",
+        "gear.tier.2": "武装兵",
+        "gear.tier.3": "骑士",
+        "gear.tier.4": "骑士统领",
+        "gear.tier.5": "深渊",
+        "gear.tierLine": "第{n}档 {name}",
+        "outfit.title": "角色与装备",
+        "outfit.slot.helmet": "头盔",
+        "outfit.slot.shoulders": "肩甲",
+        "outfit.slot.chest": "盔甲",
+        "outfit.slot.arms": "护腕",
+        "outfit.slot.weapon": "武器",
+        "outfit.slot.belt": "腰带",
+        "outfit.slot.legs": "护腿",
+        "outfit.slot.boots": "鞋子",
+        "outfit.slot.ring": "戒指",
+        "outfit.bag": "背包 {n}/{max}",
+        "outfit.page": "{p} / {n}",
+        "outfit.hint": "把背包里的装备拖到身上的槽位就穿上，拖回背包就脱下。点一下看装备详情，拖动骑士可以转身。",
+        "outfit.wrongSlot": "这件要放在「{slot}」槽。",
+        "outfit.bagFull": "背包满了，脱不下来。",
+        "outfit.sampleNote": "样品，只用来试外观，对战斗没有影响。",
+        "outfit.noStats": "没有属性。",
+        "outfit.tierShort": "{n}档",
+        "outfit.sampleTag": "样品",
+        "outfit.where": "{tier} · {rarity} · {where}",
         "gear.material.0": "锈蚀",
         "gear.material.1": "菌丝",
         "gear.material.2": "沉水",
@@ -42579,7 +44914,7 @@ System.register("chunks:///_virtual/town-header.ts", ['cc'], function (exports) 
 });
 
 System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './character2.ts', './names.ts', './gear2.ts', './gear-view.ts', './guild2.ts', './town-text.ts'], function (exports) {
-  var cclegacy, xpToNext, CHARACTER, raceName, genderName, SLOT_IDS, GEAR, fightNumbers, guildRewardsWaiting, TOWN_TEXT;
+  var cclegacy, xpToNext, CHARACTER, raceName, genderName, WORN_SLOT_IDS, GEAR, fightNumbers, guildRewardsWaiting, TOWN_TEXT;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -42591,7 +44926,7 @@ System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './
       raceName = module.raceName;
       genderName = module.genderName;
     }, function (module) {
-      SLOT_IDS = module.SLOT_IDS;
+      WORN_SLOT_IDS = module.WORN_SLOT_IDS;
       GEAR = module.GEAR;
     }, function (module) {
       fightNumbers = module.fightNumbers;
@@ -42617,7 +44952,8 @@ System.register("chunks:///_virtual/town-model.ts", ['cc', './character.ts', './
             return n.key === k;
           }).text;
         };
-        var worn = SLOT_IDS.filter(function (s) {
+        // Every worn piece, the test version's look-only slots too (build 57; none there without the test version).
+        var worn = WORN_SLOT_IDS.filter(function (s) {
           return c.inventory.equipped[s];
         }).length;
         var points = TOWN_TEXT.points(c.statPoints, c.perkPoints);
@@ -43511,6 +45847,14 @@ System.register("chunks:///_virtual/town-scene-config.ts", ['cc'], function (exp
           xpBarW: 560,
           xpBarH: 10
         },
+        /** Build 57 (Eric R-20261209-2036: "点击玩家头像可以看到自己的角色"): the portrait's tap area (opens the character and
+         * equipment screen), inside the panel left of the text column, with a gold rim drawn round it. Guess 340. */
+        portraitTouch: {
+          x: -292,
+          y: 476,
+          w: 124,
+          h: 170
+        },
         /** Panel text lines (y) and sizes: name, level (+ the EXP text at expX), bar, body, purse, deepest, points. */
         lines: {
           nameY: 546,
@@ -43937,6 +46281,13 @@ System.register("chunks:///_virtual/town-scene-page.ts", ['./rollupPluginModLoBa
           for (var i = 0; i < TOWN_SCENE_TOUCH.length; i++) {
             _loop();
           }
+          // Build 57: the portrait opens the character and equipment screen (the Inventory button's place).
+          var PT = TOWN_SCENE.portraitTouch;
+          this.button(PT.x, PT.y, PT.w, PT.h, '', function () {
+            return _this2.on.inventory();
+          }, {
+            bare: true
+          });
           var guild = TOWN_SCENE_TOUCH.find(function (r) {
             return r.id === 'guild';
           });
@@ -44035,6 +46386,12 @@ System.register("chunks:///_virtual/town-scene-page.ts", ['./rollupPluginModLoBa
             g.fill();
           }
           drawPortrait(g, P.portraitX, P.portraitY, P.portraitScale, this.c.race, this.c.gender, this.c.appearance);
+          // Build 57: a gold rim says the portrait can be tapped (it opens the character and equipment screen).
+          var PT = TOWN_SCENE.portraitTouch;
+          g.strokeColor = UI.gold;
+          g.lineWidth = 3;
+          g.roundRect(PT.x - PT.w / 2, PT.y - PT.h / 2, PT.w, PT.h, 12);
+          g.stroke();
         };
         _createClass(TownScenePage, [{
           key: "view",
@@ -44175,10 +46532,11 @@ System.register("chunks:///_virtual/town-text.ts", ['cc', './i18n.ts'], function
 });
 
 System.register("chunks:///_virtual/town.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './character.ts', './gear2.ts', './gear.ts', './run.ts'], function (exports) {
-  var _extends, cclegacy, copyCharacter, addGold, GEAR, MERCHANT, findPiece, sellPrice, upgradeCost, merchantStock, merchantPrice, checkpointFloors;
+  var _extends, _createForOfIteratorHelperLoose, cclegacy, copyCharacter, addGold, GEAR, MERCHANT, SAMPLE_PIECES, findPiece, sellPrice, upgradeCost, merchantStock, merchantPrice, samplePiece, checkpointFloors;
   return {
     setters: [function (module) {
       _extends = module.extends;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
     }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
@@ -44187,12 +46545,14 @@ System.register("chunks:///_virtual/town.ts", ['./rollupPluginModLoBabelHelpers.
     }, function (module) {
       GEAR = module.GEAR;
       MERCHANT = module.MERCHANT;
+      SAMPLE_PIECES = module.SAMPLE_PIECES;
     }, function (module) {
       findPiece = module.findPiece;
       sellPrice = module.sellPrice;
       upgradeCost = module.upgradeCost;
       merchantStock = module.merchantStock;
       merchantPrice = module.merchantPrice;
+      samplePiece = module.samplePiece;
     }, function (module) {
       checkpointFloors = module.checkpointFloors;
     }],
@@ -44201,6 +46561,7 @@ System.register("chunks:///_virtual/town.ts", ['./rollupPluginModLoBabelHelpers.
         buyPiece: buyPiece,
         buyPotion: buyPotion,
         equip: equip,
+        giveSamplePieces: giveSamplePieces,
         merchantLevel: merchantLevel,
         merchantOffers: merchantOffers,
         sellPiece: sellPiece,
@@ -44280,6 +46641,7 @@ System.register("chunks:///_virtual/town.ts", ['./rollupPluginModLoBabelHelpers.
         if (why) return fail(why);
         var f = findPiece(c.inventory, id);
         if (!f) return fail('no such piece');
+        if (f.piece.sample) return fail('a sample cannot be upgraded');
         var cost = upgradeCost(f.piece);
         if (!cost) return fail('already at +' + GEAR.maxUpgrade);
         if (c.gold < cost.gold) return fail('not enough gold');
@@ -44341,6 +46703,32 @@ System.register("chunks:///_virtual/town.ts", ['./rollupPluginModLoBabelHelpers.
         var out = copyCharacter(c);
         out.gold -= MERCHANT.potionPrice;
         out.inventory.potions += 1;
+        return ok(out);
+      }
+
+      /**
+       * The test version's sample pieces (build 57, Eric R-20261209-2036; data/gear.ts SAMPLE_PIECES), given once per
+       * character: each is worn when its slot is empty, else put in the bag while there is room (an `onlyIfEmpty` one is then
+       * left out). They give nothing in a fight. Refused during a run and when already given. The flow calls this only under
+       * the test version's rules; v0.3 never gives them.
+       */
+      function giveSamplePieces(c) {
+        var why = inTown(c);
+        if (why) return fail(why);
+        if (c.inventory.samplesGiven) return fail('samples already given');
+        var out = copyCharacter(c);
+        var inv = out.inventory;
+        for (var _iterator = _createForOfIteratorHelperLoose(SAMPLE_PIECES), _step; !(_step = _iterator()).done;) {
+          var s = _step.value;
+          var empty = !inv.equipped[s.slot];
+          if (!empty && (s.onlyIfEmpty || inv.bag.length >= GEAR.bagSize)) continue;
+          var piece = _extends({}, samplePiece(s.slot, s.tier), {
+            id: inv.nextId
+          });
+          inv.nextId += 1;
+          if (empty) inv.equipped[s.slot] = piece;else inv.bag.push(piece);
+        }
+        inv.samplesGiven = true;
         return ok(out);
       }
       cclegacy._RF.pop();
