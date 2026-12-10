@@ -4156,6 +4156,13 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- The town as a scene (Eric, R-20261209-2029, step 1) ----
+      {
+        build: 56,
+        date: '2026-12-09 20:54',
+        text: 'Test version: the town is a scene. The Abyss in the middle, the Guild Hall, Blacksmith, Market, My Home and the practice yard around it; tap one to go in. The lift is the way down; tap Gramps Tull for a word.',
+        zh: '测试版：城镇变成了一个场景。中间是深渊，周围是公会大厅、铁匠铺、市场、我的家和练习场，点哪个进哪个。升降梯就是下深渊的入口；点看守人图尔老爹，他会跟你打招呼。'
+      },
       // ---- The chibi knight in a toon look (Eric, R-20261209-1717 and R-20261209-1758) ----
       {
         build: 55,
@@ -14295,8 +14302,8 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
   };
 });
 
-System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', './floors2.ts', './rules-setting.ts', './rules.ts', './guild2.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './day.ts', './board-page.ts', './guild-page.ts', './house-page.ts', './training-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './run-model.ts', './town-page.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
-  var cclegacy, showPage, t, zoneOf, chooseRules, rulesSetting, setRulesInPlay, rulesOf, noteRunEnd, startRun, duelInProgress, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, startDuel, winDuel, loseDuel, duelHpToSave, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, localDay, BoardPage, GuildPage, HousePage, TrainingPage, HomePage, InventoryPage, MerchantPage, saveFailedText, ResultPage, RunPage, duelFightTexts, TownPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
+System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', './floors2.ts', './rules-setting.ts', './rules.ts', './guild2.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './day.ts', './board-page.ts', './guild-page.ts', './house-page.ts', './training-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './run-model.ts', './town-page.ts', './town-scene-page.ts', './town-scene-model.ts', './tune-store.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
+  var cclegacy, showPage, t, zoneOf, chooseRules, rulesSetting, setRulesInPlay, rulesOf, noteRunEnd, startRun, duelInProgress, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, startDuel, winDuel, loseDuel, duelHpToSave, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, localDay, BoardPage, GuildPage, HousePage, TrainingPage, HomePage, InventoryPage, MerchantPage, saveFailedText, ResultPage, RunPage, duelFightTexts, TownPage, TownScenePage, townLookFor, townLookSetting, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -14364,6 +14371,12 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
       duelFightTexts = module.duelFightTexts;
     }, function (module) {
       TownPage = module.TownPage;
+    }, function (module) {
+      TownScenePage = module.TownScenePage;
+    }, function (module) {
+      townLookFor = module.townLookFor;
+    }, function (module) {
+      townLookSetting = module.townLookSetting;
     }, function (module) {
       TutorialPage = module.TutorialPage;
     }, function (module) {
@@ -14464,7 +14477,7 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
             hintNextDuel = true;
             flow.town();
           }, 'town');
-          showPage(new TownPage(character, {
+          var actions = {
             gate: function gate() {
               return flow.gate();
             },
@@ -14495,7 +14508,10 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
             home: function home() {
               return flow.home();
             }
-          }, saveNotice));
+          };
+          // Build 56 (Eric R-20261209-2029): under the test version's rules the town is a scene (Tune switch "Town" brings
+          // back the classic page); v0.3 shows the classic page. Both open the same places.
+          showPage(townLookFor(rulesSetting(), townLookSetting()) === 'scene' ? new TownScenePage(character, actions, saveNotice) : new TownPage(character, actions, saveNotice));
         },
         /** Old name kept for debug scripts: the hub is the town now. */hub: function hub() {
           flow.town();
@@ -23817,9 +23833,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './chibi-knight.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './guide-arrow.ts', './hint-model.ts', './impact-hold.ts', './knight-gear.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-motion.ts', './monster-tell.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './npc-model.ts', './npc.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './chibi-knight.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './guide-arrow.ts', './hint-model.ts', './impact-hold.ts', './knight-gear.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-motion.ts', './monster-tell.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-scene-art.ts', './town-scene-config.ts', './town-scene-model.ts', './town-scene-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
@@ -32548,6 +32564,176 @@ System.register("chunks:///_virtual/names.ts", ['./rollupPluginModLoBabelHelpers
   };
 });
 
+System.register("chunks:///_virtual/npc-model.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      exports({
+        breatheOpacity: breatheOpacity,
+        flickerOpacity: flickerOpacity,
+        npcIdlePose: npcIdlePose
+      });
+      cclegacy._RF.push({}, "9728e7uBctKXZYfjaSIr5fR", "npc-model", undefined); // A town NPC's idle motion and light, without the engine (build 56: Gramps Tull the lift keeper; the interiors' NPCs
+      // of the next builds use the same). Every function writes into an object it is given, so a page can call it every
+      // frame without making garbage. Tested by games/karaya/tests/town-scene.test.ts. View: npc.ts.
+      // See games/karaya/docs/components/town/USE.md ("Test version: the town scene").
+      /** Breathing (up and down by bobPx, taller and shorter by squash, once every breathMs) and a slow sway (swayDeg). */
+      /** Where the figure is drawn this frame: offset up (px), height scale, lean (degrees, + = counter-clockwise). */
+      /** The idle pose at `tMs` into the page, written into `out`. Smooth and periodic; at t = 0 the figure stands still. */
+      function npcIdlePose(tMs, idle, out) {
+        var b = Math.sin(2 * Math.PI * tMs / idle.breathMs);
+        out.dy = idle.bobPx * b;
+        out.scaleY = 1 + idle.squash * b;
+        out.angle = idle.swayDeg * Math.sin(2 * Math.PI * tMs / idle.swayMs);
+        return out;
+      }
+
+      /** A flame's opacity at `tMs`: between min and max, from the sum of a few sine waves (periods in ms). */
+      function flickerOpacity(tMs, periodsMs, min, max) {
+        var s = 0;
+        for (var i = 0; i < periodsMs.length; i++) s += Math.sin(2 * Math.PI * tMs / periodsMs[i] + i * 1.7);
+        var share = periodsMs.length ? (s / periodsMs.length + 1) / 2 : 1;
+        return Math.round(min + (max - min) * share);
+      }
+
+      /** A slow breathing value between min and max (the pit's glow): min at t = 0, max at half the period. */
+      function breatheOpacity(tMs, periodMs, min, max) {
+        return Math.round(min + (max - min) * (1 - Math.cos(2 * Math.PI * tMs / periodMs)) / 2);
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/npc.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './hit.ts', './npc-model.ts'], function (exports) {
+  var _createClass, cclegacy, Node, Layers, UITransform, Graphics, UIOpacity, Color, makeLabel, wrapText, npcIdlePose, flickerOpacity;
+  return {
+    setters: [function (module) {
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+      Node = module.Node;
+      Layers = module.Layers;
+      UITransform = module.UITransform;
+      Graphics = module.Graphics;
+      UIOpacity = module.UIOpacity;
+      Color = module.Color;
+    }, function (module) {
+      makeLabel = module.makeLabel;
+    }, function (module) {
+      wrapText = module.wrapText;
+    }, function (module) {
+      npcIdlePose = module.npcIdlePose;
+      flickerOpacity = module.flickerOpacity;
+    }],
+    execute: function () {
+      exports('layerNode', layerNode);
+      cclegacy._RF.push({}, "fe8a8plhmFEvZZcl2TP1I31", "npc", undefined);
+      var col = function col(c) {
+        return new Color(c[0], c[1], c[2], c[3] === undefined ? 255 : c[3]);
+      };
+      var NpcView = exports('NpcView', /*#__PURE__*/function () {
+        function NpcView(parent, spec) {
+          this.figure = void 0;
+          this.lightNode = null;
+          this.lightOpacity = null;
+          this.bubble = void 0;
+          this.tMs = 0;
+          this.greetLeftMs = 0;
+          this.pose = {
+            dy: 0,
+            scaleY: 1,
+            angle: 0
+          };
+          this.spec = spec;
+          this.figure = layerNode('npc', parent);
+          this.figure.setPosition(spec.x, spec.y, 0);
+          spec.draw(this.figure.addComponent(Graphics));
+          if (spec.light) {
+            // A child of the figure: it breathes and sways with the hand that holds it.
+            this.lightNode = layerNode('npc-light', this.figure);
+            this.lightNode.setPosition(spec.light.dx, spec.light.dy, 0);
+            spec.light.draw(this.lightNode.addComponent(Graphics));
+            this.lightOpacity = this.lightNode.addComponent(UIOpacity);
+          }
+          // The speech bubble: a rounded box with a tail to the figure, the name in gold over the line.
+          var b = spec.bubble;
+          this.bubble = layerNode('npc-bubble', parent);
+          var g = this.bubble.addComponent(Graphics);
+          g.fillColor = col(spec.colors.bubble);
+          g.strokeColor = col(spec.colors.rim);
+          g.lineWidth = 3;
+          g.roundRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 16);
+          g.fill();
+          g.stroke();
+          var tx = Math.max(b.x - b.w / 2 + 30, Math.min(b.x + b.w / 2 - 30, b.tailX));
+          g.moveTo(tx - 16, b.y - b.h / 2 + 2);
+          g.lineTo(b.tailX, b.tailY);
+          g.lineTo(tx + 16, b.y - b.h / 2 + 2);
+          g.close();
+          g.fill();
+          makeLabel(this.bubble, spec.name, b.nameSize, b.x, b.y + b.h / 2 - 22, col(spec.colors.name));
+          makeLabel(this.bubble, wrapText(spec.line, b.wrap), b.lineSize, b.x, b.y - 12, col(spec.colors.line));
+          this.bubble.active = false;
+        }
+
+        /** True while the greeting shows. */
+        var _proto = NpcView.prototype;
+        /** A tap on the NPC: the greeting shows (again) for greetMs. */
+        _proto.greet = function greet() {
+          this.greetLeftMs = this.spec.greetMs;
+          this.bubble.active = true;
+        }
+
+        /** Puts the bubble over everything the page made after the NPC (its labels). */;
+        _proto.bubbleToFront = function bubbleToFront() {
+          this.bubble.setSiblingIndex(this.bubble.parent.children.length - 1);
+        }
+
+        /** Every frame: the idle motion, the light, the greeting's time. */;
+        _proto.update = function update(dtS) {
+          this.tMs += dtS * 1000;
+          var s = this.spec,
+            p = npcIdlePose(this.tMs, s.idle, this.pose);
+          this.figure.setPosition(s.x, s.y + p.dy, 0);
+          this.figure.setScale(1, p.scaleY, 1);
+          this.figure.angle = p.angle;
+          if (this.lightOpacity && s.light) {
+            this.lightOpacity.opacity = flickerOpacity(this.tMs, s.light.periodsMs, s.light.min, s.light.max);
+          }
+          if (this.greetLeftMs > 0) {
+            this.greetLeftMs -= dtS * 1000;
+            if (this.greetLeftMs <= 0) {
+              this.greetLeftMs = 0;
+              this.bubble.active = false;
+            }
+          }
+        };
+        _createClass(NpcView, [{
+          key: "greeting",
+          get: function get() {
+            return this.greetLeftMs > 0;
+          }
+        }]);
+        return NpcView;
+      }());
+
+      /** An empty UI node under `parent` (graphics and labels go on it). */
+      function layerNode(name, parent) {
+        var n = new Node(name);
+        n.layer = Layers.Enum.UI_2D;
+        n.addComponent(UITransform);
+        parent.addChild(n);
+        return n;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './hit.ts', './i18n.ts', './config.ts'], function (exports) {
   var _createClass, _extends, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, inside, t, PAUSE_LAYOUT;
   return {
@@ -40689,6 +40875,9 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "tune.knightRow": "Knight (test version): {state}   (tap here: {action})",
         "tune.knightChibi": "Chibi",
         "tune.knightClassic": "Classic",
+        "tune.townRow": "Town (test version): {state}   (tap here: {action})",
+        "tune.townScene": "Scene",
+        "tune.townClassic": "Classic",
         "tune.rulesHeading": "Practice only",
         "tune.rulesNote": "Practice and the tutorial use these; Abyss fights keep the normal rules.",
         "tune.rulesLocked": "Greyed: this fight gives rewards, so it keeps the normal rules.",
@@ -40876,6 +41065,16 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "town.guild": "Guild hall",
         "town.guildRewards": "Guild hall ({n} to take)",
         "town.board": "Leaderboard",
+        // ---- The town scene of the test version (build 56, Eric R-20261209-2029; pages/town/town-scene-*) ----
+        "townScene.guild": "Guild Hall",
+        "townScene.blacksmith": "Blacksmith",
+        "townScene.market": "Market",
+        "townScene.house": "My Home",
+        "townScene.gate": "Enter the Abyss",
+        "townScene.practice": "Practice yard",
+        "townScene.guildRewards": "({n} to take)",
+        "townScene.keeperName": "Gramps Tull, the lift keeper",
+        "townScene.keeperHello": "Evening, friend. The lift goes down whenever you're ready. Mind the edge: the Abyss has no bottom.",
         "house.title": "Your home",
         "house.sub": "Gold {gold}",
         "house.tab.home": "Home",
@@ -41913,6 +42112,9 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "tune.knightRow": "骑士（测试版）：{state}（点这里：{action}）",
         "tune.knightChibi": "Q 版",
         "tune.knightClassic": "经典",
+        "tune.townRow": "城镇（测试版）：{state}（点这里：{action}）",
+        "tune.townScene": "场景",
+        "tune.townClassic": "经典",
         "tune.rulesHeading": "仅限练习",
         "tune.rulesNote": "练习和教程用这些数值；深渊战斗保持正常规则。",
         "tune.rulesLocked": "灰色：这场战斗有奖励，所以保持正常规则。",
@@ -42100,6 +42302,16 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "town.guild": "公会大厅",
         "town.guildRewards": "公会大厅（{n} 个奖励可领）",
         "town.board": "排行榜",
+        // ---- 测试版的城镇场景（第 56 版，Eric R-20261209-2029；pages/town/town-scene-*） ----
+        "townScene.guild": "公会大厅",
+        "townScene.blacksmith": "铁匠铺",
+        "townScene.market": "市场",
+        "townScene.house": "我的家",
+        "townScene.gate": "进入深渊",
+        "townScene.practice": "练习场",
+        "townScene.guildRewards": "（{n} 个奖励可领）",
+        "townScene.keeperName": "升降梯看守人 图尔老爹",
+        "townScene.keeperHello": "晚上好，朋友。准备好了，升降梯随时送你下去。小心边上，深渊是没有底的。",
         "house.title": "我的家",
         "house.sub": "金币 {gold}",
         "house.tab.home": "住所",
@@ -42576,6 +42788,1266 @@ System.register("chunks:///_virtual/town-page.ts", ['./rollupPluginModLoBabelHel
           }
         }]);
         return TownPage;
+      }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/town-scene-art.ts", ['cc', './town-scene-config.ts'], function (exports) {
+  var cclegacy, Color, TOWN_SCENE_COLORS, TOWN_SCENE, LIFT_KEEPER;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+      Color = module.Color;
+    }, function (module) {
+      TOWN_SCENE_COLORS = module.TOWN_SCENE_COLORS;
+      TOWN_SCENE = module.TOWN_SCENE;
+      LIFT_KEEPER = module.LIFT_KEEPER;
+    }],
+    execute: function () {
+      exports({
+        drawBlacksmith: drawBlacksmith,
+        drawGuildHall: drawGuildHall,
+        drawHome: drawHome,
+        drawLanternLight: drawLanternLight,
+        drawLift: drawLift,
+        drawLiftKeeper: drawLiftKeeper,
+        drawMarket: drawMarket,
+        drawMist: drawMist,
+        drawPit: drawPit,
+        drawPitGlow: drawPitGlow,
+        drawPracticeYard: drawPracticeYard,
+        drawSceneGround: drawSceneGround,
+        drawSign: drawSign
+      });
+      cclegacy._RF.push({}, "02a280dXnNOyZyp7Mt/y/Ya", "town-scene-art", undefined);
+      var col = function col(c, a) {
+        return new Color(c[0], c[1], c[2], a !== undefined ? a : c[3] === undefined ? 255 : c[3]);
+      };
+      var mix = function mix(a, b, k) {
+        return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+      };
+      function poly(g, pts) {
+        g.moveTo(pts[0], pts[1]);
+        for (var i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+        g.close();
+        g.fill();
+      }
+
+      /** The ground under the whole scene, the plaza around the pit and the paths out to the buildings. */
+      function drawSceneGround(g, halfW) {
+        var G = TOWN_SCENE.ground,
+          P = TOWN_SCENE.pit;
+        g.fillColor = col(TOWN_SCENE_COLORS.groundFar);
+        g.rect(-halfW, G.top - 140, halfW * 2, 140);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.ground);
+        g.rect(-halfW, G.bottom, halfW * 2, G.top - 140 - G.bottom);
+        g.fill();
+        // Paths from the plaza to the six places (under the plaza's edge).
+        g.fillColor = col(TOWN_SCENE_COLORS.path);
+        poly(g, [-40, P.y + 120, 40, P.y + 120, 60, 230, -60, 230]);
+        poly(g, [-180, P.y + 60, -160, P.y + 120, -230, 60, -270, 40]);
+        poly(g, [180, P.y + 60, 160, P.y + 120, 230, 60, 270, 40]);
+        poly(g, [-170, P.y - 110, -200, P.y - 60, -280, -170, -240, -180]);
+        poly(g, [170, P.y - 110, 200, P.y - 60, 280, -170, 240, -180]);
+        poly(g, [-70, -300, 70, -300, 90, G.bottom, -90, G.bottom]);
+        // The plaza: an oval of flagstones around the rim, rings of seams.
+        g.fillColor = col(TOWN_SCENE_COLORS.plaza);
+        g.ellipse(P.x, P.y - 8, P.rx + 110, P.ry + 86);
+        g.fill();
+        g.strokeColor = col(TOWN_SCENE_COLORS.plazaLine);
+        g.lineWidth = 2;
+        for (var _i = 0, _arr = [0.55, 0.8]; _i < _arr.length; _i++) {
+          var k = _arr[_i];
+          g.ellipse(P.x, P.y - 8, P.rx + 110 * k + 10, P.ry + 86 * k + 6);
+          g.stroke();
+        }
+        for (var i = 0; i < 24; i++) {
+          var a = i / 24 * Math.PI * 2,
+            c = Math.cos(a),
+            s = Math.sin(a);
+          g.moveTo(P.x + c * (P.rx + P.rimW), P.y - 8 + s * (P.ry + P.rimW));
+          g.lineTo(P.x + c * (P.rx + 106), P.y - 8 + s * (P.ry + 82));
+          g.stroke();
+        }
+      }
+
+      /** The Abyss: the rim of big stones, then rings darker and darker toward the bottom, which lies toward the near side. */
+      function drawPit(g) {
+        var P = TOWN_SCENE.pit;
+        g.fillColor = col(TOWN_SCENE_COLORS.rimDark);
+        g.ellipse(P.x, P.y - 6, P.rx + P.rimW, P.ry + P.rimW);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.rim);
+        g.ellipse(P.x, P.y, P.rx + P.rimW, P.ry + P.rimW);
+        g.fill();
+        // Rim stones: dark seams across the rim.
+        g.strokeColor = col(TOWN_SCENE_COLORS.rimDark);
+        g.lineWidth = 3;
+        for (var i = 0; i < 28; i++) {
+          var a = i / 28 * Math.PI * 2,
+            c = Math.cos(a),
+            s = Math.sin(a);
+          g.moveTo(P.x + c * P.rx, P.y + s * P.ry);
+          g.lineTo(P.x + c * (P.rx + P.rimW), P.y + s * (P.ry + P.rimW));
+          g.stroke();
+        }
+        // The inside: each ring smaller, darker, a little nearer (we see the far wall, the bottom is out of sight).
+        for (var _i2 = 0; _i2 < P.rings; _i2++) {
+          var k = _i2 / (P.rings - 1);
+          g.fillColor = col(mix(TOWN_SCENE_COLORS.pitTop, TOWN_SCENE_COLORS.pitDeep, k));
+          g.ellipse(P.x, P.y - k * P.ry * 0.28, P.rx * (1 - k * 0.62), P.ry * (1 - k * 0.66));
+          g.fill();
+        }
+        // Strata on the far wall: thin lighter lines that follow the rim.
+        g.strokeColor = col(TOWN_SCENE_COLORS.pitTop, 255);
+        g.lineWidth = 2;
+        for (var _i3 = 0, _arr2 = [0.16, 0.34]; _i3 < _arr2.length; _i3++) {
+          var _k = _arr2[_i3];
+          var rx = P.rx * (1 - _k * 0.62),
+            ry = P.ry * (1 - _k * 0.66),
+            cy = P.y - _k * P.ry * 0.28;
+          g.moveTo(P.x - rx * 0.9, cy + ry * 0.44);
+          g.quadraticCurveTo(P.x, cy + ry * 1.2, P.x + rx * 0.9, cy + ry * 0.44);
+          g.stroke();
+        }
+      }
+
+      /** The glow from below (its own node, centred on the pit's bottom; the page fades it in and out slowly). */
+      function drawPitGlow(g) {
+        var P = TOWN_SCENE.pit,
+          s = TOWN_SCENE.glow.share;
+        for (var i = 0; i < 4; i++) {
+          var k = 1 - i * 0.22;
+          g.fillColor = col(i < 2 ? TOWN_SCENE_COLORS.glow : TOWN_SCENE_COLORS.glowCore);
+          g.ellipse(0, 0, P.rx * s * k, P.ry * s * k * 0.9);
+          g.fill();
+        }
+      }
+
+      /** One mist layer (its own node; drawn on a circle that the page squashes into the pit's oval and turns slowly). */
+      function drawMist(g, layer) {
+        var P = TOWN_SCENE.pit,
+          r = layer.ring * P.rx;
+        for (var i = 0; i < layer.blobs; i++) {
+          var a = i / layer.blobs * Math.PI * 2;
+          var size = layer.blobR * (0.75 + 0.5 * (i * 37 % 10) / 10);
+          g.fillColor = col(TOWN_SCENE_COLORS.mist, layer.alpha);
+          g.circle(Math.cos(a) * r, Math.sin(a) * r, size);
+          g.fill();
+          g.circle(Math.cos(a + 0.18) * r * 0.92, Math.sin(a + 0.18) * r * 0.92, size * 0.7);
+          g.fill();
+        }
+      }
+
+      /** A sign board under a place's name: dark wood, a brass rim (gold for the main way on). */
+      function drawSign(g, x, y, w, gold) {
+        var S = {
+          w: w,
+          h: TOWN_SCENE.sign.h
+        };
+        g.fillColor = col(gold ? TOWN_SCENE_COLORS.signGate : TOWN_SCENE_COLORS.sign);
+        g.strokeColor = col(gold ? TOWN_SCENE_COLORS.signGateRim : TOWN_SCENE_COLORS.signRim);
+        g.lineWidth = gold ? 4 : 3;
+        g.roundRect(x - S.w / 2, y - S.h / 2, S.w, S.h, 8);
+        g.fill();
+        g.stroke();
+      }
+
+      /** 公会大厅 Guild Hall: a wide stone hall with columns, a pediment with a gold crest, two banners, steps, a lit door. */
+      function drawGuildHall(g, x, y) {
+        var b = y - 40; // the ground line
+        g.fillColor = col(TOWN_SCENE_COLORS.stoneDark);
+        g.rect(x - 120, b - 14, 240, 14);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.stone);
+        g.rect(x - 110, b - 4, 220, 6);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.stoneDark);
+        g.rect(x - 105, b, 210, 76);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.stone);
+        for (var _i4 = 0, _arr3 = [-88, -50, 50, 88]; _i4 < _arr3.length; _i4++) {
+          var cx = _arr3[_i4];
+          g.rect(x + cx - 8, b, 16, 76);
+          g.fill();
+        }
+        g.fillColor = col(TOWN_SCENE_COLORS.window);
+        g.roundRect(x - 22, b, 44, 54, 18);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.woodDark);
+        g.rect(x - 2, b, 4, 50);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.stone);
+        g.rect(x - 116, b + 76, 232, 12);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.roofBlue);
+        poly(g, [x - 124, b + 88, x, b + 132, x + 124, b + 88]);
+        g.fillColor = col(TOWN_SCENE_COLORS.gold);
+        g.circle(x, b + 104, 11);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.roofBlue);
+        g.circle(x, b + 104, 6);
+        g.fill();
+        // Banners on the outer columns.
+        g.fillColor = col(TOWN_SCENE_COLORS.banner);
+        for (var _i5 = 0, _arr4 = [-69, 69]; _i5 < _arr4.length; _i5++) {
+          var _cx = _arr4[_i5];
+          poly(g, [x + _cx - 11, b + 70, x + _cx + 11, b + 70, x + _cx + 11, b + 26, x + _cx, b + 18, x + _cx - 11, b + 26]);
+        }
+        g.fillColor = col(TOWN_SCENE_COLORS.gold);
+        for (var _i6 = 0, _arr5 = [-69, 69]; _i6 < _arr5.length; _i6++) {
+          var _cx2 = _arr5[_i6];
+          g.circle(x + _cx2, b + 50, 4);
+          g.fill();
+        }
+      }
+
+      /** 铁匠铺 Blacksmith: a timber forge on a stone base, a chimney with embers, the open forge glowing, an anvil. */
+      function drawBlacksmith(g, x, y) {
+        var b = y - 50;
+        g.fillColor = col(TOWN_SCENE_COLORS.stoneDark);
+        g.rect(x - 92, b, 184, 24);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.woodDark);
+        g.rect(x - 84, b + 24, 168, 62);
+        g.fill();
+        g.strokeColor = col(TOWN_SCENE_COLORS.wood);
+        g.lineWidth = 4;
+        for (var _i7 = 0, _arr6 = [-84, -20, 84]; _i7 < _arr6.length; _i7++) {
+          var cx = _arr6[_i7];
+          g.moveTo(x + cx, b + 24);
+          g.lineTo(x + cx, b + 86);
+          g.stroke();
+        }
+        g.moveTo(x - 84, b + 56);
+        g.lineTo(x - 20, b + 56);
+        g.stroke();
+        // Chimney with embers.
+        g.fillColor = col(TOWN_SCENE_COLORS.stone);
+        g.rect(x + 36, b + 96, 26, 52);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.forge, 200);
+        g.circle(x + 49, b + 152, 6);
+        g.fill();
+        g.circle(x + 42, b + 162, 3);
+        g.fill();
+        g.circle(x + 56, b + 170, 2);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.roof);
+        poly(g, [x - 100, b + 84, x - 62, b + 128, x + 68, b + 128, x + 100, b + 84]);
+        // The open forge, glowing.
+        g.fillColor = col(TOWN_SCENE_COLORS.forge);
+        g.roundRect(x - 6, b + 24, 78, 50, 6);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.window);
+        g.roundRect(x + 8, b + 30, 50, 20, 6);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.woodDark);
+        g.rect(x - 6, b + 66, 78, 8);
+        g.fill();
+        // Window, and the anvil out front.
+        g.fillColor = col(TOWN_SCENE_COLORS.window);
+        g.rect(x - 70, b + 34, 32, 16);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.anvil);
+        poly(g, [x - 66, b + 18, x - 18, b + 18, x - 26, b + 10, x - 36, b + 10, x - 36, b + 2, x - 50, b + 2, x - 50, b + 10, x - 60, b + 10]);
+      }
+
+      /** 市场 Market: a hall behind two stalls with striped awnings, goods on the counters, crates in front. */
+      function drawMarket(g, x, y) {
+        var b = y - 50;
+        g.fillColor = col(TOWN_SCENE_COLORS.woodDark);
+        g.rect(x - 86, b + 40, 172, 66);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.roofBlue);
+        poly(g, [x - 96, b + 104, x, b + 140, x + 96, b + 104]);
+        g.fillColor = col(TOWN_SCENE_COLORS.window);
+        g.rect(x - 60, b + 72, 22, 16);
+        g.fill();
+        g.rect(x + 38, b + 72, 22, 16);
+        g.fill();
+        for (var _i8 = 0, _arr7 = [-46, 46]; _i8 < _arr7.length; _i8++) {
+          var sx = _arr7[_i8];
+          var cx = x + sx;
+          g.fillColor = col(TOWN_SCENE_COLORS.wood);
+          g.rect(cx - 4 - 34, b, 6, 62);
+          g.fill();
+          g.rect(cx + 32, b, 6, 62);
+          g.fill();
+          g.fillColor = col(TOWN_SCENE_COLORS.wood);
+          g.rect(cx - 40, b, 80, 26);
+          g.fill();
+          // Goods: fruit, bottles, a pot.
+          g.fillColor = col(TOWN_SCENE_COLORS.awningA);
+          g.circle(cx - 22, b + 30, 6);
+          g.fill();
+          g.fillColor = col(TOWN_SCENE_COLORS.straw);
+          g.circle(cx - 10, b + 30, 6);
+          g.fill();
+          g.fillColor = col(TOWN_SCENE_COLORS.potionGreen);
+          g.rect(cx + 6, b + 26, 6, 14);
+          g.fill();
+          g.fillColor = col(TOWN_SCENE_COLORS.potionBlue);
+          g.rect(cx + 18, b + 26, 6, 12);
+          g.fill();
+          // The awning: stripes.
+          for (var i = 0; i < 5; i++) {
+            g.fillColor = col(i % 2 ? TOWN_SCENE_COLORS.awningB : TOWN_SCENE_COLORS.awningA);
+            var x0 = cx - 44 + i * 17.6;
+            poly(g, [x0, b + 62, x0 + 17.6, b + 62, x0 + 17.6 + (i - 2) * 1.5, b + 80, x0 + (i - 2) * 1.5, b + 80]);
+          }
+        }
+        g.fillColor = col(TOWN_SCENE_COLORS.wood);
+        g.rect(x - 98, b - 4, 22, 20);
+        g.fill();
+        g.rect(x + 78, b - 4, 22, 20);
+        g.fill();
+      }
+
+      /** 我的家 My Home: a cottage with a red roof, a lit window and door, a chimney, a little fence. */
+      function drawHome(g, x, y) {
+        var b = y - 50;
+        g.fillColor = col(TOWN_SCENE_COLORS.homeWall);
+        g.rect(x - 70, b, 140, 74);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.stone);
+        g.rect(x + 34, b + 96, 18, 40);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.roof);
+        poly(g, [x - 86, b + 70, x, b + 130, x + 86, b + 70]);
+        g.fillColor = col(TOWN_SCENE_COLORS.woodDark);
+        g.roundRect(x - 16, b, 32, 48, 10);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.window);
+        g.circle(x + 8, b + 24, 3);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.window);
+        g.rect(x - 56, b + 30, 26, 22);
+        g.fill();
+        g.rect(x + 30, b + 30, 26, 22);
+        g.fill();
+        g.strokeColor = col(TOWN_SCENE_COLORS.woodDark);
+        g.lineWidth = 3;
+        g.moveTo(x - 43, b + 30);
+        g.lineTo(x - 43, b + 52);
+        g.moveTo(x + 43, b + 30);
+        g.lineTo(x + 43, b + 52);
+        g.stroke();
+        // Fence.
+        g.strokeColor = col(TOWN_SCENE_COLORS.wood);
+        g.lineWidth = 4;
+        g.moveTo(x - 98, b + 12);
+        g.lineTo(x - 72, b + 12);
+        g.moveTo(x + 72, b + 12);
+        g.lineTo(x + 98, b + 12);
+        g.stroke();
+        for (var _i9 = 0, _arr8 = [-96, -84, 84, 96]; _i9 < _arr8.length; _i9++) {
+          var fx = _arr8[_i9];
+          g.moveTo(x + fx, b - 2);
+          g.lineTo(x + fx, b + 22);
+          g.stroke();
+        }
+      }
+
+      /** The practice yard: a fenced square with a straw training dummy and a weapon rack. */
+      function drawPracticeYard(g, x, y) {
+        var b = y - 50;
+        g.fillColor = col(TOWN_SCENE_COLORS.path);
+        g.ellipse(x, b + 20, 84, 30);
+        g.fill();
+        g.strokeColor = col(TOWN_SCENE_COLORS.wood);
+        g.lineWidth = 5;
+        g.moveTo(x, b + 6);
+        g.lineTo(x, b + 96);
+        g.moveTo(x - 34, b + 74);
+        g.lineTo(x + 34, b + 74);
+        g.stroke();
+        g.fillColor = col(TOWN_SCENE_COLORS.straw);
+        g.ellipse(x, b + 58, 22, 30);
+        g.fill();
+        g.circle(x, b + 104, 15);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.awningA);
+        g.circle(x, b + 58, 8);
+        g.fill();
+        // Rack with two swords.
+        g.strokeColor = col(TOWN_SCENE_COLORS.woodDark);
+        g.lineWidth = 4;
+        g.moveTo(x + 50, b + 8);
+        g.lineTo(x + 50, b + 60);
+        g.moveTo(x + 82, b + 8);
+        g.lineTo(x + 82, b + 60);
+        g.moveTo(x + 46, b + 50);
+        g.lineTo(x + 86, b + 50);
+        g.stroke();
+        g.strokeColor = col(TOWN_SCENE_COLORS.steel);
+        g.lineWidth = 3;
+        g.moveTo(x + 60, b + 10);
+        g.lineTo(x + 60, b + 64);
+        g.moveTo(x + 72, b + 10);
+        g.lineTo(x + 72, b + 64);
+        g.stroke();
+        g.strokeColor = col(TOWN_SCENE_COLORS.wood);
+        g.lineWidth = 4;
+        g.moveTo(x - 86, b + 4);
+        g.lineTo(x - 86, b + 30);
+        g.moveTo(x - 66, b + 4);
+        g.lineTo(x - 66, b + 30);
+        g.moveTo(x - 90, b + 22);
+        g.lineTo(x - 50, b + 22);
+        g.stroke();
+      }
+
+      /** The lift on the near rim (its own node over the mist): steps up to a deck over the edge, a tall timber head-frame
+       * with a wheel, the rope down to the cage over the drop, two lamps. */
+      function drawLift(g, x, y) {
+        var deck = -150;
+        // Steps from the plaza to the deck.
+        g.fillColor = col(TOWN_SCENE_COLORS.stoneDark);
+        for (var i = 0; i < 4; i++) {
+          g.rect(x - 52 + i * 4, y - 60 + i * 14, 104 - i * 8, 14);
+          g.fill();
+        }
+        g.strokeColor = col(TOWN_SCENE_COLORS.rimDark);
+        g.lineWidth = 2;
+        for (var _i10 = 1; _i10 < 4; _i10++) {
+          g.moveTo(x - 52 + _i10 * 4, y - 60 + _i10 * 14);
+          g.lineTo(x + 52 - _i10 * 4, y - 60 + _i10 * 14);
+          g.stroke();
+        }
+        g.fillColor = col(TOWN_SCENE_COLORS.wood);
+        g.rect(x - 70, deck - 10, 140, 18);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.woodDark);
+        g.rect(x - 70, deck - 10, 140, 5);
+        g.fill();
+        // Head-frame: two posts leaning in, a beam, the wheel.
+        g.strokeColor = col(TOWN_SCENE_COLORS.wood);
+        g.lineWidth = 9;
+        g.moveTo(x - 62, deck);
+        g.lineTo(x - 34, deck + 132);
+        g.moveTo(x + 62, deck);
+        g.lineTo(x + 34, deck + 132);
+        g.stroke();
+        g.lineWidth = 6;
+        g.moveTo(x - 52, deck + 50);
+        g.lineTo(x + 52, deck + 50);
+        g.stroke();
+        g.lineWidth = 8;
+        g.moveTo(x - 44, deck + 128);
+        g.lineTo(x + 44, deck + 128);
+        g.stroke();
+        g.strokeColor = col(TOWN_SCENE_COLORS.woodDark);
+        g.lineWidth = 6;
+        g.circle(x, deck + 132, 18);
+        g.stroke();
+        g.lineWidth = 3;
+        g.moveTo(x - 18, deck + 132);
+        g.lineTo(x + 18, deck + 132);
+        g.moveTo(x, deck + 114);
+        g.lineTo(x, deck + 150);
+        g.stroke();
+        // Rope and the cage hanging over the drop.
+        g.strokeColor = col(TOWN_SCENE_COLORS.rope);
+        g.lineWidth = 3;
+        g.moveTo(x, deck + 114);
+        g.lineTo(x, deck + 84);
+        g.stroke();
+        g.fillColor = col(TOWN_SCENE_COLORS.woodDark);
+        g.rect(x - 28, deck + 22, 56, 62);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.wood);
+        g.rect(x - 32, deck + 80, 64, 6);
+        g.fill();
+        g.rect(x - 32, deck + 18, 64, 6);
+        g.fill();
+        g.strokeColor = col(TOWN_SCENE_COLORS.rope);
+        g.lineWidth = 2;
+        for (var _i11 = 0, _arr9 = [-16, 0, 16]; _i11 < _arr9.length; _i11++) {
+          var cx = _arr9[_i11];
+          g.moveTo(x + cx, deck + 24);
+          g.lineTo(x + cx, deck + 80);
+          g.stroke();
+        }
+        // Lamps on the posts.
+        g.fillColor = col(TOWN_SCENE_COLORS.lanternGlow);
+        g.circle(x - 54, deck + 58, 18);
+        g.fill();
+        g.circle(x + 54, deck + 58, 18);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.lantern);
+        g.circle(x - 54, deck + 58, 7);
+        g.fill();
+        g.circle(x + 54, deck + 58, 7);
+        g.fill();
+      }
+
+      /** Gramps Tull, the lift keeper: an old man in a long coat and hood, white beard, a stick, a lantern held out. Feet at (0, 0). */
+      function drawLiftKeeper(g) {
+        var L = LIFT_KEEPER.lantern;
+        g.fillColor = col(TOWN_SCENE_COLORS.shadow);
+        g.ellipse(0, 0, 30, 8);
+        g.fill();
+        // Stick.
+        g.strokeColor = col(TOWN_SCENE_COLORS.wood);
+        g.lineWidth = 5;
+        g.moveTo(-30, 0);
+        g.lineTo(-24, 96);
+        g.stroke();
+        // Boots and the long coat (a little hunched).
+        g.fillColor = col(TOWN_SCENE_COLORS.woodDark);
+        g.roundRect(-20, 0, 16, 10, 4);
+        g.fill();
+        g.roundRect(4, 0, 16, 10, 4);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.coat);
+        poly(g, [-26, 8, 26, 8, 20, 70, 8, 98, -12, 98, -22, 70]);
+        g.fillColor = col(TOWN_SCENE_COLORS.woodDark);
+        g.rect(-22, 50, 44, 6);
+        g.fill();
+        // Arms: the left on the stick, the right holding the lantern out.
+        g.strokeColor = col(TOWN_SCENE_COLORS.coat);
+        g.lineWidth = 10;
+        g.moveTo(-14, 84);
+        g.lineTo(-26, 64);
+        g.moveTo(14, 84);
+        g.lineTo(L.dx - 4, L.dy + 14);
+        g.stroke();
+        // Head: face, nose, a long white beard, the hood.
+        g.fillColor = col(TOWN_SCENE_COLORS.skin);
+        g.circle(2, 110, 15);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.beard);
+        poly(g, [-12, 108, 16, 108, 10, 80, 2, 74, -6, 80]);
+        g.fillColor = col(TOWN_SCENE_COLORS.beard);
+        g.ellipse(-4, 116, 6, 3);
+        g.fill();
+        g.ellipse(9, 116, 6, 3);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.eye);
+        g.circle(-3, 113, 1.8);
+        g.fill();
+        g.circle(8, 113, 1.8);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.hood);
+        poly(g, [-18, 104, -16, 124, 0, 134, 16, 126, 20, 108, 14, 118, -10, 120]);
+        // The lantern (its light is a node of its own that flickers).
+        g.strokeColor = col(TOWN_SCENE_COLORS.woodDark);
+        g.lineWidth = 2;
+        g.moveTo(L.dx, L.dy + 14);
+        g.lineTo(L.dx, L.dy + 8);
+        g.stroke();
+        g.fillColor = col(TOWN_SCENE_COLORS.woodDark);
+        g.rect(L.dx - 8, L.dy - 10, 16, 18);
+        g.fill();
+        g.fillColor = col(TOWN_SCENE_COLORS.lantern);
+        g.rect(L.dx - 5, L.dy - 7, 10, 12);
+        g.fill();
+      }
+
+      /** The lantern's light (its own node, at the lantern; flickers). */
+      function drawLanternLight(g) {
+        var r = LIFT_KEEPER.lantern.r;
+        for (var _i12 = 0, _arr10 = [1, 0.66, 0.4]; _i12 < _arr10.length; _i12++) {
+          var k = _arr10[_i12];
+          g.fillColor = col(TOWN_SCENE_COLORS.lanternGlow);
+          g.circle(0, 0, r * k);
+          g.fill();
+        }
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/town-scene-config.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "792f02EA4ROnYMWmNodribJ", "town-scene-config", undefined); // The town SCENE of the v0.3 test version (build 56): every number, colour and position of it, no engine.
+      // Eric, 2026-12-09, request R-20261209-2029: "请重新设置一下城镇 界面的UI，要求有个城镇的场景。（场景中间就是无尽深渊，在深渊周边
+      // 就是各种建筑物，有铁匠铺，市场（...）我的家，还有公会大厅，要求像之前怪物一样，设计一些相应的NPC。" and "人物和怪物模型，先不动。"
+      // Step 1 of his request (the split is an agent's choice): the scene, the four buildings, the lift into the Abyss and its
+      // keeper. Every position, size and colour below is an agent's guess (docs/guesses.md section 三十七), drawn in the
+      // game's current flat code-drawn style (like the town header and the monsters).
+      // Design px, origin at the screen's centre, y up; the screen is 750 x 1334 (boot.ts DESIGN_W/H, SHOW_ALL).
+      // See games/karaya/docs/components/town/USE.md ("Test version: the town scene").
+      /** What a tap area opens: a place of the town page (TownPlace) or the lift keeper's greeting. */
+      /**
+       * Every tap area of the scene, in drawing order: the buildings and the lift (drawn as places, no button box), the
+       * keeper, and the bottom row of buttons (drawn as buttons). `signDy` = the sign's text below (-) or above (+) the area's
+       * centre; `kind` says how the page draws it. Guess 322 (positions), 323 (the bottom row).
+       */
+      var TOWN_SCENE_TOUCH = exports('TOWN_SCENE_TOUCH', [
+      // 公会大厅 Guild Hall: the biggest building, across the far rim (top).
+      {
+        id: 'guild',
+        kind: 'place',
+        x: 0,
+        y: 285,
+        w: 260,
+        h: 170,
+        signDy: -62
+      },
+      // 铁匠铺 Blacksmith: far left of the rim.
+      {
+        id: 'blacksmith',
+        kind: 'place',
+        x: -262,
+        y: 120,
+        w: 210,
+        h: 190,
+        signDy: -72
+      },
+      // 市场 Market: far right of the rim (opens the merchant page until the market street is built).
+      {
+        id: 'merchant',
+        kind: 'place',
+        x: 262,
+        y: 120,
+        w: 210,
+        h: 190,
+        signDy: -72
+      },
+      // 我的家 My Home: near left.
+      {
+        id: 'house',
+        kind: 'place',
+        x: -262,
+        y: -250,
+        w: 210,
+        h: 190,
+        signDy: -72
+      },
+      // The practice yard (a training dummy): near right; the town page's Practice.
+      {
+        id: 'practice',
+        kind: 'place',
+        x: 275,
+        y: -250,
+        w: 190,
+        h: 190,
+        signDy: -72
+      },
+      // The lift at the near rim = "enter the Abyss" (the town page's Abyss gate).
+      {
+        id: 'gate',
+        kind: 'place',
+        x: 0,
+        y: -215,
+        w: 170,
+        h: 200,
+        signDy: -77
+      },
+      // Gramps Tull, the lift keeper, beside the lift (tap: his greeting).
+      {
+        id: 'keeper',
+        kind: 'npc',
+        x: 132,
+        y: -250,
+        w: 90,
+        h: 180,
+        signDy: 0
+      },
+      // The bottom row: what the town page offers that is not a place in the scene.
+      // Two columns as on the classic page (a row of four was too narrow for "Inventory (2 worn, bag 3/24)").
+      {
+        id: 'inventory',
+        kind: 'button',
+        x: -182,
+        y: -400,
+        w: 348,
+        h: 88,
+        signDy: 0
+      }, {
+        id: 'character',
+        kind: 'button',
+        x: 182,
+        y: -400,
+        w: 348,
+        h: 88,
+        signDy: 0
+      }, {
+        id: 'board',
+        kind: 'button',
+        x: -182,
+        y: -500,
+        w: 348,
+        h: 88,
+        signDy: 0
+      }, {
+        id: 'home',
+        kind: 'button',
+        x: 182,
+        y: -500,
+        w: 348,
+        h: 88,
+        signDy: 0
+      }]);
+      var TOWN_SCENE = exports('TOWN_SCENE', {
+        /** Title and subtitle (the town page's), the header band behind them from `headerBottom` to the top edge. */
+        titleY: 628,
+        titleSize: 46,
+        subtitleY: 590,
+        subtitleSize: 20,
+        headerBottom: 560,
+        /** The character panel (the town page's lines, smaller): its box, the portrait, the text column, the EXP bar. */
+        panel: {
+          left: -360,
+          right: 360,
+          bottom: 386,
+          top: 566,
+          radius: 16,
+          portraitX: -292,
+          portraitY: 470,
+          portraitScale: 0.42,
+          textX: -220,
+          xpBarW: 560,
+          xpBarH: 10
+        },
+        /** Panel text lines (y) and sizes: name, level (+ the EXP text at expX), bar, body, purse, deepest, points. */
+        lines: {
+          nameY: 546,
+          levelY: 518,
+          expX: -60,
+          barY: 496,
+          bodyY: 472,
+          purseY: 448,
+          deepestY: 424,
+          pointsY: 400,
+          size: 18,
+          nameSize: 22,
+          levelSize: 24,
+          purseSize: 20
+        },
+        /** The scene's ground from the panel down to the bottom row. */
+        ground: {
+          top: 380,
+          bottom: -667
+        },
+        /** The Abyss: a round pit seen at an angle (an ellipse ry/rx), rings darker toward the middle. Guess 324. */
+        pit: {
+          x: 0,
+          y: -5,
+          rx: 210,
+          ry: 140,
+          rimW: 18,
+          rings: 7
+        },
+        /** The faint glow from below: radius share of the pit, and how it breathes (opacity min..max over periodMs). */
+        glow: {
+          share: 0.55,
+          minOpacity: 110,
+          maxOpacity: 230,
+          periodMs: 6000
+        },
+        /** Two mist layers turning slowly in opposite ways (degrees a second), blobs on a ring of `ring` x rx. */
+        mist: [{
+          ring: 0.7,
+          blobs: 7,
+          blobR: 56,
+          degPerS: 4,
+          alpha: 16
+        }, {
+          ring: 0.38,
+          blobs: 5,
+          blobR: 46,
+          degPerS: -6.5,
+          alpha: 20
+        }],
+        /** Signs: a board under each place's name, `w` (at most the tap area's width) x `h`; the label is fitted into the
+         * board less 2 x pad (made smaller if it must, never under minSize: tests/town-scene.test.ts). */
+        sign: {
+          w: 196,
+          h: 40,
+          pad: 10,
+          size: 22,
+          gateSize: 22,
+          minSize: 18
+        },
+        /** The guild's "(n to take)" line under its sign. */
+        guildRewardsDy: -30,
+        guildRewardsSize: 18,
+        /** The bottom row's label size and wrap width (units, hit.ts wrapText). */
+        barSize: 22,
+        barWrap: 26,
+        /** The red "could not save" notice, between the row and the What's new strip. */
+        noticeY: -578,
+        noticeWrap: 56,
+        noticeSize: 20
+      });
+
+      /** Gramps Tull: where he stands (his feet), his idle motion and his speech bubble. Guess 325. */
+      var LIFT_KEEPER = exports('LIFT_KEEPER', {
+        x: 132,
+        y: -332,
+        /** Breathing: up and down by bobPx, a little taller and shorter by squash, once every breathMs. */
+        idle: {
+          breathMs: 2600,
+          bobPx: 2.5,
+          squash: 0.018,
+          swayDeg: 1.2,
+          swayMs: 4300
+        },
+        /** The lantern's light: opacity between min and max, flickering (two waves, ms). */
+        lantern: {
+          dx: 34,
+          dy: 86,
+          r: 24,
+          minOpacity: 150,
+          maxOpacity: 255,
+          flickerMs: [430, 910]
+        },
+        /** The greeting: shown this long after a tap, in a bubble centred at (bubbleX, bubbleY). */
+        greetMs: 4500,
+        bubble: {
+          x: 150,
+          y: -60,
+          w: 400,
+          h: 118,
+          tailX: 140,
+          tailY: -170,
+          nameSize: 20,
+          lineSize: 20,
+          wrap: 34
+        }
+      });
+
+      /** Colours of the scene (RGB, optional alpha). Guess 326. */
+      var TOWN_SCENE_COLORS = exports('TOWN_SCENE_COLORS', {
+        ground: [40, 36, 46],
+        groundFar: [30, 27, 38],
+        plaza: [62, 56, 66],
+        plazaLine: [48, 43, 54],
+        path: [54, 49, 58],
+        rim: [92, 84, 92],
+        rimDark: [58, 52, 60],
+        pitTop: [26, 20, 34],
+        pitDeep: [6, 4, 10],
+        glow: [120, 70, 200, 70],
+        glowCore: [150, 110, 255, 60],
+        mist: [170, 160, 215],
+        sign: [44, 32, 24],
+        signRim: [150, 112, 60],
+        signGate: [70, 52, 20],
+        signGateRim: [255, 215, 70],
+        window: [255, 196, 96],
+        wood: [92, 62, 40],
+        woodDark: [60, 40, 28],
+        stone: [96, 92, 104],
+        stoneDark: [70, 66, 78],
+        roof: [70, 40, 44],
+        roofBlue: [44, 56, 88],
+        forge: [255, 120, 40],
+        awningA: [178, 56, 50],
+        awningB: [236, 222, 196],
+        banner: [120, 40, 60],
+        gold: [255, 215, 70],
+        straw: [196, 160, 90],
+        rope: [170, 140, 100],
+        anvil: [40, 40, 48],
+        homeWall: [118, 92, 72],
+        potionGreen: [90, 200, 110],
+        potionBlue: [90, 220, 255],
+        steel: [200, 205, 215],
+        // Gramps Tull
+        coat: [84, 70, 96],
+        skin: [228, 196, 168],
+        beard: [222, 222, 230],
+        lantern: [255, 200, 110],
+        lanternGlow: [255, 190, 90, 46],
+        hood: [80, 62, 98],
+        eye: [40, 30, 30],
+        shadow: [0, 0, 0, 70],
+        speechName: [255, 215, 70],
+        speechLine: [235, 235, 240],
+        bubble: [30, 28, 42, 240],
+        bubbleRim: [150, 150, 170]
+      });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/town-scene-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './guild2.ts', './rules.ts', './i18n.ts', './hit.ts', './town-scene-config.ts', './town-model.ts'], function (exports) {
+  var _extends, cclegacy, guildRewardsWaiting, isTestRules, t, inside, TOWN_SCENE_TOUCH, TOWN_SCENE, townView;
+  return {
+    setters: [function (module) {
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      guildRewardsWaiting = module.guildRewardsWaiting;
+    }, function (module) {
+      isTestRules = module.isTestRules;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      inside = module.inside;
+    }, function (module) {
+      TOWN_SCENE_TOUCH = module.TOWN_SCENE_TOUCH;
+      TOWN_SCENE = module.TOWN_SCENE;
+    }, function (module) {
+      townView = module.townView;
+    }],
+    execute: function () {
+      exports({
+        signWidth: signWidth,
+        townLookFor: townLookFor,
+        townSceneSpotAt: townSceneSpotAt,
+        townSceneView: townSceneView
+      });
+      cclegacy._RF.push({}, "be81bZhMmNORp5UUBisHTKF", "town-scene-model", undefined); // The town scene of the v0.3 test version (build 56, Eric R-20261209-2029), without the engine: which town look a
+      /**
+       * The town page to show: the scene only under the test version's rules (Eric's request is for the v0.3 test) and only
+       * while the Tune switch "Town" is on Scene (the default); v0.3 always shows the classic page.
+       */
+      function townLookFor(rules, setting) {
+        return isTestRules(rules) && setting === 'scene' ? 'scene' : 'classic';
+      }
+      /** The scene's signs: the scene names a building (铁匠铺 / 市场 / 我的家 / 公会大厅), the buttons say what the town page says. */
+      function townSceneView(c, day) {
+        if (day === void 0) {
+          day = 0;
+        }
+        var town = townView(c, day);
+        var all = [].concat(town.places, town.small.map(function (p) {
+          return _extends({}, p, {
+            primary: false
+          });
+        }));
+        var of = function of(id) {
+          return all.find(function (p) {
+            return p.id === id;
+          });
+        };
+        var waiting = guildRewardsWaiting(c, day);
+        var spots = TOWN_SCENE_TOUCH.map(function (s) {
+          var base = {
+            id: s.id,
+            kind: s.kind,
+            x: s.x,
+            y: s.y,
+            w: s.w,
+            h: s.h,
+            signDy: s.signDy
+          };
+          if (s.id === 'keeper') return _extends({}, base, {
+            label: '',
+            primary: false
+          });
+          var place = of(s.id);
+          if (s.kind === 'button') return _extends({}, base, {
+            label: place.label,
+            primary: place.primary
+          });
+          return _extends({}, base, {
+            label: placeSign(s.id),
+            primary: s.id === 'gate' || place.primary
+          });
+        });
+        return {
+          town: town,
+          spots: spots,
+          guildRewards: waiting > 0 ? t('townScene.guildRewards', {
+            n: waiting
+          }) : ''
+        };
+      }
+
+      /** A place's sign: the names Eric gave (铁匠铺, 市场, 我的家, 公会大厅), the lift's "Enter the Abyss", the practice yard. */
+      function placeSign(id) {
+        switch (id) {
+          case 'guild':
+            return t('townScene.guild');
+          case 'blacksmith':
+            return t('townScene.blacksmith');
+          case 'merchant':
+            return t('townScene.market');
+          case 'house':
+            return t('townScene.house');
+          case 'gate':
+            return t('townScene.gate');
+          case 'practice':
+            return t('townScene.practice');
+          default:
+            return '';
+        }
+      }
+
+      /** A place's sign board width: the usual board, narrower when the tap area is (so the sign stays on its place). */
+      function signWidth(touchW) {
+        return Math.min(TOWN_SCENE.sign.w, touchW);
+      }
+
+      /** The tap area under (x, y), or null (the scene's empty ground, the pit). */
+      function townSceneSpotAt(x, y) {
+        var s = TOWN_SCENE_TOUCH.find(function (r) {
+          return inside(r, x, y);
+        });
+        return s ? s.id : null;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/town-scene-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './day.ts', './hit.ts', './npc-model.ts', './npc.ts', './portrait.ts', './ui-page.ts', './town-header.ts', './town-scene-art.ts', './town-scene-config.ts', './town-scene-model.ts'], function (exports) {
+  var _inheritsLoose, _createForOfIteratorHelperLoose, _createClass, cclegacy, Graphics, UIOpacity, t, localDay, wrapText, breatheOpacity, layerNode, NpcView, drawPortrait, UI, rgba, UiPage, drawTownHeader, drawLift, drawLiftKeeper, drawLanternLight, drawPitGlow, drawMist, drawSceneGround, drawPit, drawSign, drawGuildHall, drawBlacksmith, drawMarket, drawHome, drawPracticeYard, TOWN_SCENE_TOUCH, TOWN_SCENE, LIFT_KEEPER, TOWN_SCENE_COLORS, townSceneView, signWidth;
+  return {
+    setters: [function (module) {
+      _inheritsLoose = module.inheritsLoose;
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _createClass = module.createClass;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+      Graphics = module.Graphics;
+      UIOpacity = module.UIOpacity;
+    }, function (module) {
+      t = module.t;
+    }, function (module) {
+      localDay = module.localDay;
+    }, function (module) {
+      wrapText = module.wrapText;
+    }, function (module) {
+      breatheOpacity = module.breatheOpacity;
+    }, function (module) {
+      layerNode = module.layerNode;
+      NpcView = module.NpcView;
+    }, function (module) {
+      drawPortrait = module.drawPortrait;
+    }, function (module) {
+      UI = module.UI;
+      rgba = module.rgba;
+      UiPage = module.UiPage;
+    }, function (module) {
+      drawTownHeader = module.drawTownHeader;
+    }, function (module) {
+      drawLift = module.drawLift;
+      drawLiftKeeper = module.drawLiftKeeper;
+      drawLanternLight = module.drawLanternLight;
+      drawPitGlow = module.drawPitGlow;
+      drawMist = module.drawMist;
+      drawSceneGround = module.drawSceneGround;
+      drawPit = module.drawPit;
+      drawSign = module.drawSign;
+      drawGuildHall = module.drawGuildHall;
+      drawBlacksmith = module.drawBlacksmith;
+      drawMarket = module.drawMarket;
+      drawHome = module.drawHome;
+      drawPracticeYard = module.drawPracticeYard;
+    }, function (module) {
+      TOWN_SCENE_TOUCH = module.TOWN_SCENE_TOUCH;
+      TOWN_SCENE = module.TOWN_SCENE;
+      LIFT_KEEPER = module.LIFT_KEEPER;
+      TOWN_SCENE_COLORS = module.TOWN_SCENE_COLORS;
+    }, function (module) {
+      townSceneView = module.townSceneView;
+      signWidth = module.signWidth;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "ffd28mfntZBnL9Q9NqMvtFa", "town-scene-page", undefined);
+      var PLACE_ART = {
+        guild: drawGuildHall,
+        blacksmith: drawBlacksmith,
+        merchant: drawMarket,
+        house: drawHome,
+        practice: drawPracticeYard
+      };
+      var TownScenePage = exports('TownScenePage', /*#__PURE__*/function (_UiPage) {
+        _inheritsLoose(TownScenePage, _UiPage);
+        function TownScenePage(c, on, notice) {
+          var _this;
+          if (notice === void 0) {
+            notice = '';
+          }
+          _this = _UiPage.call(this) || this;
+          _this.keeper = null;
+          /** The two mist layers (turned every frame) and the glow's opacity (faded every frame). */
+          _this.mist = [];
+          _this.glowOpacity = null;
+          _this.tMs = 0;
+          _this.c = c;
+          _this.on = on;
+          _this.notice = notice;
+          return _this;
+        }
+
+        /** Debug handles for browser checks. */
+        var _proto = TownScenePage.prototype;
+        /** A tap on a place: where the classic town page's button goes; the keeper greets. */
+        _proto.press = function press(p) {
+          if (p === 'keeper') {
+            if (this.keeper) this.keeper.greet();
+            return;
+          }
+          this.on[p]();
+        };
+        _proto.build = function build() {
+          var _this2 = this;
+          var v = townSceneView(this.c, localDay()),
+            tv = v.town,
+            S = TOWN_SCENE,
+            L = S.lines,
+            P = S.panel;
+          this.buildPitMotion();
+          // The lift over the mist (it stands in front of the drop).
+          var gate = TOWN_SCENE_TOUCH.find(function (r) {
+            return r.id === 'gate';
+          });
+          drawLift(layerNode('lift', this.content).addComponent(Graphics), gate.x, gate.y);
+          this.label(tv.title, S.titleSize, 0, S.titleY, UI.gold);
+          this.label(tv.subtitle, S.subtitleSize, 0, S.subtitleY, UI.dim);
+          // The character panel: the town page's lines, smaller.
+          this.leftLabel(tv.nameLine, L.nameSize, P.textX, L.nameY, UI.text);
+          this.leftLabel(tv.levelLine, L.levelSize, P.textX, L.levelY, UI.gold);
+          this.leftLabel(tv.xpLine, L.size, L.expX, L.levelY, UI.text);
+          this.leftLabel(tv.bodyLine, L.size, P.textX, L.bodyY, UI.text);
+          this.leftLabel(tv.purseLine, L.purseSize, P.textX, L.purseY, UI.gold);
+          this.leftLabel(tv.deepestLine, L.size, P.textX, L.deepestY, UI.dim);
+          if (tv.pointsLine) this.leftLabel(tv.pointsLine, L.size, P.textX, L.pointsY, UI.cyan);
+          // The tap areas: places (a sign, no box), the keeper (no text), the bottom row (buttons).
+          var _loop = function _loop() {
+            var r = TOWN_SCENE_TOUCH[i];
+            var s = v.spots[i];
+            var act = function act() {
+              return _this2.press(s.id);
+            };
+            if (s.kind === 'npc') _this2.button(r.x, r.y, r.w, r.h, '', act, {
+              bare: true
+            });else if (s.kind === 'button') _this2.button(r.x, r.y, r.w, r.h, wrapText(s.label, S.barWrap), act, {
+              primary: s.primary,
+              size: S.barSize
+            });else {
+              var b = _this2.button(r.x, r.y, r.w, r.h, s.label, act, {
+                bare: true,
+                size: s.id === 'gate' ? S.sign.gateSize : S.sign.size
+              });
+              b.label.node.setPosition(r.x, r.y + r.signDy, 0);
+              b.label.color = s.primary ? UI.gold : UI.text;
+              _this2.fitWidth(b.label, signWidth(r.w) - 2 * S.sign.pad);
+            }
+          };
+          for (var i = 0; i < TOWN_SCENE_TOUCH.length; i++) {
+            _loop();
+          }
+          var guild = TOWN_SCENE_TOUCH.find(function (r) {
+            return r.id === 'guild';
+          });
+          if (v.guildRewards) this.label(v.guildRewards, S.guildRewardsSize, guild.x, guild.y + guild.signDy + S.guildRewardsDy, UI.gold);
+          if (this.notice) this.label(wrapText(this.notice, S.noticeWrap), S.noticeSize, 0, S.noticeY, UI.red);
+          // Gramps Tull, his lantern and his bubble (over every label).
+          var K = LIFT_KEEPER,
+            C = TOWN_SCENE_COLORS;
+          this.keeper = new NpcView(this.content, {
+            x: K.x,
+            y: K.y,
+            idle: K.idle,
+            draw: drawLiftKeeper,
+            light: {
+              dx: K.lantern.dx,
+              dy: K.lantern.dy,
+              draw: drawLanternLight,
+              periodsMs: K.lantern.flickerMs,
+              min: K.lantern.minOpacity,
+              max: K.lantern.maxOpacity
+            },
+            name: t('townScene.keeperName'),
+            line: t('townScene.keeperHello'),
+            greetMs: K.greetMs,
+            bubble: K.bubble,
+            colors: {
+              bubble: C.bubble,
+              rim: C.bubbleRim,
+              name: C.speechName,
+              line: C.speechLine
+            }
+          });
+          this.keeper.bubbleToFront();
+        }
+
+        /** The glow from below and the two mist layers: nodes drawn once, faded and turned by update(). */;
+        _proto.buildPitMotion = function buildPitMotion() {
+          var _this3 = this;
+          var P = TOWN_SCENE.pit;
+          var glow = layerNode('pit-glow', this.content);
+          glow.setPosition(P.x, P.y - P.ry * 0.28, 0);
+          drawPitGlow(glow.addComponent(Graphics));
+          this.glowOpacity = glow.addComponent(UIOpacity);
+          this.mist = TOWN_SCENE.mist.map(function (m) {
+            var squash = layerNode('pit-mist', _this3.content);
+            squash.setPosition(P.x, P.y - P.ry * 0.12, 0);
+            squash.setScale(1, P.ry / P.rx, 1); // a circle seen at the pit's angle
+            var turn = layerNode('pit-mist-turn', squash);
+            drawMist(turn.addComponent(Graphics), m);
+            return turn;
+          });
+          this.tMs = 0;
+          this.applyMotion();
+        };
+        _proto.update = function update(dt) {
+          _UiPage.prototype.update.call(this, dt);
+          this.tMs += dt * 1000;
+          this.applyMotion();
+          if (this.keeper) this.keeper.update(dt);
+        };
+        _proto.applyMotion = function applyMotion() {
+          var G = TOWN_SCENE.glow,
+            M = TOWN_SCENE.mist;
+          if (this.glowOpacity) this.glowOpacity.opacity = breatheOpacity(this.tMs, G.periodMs, G.minOpacity, G.maxOpacity);
+          for (var i = 0; i < this.mist.length; i++) this.mist[i].angle = M[i].degPerS * this.tMs / 1000 % 360;
+        }
+
+        /** The scene under the buttons: the sky band, the ground and plaza, the pit, the buildings and their signs. */;
+        _proto.drawBehind = function drawBehind(g) {
+          drawTownHeader(g, UI.halfW, TOWN_SCENE.headerBottom, UI.halfH);
+          drawSceneGround(g, UI.halfW);
+          drawPit(g);
+          var v = townSceneView(this.c, localDay());
+          for (var _iterator = _createForOfIteratorHelperLoose(v.spots), _step; !(_step = _iterator()).done;) {
+            var s = _step.value;
+            if (s.kind !== 'place') continue;
+            if (PLACE_ART[s.id]) PLACE_ART[s.id](g, s.x, s.y); // the lift has its own node (build)
+            drawSign(g, s.x, s.y + s.signDy, signWidth(s.w), s.primary);
+          }
+        }
+
+        /** Over the buttons: the character panel's box, its EXP bar and the portrait. */;
+        _proto.drawExtra = function drawExtra(g) {
+          var P = TOWN_SCENE.panel,
+            L = TOWN_SCENE.lines;
+          var share = townSceneView(this.c).town.xpShare;
+          g.fillColor = UI.panel;
+          g.roundRect(P.left, P.bottom, P.right - P.left, P.top - P.bottom, P.radius);
+          g.fill();
+          g.fillColor = rgba(45, 45, 58);
+          g.roundRect(P.textX, L.barY - P.xpBarH / 2, P.xpBarW, P.xpBarH, 5);
+          g.fill();
+          if (share > 0) {
+            g.fillColor = rgba(140, 110, 255);
+            g.roundRect(P.textX, L.barY - P.xpBarH / 2, P.xpBarW * share, P.xpBarH, 5);
+            g.fill();
+          }
+          drawPortrait(g, P.portraitX, P.portraitY, P.portraitScale, this.c.race, this.c.gender, this.c.appearance);
+        };
+        _createClass(TownScenePage, [{
+          key: "view",
+          get: function get() {
+            return townSceneView(this.c, localDay());
+          }
+        }, {
+          key: "greeting",
+          get: function get() {
+            return !!this.keeper && this.keeper.greeting;
+          }
+        }]);
+        return TownScenePage;
       }(UiPage));
       cclegacy._RF.pop();
     }
@@ -44227,7 +45699,7 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
 });
 
 System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './clipboard.ts', './audio.ts', './audio-settings.ts', './config2.ts', './tune-store.ts', './tune-values.ts', './config.ts', './i18n.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_TAB_ORDER, TUNE_SLIDERS, TUNE_TEXT, perfectGuardSetting, tuneValues, resetTuneValues, setTuneValue, setPerfectGuardSetting, setGuideLinesSetting, guideLinesSetting, setMonsterAnimsSetting, monsterAnimsSetting, setKnightStyleSetting, knightStyleSetting, setImpactStrengthSetting, setThirdStrikeSetting, impactStrengthSetting, thirdStrikeSetting, tunePages, defaultTuneValues, tuneTabAt, tuneRowAt, impactStepAt, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, coreNoteSentence, cappedLines, impactStepX, tuneTabX, FIGHT_FEEL_TEST, t, language;
+  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_TAB_ORDER, TUNE_SLIDERS, TUNE_TEXT, perfectGuardSetting, tuneValues, resetTuneValues, setTuneValue, setPerfectGuardSetting, setGuideLinesSetting, guideLinesSetting, setMonsterAnimsSetting, monsterAnimsSetting, setKnightStyleSetting, knightStyleSetting, setTownLookSetting, townLookSetting, setImpactStrengthSetting, setThirdStrikeSetting, impactStrengthSetting, thirdStrikeSetting, tunePages, defaultTuneValues, tuneTabAt, tuneRowAt, impactStepAt, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, coreNoteSentence, cappedLines, impactStepX, tuneTabX, FIGHT_FEEL_TEST, t, language;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -44269,6 +45741,8 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       monsterAnimsSetting = module.monsterAnimsSetting;
       setKnightStyleSetting = module.setKnightStyleSetting;
       knightStyleSetting = module.knightStyleSetting;
+      setTownLookSetting = module.setTownLookSetting;
+      townLookSetting = module.townLookSetting;
       setImpactStrengthSetting = module.setImpactStrengthSetting;
       setThirdStrikeSetting = module.setThirdStrikeSetting;
       impactStrengthSetting = module.impactStrengthSetting;
@@ -44325,6 +45799,12 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
         return p.tab === 'attack';
       }).rows.find(function (r) {
         return r.kind === 'knight';
+      }).y;
+      /** Build 56: the "Town" switch's name line (Defence page, test-version fights only). */
+      var TOWN_Y = LAYOUT_TEST.pages.find(function (p) {
+        return p.tab === 'defence';
+      }).rows.find(function (r) {
+        return r.kind === 'town';
       }).y;
       /** Name-line y of every slider (by TUNE_SLIDERS index; each is on one page), of the volume row (at SOUND_ROW) and
        * of the sound switch. */
@@ -44389,6 +45869,8 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           this.animsRowLabel = void 0;
           /** Build 55: the "Knight" switch (Attack page, test-version fights only). */
           this.knightRowLabel = void 0;
+          /** Build 56: the "Town" switch (Defence page, test-version fights only). */
+          this.townRowLabel = void 0;
           /** Build 51: the "Impact strength" row (Comfort page, test-version fights only): its name and its five steps. */
           this.impactRowLabel = void 0;
           this.impactStepLabels = [];
@@ -44429,6 +45911,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           this.linesRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, LINES_Y - TUNE_LAYOUT.hitDy, C_TEXT);
           this.animsRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, ANIMS_Y - TUNE_LAYOUT.hitDy, C_TEXT);
           this.knightRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, KNIGHT_Y - TUNE_LAYOUT.hitDy, C_TEXT);
+          this.townRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, TOWN_Y - TUNE_LAYOUT.hitDy, C_TEXT);
           this.impactRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, IMPACT_ROW.y, C_TEXT);
           FIGHT_FEEL_TEST.impact.steps.forEach(function (step, i) {
             return _this.impactStepLabels.push(makeLabel(_this.panel, t('tune.unit.x', {
@@ -44580,6 +46063,14 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             };
             return;
           }
+          if (row && row.kind === 'town') {
+            this.fingers[id] = {
+              slider: -1,
+              button: null,
+              townSwitch: this.test
+            };
+            return;
+          }
           var slider = !row ? -1 : row.kind === 'slider' ? row.index : SOUND_ROW;
           this.fingers[id] = {
             slider: slider,
@@ -44634,6 +46125,10 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           }
           if (f && f.knightSwitch && this.knightSwitchAt(x, y)) {
             this.toggleKnight();
+            return;
+          }
+          if (f && f.townSwitch && this.townSwitchAt(x, y)) {
+            this.toggleTown();
             return;
           }
           if (f && f.impactStep !== undefined && this.impactStepUnder(x, y) === f.impactStep) {
@@ -44694,6 +46189,14 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
          * drawing only). Also the debug handle's way in (karayaFightPage.tune.toggleKnight()). */;
         _proto.toggleKnight = function toggleKnight() {
           setKnightStyleSetting(knightStyleSetting() === 'chibi' ? 'classic' : 'chibi');
+          playSound('tap');
+          if (this.isOpen) this.redraw();
+        }
+
+        /** The "Town" switch (build 56): Scene / Classic, saved; the town shows it the next time it opens (the fight goes
+         * on). Also the debug handle's way in (karayaFightPage.tune.toggleTown()). */;
+        _proto.toggleTown = function toggleTown() {
+          setTownLookSetting(townLookSetting() === 'scene' ? 'classic' : 'scene');
           playSound('tap');
           if (this.isOpen) this.redraw();
         };
@@ -44784,6 +46287,13 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           if (this.tab !== 'attack' || !this.test) return false;
           var r = tuneRowAt(this.page(), x, y);
           return !!r && r.kind === 'knight';
+        }
+
+        /** The "Town" switch row (Defence page, test-version fights only). */;
+        _proto.townSwitchAt = function townSwitchAt(x, y) {
+          if (this.tab !== 'defence' || !this.test) return false;
+          var r = tuneRowAt(this.page(), x, y);
+          return !!r && r.kind === 'town';
         };
         _proto.bottomAt = function bottomAt(x, y) {
           for (var i = 0; i < BOTTOM.length; i++) {
@@ -44902,6 +46412,9 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           var knightShown = this.tab === 'attack' && this.test;
           this.knightRowLabel.node.active = knightShown;
           if (knightShown) this.drawKnightRow(g);
+          var townShown = this.tab === 'defence' && this.test;
+          this.townRowLabel.node.active = townShown;
+          if (townShown) this.drawTownRow(g);
           var heading = this.page().heading;
           this.headingLabel.node.active = heading;
           this.headingNote.node.active = heading;
@@ -45080,6 +46593,24 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           g.roundRect(-TUNE_LAYOUT.trackHalfW, sy - TUNE_LAYOUT.trackHitH / 2 + 6, 2 * TUNE_LAYOUT.trackHalfW, TUNE_LAYOUT.trackHitH - 12, 14);
           g.fill();
           g.stroke();
+        }
+
+        /** The "Town" switch (build 56), drawn as a button like the knight: "Town (test version): Scene   (tap here:
+         * Classic)"; its rim gold while Scene is on. */;
+        _proto.drawTownRow = function drawTownRow(g) {
+          var on = townLookSetting() === 'scene';
+          this.townRowLabel.string = t('tune.townRow', {
+            state: t(on ? 'tune.townScene' : 'tune.townClassic'),
+            action: t(on ? 'tune.townClassic' : 'tune.townScene')
+          });
+          this.townRowLabel.color = C_TEXT;
+          var sy = TOWN_Y - TUNE_LAYOUT.hitDy;
+          g.fillColor = rgba(40, 40, 54);
+          g.strokeColor = on ? rgba(255, 222, 95) : rgba(110, 110, 130);
+          g.lineWidth = on ? 3 : 2;
+          g.roundRect(-TUNE_LAYOUT.trackHalfW, sy - TUNE_LAYOUT.trackHitH / 2 + 6, 2 * TUNE_LAYOUT.trackHalfW, TUNE_LAYOUT.trackHitH - 12, 14);
+          g.fill();
+          g.stroke();
         };
         _proto.addNode = function addNode(parent, name) {
           var n = new Node(name);
@@ -45102,7 +46633,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
 });
 
 System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tune-values.ts'], function (exports) {
-  var cclegacy, storage, loadTuneValues, snapToSlider, sliderDef, saveTuneValues, defaultTuneValues, loadPerfectGuard, savePerfectGuard, loadGuideLines, saveGuideLines, loadImpactStrength, saveImpactStrength, loadThirdStrike, saveThirdStrike, loadMonsterAnims, saveMonsterAnims, loadKnightStyle, saveKnightStyle;
+  var cclegacy, storage, loadTuneValues, snapToSlider, sliderDef, saveTuneValues, defaultTuneValues, loadPerfectGuard, savePerfectGuard, loadGuideLines, saveGuideLines, loadImpactStrength, saveImpactStrength, loadThirdStrike, saveThirdStrike, loadMonsterAnims, saveMonsterAnims, loadKnightStyle, saveKnightStyle, loadTownLook, saveTownLook;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -45126,6 +46657,8 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
       saveMonsterAnims = module.saveMonsterAnims;
       loadKnightStyle = module.loadKnightStyle;
       saveKnightStyle = module.saveKnightStyle;
+      loadTownLook = module.loadTownLook;
+      saveTownLook = module.saveTownLook;
     }],
     execute: function () {
       exports({
@@ -45141,8 +46674,10 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
         setMonsterAnimsSetting: setMonsterAnimsSetting,
         setPerfectGuardSetting: setPerfectGuardSetting,
         setThirdStrikeSetting: setThirdStrikeSetting,
+        setTownLookSetting: setTownLookSetting,
         setTuneValue: setTuneValue,
         thirdStrikeSetting: thirdStrikeSetting,
+        townLookSetting: townLookSetting,
         tuneValues: tuneValues
       });
       cclegacy._RF.push({}, "ff534I2G9BGfaRGJXYSJWFU", "tune-store", undefined);
@@ -45236,6 +46771,18 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
         knight = style;
         saveKnightStyle(storage, style);
       }
+      var townLook = null;
+
+      /** The "Town" switch (build 56): Scene unless set to Classic; only the test version's town reads it (flow.ts). */
+      function townLookSetting() {
+        if (townLook === null) townLook = loadTownLook(storage);
+        return townLook;
+      }
+      function setTownLookSetting(look) {
+        if (townLookSetting() === look) return;
+        townLook = look;
+        saveTownLook(storage, look);
+      }
       cclegacy._RF.pop();
     }
   };
@@ -45286,6 +46833,7 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         loadMonsterAnims: loadMonsterAnims,
         loadPerfectGuard: loadPerfectGuard,
         loadThirdStrike: loadThirdStrike,
+        loadTownLook: loadTownLook,
         loadTuneValues: loadTuneValues,
         saveGuideLines: saveGuideLines,
         saveImpactStrength: saveImpactStrength,
@@ -45293,6 +46841,7 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         saveMonsterAnims: saveMonsterAnims,
         savePerfectGuard: savePerfectGuard,
         saveThirdStrike: saveThirdStrike,
+        saveTownLook: saveTownLook,
         saveTuneValues: saveTuneValues,
         sliderDef: sliderDef,
         snapToSlider: snapToSlider,
@@ -45492,6 +47041,12 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
             kind: 'knight',
             y: y - T.rowGap
           });
+          // Build 56: over a test-version fight the "Town" switch (scene / classic) under the Perfect guard: eight rows, as
+          // many as the test version's longest pages, so the change list does not move; v0.3's panel is laid out as before.
+          if (tab === 'defence' && test) rows.push({
+            kind: 'town',
+            y: y - T.rowGap
+          });
           // Build 51: the "Guide lines" switch (test version) ends the Monster page; it does not grow the longest page.
           if (tab === 'monster') rows.push({
             kind: 'lines',
@@ -45543,7 +47098,7 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         var T = TUNE_LAYOUT;
         for (var _iterator2 = _createForOfIteratorHelperLoose(page.rows), _step2; !(_step2 = _iterator2()).done;) {
           var r = _step2.value;
-          var toggle = r.kind === 'sound' || r.kind === 'guard' || r.kind === 'lines' || r.kind === 'anims' || r.kind === 'impact' || r.kind === 'third' || r.kind === 'knight';
+          var toggle = r.kind === 'sound' || r.kind === 'guard' || r.kind === 'lines' || r.kind === 'anims' || r.kind === 'impact' || r.kind === 'third' || r.kind === 'knight' || r.kind === 'town';
           var half = toggle ? TUNE_SOUND_ROW.toggleHitHalfH : T.trackHitH / 2;
           var halfW = toggle ? T.trackHalfW : T.trackHalfW + T.trackHitH / 2;
           if (Math.abs(y - (r.y - T.hitDy)) <= half && Math.abs(x) <= halfW) return r;
@@ -45685,6 +47240,21 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
       /** Chibi (the default) = the entry is removed; Classic = 'classic'. */
       function saveKnightStyle(storage, style) {
         if (style === 'chibi') storage.remove(KNIGHT_STYLE_KEY);else storage.set(KNIGHT_STYLE_KEY, 'classic');
+      }
+
+      /**
+       * The "Town" switch (build 56; pages/town/town-scene-page.ts, Eric R-20261209-2029): Scene (the town drawn as a scene
+       * around the Abyss) or Classic (the town page of build 55), read under the test version's rules only (v0.3 always shows
+       * Classic). Saved apart like the knight; 'classic' = Classic, anything else (or nothing saved) = Scene, the default.
+       */
+      var TOWN_LOOK_KEY = exports('TOWN_LOOK_KEY', 'karaya.townLook.v1');
+      function loadTownLook(storage) {
+        return storage.get(TOWN_LOOK_KEY) === 'classic' ? 'classic' : 'scene';
+      }
+
+      /** Scene (the default) = the entry is removed; Classic = 'classic'. */
+      function saveTownLook(storage, look) {
+        if (look === 'scene') storage.remove(TOWN_LOOK_KEY);else storage.set(TOWN_LOOK_KEY, 'classic');
       }
 
       /**
@@ -46903,7 +48473,9 @@ System.register("chunks:///_virtual/ui-page.ts", ['./rollupPluginModLoBabelHelpe
         }
         var _proto = UiPage.prototype;
         /** Extra drawing each refresh (bars, boxes, portrait) after the buttons; optional. */
-        _proto.drawExtra = function drawExtra(_g) {};
+        _proto.drawExtra = function drawExtra(_g) {}
+        /** Drawing each refresh under the buttons (a scene behind them); optional. */;
+        _proto.drawBehind = function drawBehind(_g) {};
         _proto.enter = function enter(root) {
           this.root = root;
           this.content = new Node('content');
@@ -46999,7 +48571,8 @@ System.register("chunks:///_virtual/ui-page.ts", ['./rollupPluginModLoBabelHelpe
             action: action,
             enabled: enabled,
             primary: !!opts.primary,
-            selected: !!opts.selected
+            selected: !!opts.selected,
+            bare: !!opts.bare
           };
           this.buttons.push(b);
           return b;
@@ -47011,8 +48584,10 @@ System.register("chunks:///_virtual/ui-page.ts", ['./rollupPluginModLoBabelHelpe
           g.fillColor = rgba(18, 16, 26);
           g.rect(-UI.halfW, -UI.halfH, DESIGN_W, DESIGN_H);
           g.fill();
+          this.drawBehind(g);
           for (var _iterator = _createForOfIteratorHelperLoose(this.buttons), _step; !(_step = _iterator()).done;) {
             var b = _step.value;
+            if (b.bare) continue;
             g.fillColor = b.selected ? UI.buttonOn : UI.button;
             g.strokeColor = !b.enabled ? UI.faint : b.primary || b.selected ? UI.gold : rgba(150, 150, 170);
             g.lineWidth = b.primary || b.selected ? 5 : 3;
