@@ -4156,6 +4156,13 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- Monster attack and hit animations (Eric, R-20261209-1716) ----
+      {
+        build: 54,
+        date: '2026-12-09 18:10',
+        text: 'Test version: monsters coil before they strike, lunge fast, then hang open and recover slowly (your opening). Hits lean them away from your cut, bosses barely; a perfect counter makes them reel, then sway dizzy.',
+        zh: '测试版：怪物出手前先蓄力，出手很快，打完后身子停在外面慢慢收回（这就是你的机会）。被打时往刀的反方向歪，首领几乎不动；完美反击把它打得后仰，然后晕乎乎地摇晃。'
+      },
       // ---- The heavy third strike toned down (Eric, R-20261209-1718) ----
       {
         build: 53,
@@ -8965,6 +8972,92 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
           pulseMs: 200
         }
       });
+      /**
+       * Build 54, test version only: the monster's attack and hit-reaction animations (Eric, 2026-12-09, R-20261209-1716:
+       * "For the animations of the monster being hit and attacked, please study online like game infinity blade and other RPG
+       * games that have monster attack and being hit animations ... apply change to game version v0.3 test."). His Claude's
+       * summary: an attack in three phases (anticipation, a fast strike, a slower recovery that is the player's opening), speed
+       * varying inside one move; a hit reaction by the hit's side, its strength and the monster's weight; a stun pose and a
+       * dizzy idle. Pictures only: every phase is read from the core's own times (the wind-up's hold, strike and hit, the
+       * stagger) and never changes them (monster-motion.ts). The Tune panel's "Monster animations" (Monster page, test-version
+       * fights) picks New (this) or Classic (build 53 exactly). Every number is an agent's choice (docs/guesses.md 310-313).
+       * Angles in radians, + = the top of the body to the right on screen; px are design px; ms are fight time unless "real".
+       */
+      var FIGHT_MONSTER_ANIM = exports('FIGHT_MONSTER_ANIM', {
+        /**
+         * Anticipation (the wind-up's hold, build 52's tell untouched): once the tell has put the limb in place, the body keeps
+         * coiling slowly away from the attack side until the strike: `px` more lean and `tilt` of a turn, eased in and out.
+         */
+        coil: {
+          px: 6,
+          tilt: 0.06
+        },
+        /**
+         * The strike (the core's 150 ms): the body throws itself after its limb, from the coil to leaning toward the attack
+         * side (`sidePx`, `tilt`), dipping `dropPx` and `inM` metres nearer, all within `lungeBy` of the strike and eased out
+         * (fast first). The striking limb itself keeps the rules' path and reaches you exactly at the hit.
+         */
+        strike: {
+          lungeBy: 0.4,
+          sidePx: 10,
+          tilt: 0.07,
+          dropPx: 8,
+          inM: 0.12
+        },
+        /**
+         * The recovery after the hit (the player's opening): the body stays overreached and comes back over `ms` (fight time,
+         * eased in and out: slow, faster, slow), cut short by the next wind-up; the striking limb stays out for `limbHoldShare`
+         * of it, then eases home; the eyes dim by `eyeDim` (0..1) and the body sags (exhales) by `sag` of its height.
+         */
+        recover: {
+          ms: 650,
+          limbHoldShare: 0.2,
+          eyeDim: 0.55,
+          sag: 0.03
+        },
+        /**
+         * Your hit: the body leans away from the struck side (a hit on its left leans it right) by these angles at the 1x
+         * Impact strength, x the body's weight (FIGHT_FEEL_TEST.body: heavy x0.6, floater x1.4, a boss x0.4 more) and x the
+         * square root of the strength's motion, never over `maxTilt`; on the knock-back's own curve (a light flinch out and back,
+         * the heavy kinds held staggered back). The heavy third strike takes the Third strike impact's share of its extra over a
+         * light hit, like its knock-back (build 53). A stab (straight in) does not lean it. The eyes look away by `lookPx` per
+         * radian of lean (the head turns away).
+         */
+        hit: {
+          light: 0.05,
+          crit: 0.07,
+          skill: 0.08,
+          counter: 0.07,
+          heavy: 0.12,
+          perfectCounter: 0.14,
+          maxTilt: 0.2,
+          lookPx: 40
+        },
+        /**
+         * The stun (a perfect counter's or a skill's stagger; a perfect dodge's opening keeps its own look): first the stun
+         * pose for `poseMs` (fight time, at most `poseShare` of the stun): the body reels back away from the attack's side
+         * (`tilt` x the body's weight), stretched up by `stretch` and lifted `risePx`, its arms thrown up, at its peak at
+         * `reelBy` of the pose; then it settles into the dizzy idle.
+         */
+        stun: {
+          poseMs: 380,
+          poseShare: 0.35,
+          reelBy: 0.3,
+          tilt: 0.1,
+          stretch: 0.06,
+          risePx: 6
+        },
+        /** The dizzy idle: the body circles (`circlePx` across, half of it up and down) and rocks by `tilt` once every
+         * `periodMs` (real ms), crossed eyes and circling stars as before. */
+        dizzy: {
+          periodMs: 1300,
+          circlePx: 9,
+          tilt: 0.06
+        },
+        /** The view eases these extras from one phase to the next with this time constant (real ms), so a new wind-up never
+         * snaps the body; the tell itself (monster-tell.ts) is never eased. */
+        smoothMs: 35
+      });
       cclegacy._RF.pop();
     }
   };
@@ -10010,7 +10103,7 @@ System.register("chunks:///_virtual/dodge-buttons.ts", ['cc', './combat.ts', './
 });
 
 System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './gestures.ts', './player-pose.ts', './impact-hold.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _createClass, cclegacy, FIGHT_LAYOUT, FIGHT_FEEL_TEST, FIGHT_SCENE, FIGHT_FEEL, dirVector, guardPoint, bodyReaction, zoomPunch, testMomentStopMs, scaledShake, killSlowMs, hurtPush, testHitOf, strikePush, testHitStopMs, heavyExtra, pushShake, heavyRecoil, DEFAULT_IMPACT;
+  var _createForOfIteratorHelperLoose, _createClass, cclegacy, FIGHT_LAYOUT, FIGHT_FEEL_TEST, FIGHT_SCENE, FIGHT_FEEL, FIGHT_MONSTER_ANIM, dirVector, guardPoint, bodyReaction, zoomPunch, testMomentStopMs, scaledShake, killSlowMs, hurtPush, testHitOf, strikePush, testHitStopMs, heavyExtra, pushShake, heavyRecoil, DEFAULT_IMPACT;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -10022,6 +10115,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
       FIGHT_FEEL_TEST = module.FIGHT_FEEL_TEST;
       FIGHT_SCENE = module.FIGHT_SCENE;
       FIGHT_FEEL = module.FIGHT_FEEL;
+      FIGHT_MONSTER_ANIM = module.FIGHT_MONSTER_ANIM;
     }, function (module) {
       dirVector = module.dirVector;
     }, function (module) {
@@ -10048,6 +10142,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
         decay: decay,
         frameEma: frameEma,
         hitStopMs: hitStopMs,
+        hitTilt: hitTilt,
         impactPoint: impactPoint,
         nextEffectsLevel: nextEffectsLevel,
         particleShare: particleShare,
@@ -10161,6 +10256,19 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
 
       /** What the monster view applies this frame. */
 
+      /**
+       * Build 54 (test version, FIGHT_MONSTER_ANIM.hit): how far a hit leans the monster away from the struck side (radians,
+       * signed: + = to the right on screen). `vecX` = the knock-back's sideways share (recoilVector: a hit on its left pushes
+       * it right); `extra` = the heavy third strike's share of its extra over a light hit (heavyExtra); `weight` = the body's
+       * knock-back factor (bodyReaction().recoil: heavy bodies and bosses less); `motion` = the Impact strength's motion.
+       */
+      function hitTilt(hit, vecX, extra, weight, motion) {
+        var H = FIGHT_MONSTER_ANIM.hit;
+        var base = hit === 'heavy' ? H.light + (H.heavy - H.light) * extra : hit === 'perfectCounter' ? H.perfectCounter : hit === 'counter' ? H.counter : hit === 'crit' ? H.crit : hit === 'skill' ? H.skill : hit === 'light' ? H.light : 0;
+        var a = Math.min(H.maxTilt, base * weight * Math.sqrt(Math.max(0, motion)));
+        return Math.abs(vecX) < 1e-6 ? 0 : a * vecX;
+      }
+
       /** Test version (build 51): a shock ring at the contact point (feel-view.ts draws it). */
 
       /** Test version (build 51): a slash trail across the monster along the cut (unit vector v), its middle at (x, y). */
@@ -10203,6 +10311,9 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           this.clang = null;
           /** Test version, build 50: the perfect guard's blue-white ring at the sword (FIGHT_FEEL_TEST.perfectGuard). */
           this.guardRing = null;
+          /** Test version (build 54): the Tune panel's "Monster animations" is New (the hit leans the monster away from the
+           * struck side, MonsterFeel.tilt); the page sets it. Read only in a test-version fight. */
+          this.anims = false;
           /** Test version (build 51): the Tune panel's Impact strength (impact-hold.ts impactScale); the page sets it. */
           this.impact = DEFAULT_IMPACT;
           /** Test version (build 51): shock rings, slash trails, the background darkening, the monster's colour after white. */
@@ -10546,15 +10657,19 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
                 } : T.shake[hit];
                 this.addShake(scaledShake(sh, S), nowMs, vec);
                 var m = S.motion;
+                var rv = recoilVector(e.input);
                 this.hit = {
                   startMs: this.stopUntilMs,
-                  vec: recoilVector(e.input),
+                  vec: rv,
                   ms: r.ms,
                   heavy: heavyKind,
                   px: r.px * B.recoil * m,
                   squash: Math.min(T.impact.maxSquash, r.squash * B.squash * Math.min(2, m)),
                   away: r.awayM * B.recoil * Math.sqrt(m)
                 };
+                // Build 54: with the new monster animations the body also leans away from the struck side (light: a flinch;
+                // heavy: the share of its extra the Third strike impact keeps; a boss and a heavy body less).
+                if (this.anims) this.hit.tilt = hitTilt(hit, rv.x, kx, B.recoil, m);
                 this.monsterFlash = {
                   atMs: nowMs,
                   ms: this.stopUntilMs - nowMs + (hit === 'light' ? M.flashMs : M.critFlashMs)
@@ -10855,6 +10970,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
             out.scaleY = 1 - h.squash * r.squash;
             out.fling = Math.max(0, r.push);
             out.away = h.away * Math.max(0, r.push);
+            if (h.tilt !== undefined) out.tilt = h.tilt * r.push;
             return out;
           }
           var c = recoilCurve(t);
@@ -10864,6 +10980,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
           out.scaleY = 1 - h.squash * c;
           out.fling = c;
           out.away = h.away * c;
+          if (h.tilt !== undefined) out.tilt = h.tilt * c;
           return out;
         }
 
@@ -11327,7 +11444,7 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
 });
 
 System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './fight-sounds.ts', './impact-hold.ts', './gestures.ts', './lines-view.ts', './tune-store.ts', './guide-arrow.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, impactScale, planImpacts, freezeYields, breaksFreeze, testNumberStyle, testHitOf, numberPopScale, ImpactQueue, Gestures, dirVector, LinesView, setTuneValue, tuneValues, guideLinesSetting, perfectGuardSetting, thirdStrikeSetting, impactStrengthSetting, guideLinesFor, MonsterView, PlayerView, playerViewFor, Player3DView, guardPoint, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, fightHintText, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, impactScale, planImpacts, freezeYields, breaksFreeze, testNumberStyle, testHitOf, numberPopScale, ImpactQueue, Gestures, dirVector, LinesView, setTuneValue, tuneValues, guideLinesSetting, monsterAnimsSetting, perfectGuardSetting, thirdStrikeSetting, impactStrengthSetting, guideLinesFor, MonsterView, PlayerView, playerViewFor, Player3DView, guardPoint, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, fightHintText, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -11403,6 +11520,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       setTuneValue = module.setTuneValue;
       tuneValues = module.tuneValues;
       guideLinesSetting = module.guideLinesSetting;
+      monsterAnimsSetting = module.monsterAnimsSetting;
       perfectGuardSetting = module.perfectGuardSetting;
       thirdStrikeSetting = module.thirdStrikeSetting;
       impactStrengthSetting = module.impactStrengthSetting;
@@ -11864,6 +11982,10 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           var style = this.guideLines();
           this.linesView.setGuideLines(style);
           this.monsterView.setGuideLines(style);
+          // Build 54: the "Monster animations" switch (test version; drawing only, like the guide lines). v0.3: always Classic.
+          var anims = this.test && monsterAnimsSetting() === 'new';
+          this.monsterView.setMotion(anims);
+          this.feel.anims = anims;
           if (this.hintLabel) this.hintLabel.string = fightHintText(!!this.fight.perfectGuard, style === 'subtle');
         };
         _proto.startFight = function startFight(monsterId) {
@@ -12476,7 +12598,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           } else this.monsterView.update(f, this.clockMs, this.feel.monster(this.clockMs), {
             roaring: this.isRoaring(f),
             playerShiftX: this.playerView.offsetX,
-            level: this.feel.level
+            level: this.feel.level,
+            frozen: freezing
           });
           this.linesView.update(f, this.clockMs);
           if (!hold) this.playerView.update(f, this.clockMs - this.knightLagMs, this.feel.level);
@@ -22509,9 +22632,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './guide-arrow.ts', './hint-model.ts', './impact-hold.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-tell.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './guide-arrow.ts', './hint-model.ts', './impact-hold.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-motion.ts', './monster-tell.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
@@ -24795,6 +24918,195 @@ System.register("chunks:///_virtual/monster-body-view.ts", ['./rollupPluginModLo
   };
 });
 
+System.register("chunks:///_virtual/monster-motion.ts", ['cc', './monster.ts', './config.ts', './lines-model.ts'], function (exports) {
+  var cclegacy, shownWindup, FIGHT_MONSTER_ANIM, FIGHT_SCENE, windupPhase;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      shownWindup = module.shownWindup;
+    }, function (module) {
+      FIGHT_MONSTER_ANIM = module.FIGHT_MONSTER_ANIM;
+      FIGHT_SCENE = module.FIGHT_SCENE;
+    }, function (module) {
+      windupPhase = module.windupPhase;
+    }],
+    execute: function () {
+      exports({
+        emptyMotion: emptyMotion,
+        emptyMotionMemory: emptyMotionMemory,
+        monsterMotion: monsterMotion,
+        noteStunShown: noteStunShown
+      });
+      cclegacy._RF.push({}, "c8388mhi7lEUL/iPMHozPHB", "monster-motion", undefined);
+
+      /** What the body does on top of the tell this frame. */
+
+      /** What the view remembers between frames (fight times). */
+
+      function emptyMotion() {
+        return {
+          phase: 'none',
+          p: 0,
+          x: 0,
+          y: 0,
+          tilt: 0,
+          inM: 0,
+          stretch: 0,
+          limbBack: 1,
+          fling: 0,
+          eyeDim: 0
+        };
+      }
+      function emptyMotionMemory() {
+        return {
+          hitAtMs: null,
+          dir: null,
+          stunAtMs: null,
+          stunShown: false
+        };
+      }
+      var clamp01 = function clamp01(v) {
+        return v <= 0 ? 0 : v >= 1 ? 1 : v;
+      };
+      var smooth = function smooth(t) {
+        var c = clamp01(t);
+        return c * c * (3 - 2 * c);
+      };
+      var easeOut = function easeOut(t) {
+        var c = 1 - clamp01(t);
+        return 1 - c * c * c;
+      };
+      /** A side's unit vector without allocating (the same as gestures.ts dirVector). */
+      var DIR_ORDER = ['E', 'NE', 'N', 'NW', 'W', 'SW', 'S', 'SE'];
+      var dirX = function dirX(d) {
+        return Math.cos(DIR_ORDER.indexOf(d) * (Math.PI / 4));
+      };
+      var dirY = function dirY(d) {
+        return Math.sin(DIR_ORDER.indexOf(d) * (Math.PI / 4));
+      };
+      /** Rounding noise of cos(90 degrees) etc. is not a lean. */
+      var side = function side(v) {
+        return Math.abs(v) < 1e-6 ? 0 : v;
+      };
+      function rest(o, phase, p) {
+        o.phase = phase;
+        o.p = p;
+        o.x = 0;
+        o.y = 0;
+        o.tilt = 0;
+        o.inM = 0;
+        o.stretch = 0;
+        o.limbBack = 1;
+        o.fling = 0;
+        o.eyeDim = 0;
+        return o;
+      }
+
+      /**
+       * The monster's motion at fight time f.timeMs, written into `o` (returned). `mem` is updated from the state.
+       * `pullBy` = the share of the hold at which the tell has the limb in place (MONSTER_TELL.pullBy with the subtle arrow,
+       * else FIGHT_LIMBS.pullBy); `weight` = the body's knock-back factor (impact-hold.ts bodyReaction().recoil); `clockMs` =
+       * the page clock (real ms; the dizzy idle's rocking); `switchedAtMs` = the feint switch the view remembers; `frozen` =
+       * this is the contact frame of a picture freeze (test version), after which the picture holds: a stun pose shown now
+       * starts on the first frame after the freeze instead, so it is seen whole.
+       */
+      function monsterMotion(o, f, mem, switchedAtMs, pullBy, weight, clockMs, frozen) {
+        if (frozen === void 0) {
+          frozen = false;
+        }
+        var m = f.monster,
+          t = f.timeMs;
+        if (m.hp <= 0) return rest(o, 'none', 0);
+        // The stun: a perfect counter's or a skill's stagger (a perfect dodge leaves it open instead, drawn as before).
+        if (m.phase === 'staggered') {
+          mem.hitAtMs = null;
+          if (mem.stunShown && !frozen) {
+            mem.stunAtMs = t;
+            mem.stunShown = false;
+          }
+          if (m.staggerReason === 'dodge') return rest(o, 'none', 0);
+          // Before its start is shown (the impact still on its way): no pose yet.
+          if (mem.stunAtMs === null) return rest(o, 'stun', 0);
+          return stun(o, t - mem.stunAtMs, m.phaseUntilMs - mem.stunAtMs, mem.dir, weight, clockMs);
+        }
+        mem.stunAtMs = null;
+        mem.stunShown = false;
+        var w = shownWindup(f);
+        if (w) {
+          mem.hitAtMs = w.hitAtMs;
+          mem.dir = w.dir;
+          var ph = windupPhase(w, t, switchedAtMs);
+          var vx = side(dirX(w.dir)),
+            vy = side(dirY(w.dir));
+          if (ph.phase === 'hold') {
+            // Anticipation: the coil starts once the limb is in place and runs to the strike, slow at both ends.
+            rest(o, 'anticipation', ph.p);
+            var _k = pullBy >= 1 ? 0 : smooth((ph.p - pullBy) / (1 - pullBy));
+            o.x = -vx * FIGHT_MONSTER_ANIM.coil.px * _k;
+            o.y = -vy * FIGHT_MONSTER_ANIM.coil.px * _k;
+            o.tilt = -vx * FIGHT_MONSTER_ANIM.coil.tilt * _k;
+            return o;
+          }
+          // The strike: from the full coil to the lunge, fast first.
+          rest(o, 'strike', ph.p);
+          var k = easeOut(ph.p / FIGHT_MONSTER_ANIM.strike.lungeBy);
+          o.x = -vx * FIGHT_MONSTER_ANIM.coil.px + (vx * FIGHT_MONSTER_ANIM.strike.sidePx + vx * FIGHT_MONSTER_ANIM.coil.px) * k;
+          o.y = -vy * FIGHT_MONSTER_ANIM.coil.px * (1 - k) - FIGHT_MONSTER_ANIM.strike.dropPx * k;
+          o.tilt = -vx * FIGHT_MONSTER_ANIM.coil.tilt + (vx * FIGHT_MONSTER_ANIM.strike.tilt + vx * FIGHT_MONSTER_ANIM.coil.tilt) * k;
+          o.inM = FIGHT_MONSTER_ANIM.strike.inM * k;
+          return o;
+        }
+        // The recovery: after the hit (whatever it met: you, your guard, the air), until its time is up or the next wind-up.
+        if (mem.hitAtMs !== null && mem.dir !== null && t >= mem.hitAtMs && t < mem.hitAtMs + FIGHT_MONSTER_ANIM.recover.ms) {
+          var p = (t - mem.hitAtMs) / FIGHT_MONSTER_ANIM.recover.ms;
+          rest(o, 'recovery', p);
+          var back = 1 - smooth(p);
+          var _vx = side(dirX(mem.dir));
+          o.x = _vx * FIGHT_MONSTER_ANIM.strike.sidePx * back;
+          o.y = -FIGHT_MONSTER_ANIM.strike.dropPx * back;
+          o.tilt = _vx * FIGHT_MONSTER_ANIM.strike.tilt * back;
+          // The wind-up's own lean toward you (limb-pose.ts windupLean, held through the strike) comes back with it.
+          o.inM = (FIGHT_MONSTER_ANIM.strike.inM + FIGHT_SCENE.windupLeanM) * back;
+          o.stretch = -FIGHT_MONSTER_ANIM.recover.sag * Math.sin(Math.PI * p);
+          o.limbBack = smooth((p - FIGHT_MONSTER_ANIM.recover.limbHoldShare) / (1 - FIGHT_MONSTER_ANIM.recover.limbHoldShare));
+          o.eyeDim = FIGHT_MONSTER_ANIM.recover.eyeDim * (1 - smooth(p));
+          return o;
+        }
+        return rest(o, 'none', 0);
+      }
+
+      /** The view saw a stagger start (its staggerStart event, shown at the blade's contact in the test version). */
+      function noteStunShown(mem) {
+        mem.stunShown = true;
+      }
+
+      /** The stun pose for its first part, then the dizzy idle. `sinceMs` / `lengthMs`: fight time into / of the stun. */
+      function stun(o, sinceMs, lengthMs, dir, weight, clockMs) {
+        var S = FIGHT_MONSTER_ANIM.stun,
+          D = FIGHT_MONSTER_ANIM.dizzy;
+        var poseMs = Math.max(1, Math.min(S.poseMs, lengthMs * S.poseShare));
+        var p = clamp01(sinceMs / poseMs);
+        // Reels back away from the attack's side (straight up or down, or none known: to its right).
+        var vx = dir ? side(dirX(dir)) : 0;
+        var away = vx > 0 ? -1 : 1;
+        var reel = p < S.reelBy ? easeOut(p / S.reelBy) : 1 - smooth((p - S.reelBy) / (1 - S.reelBy));
+        // The dizzy idle grows in over the pose's second half.
+        var dz = smooth((p - S.reelBy) / (1 - S.reelBy));
+        var a = clockMs / D.periodMs * Math.PI * 2;
+        rest(o, p < 1 ? 'stun' : 'dizzy', p < 1 ? p : 1);
+        o.tilt = away * S.tilt * Math.min(1, weight) * reel + D.tilt * Math.sin(a) * dz;
+        o.x = D.circlePx * Math.sin(a) * dz;
+        o.y = S.risePx * reel + D.circlePx * 0.5 * Math.cos(a) * dz;
+        o.stretch = S.stretch * reel;
+        o.fling = reel;
+        return o;
+      }
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/monster-parts.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './floors.ts'], function (exports) {
   var _extends, cclegacy, FLOORS;
   return {
@@ -25009,8 +25321,8 @@ System.register("chunks:///_virtual/monster-tell.ts", ['cc', './monster.ts', './
   };
 });
 
-System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './monsters.ts', './monster.ts', './config.ts', './limb-pose.ts', './lines-model.ts', './monster-tell.ts', './monster-art.ts', './monster-body-view.ts', './scene-projection.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, cclegacy, Color, Node, Layers, UITransform, UIOpacity, Graphics, MONSTERS, shownWindup, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_LIMBS, strikeEnd, pullPoint, holdDepthScale, pastTip, slotsOf, strikeSlot, holdTip, strikeTip, bodyLean, windupLean, restTip, limbRoot, relaxShare, windupPhase, tellColor, tellPose, MONSTER_TELL, glintShare, artOf, bodyLift, bodyPoint, eyePoints, FACE, BODY_STROKE, recordMonsterBody, replayMonsterBody, project;
+System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './monsters.ts', './monster.ts', './config.ts', './feel-model.ts', './impact-hold.ts', './monster-motion.ts', './limb-pose.ts', './lines-model.ts', './monster-tell.ts', './monster-art.ts', './monster-body-view.ts', './scene-projection.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, Color, Node, Layers, UITransform, UIOpacity, Graphics, MONSTERS, shownWindup, FIGHT_LAYOUT, FIGHT_FEEL, FIGHT_LIMBS, FIGHT_SCENE, FIGHT_MONSTER_ANIM, approach, bodyReaction, emptyMotionMemory, noteStunShown, monsterMotion, emptyMotion, strikeEnd, pullPoint, holdDepthScale, pastTip, slotsOf, strikeSlot, holdTip, strikeTip, bodyLean, windupLean, restTip, limbRoot, relaxShare, windupPhase, tellColor, tellPose, MONSTER_TELL, glintShare, artOf, bodyLift, bodyPoint, eyePoints, FACE, BODY_STROKE, recordMonsterBody, replayMonsterBody, project;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -25030,8 +25342,18 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
     }, function (module) {
       FIGHT_LAYOUT = module.FIGHT_LAYOUT;
       FIGHT_FEEL = module.FIGHT_FEEL;
-      FIGHT_SCENE = module.FIGHT_SCENE;
       FIGHT_LIMBS = module.FIGHT_LIMBS;
+      FIGHT_SCENE = module.FIGHT_SCENE;
+      FIGHT_MONSTER_ANIM = module.FIGHT_MONSTER_ANIM;
+    }, function (module) {
+      approach = module.approach;
+    }, function (module) {
+      bodyReaction = module.bodyReaction;
+    }, function (module) {
+      emptyMotionMemory = module.emptyMotionMemory;
+      noteStunShown = module.noteStunShown;
+      monsterMotion = module.monsterMotion;
+      emptyMotion = module.emptyMotion;
     }, function (module) {
       strikeEnd = module.strikeEnd;
       pullPoint = module.pullPoint;
@@ -25172,14 +25494,16 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           /** Idle limbs flung out by a hit this frame (0..1). */
           this.flingNow = 0;
           this.opacity = void 0;
-          /** This frame's node transform (local = (screen - pos) / scale) and the body centre in node coordinates. */
+          /** This frame's node transform (local = R(-rot)(screen - pos) / scale; rot in radians, Cocos' way: + = turned
+           * left) and the body centre in node coordinates. rot is 0 unless the new monster animations lean the body. */
           this.T = {
             x: 0,
             y: 0,
             sx: 1,
             sy: 1,
             bx: 0,
-            by: 0
+            by: 0,
+            rot: 0
           };
           /** Your sideways slide last frame (px), for a strike that catches a wrong-way dodge. */
           this.playerShiftX = 0;
@@ -25187,10 +25511,37 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
            * draws exactly as before. And this frame's tell (null = none or classic). */
           this.guide = 'classic';
           this.tell = null;
+          /**
+           * Build 54 (test version, the Tune panel's "Monster animations": New): the attack in three phases, the hit's lean,
+           * the stun pose and the dizzy idle (monster-motion.ts, feel-model.ts hitTilt). Off = everything drawn exactly as build
+           * 53. The motion this frame, what it remembers, its eased extras and the body's weight (per monster, cached).
+           */
+          this.motionOn = false;
+          this.motion = emptyMotion();
+          this.motionMem = emptyMotionMemory();
+          this.eased = {
+            x: 0,
+            y: 0,
+            tilt: 0,
+            inM: 0,
+            stretch: 0
+          };
+          this.weight = {
+            id: '',
+            recoil: 1
+          };
+          /** The striking limb's place (body radii) when its recovery began easing it home. */
+          this.recoverFrom = null;
+          /** This frame's eye offset (px, the head turned away from a hit) and dimming (0..1, the recovery). */
+          this.eyeShift = 0;
+          this.eyeDim = 0;
         }
         var _proto = MonsterView.prototype;
         _proto.setGuideLines = function setGuideLines(style) {
           this.guide = style;
+        };
+        _proto.setMotion = function setMotion(on) {
+          this.motionOn = on;
         };
         _proto.build = function build(parent) {
           this.node = new Node('monster');
@@ -25226,6 +25577,18 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           this.diedAtMs = null;
           this.flingNow = 0;
           this.bodyKey = '';
+          this.motionMem = emptyMotionMemory();
+          this.eased.x = 0;
+          this.eased.y = 0;
+          this.eased.tilt = 0;
+          this.eased.inM = 0;
+          this.eased.stretch = 0;
+          this.recoverFrom = null;
+          this.eyeShift = 0;
+          this.eyeDim = 0;
+          this.T.rot = 0;
+          if (this.node) this.node.angle = 0;
+          if (this.front) this.front.angle = 0;
           if (this.opacity) this.opacity.opacity = 255;
           if (this.frontOpacity) this.frontOpacity.opacity = 255;
         };
@@ -25256,6 +25619,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           }
           // A dodged strike carries on through the spot you left.
           else if (e.type === 'dodged') at(this.lastSlot, pastTip(e.dir, r), FIGHT_FEEL.dodge.whiffMs);else if (e.type === 'death' && e.who === 'monster') this.diedAtMs = realMs;
+          // Build 54: the stun pose starts on the next frame drawn after its start is shown (never inside a picture freeze).
+          if (e.type === 'staggerStart') noteStunShown(this.motionMem);
         }
 
         /**
@@ -25355,11 +25720,15 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           var stag = m.phase === 'staggered';
           var held = this.heldLimb && realMs < this.heldLimb.untilMs ? this.heldLimb : null;
 
+          // Build 54: the new monster animations (test version): this frame's motion, eased between phases.
+          var mo = this.motionOn ? this.motionNow(f, tell ? tell.pullBy : FIGHT_LIMBS.pullBy, realMs, frameMs, !!extras.frozen) : null;
+          var ez = this.eased;
+
           // Depth: the wind-up leans in, your hit pushes it away, a stagger rocks it back, death throws it back.
           var dead = this.diedAtMs !== null ? Math.min(1, (realMs - this.diedAtMs) / FM.deathMs) : 0;
           // A perfect dodge leaves it open: it overreached, so it is drawn leaning in (nearer) instead of rocked back.
           var exposed = stag && m.staggerReason === 'dodge';
-          var z = FIGHT_SCENE.monsterZ - leanIn + feel.away + (stag ? exposed ? -STAGGER_BACK_M : STAGGER_BACK_M : 0) + DEATH_BACK_M * dead;
+          var z = FIGHT_SCENE.monsterZ - leanIn - (mo ? ez.inM : 0) + feel.away + (stag ? exposed ? -STAGGER_BACK_M : STAGGER_BACK_M : 0) + DEATH_BACK_M * dead;
           var rest = project(FIGHT_SCENE, {
             x: 0,
             y: 0,
@@ -25372,7 +25741,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           });
           var k = ground.scale / rest.scale;
           // Stagger: a slow dazed sway and a sag (in place of standing ready); idle: breathing.
-          var sway = stag ? Math.sin(realMs / FM.dazeSwayMs * Math.PI * 2) * FM.dazeSwayPx : 0;
+          // (The new animations' dizzy idle circles instead: monster-motion.ts.)
+          var sway = stag && !(mo && !exposed) ? Math.sin(realMs / FM.dazeSwayMs * Math.PI * 2) * FM.dazeSwayPx : 0;
           var bob = stag ? -FM.dazeSagPx : w ? 0 : Math.sin(realMs / FM.breatheMs * Math.PI * 2) * FM.breathePx;
           var sx = feel.scaleX * k,
             sy = feel.scaleY * k,
@@ -25382,6 +25752,10 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
             var _c = MONSTER_TELL.crouch[tell.hitType] * tell.crouch;
             sy *= 1 - _c;
             sx *= 1 + _c / 2;
+          }
+          if (mo) {
+            sy *= 1 + ez.stretch;
+            sx *= 1 - ez.stretch / 2;
           }
           if (extras.roaring) {
             var sw = 1 + FM.roarSwell * (0.5 + 0.5 * Math.sin(realMs / 70));
@@ -25395,26 +25769,37 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
             alpha = 255 * (1 - dead * dead);
           }
           var hC = FIGHT_LAYOUT.monsterY - rest.y;
-          this.T = {
-            x: FIGHT_LAYOUT.monsterX + feel.offset.x,
-            y: ground.y,
-            sx: sx,
-            sy: sy,
-            bx: sway + lean.x,
-            by: hC + bob + lean.y
-          };
+          // The lean (+ = the top to the right) turns both nodes about the feet; Cocos turns + to the left.
+          var rot = mo ? -(ez.tilt + (feel.tilt || 0)) : 0;
+          var T = this.T;
+          T.x = FIGHT_LAYOUT.monsterX + feel.offset.x;
+          T.y = ground.y;
+          T.sx = sx;
+          T.sy = sy;
+          T.bx = sway + lean.x + (mo ? ez.x : 0);
+          T.by = hC + bob + lean.y + (mo ? ez.y : 0);
           for (var _i = 0, _arr = [this.node, this.front]; _i < _arr.length; _i++) {
             var n = _arr[_i];
             if (n) {
-              n.setPosition(this.T.x, this.T.y, 0);
+              n.setPosition(T.x, T.y, 0);
               n.setScale(sx, sy, 1);
             }
           }
+          if (rot !== 0 || T.rot !== 0) {
+            var deg = rot * 180 / Math.PI;
+            this.node.angle = deg;
+            if (this.front) this.front.angle = deg;
+          }
+          T.rot = rot;
+          this.eyeShift = mo ? (feel.tilt || 0) * FIGHT_MONSTER_ANIM.hit.lookPx : 0;
+          this.eyeDim = mo ? mo.eyeDim : 0;
           this.opacity.opacity = Math.round(Math.max(0, alpha));
           if (this.frontOpacity) this.frontOpacity.opacity = Math.round(Math.max(0, alpha));
 
           // Idle limbs (and a limb that has done striking) relax back to rest, on the body.
           var share = relaxShare(frameMs);
+          var recovering = !!mo && mo.phase === 'recovery';
+          if (!recovering || held) this.recoverFrom = null;
           for (var _iterator2 = _createForOfIteratorHelperLoose(slotsOf(limbs)), _step2; !(_step2 = _iterator2()).done;) {
             var _s = _step2.value;
             if (_s === striking) continue;
@@ -25422,6 +25807,20 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
               this.tips[_s] = _extends({}, held.at, {
                 screen: true
               });
+              continue;
+            }
+            // Build 54: in the recovery the limb that struck stays out a moment, then eases home (slow, faster, slow).
+            if (recovering && !held && _s === this.lastSlot) {
+              if (!this.recoverFrom) this.recoverFrom = this.bodyTip(this.tips[_s]);
+              var a = this.recoverFrom,
+                b = this.restAt(_s, realMs),
+                _k = mo.limbBack;
+              this.tips[_s] = {
+                x: a.x + (b.x - a.x) * _k,
+                y: a.y + (b.y - a.y) * _k,
+                d: a.d + (b.d - a.d) * _k,
+                screen: false
+              };
               continue;
             }
             var t = this.bodyTip(this.tips[_s]),
@@ -25435,7 +25834,7 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
               screen: false
             };
           }
-          this.flingNow = feel.fling;
+          this.flingNow = mo ? Math.max(feel.fling, mo.fling) : feel.fling;
           var x = this.T.bx,
             y = this.T.by;
           // The body (bigger for a boss, grown up from its feet) is recorded once and replayed each frame; a hit flash
@@ -25532,8 +25931,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           };
           var T = this.T,
             r = FIGHT_LAYOUT.bodyRadius;
-          var lx = (FIGHT_LAYOUT.monsterX + t.x * r - T.x) / T.sx,
-            ly = (FIGHT_LAYOUT.monsterY + t.y * r - T.y) / T.sy;
+          var lx = this.localX(FIGHT_LAYOUT.monsterX + t.x * r, FIGHT_LAYOUT.monsterY + t.y * r),
+            ly = this.localY(FIGHT_LAYOUT.monsterX + t.x * r, FIGHT_LAYOUT.monsterY + t.y * r);
           return {
             x: (lx - T.bx) / r,
             y: (ly - T.by) / r,
@@ -25548,12 +25947,44 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
             y: by + t.y * r,
             d: t.d
           };
-          var T = this.T;
+          var T = this.T,
+            X = FIGHT_LAYOUT.monsterX + t.x * r,
+            Y = FIGHT_LAYOUT.monsterY + t.y * r;
           return {
-            x: (FIGHT_LAYOUT.monsterX + t.x * r - T.x) / T.sx,
-            y: (FIGHT_LAYOUT.monsterY + t.y * r - T.y) / T.sy,
+            x: this.localX(X, Y),
+            y: this.localY(X, Y),
             d: t.d / Math.max(0.01, T.sx)
           };
+        }
+
+        /** A screen point (relative to the monster's parent) in node coordinates: turned back by the lean, then unscaled. */;
+        _proto.localX = function localX(X, Y) {
+          var T = this.T;
+          if (T.rot === 0) return (X - T.x) / T.sx;
+          return ((X - T.x) * Math.cos(T.rot) + (Y - T.y) * Math.sin(T.rot)) / T.sx;
+        };
+        _proto.localY = function localY(X, Y) {
+          var T = this.T;
+          if (T.rot === 0) return (Y - T.y) / T.sy;
+          return (-(X - T.x) * Math.sin(T.rot) + (Y - T.y) * Math.cos(T.rot)) / T.sy;
+        }
+
+        /** Build 54: this frame's motion (monster-motion.ts), its extras eased toward it (FIGHT_MONSTER_ANIM.smoothMs). */;
+        _proto.motionNow = function motionNow(f, pullBy, realMs, frameMs, frozen) {
+          var id = f.monster.typeId;
+          if (this.weight.id !== id) {
+            this.weight.id = id;
+            this.weight.recoil = bodyReaction(id).recoil;
+          }
+          var mo = monsterMotion(this.motion, f, this.motionMem, this.switchedAtMs, pullBy, this.weight.recoil, realMs, frozen);
+          var e = this.eased,
+            tau = FIGHT_MONSTER_ANIM.smoothMs;
+          e.x = approach(e.x, mo.x, frameMs, tau);
+          e.y = approach(e.y, mo.y, frameMs, tau);
+          e.tilt = approach(e.tilt, mo.tilt, frameMs, tau);
+          e.inM = approach(e.inM, mo.inM, frameMs, tau);
+          e.stretch = approach(e.stretch, mo.stretch, frameMs, tau);
+          return mo;
         }
 
         /** The strike's motion smear: a see-through band from where the tip was a moment ago to where it is, widening as it nears. */;
@@ -25829,6 +26260,11 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           var sw = shownWindup(f);
           var c = sw ? tellColor(sw.kind, false) : null;
           if (c) this.eyeCol.set(c[0], c[1], c[2], 255);else this.eyeCol.set(250, 245, 220, 255);
+          // Build 54: dimmed in the recovery (the opening); never while a pose shows.
+          if (!c && this.eyeDim > 0) {
+            var k = 1 - this.eyeDim;
+            this.eyeCol.set(Math.round(this.eyeCol.r * k), Math.round(this.eyeCol.g * k), Math.round(this.eyeCol.b * k), 255);
+          }
         }
 
         /**
@@ -25840,6 +26276,8 @@ System.register("chunks:///_virtual/monster-view.ts", ['./rollupPluginModLoBabel
           var m = f.monster;
           var pts = eyePoints(this.shape, this.art);
           if (!pts.length) return;
+          // Build 54: the head turned away from a hit (the eyes slide that way).
+          x += this.eyeShift;
           var er = FACE[this.shape].r * r * this.art.size;
           if (m.phase === 'staggered' && m.staggerReason !== 'dodge') {
             g.strokeColor = rgba(30, 20, 40);
@@ -38991,6 +39429,9 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "tune.linesRow": "Guide lines (test version): {state}   (tap here: {action})",
         "tune.linesSubtle": "Subtle arrow",
         "tune.linesClassic": "Classic",
+        "tune.animsRow": "Monster animations (test version): {state}   (tap here: {action})",
+        "tune.animsNew": "New",
+        "tune.animsClassic": "Classic",
         "tune.rulesHeading": "Practice only",
         "tune.rulesNote": "Practice and the tutorial use these; Abyss fights keep the normal rules.",
         "tune.rulesLocked": "Greyed: this fight gives rewards, so it keeps the normal rules.",
@@ -40209,6 +40650,9 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "tune.linesRow": "引导线（测试版）：{state}（点这里：{action}）",
         "tune.linesSubtle": "淡箭头",
         "tune.linesClassic": "经典八线",
+        "tune.animsRow": "怪物动作（测试版）：{state}（点这里：{action}）",
+        "tune.animsNew": "新",
+        "tune.animsClassic": "经典",
         "tune.rulesHeading": "仅限练习",
         "tune.rulesNote": "练习和教程用这些数值；深渊战斗保持正常规则。",
         "tune.rulesLocked": "灰色：这场战斗有奖励，所以保持正常规则。",
@@ -42523,7 +42967,7 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
 });
 
 System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './clipboard.ts', './audio.ts', './audio-settings.ts', './config2.ts', './tune-store.ts', './tune-values.ts', './config.ts', './i18n.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_TAB_ORDER, TUNE_SLIDERS, TUNE_TEXT, perfectGuardSetting, tuneValues, resetTuneValues, setTuneValue, setPerfectGuardSetting, setGuideLinesSetting, guideLinesSetting, setImpactStrengthSetting, setThirdStrikeSetting, impactStrengthSetting, thirdStrikeSetting, tunePages, defaultTuneValues, tuneTabAt, tuneRowAt, impactStepAt, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, coreNoteSentence, cappedLines, impactStepX, tuneTabX, FIGHT_FEEL_TEST, t, language;
+  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_TAB_ORDER, TUNE_SLIDERS, TUNE_TEXT, perfectGuardSetting, tuneValues, resetTuneValues, setTuneValue, setPerfectGuardSetting, setGuideLinesSetting, guideLinesSetting, setMonsterAnimsSetting, monsterAnimsSetting, setImpactStrengthSetting, setThirdStrikeSetting, impactStrengthSetting, thirdStrikeSetting, tunePages, defaultTuneValues, tuneTabAt, tuneRowAt, impactStepAt, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, coreNoteSentence, cappedLines, impactStepX, tuneTabX, FIGHT_FEEL_TEST, t, language;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -42561,6 +43005,8 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       setPerfectGuardSetting = module.setPerfectGuardSetting;
       setGuideLinesSetting = module.setGuideLinesSetting;
       guideLinesSetting = module.guideLinesSetting;
+      setMonsterAnimsSetting = module.setMonsterAnimsSetting;
+      monsterAnimsSetting = module.monsterAnimsSetting;
       setImpactStrengthSetting = module.setImpactStrengthSetting;
       setThirdStrikeSetting = module.setThirdStrikeSetting;
       impactStrengthSetting = module.impactStrengthSetting;
@@ -42622,11 +43068,13 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       var LINES_Y = 0;
       /** The "Third strike impact" row's name line (Attack page; build 53). */
       var THIRD_Y = 0;
+      /** The "Monster animations" switch's name line (Monster page; build 54). */
+      var ANIMS_Y = 0;
       for (var _iterator = _createForOfIteratorHelperLoose(LAYOUT.pages), _step; !(_step = _iterator()).done;) {
         var p = _step.value;
         for (var _iterator4 = _createForOfIteratorHelperLoose(p.rows), _step5; !(_step5 = _iterator4()).done;) {
           var r = _step5.value;
-          if (r.kind === 'slider') ROW_Y[r.index] = r.y;else if (r.kind === 'volume') ROW_Y[SOUND_ROW] = r.y;else if (r.kind === 'guard') GUARD_Y = r.y;else if (r.kind === 'lines') LINES_Y = r.y;else if (r.kind === 'third') THIRD_Y = r.y;else SWITCH_Y = r.y;
+          if (r.kind === 'slider') ROW_Y[r.index] = r.y;else if (r.kind === 'volume') ROW_Y[SOUND_ROW] = r.y;else if (r.kind === 'guard') GUARD_Y = r.y;else if (r.kind === 'lines') LINES_Y = r.y;else if (r.kind === 'third') THIRD_Y = r.y;else if (r.kind === 'anims') ANIMS_Y = r.y;else SWITCH_Y = r.y;
         }
       }
       var COMFORT_PAGE = LAYOUT.pages.find(function (p) {
@@ -42669,6 +43117,8 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           /** Opened over a test-version fight that may use the subtle arrow: the "Guide lines" switch shows (build 51). */
           this.linesRow = false;
           this.linesRowLabel = void 0;
+          /** Build 54: the "Monster animations" switch (Monster page, test-version fights only). */
+          this.animsRowLabel = void 0;
           /** Build 51: the "Impact strength" row (Comfort page, test-version fights only): its name and its five steps. */
           this.impactRowLabel = void 0;
           this.impactStepLabels = [];
@@ -42707,6 +43157,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           this.volumeLabel = makeLabel(this.panel, '', rowFont, 0, this.rowY(SOUND_ROW), C_TEXT);
           this.guardRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, GUARD_Y - TUNE_LAYOUT.hitDy, C_TEXT);
           this.linesRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, LINES_Y - TUNE_LAYOUT.hitDy, C_TEXT);
+          this.animsRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, ANIMS_Y - TUNE_LAYOUT.hitDy, C_TEXT);
           this.impactRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, IMPACT_ROW.y, C_TEXT);
           FIGHT_FEEL_TEST.impact.steps.forEach(function (step, i) {
             return _this.impactStepLabels.push(makeLabel(_this.panel, t('tune.unit.x', {
@@ -42842,6 +43293,14 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             };
             return;
           }
+          if (row && row.kind === 'anims') {
+            this.fingers[id] = {
+              slider: -1,
+              button: null,
+              animsSwitch: this.test
+            };
+            return;
+          }
           var slider = !row ? -1 : row.kind === 'slider' ? row.index : SOUND_ROW;
           this.fingers[id] = {
             slider: slider,
@@ -42890,6 +43349,10 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             this.toggleLines();
             return;
           }
+          if (f && f.animsSwitch && this.animsSwitchAt(x, y)) {
+            this.toggleAnims();
+            return;
+          }
           if (f && f.impactStep !== undefined && this.impactStepUnder(x, y) === f.impactStep) {
             this.setImpact(f.impactStep);
             return;
@@ -42932,6 +43395,14 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
          * restarts: it is drawing only). Also the debug handle's way in (karayaFightPage.tune.toggleLines()). */;
         _proto.toggleLines = function toggleLines() {
           setGuideLinesSetting(guideLinesSetting() === 'subtle' ? 'classic' : 'subtle');
+          playSound('tap');
+          if (this.isOpen) this.redraw();
+        }
+
+        /** The "Monster animations" switch (build 54): New / Classic, saved; the fight draws it from Close on (nothing
+         * restarts: it is drawing only). Also the debug handle's way in (karayaFightPage.tune.toggleAnims()). */;
+        _proto.toggleAnims = function toggleAnims() {
+          setMonsterAnimsSetting(monsterAnimsSetting() === 'new' ? 'classic' : 'new');
           playSound('tap');
           if (this.isOpen) this.redraw();
         };
@@ -43008,6 +43479,13 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           if (this.tab !== 'monster' || !this.linesRow) return false;
           var r = tuneRowAt(MONSTER_PAGE, x, y);
           return !!r && r.kind === 'lines';
+        }
+
+        /** The "Monster animations" switch row (Monster page, test-version fights only). */;
+        _proto.animsSwitchAt = function animsSwitchAt(x, y) {
+          if (this.tab !== 'monster' || !this.test) return false;
+          var r = tuneRowAt(MONSTER_PAGE, x, y);
+          return !!r && r.kind === 'anims';
         };
         _proto.bottomAt = function bottomAt(x, y) {
           for (var i = 0; i < BOTTOM.length; i++) {
@@ -43120,6 +43598,9 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           var linesShown = this.tab === 'monster' && this.linesRow;
           this.linesRowLabel.node.active = linesShown;
           if (linesShown) this.drawLinesRow(g);
+          var animsShown = this.tab === 'monster' && this.test;
+          this.animsRowLabel.node.active = animsShown;
+          if (animsShown) this.drawAnimsRow(g);
           var heading = this.page().heading;
           this.headingLabel.node.active = heading;
           this.headingNote.node.active = heading;
@@ -43262,6 +43743,24 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           g.roundRect(-TUNE_LAYOUT.trackHalfW, sy - TUNE_LAYOUT.trackHitH / 2 + 6, 2 * TUNE_LAYOUT.trackHalfW, TUNE_LAYOUT.trackHitH - 12, 14);
           g.fill();
           g.stroke();
+        }
+
+        /** The "Monster animations" switch (build 54), drawn as a button like the guide lines: "Monster animations (test
+         * version): New   (tap here: Classic)"; its rim gold while New is on. */;
+        _proto.drawAnimsRow = function drawAnimsRow(g) {
+          var on = monsterAnimsSetting() === 'new';
+          this.animsRowLabel.string = t('tune.animsRow', {
+            state: t(on ? 'tune.animsNew' : 'tune.animsClassic'),
+            action: t(on ? 'tune.animsClassic' : 'tune.animsNew')
+          });
+          this.animsRowLabel.color = C_TEXT;
+          var sy = ANIMS_Y - TUNE_LAYOUT.hitDy;
+          g.fillColor = rgba(40, 40, 54);
+          g.strokeColor = on ? rgba(255, 222, 95) : rgba(110, 110, 130);
+          g.lineWidth = on ? 3 : 2;
+          g.roundRect(-TUNE_LAYOUT.trackHalfW, sy - TUNE_LAYOUT.trackHitH / 2 + 6, 2 * TUNE_LAYOUT.trackHalfW, TUNE_LAYOUT.trackHitH - 12, 14);
+          g.fill();
+          g.stroke();
         };
         _proto.addNode = function addNode(parent, name) {
           var n = new Node(name);
@@ -43284,7 +43783,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
 });
 
 System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tune-values.ts'], function (exports) {
-  var cclegacy, storage, loadTuneValues, snapToSlider, sliderDef, saveTuneValues, defaultTuneValues, loadPerfectGuard, savePerfectGuard, loadGuideLines, saveGuideLines, loadImpactStrength, saveImpactStrength, loadThirdStrike, saveThirdStrike;
+  var cclegacy, storage, loadTuneValues, snapToSlider, sliderDef, saveTuneValues, defaultTuneValues, loadPerfectGuard, savePerfectGuard, loadGuideLines, saveGuideLines, loadImpactStrength, saveImpactStrength, loadThirdStrike, saveThirdStrike, loadMonsterAnims, saveMonsterAnims;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -43304,15 +43803,19 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
       saveImpactStrength = module.saveImpactStrength;
       loadThirdStrike = module.loadThirdStrike;
       saveThirdStrike = module.saveThirdStrike;
+      loadMonsterAnims = module.loadMonsterAnims;
+      saveMonsterAnims = module.saveMonsterAnims;
     }],
     execute: function () {
       exports({
         guideLinesSetting: guideLinesSetting,
         impactStrengthSetting: impactStrengthSetting,
+        monsterAnimsSetting: monsterAnimsSetting,
         perfectGuardSetting: perfectGuardSetting,
         resetTuneValues: resetTuneValues,
         setGuideLinesSetting: setGuideLinesSetting,
         setImpactStrengthSetting: setImpactStrengthSetting,
+        setMonsterAnimsSetting: setMonsterAnimsSetting,
         setPerfectGuardSetting: setPerfectGuardSetting,
         setThirdStrikeSetting: setThirdStrikeSetting,
         setTuneValue: setTuneValue,
@@ -43386,6 +43889,18 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
         third = step;
         saveThirdStrike(storage, step);
       }
+      var anims = null;
+
+      /** The "Monster animations" switch (build 54): New unless set to Classic; only test-version fights read it. */
+      function monsterAnimsSetting() {
+        if (anims === null) anims = loadMonsterAnims(storage);
+        return anims;
+      }
+      function setMonsterAnimsSetting(style) {
+        if (monsterAnimsSetting() === style) return;
+        anims = style;
+        saveMonsterAnims(storage, style);
+      }
       cclegacy._RF.pop();
     }
   };
@@ -43432,11 +43947,13 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         impactStepX: impactStepX,
         loadGuideLines: loadGuideLines,
         loadImpactStrength: loadImpactStrength,
+        loadMonsterAnims: loadMonsterAnims,
         loadPerfectGuard: loadPerfectGuard,
         loadThirdStrike: loadThirdStrike,
         loadTuneValues: loadTuneValues,
         saveGuideLines: saveGuideLines,
         saveImpactStrength: saveImpactStrength,
+        saveMonsterAnims: saveMonsterAnims,
         savePerfectGuard: savePerfectGuard,
         saveThirdStrike: saveThirdStrike,
         saveTuneValues: saveTuneValues,
@@ -43637,6 +44154,11 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
             kind: 'lines',
             y: y
           });
+          // Build 54: the "Monster animations" switch (test version) under it; seven rows, no more than the longest page.
+          if (tab === 'monster') rows.push({
+            kind: 'anims',
+            y: y - T.rowGap
+          });
           return {
             tab: tab,
             rows: rows,
@@ -43678,7 +44200,7 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         var T = TUNE_LAYOUT;
         for (var _iterator2 = _createForOfIteratorHelperLoose(page.rows), _step2; !(_step2 = _iterator2()).done;) {
           var r = _step2.value;
-          var toggle = r.kind === 'sound' || r.kind === 'guard' || r.kind === 'lines' || r.kind === 'impact' || r.kind === 'third';
+          var toggle = r.kind === 'sound' || r.kind === 'guard' || r.kind === 'lines' || r.kind === 'anims' || r.kind === 'impact' || r.kind === 'third';
           var half = toggle ? TUNE_SOUND_ROW.toggleHitHalfH : T.trackHitH / 2;
           var halfW = toggle ? T.trackHalfW : T.trackHalfW + T.trackHitH / 2;
           if (Math.abs(y - (r.y - T.hitDy)) <= half && Math.abs(x) <= halfW) return r;
@@ -43788,6 +44310,22 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
       /** Subtle (the default) = the entry is removed; Classic = 'classic'. */
       function saveGuideLines(storage, style) {
         if (style === 'subtle') storage.remove(GUIDE_LINES_KEY);else storage.set(GUIDE_LINES_KEY, 'classic');
+      }
+
+      /**
+       * The "Monster animations" switch (build 54; pages/fight/monster-motion.ts, Eric R-20261209-1716): New (the attack in
+       * three phases, the hit's lean, the stun pose and the dizzy idle) or Classic (build 53 exactly), read by test-version
+       * fights only (v0.3 always draws Classic). Saved apart like the guide lines; 'classic' = Classic, anything else (or
+       * nothing saved) = New, the test version's default.
+       */
+      var MONSTER_ANIMS_KEY = exports('MONSTER_ANIMS_KEY', 'karaya.monsterAnims.v1');
+      function loadMonsterAnims(storage) {
+        return storage.get(MONSTER_ANIMS_KEY) === 'classic' ? 'classic' : 'new';
+      }
+
+      /** New (the default) = the entry is removed; Classic = 'classic'. */
+      function saveMonsterAnims(storage, style) {
+        if (style === 'new') storage.remove(MONSTER_ANIMS_KEY);else storage.set(MONSTER_ANIMS_KEY, 'classic');
       }
 
       /**
