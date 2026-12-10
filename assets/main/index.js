@@ -4156,6 +4156,13 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- The chibi knight in a toon look (Eric, R-20261209-1717 and R-20261209-1758) ----
+      {
+        build: 55,
+        date: '2026-12-09 18:50',
+        text: 'Test version: your knight is now a cute chibi in a toon look: big horned helmet, red studded coat, round shoulder plates, broad sword, flat colours, thin brown outlines. Tune, Attack: Knight brings back the old one.',
+        zh: '测试版：你的骑士换成了 Q 版卡通画风：大牛角盔、红色镶钉外衣、圆肩甲、宽剑，平涂的颜色加细细的棕色描边。"调节"的"攻击"页里"骑士"可以换回经典的。'
+      },
       // ---- Monster attack and hit animations (Eric, R-20261209-1716) ----
       {
         build: 54,
@@ -5508,6 +5515,470 @@ System.register("chunks:///_virtual/charsheet-page.ts", ['./rollupPluginModLoBab
         }]);
         return CharSheetPage;
       }(UiPage));
+      cclegacy._RF.pop();
+    }
+  };
+});
+
+System.register("chunks:///_virtual/chibi-knight.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './knight-gear.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, _extends, cclegacy, CHIBI_PALETTE, CHIBI_TOON, CHIBI_BODY, TIER_HORNED_KNIGHT, GEAR_SLOTS;
+  return {
+    setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+      _extends = module.extends;
+    }, function (module) {
+      cclegacy = module.cclegacy;
+    }, function (module) {
+      CHIBI_PALETTE = module.CHIBI_PALETTE;
+      CHIBI_TOON = module.CHIBI_TOON;
+      CHIBI_BODY = module.CHIBI_BODY;
+      TIER_HORNED_KNIGHT = module.TIER_HORNED_KNIGHT;
+      GEAR_SLOTS = module.GEAR_SLOTS;
+    }],
+    execute: function () {
+      exports({
+        buildChibiParts: buildChibiParts,
+        chibiMeasures: chibiMeasures,
+        gearMeshes: gearMeshes,
+        knightFigureFor: knightFigureFor,
+        outlineShell: outlineShell,
+        shapeMesh: shapeMesh,
+        slotMesh: slotMesh,
+        sweep: sweep,
+        toonShade: toonShade,
+        volume: volume
+      });
+      cclegacy._RF.push({}, "5706cUaNv1Ar58aiH1Av/ba", "chibi-knight", undefined); // The chibi knight (rules version "v0.3 test", build 55; Eric R-20261209-1717 and the ruling R-20261209-1758), the
+
+      /** The palette as a list (ModelPart.col indexes it); the outline's brown is the last colour. */
+      var CHIBI_COLOURS = exports('CHIBI_COLOURS', Object.keys(CHIBI_PALETTE));
+      var CHIBI_PALETTE_LIST = exports('CHIBI_PALETTE_LIST', [].concat(CHIBI_COLOURS.map(function (c) {
+        return CHIBI_PALETTE[c];
+      }), [CHIBI_TOON.outlineRgb]));
+      var OUTLINE_COLOUR = exports('OUTLINE_COLOUR', CHIBI_PALETTE_LIST.length - 1);
+
+      /** The joints in the classic knight's order (knight-model-data.ts), their parents and the chibi's pivots. */
+      var mirrorX = function mirrorX(p) {
+        return [-p[0], p[1], p[2]];
+      };
+      var armAt = function armAt(along) {
+        return [CHIBI_BODY.shoulder[0] + along * Math.SQRT1_2, CHIBI_BODY.shoulder[1] - along * Math.SQRT1_2, 0];
+      };
+      var hip = CHIBI_BODY.hip,
+        knee = [hip[0], hip[1] - CHIBI_BODY.thigh, 0],
+        ankle = [hip[0], hip[1] - CHIBI_BODY.thigh - CHIBI_BODY.shin, 0];
+      var JOINTS = [{
+        name: 'torso',
+        parent: '',
+        pivot: CHIBI_BODY.torso
+      }, {
+        name: 'head',
+        parent: 'torso',
+        pivot: CHIBI_BODY.neck
+      }, {
+        name: 'upperarm_L',
+        parent: 'torso',
+        pivot: armAt(0)
+      }, {
+        name: 'forearm_L',
+        parent: 'upperarm_L',
+        pivot: armAt(CHIBI_BODY.upperArm)
+      }, {
+        name: 'hand_L',
+        parent: 'forearm_L',
+        pivot: armAt(CHIBI_BODY.upperArm + CHIBI_BODY.foreArm)
+      }, {
+        name: 'upperarm_R',
+        parent: 'torso',
+        pivot: mirrorX(armAt(0))
+      }, {
+        name: 'forearm_R',
+        parent: 'upperarm_R',
+        pivot: mirrorX(armAt(CHIBI_BODY.upperArm))
+      }, {
+        name: 'hand_R',
+        parent: 'forearm_R',
+        pivot: mirrorX(armAt(CHIBI_BODY.upperArm + CHIBI_BODY.foreArm))
+      }, {
+        name: 'thigh_L',
+        parent: '',
+        pivot: hip
+      }, {
+        name: 'shin_L',
+        parent: 'thigh_L',
+        pivot: knee
+      }, {
+        name: 'foot_L',
+        parent: 'shin_L',
+        pivot: ankle
+      }, {
+        name: 'thigh_R',
+        parent: '',
+        pivot: mirrorX(hip)
+      }, {
+        name: 'shin_R',
+        parent: 'thigh_R',
+        pivot: mirrorX(knee)
+      }, {
+        name: 'foot_R',
+        parent: 'shin_R',
+        pivot: mirrorX(ankle)
+      }];
+
+      /** Which knight a test-version fight shows (Tune, Attack, "Knight"; build 55): the chibi (default) or the classic. */
+
+      /**
+       * The player figure of a fight: v0.3 keeps the drawn back (as before build 55); the test version shows the knight of
+       * the Tune switch, the chibi unless set to Classic.
+       */
+      function knightFigureFor(testRules, style) {
+        return testRules ? style : 'drawn';
+      }
+      var LIGHT = function () {
+        var l = CHIBI_TOON.light,
+          n = Math.hypot(l[0], l[1], l[2]);
+        return [l[0] / n, l[1] / n, l[2] / n];
+      }();
+      /** A triangle's toon brightness from its unit normal (the part's own frame): the first band whose threshold its facing
+       * to the light passes (CHIBI_TOON.bands). */
+      function toonShade(nx, ny, nz) {
+        var d = nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2];
+        for (var _iterator = _createForOfIteratorHelperLoose(CHIBI_TOON.bands), _step; !(_step = _iterator()).done;) {
+          var b = _step.value;
+          if (d > b.above) return b.k;
+        }
+        return CHIBI_TOON.bands[CHIBI_TOON.bands.length - 1].k;
+      }
+
+      /** One closed shape: vertices (metres, x y z) and triangles (indices), wound outward. */
+
+      var sub = function sub(a, b) {
+        return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+      };
+      var dot = function dot(a, b) {
+        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      };
+      var cross = function cross(a, b) {
+        return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      };
+      var unit = function unit(a) {
+        var l = Math.hypot(a[0], a[1], a[2]) || 1;
+        return [a[0] / l, a[1] / l, a[2] / l];
+      };
+
+      /**
+       * A closed shape swept along `path`: at each point a ring of `seg` corners (an ellipse, rx across, rz in depth) in the
+       * plane across the path (frames carried along it without twisting); a ring of radius 0 is one point. Ends with a
+       * radius get a flat cap. The triangles are turned outward (by the sign of the enclosed volume).
+       */
+      function sweep(path, r, seg, phase) {
+        if (seg === void 0) {
+          seg = 8;
+        }
+        if (phase === void 0) {
+          phase = 0;
+        }
+        var v = [],
+          t = [];
+        var n = path.length;
+        var tan = path.map(function (_, i) {
+          return unit(sub(path[Math.min(n - 1, i + 1)], path[Math.max(0, i - 1)]));
+        });
+        // The first frame: x across unless the path runs along x, then z.
+        var u = Math.abs(tan[0][0]) > 0.9 ? [0, 0, 1] : [1, 0, 0];
+        var rings = [];
+        var _loop = function _loop(i) {
+          u = unit(sub(u, tan[i].map(function (c) {
+            return c * dot(u, tan[i]);
+          })));
+          var w = cross(tan[i], u),
+            _r$i = r[i],
+            rx = _r$i[0],
+            rz = _r$i[1],
+            p = path[i];
+          var ring = [];
+          if (rx === 0 && rz === 0) {
+            ring.push(v.length / 3);
+            v.push(p[0], p[1], p[2]);
+          } else for (var _k3 = 0; _k3 < seg; _k3++) {
+            var _a = phase + 2 * Math.PI * _k3 / seg,
+              _c = Math.cos(_a) * rx,
+              s = Math.sin(_a) * rz;
+            ring.push(v.length / 3);
+            v.push(p[0] + u[0] * _c + w[0] * s, p[1] + u[1] * _c + w[1] * s, p[2] + u[2] * _c + w[2] * s);
+          }
+          rings.push(ring);
+        };
+        for (var i = 0; i < n; i++) {
+          _loop(i);
+        }
+        for (var _i = 0; _i + 1 < n; _i++) {
+          var a = rings[_i],
+            b = rings[_i + 1];
+          if (a.length === 1 && b.length === 1) continue;
+          for (var k = 0; k < seg; k++) {
+            var k1 = (k + 1) % seg;
+            if (a.length === 1) t.push(a[0], b[k], b[k1]);else if (b.length === 1) t.push(a[k], b[0], a[k1]);else t.push(a[k], b[k], b[k1], a[k], b[k1], a[k1]);
+          }
+        }
+        // Caps on the ends that have a radius.
+        for (var _i2 = 0, _arr = [0, n - 1]; _i2 < _arr.length; _i2++) {
+          var end = _arr[_i2];
+          var ring = rings[end];
+          if (ring.length === 1) continue;
+          var c = v.length / 3,
+            p = path[end];
+          v.push(p[0], p[1], p[2]);
+          // Wound against the side next to it: the start's ring edges run the other way round from the end's.
+          for (var _k = 0; _k < seg; _k++) {
+            var _k2 = (_k + 1) % seg;
+            if (end === 0) t.push(c, ring[_k], ring[_k2]);else t.push(c, ring[_k2], ring[_k]);
+          }
+        }
+        if (volume(v, t) < 0) for (var _i3 = 0; _i3 < t.length; _i3 += 3) {
+          var x = t[_i3 + 1];
+          t[_i3 + 1] = t[_i3 + 2];
+          t[_i3 + 2] = x;
+        }
+        return {
+          v: v,
+          t: t
+        };
+      }
+
+      /** The signed volume a closed triangle mesh encloses (positive when its triangles face outward). */
+      function volume(v, t) {
+        var s = 0;
+        for (var i = 0; i < t.length; i += 3) {
+          var a = t[i] * 3,
+            b = t[i + 1] * 3,
+            c = t[i + 2] * 3;
+          s += v[a] * (v[b + 1] * v[c + 2] - v[b + 2] * v[c + 1]) - v[a + 1] * (v[b] * v[c + 2] - v[b + 2] * v[c]) + v[a + 2] * (v[b] * v[c + 1] - v[b + 1] * v[c]);
+        }
+        return s / 6;
+      }
+
+      /** A gear shape as a closed mesh. */
+      function shapeMesh(s) {
+        if (s.kind === 'tube') return sweep([s.from, s.to], [s.r0, s.r1], s.seg || 8, s.phase || 0);
+        if (s.kind === 'sweep') return sweep(s.path, s.r, s.seg || 8, s.phase || 0);
+        // A ball: rings at even latitudes from the bottom point to the top one.
+        var rings = s.rings || 6,
+          path = [],
+          r = [];
+        for (var j = 0; j <= rings; j++) {
+          var th = -Math.PI / 2 + Math.PI * j / rings,
+            c = j === 0 || j === rings ? 0 : Math.cos(th);
+          path.push([s.at[0], s.at[1] + s.r[1] * Math.sin(th), s.at[2]]);
+          r.push([s.r[0] * c, s.r[2] * c]);
+        }
+        return sweep(path, r, s.seg || 8, 0);
+      }
+
+      /** The outline shell of a closed shape: each corner pushed out `m` metres along its smoothed normal, wound inward. */
+      function outlineShell(s, m) {
+        var nv = s.v.length / 3,
+          nrm = new Float64Array(nv * 3);
+        for (var i = 0; i < s.t.length; i += 3) {
+          var a = s.t[i],
+            b = s.t[i + 1],
+            c = s.t[i + 2];
+          var pa = [s.v[a * 3], s.v[a * 3 + 1], s.v[a * 3 + 2]];
+          var n = cross(sub([s.v[b * 3], s.v[b * 3 + 1], s.v[b * 3 + 2]], pa), sub([s.v[c * 3], s.v[c * 3 + 1], s.v[c * 3 + 2]], pa));
+          for (var _i4 = 0, _arr2 = [a, b, c]; _i4 < _arr2.length; _i4++) {
+            var k = _arr2[_i4];
+            nrm[k * 3] += n[0];
+            nrm[k * 3 + 1] += n[1];
+            nrm[k * 3 + 2] += n[2];
+          }
+        }
+        var v = [];
+        for (var _k4 = 0; _k4 < nv; _k4++) {
+          var _n = unit([nrm[_k4 * 3], nrm[_k4 * 3 + 1], nrm[_k4 * 3 + 2]]);
+          v.push(s.v[_k4 * 3] + _n[0] * m, s.v[_k4 * 3 + 1] + _n[1] * m, s.v[_k4 * 3 + 2] + _n[2] * m);
+        }
+        var t = [];
+        for (var _i5 = 0; _i5 < s.t.length; _i5 += 3) t.push(s.t[_i5], s.t[_i5 + 2], s.t[_i5 + 1]);
+        return {
+          v: v,
+          t: t
+        };
+      }
+
+      /** A piece and, with `mirror`, its right-side copy. */
+      function expand(p) {
+        if (!p.mirror) return [p];
+        var m = function m(q) {
+          return [-q[0], q[1], q[2]];
+        };
+        var s = p.shape;
+        var shape = s.kind === 'ball' ? _extends({}, s, {
+          at: m(s.at)
+        }) : s.kind === 'tube' ? _extends({}, s, {
+          from: m(s.from),
+          to: m(s.to)
+        }) : _extends({}, s, {
+          path: s.path.map(m)
+        });
+        return [p, _extends({}, p, {
+          name: p.name,
+          joint: p.joint.replace(/_L$/, '_R'),
+          shape: shape,
+          mirror: false
+        })];
+      }
+
+      /** One built piece: its joint, its colour index, its closed shape (model metres) and outline shell (or none). */
+
+      /** One slot's mesh (its pieces, both sides): what a gear swap would replace. */
+      function slotMesh(slot, pieces) {
+        if (pieces === void 0) {
+          pieces = TIER_HORNED_KNIGHT[slot];
+        }
+        var out = [];
+        for (var _iterator2 = _createForOfIteratorHelperLoose(pieces), _step2; !(_step2 = _iterator2()).done;) {
+          var p = _step2.value;
+          for (var _iterator3 = _createForOfIteratorHelperLoose(expand(p)), _step3; !(_step3 = _iterator3()).done;) {
+            var q = _step3.value;
+            var shape = shapeMesh(q.shape);
+            out.push({
+              slot: slot,
+              name: q.name,
+              joint: q.joint,
+              colour: CHIBI_COLOURS.indexOf(q.colour),
+              shape: shape,
+              shell: q.noOutline ? null : outlineShell(shape, CHIBI_TOON.outlineM)
+            });
+          }
+        }
+        return out;
+      }
+
+      /** Every slot's mesh of a gear set (default: tier 3, Eric's horned knight). */
+      function gearMeshes(gear) {
+        if (gear === void 0) {
+          gear = TIER_HORNED_KNIGHT;
+        }
+        var r = {};
+        for (var _iterator4 = _createForOfIteratorHelperLoose(GEAR_SLOTS), _step4; !(_step4 = _iterator4()).done;) {
+          var s = _step4.value;
+          r[s] = slotMesh(s, gear[s]);
+        }
+        return r;
+      }
+
+      /**
+       * The 14 parts and the sword in knight-model-data.ts's layout, from the slots' meshes: per joint every piece hanging
+       * from it, then its outline shells (colour OUTLINE_COLOUR). One mesh per joint, as the classic knight: the same 15
+       * draw calls.
+       */
+      function buildChibiParts(meshes) {
+        if (meshes === void 0) {
+          meshes = gearMeshes();
+        }
+        var all = [];
+        for (var _iterator5 = _createForOfIteratorHelperLoose(GEAR_SLOTS), _step5; !(_step5 = _iterator5()).done;) {
+          var s = _step5.value;
+          for (var _iterator8 = _createForOfIteratorHelperLoose(meshes[s]), _step8; !(_step8 = _iterator8()).done;) {
+            var p = _step8.value;
+            all.push(p);
+          }
+        }
+        var make = function make(name, parent, pivot) {
+          var pos = [],
+            tri = [],
+            col = [];
+          var add = function add(s, colour) {
+            var base = pos.length / 3;
+            for (var k = 0; k < s.v.length; k += 3) pos.push((s.v[k] - pivot[0]) * 1000, (s.v[k + 1] - pivot[1]) * 1000, (s.v[k + 2] - pivot[2]) * 1000);
+            for (var i = 0; i < s.t.length; i += 3) {
+              tri.push(base + s.t[i], base + s.t[i + 1], base + s.t[i + 2]);
+              col.push(colour);
+            }
+          };
+          var mine = all.filter(function (p) {
+            return p.joint === name;
+          });
+          for (var _iterator6 = _createForOfIteratorHelperLoose(mine), _step6; !(_step6 = _iterator6()).done;) {
+            var p = _step6.value;
+            add(p.shape, p.colour);
+          }
+          for (var _iterator7 = _createForOfIteratorHelperLoose(mine), _step7; !(_step7 = _iterator7()).done;) {
+            var _p = _step7.value;
+            if (_p.shell) add(_p.shell, OUTLINE_COLOUR);
+          }
+          return {
+            name: name,
+            parent: parent,
+            pivot: [pivot[0], pivot[1], pivot[2]],
+            pos: pos,
+            tri: tri,
+            col: col
+          };
+        };
+        return {
+          parts: JOINTS.map(function (j) {
+            return make(j.name, j.parent, j.pivot);
+          }),
+          sword: make('sword', '', [0, 0, 0])
+        };
+      }
+
+      /** The model's own measures (metres, rest pose): his soles to the top of the helmet, the head (helmet and face, horns
+       * not counted) from its lowest point to its top, how many heads tall he is, and the helmet's top in the model. */
+      function chibiMeasures(meshes) {
+        if (meshes === void 0) {
+          meshes = gearMeshes();
+        }
+        var ground = Infinity,
+          top = -Infinity,
+          headLo = Infinity;
+        for (var _iterator9 = _createForOfIteratorHelperLoose(GEAR_SLOTS), _step9; !(_step9 = _iterator9()).done;) {
+          var s = _step9.value;
+          for (var _iterator10 = _createForOfIteratorHelperLoose(meshes[s]), _step10; !(_step10 = _iterator10()).done;) {
+            var p = _step10.value;
+            if (p.joint === 'sword') continue;
+            for (var k = 1; k < p.shape.v.length; k += 3) {
+              var y = p.shape.v[k];
+              ground = Math.min(ground, y);
+              if (p.joint === 'head' && !p.name.startsWith('horn')) {
+                top = Math.max(top, y);
+                headLo = Math.min(headLo, y);
+              }
+            }
+          }
+        }
+        var heightM = top - ground,
+          headM = top - headLo;
+        return {
+          heightM: heightM,
+          headM: headM,
+          heads: heightM / headM,
+          topY: top
+        };
+      }
+      var BUILT = buildChibiParts();
+      /** The chibi knight's parts and sword (built once). */
+      var CHIBI_PARTS = exports('CHIBI_PARTS', BUILT.parts);
+      var CHIBI_SWORD = exports('CHIBI_SWORD', BUILT.sword);
+
+      /** The chibi's rig for knight-pose.ts: its joints, limbs, sword, and how the classic pose's targets fit his body. */
+      var CHIBI_RIG = exports('CHIBI_RIG', {
+        name: 'chibi',
+        parts: CHIBI_PARTS,
+        sword: CHIBI_SWORD,
+        pelvis: [0, CHIBI_BODY.pelvis, 0],
+        upperArm: CHIBI_BODY.upperArm,
+        foreArm: CHIBI_BODY.foreArm + 0.04,
+        thigh: CHIBI_BODY.thigh,
+        shin: CHIBI_BODY.shin,
+        swordReach: CHIBI_BODY.swordReach,
+        fit: {
+          handLift: CHIBI_BODY.handLift,
+          armScale: CHIBI_BODY.armScale,
+          leanScale: CHIBI_BODY.leanScale
+        }
+      });
       cclegacy._RF.pop();
     }
   };
@@ -11444,7 +11915,7 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
 });
 
 System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './fight-sounds.ts', './impact-hold.ts', './gestures.ts', './lines-view.ts', './tune-store.ts', './guide-arrow.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, impactScale, planImpacts, freezeYields, breaksFreeze, testNumberStyle, testHitOf, numberPopScale, ImpactQueue, Gestures, dirVector, LinesView, setTuneValue, tuneValues, guideLinesSetting, monsterAnimsSetting, perfectGuardSetting, thirdStrikeSetting, impactStrengthSetting, guideLinesFor, MonsterView, PlayerView, playerViewFor, Player3DView, guardPoint, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, fightHintText, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, impactScale, planImpacts, freezeYields, breaksFreeze, testNumberStyle, testHitOf, numberPopScale, ImpactQueue, Gestures, dirVector, LinesView, knightStyleSetting, setTuneValue, tuneValues, guideLinesSetting, monsterAnimsSetting, perfectGuardSetting, thirdStrikeSetting, impactStrengthSetting, guideLinesFor, MonsterView, PlayerView, playerViewFor, Player3DView, guardPoint, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, fightHintText, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -11517,6 +11988,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
     }, function (module) {
       LinesView = module.LinesView;
     }, function (module) {
+      knightStyleSetting = module.knightStyleSetting;
       setTuneValue = module.setTuneValue;
       tuneValues = module.tuneValues;
       guideLinesSetting = module.guideLinesSetting;
@@ -11774,7 +12246,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           this.sceneView.vignetteNode.setSiblingIndex(1);
           this.monsterView.build(this.arena);
           this.linesView.build(this.arena);
-          this.playerView = playerViewFor(isTestRules(this.opts.fight && this.opts.fight.rules));
+          this.playerView = playerViewFor(isTestRules(this.opts.fight && this.opts.fight.rules), knightStyleSetting());
           this.playerView.build(this.arena);
           this.playerView.setLook(this.opts.look || null);
           this.monsterView.buildFront(this.arena);
@@ -11965,6 +12437,8 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
         _proto.onTuneClosed = function onTuneClosed(openedWith, guardChanged) {
           this.gestures = new Gestures(tunedInput(), FIGHT_LAYOUT.monsterX, FIGHT_LAYOUT.monsterY, FIGHT_LAYOUT.halfW);
           this.applyGuideLines(); // build 51: the "Guide lines" switch is drawing only, it never restarts the fight
+          // Build 55: the "Knight" switch (test version) is drawing only too: the figure is made again, the fight goes on.
+          if (this.playerView instanceof Player3DView) this.playerView.setStyle(knightStyleSetting());
           // A reward fight never restarts (its rules are the game's own; Reset all there only changes Practice's). The
           // perfect guard switch (build 50) reaches the next fight; in Practice and the tutorial it restarts this one.
           if (!this.opts.rewardFight && !this.fight.winner && !this.picking && (guardChanged || coreChanged(openedWith, tuneValues()))) this.startFight(this.monsterId);
@@ -20130,6 +20604,632 @@ System.register("chunks:///_virtual/inventory-text.ts", ['cc', './i18n.ts'], fun
   };
 });
 
+System.register("chunks:///_virtual/knight-gear.ts", ['cc'], function (exports) {
+  var cclegacy;
+  return {
+    setters: [function (module) {
+      cclegacy = module.cclegacy;
+    }],
+    execute: function () {
+      cclegacy._RF.push({}, "b3ed5SUGuZMH4CqlZLRL1i4", "knight-gear", undefined);
+      // The chibi knight's data (rules version "v0.3 test", build 55): gear slots, the one tier built (Eric's horned knight),
+      // the body's joints, the colours and the toon look. No engine: chibi-knight.ts builds the meshes from this,
+      // player-3d-view.ts draws them, tests/chibi-knight.test.ts checks them.
+      //
+      // Eric, 2026-12-09 (R-20261209-1717): "For the player model please reference to 天天打波利 which is a cute version. gear
+      // and armor also please reference to 天天打波利. apply change to game version v0.3 test."
+      // Eric, 2026-12-09 (R-20261209-1758, the ruling): "Please use the art style (3D low poly model with a toon shader that
+      // gives a think outlines. For outfit, please look online and find some fantasy or medieval style armors or gear."
+      // His assistant's reading (same requests): chibi about 3 to 3.5 heads, big head and helmet, short limbs, chunky rounded
+      // armour and an oversized weapon, warm palette with bright silver and gold trim; thin brown outlines and flat colour
+      // bands; one mesh per gear slot so pieces can swap; gear tiers in 笔记/游戏/Karaya_gear_catalog.md.
+      // Every number and colour below is an agent's choice unless it quotes Eric: docs/guesses.md 314-321.
+      // Units: metres in the model at rest (glTF axes as knight-model-data.ts: x = the knight's left, y up, z forward toward
+      // the monster; the camera is behind him). Pieces are given for his left side; `mirror` adds the right one.
+
+      /** The gear slots (agent's choice: the slots Eric's knight wears, from the catalog's list; cape and off-hand later). */
+      var GEAR_SLOTS = exports('GEAR_SLOTS', ['body', 'helmet', 'chest', 'shoulders', 'arms', 'belt', 'legs', 'boots', 'weapon']);
+
+      /** The joints a piece can hang from: the classic knight's 14 parts (same names, same order) and the sword. */
+
+      /** Colour names (CHIBI_PALETTE's keys). */
+
+      /**
+       * One closed shape of a piece of gear, swept along a path: rings of `seg` corners (ellipses rx across, rz in depth)
+       * at each point; a ring of radius 0 is a point (a tip). Ends with a radius are capped. `phase` turns the ring (radians;
+       * seg 4 with phase pi/4 is a box). `ball` and `tube` are short ways to write the common ones.
+       */
+
+      /**
+       * The body's joints (A-pose, arms 45 degrees down and out, like Eric's knight). About 3.3 heads: the helmet 0.42 m of
+       * 1.37 m. His shoulders, arms and sword are where the classic knight's are (shoulders 0.25 m out at 1.428 m, upper arm
+       * 0.33, elbow to wrist 0.30, sword reach 0.71), so every cut, block and stab keeps the path on the screen that builds
+       * 44-54 tuned and tested (over the HP bar, beside the helmet, along its line). Everything else is chibi: a short torso,
+       * short legs, a big round helmet. To keep the shoulders there he stands on a floor `ground` metres up; the picture is cut
+       * off below about 0.88 m (KNIGHT_3D.cropY), so his feet are never seen in a fight.
+       */
+      var CHIBI_BODY = exports('CHIBI_BODY', {
+        ground: 0.5,
+        pelvis: 0.96,
+        torso: [0, 1.0, 0],
+        neck: [0, 1.47, 0],
+        shoulder: [0.25, 1.428, 0],
+        upperArm: 0.33,
+        /** Elbow to wrist; the sword hand's middle is 0.04 m further (knight-pose.ts). */
+        foreArm: 0.3,
+        hip: [0.12, 0.96, 0],
+        thigh: 0.22,
+        shin: 0.18,
+        /** The sword: its grip's middle to the tip (the classic short sword's reach; the chibi's blade is twice as broad). */
+        swordReach: 0.71,
+        /**
+         * How the classic pose's targets fit him (knight-pose.ts fitWant): the hands' targets as they are (armScale 1, no
+         * lift: same shoulders, same arms); his feet and pelvis move by his legs' length against the classic's.
+         */
+        handLift: 0,
+        armScale: 1,
+        /** A dodge's lean, against the classic's (his big helmet swung onto the "Dodging" words at the full lean). */
+        leanScale: 0.7
+      });
+
+      /** The toon look (Eric R-20261209-1758: toon shading, thin outlines; the reference pictures' bands are flat pastels). */
+      var CHIBI_TOON = exports('CHIBI_TOON', {
+        /**
+         * Flat light bands: each triangle takes the brightness of the first band whose threshold its facing to the light
+         * passes (the light from behind, above and the left, as the classic knight's: the side you see is lit).
+         */
+        light: [0.45, 0.75, -0.5],
+        bands: [{
+          above: 0.3,
+          k: 1
+        }, {
+          above: -0.25,
+          k: 0.84
+        }, {
+          above: -2,
+          k: 0.68
+        }],
+        /** Outline: every shape's shell pushed out this far (metres) and drawn inside out (about 2 px on the screen). */
+        outlineM: 0.009,
+        /** Brown, not black (the reference pictures' outlines). */
+        outlineRgb: [86, 52, 36]
+      });
+
+      /** Colours, sRGB 0..255: warm, with bright silver and gold trim (the 天天打波利 traits his assistant listed). */
+      var CHIBI_PALETTE = exports('CHIBI_PALETTE', {
+        steel: [218, 226, 236],
+        darkSteel: [98, 106, 122],
+        red: [178, 56, 50],
+        cream: [242, 228, 198],
+        leather: [146, 96, 60],
+        gold: [240, 194, 82],
+        horn: [246, 236, 212],
+        skin: [248, 216, 188],
+        cloth: [96, 72, 84]
+      });
+
+      /** The gear tiers of the catalog (only tier 3 is built: Eric's horned knight). */
+      var GEAR_TIERS = exports('GEAR_TIERS', [{
+        tier: 1,
+        name: 'Recruit',
+        built: false
+      }, {
+        tier: 2,
+        name: 'Man-at-arms',
+        built: false
+      }, {
+        tier: 3,
+        name: 'Knight (horned helm, brigandine, pauldrons)',
+        built: true
+      }, {
+        tier: 4,
+        name: 'Knight-commander',
+        built: false
+      }, {
+        tier: 5,
+        name: 'Abyss',
+        built: false
+      }]);
+      var S = CHIBI_BODY;
+      /** A point along the left arm (A-pose): `along` metres from the shoulder down the arm. */
+      var arm = function arm(along) {
+        return [S.shoulder[0] + along * Math.SQRT1_2, S.shoulder[1] - along * Math.SQRT1_2, 0];
+      };
+      var ELBOW = S.upperArm,
+        WRIST = S.upperArm + S.foreArm;
+      var HIP_Y = S.hip[1],
+        KNEE_Y = HIP_Y - S.thigh,
+        ANKLE_Y = KNEE_Y - S.shin,
+        G = S.ground;
+      var LX = S.hip[0];
+      /** The helmet: its middle and half sizes (the head's measure is its height, 0.42 m: 1.45 to 1.87). */
+      var HELM = [0, 1.66, 0],
+        HELM_R = [0.25, 0.21, 0.24];
+
+      /**
+       * Tier 3, Eric's horned knight (his design: horned helmet, metal armour, shoulder plates, belt, knee caps, shoes, short
+       * sword), in chibi shapes: a big round helmet with his horns, a red brigandine with gold studs over a cream shirt, big
+       * rounded pauldrons, vambraces and mitten gauntlets, a thick belt with a buckle and a pouch, knee cops and greaves,
+       * chunky boots, and a broad short sword. Per slot, its pieces.
+       */
+      var TIER_HORNED_KNIGHT = exports('TIER_HORNED_KNIGHT', {
+        body: [{
+          name: 'face',
+          joint: 'head',
+          colour: 'skin',
+          shape: {
+            kind: 'ball',
+            at: [0, 1.6, 0.06],
+            r: [0.18, 0.15, 0.17]
+          }
+        }, {
+          name: 'neck',
+          joint: 'torso',
+          colour: 'skin',
+          shape: {
+            kind: 'tube',
+            from: [0, 1.4, 0],
+            to: [0, 1.52, 0],
+            r0: [0.08, 0.08],
+            r1: [0.075, 0.075],
+            seg: 6
+          }
+        }, {
+          name: 'shirt',
+          joint: 'torso',
+          colour: 'cream',
+          shape: {
+            kind: 'tube',
+            from: [0, 0.98, 0],
+            to: [0, 1.44, 0],
+            r0: [0.19, 0.15],
+            r1: [0.18, 0.15]
+          }
+        }, {
+          name: 'sleeve',
+          joint: 'upperarm_L',
+          colour: 'red',
+          mirror: true,
+          shape: {
+            kind: 'tube',
+            from: arm(-0.02),
+            to: arm(ELBOW - 0.03),
+            r0: [0.08, 0.08],
+            r1: [0.07, 0.07],
+            seg: 6
+          }
+        }, {
+          name: 'forearm',
+          joint: 'forearm_L',
+          colour: 'red',
+          mirror: true,
+          shape: {
+            kind: 'tube',
+            from: arm(ELBOW + 0.02),
+            to: arm(WRIST),
+            r0: [0.062, 0.062],
+            r1: [0.058, 0.058],
+            seg: 6
+          }
+        }, {
+          name: 'hand',
+          joint: 'hand_L',
+          colour: 'leather',
+          mirror: true,
+          shape: {
+            kind: 'ball',
+            at: arm(WRIST + 0.05),
+            r: [0.06, 0.06, 0.06],
+            seg: 6,
+            rings: 4
+          }
+        }, {
+          name: 'thigh',
+          joint: 'thigh_L',
+          colour: 'cloth',
+          mirror: true,
+          shape: {
+            kind: 'tube',
+            from: [LX, HIP_Y + 0.02, 0],
+            to: [LX, KNEE_Y, 0],
+            r0: [0.1, 0.1],
+            r1: [0.088, 0.088]
+          }
+        }, {
+          name: 'shin',
+          joint: 'shin_L',
+          colour: 'cloth',
+          mirror: true,
+          shape: {
+            kind: 'tube',
+            from: [LX, KNEE_Y, 0],
+            to: [LX, ANKLE_Y, 0],
+            r0: [0.08, 0.08],
+            r1: [0.072, 0.072],
+            seg: 6
+          }
+        }],
+        helmet: [{
+          name: 'dome',
+          joint: 'head',
+          colour: 'steel',
+          shape: {
+            kind: 'ball',
+            at: HELM,
+            r: HELM_R,
+            seg: 10,
+            rings: 7
+          }
+        }, {
+          name: 'brow band',
+          joint: 'head',
+          colour: 'gold',
+          shape: {
+            kind: 'tube',
+            from: [0, 1.55, 0],
+            to: [0, 1.6, 0],
+            r0: [0.235, 0.225],
+            r1: [0.243, 0.233],
+            seg: 10
+          }
+        }, {
+          name: 'crest',
+          joint: 'head',
+          colour: 'gold',
+          shape: {
+            kind: 'ball',
+            at: [0, 1.83, -0.01],
+            r: [0.035, 0.04, 0.2],
+            seg: 6,
+            rings: 5
+          }
+        }, {
+          name: 'visor',
+          joint: 'head',
+          colour: 'darkSteel',
+          shape: {
+            kind: 'tube',
+            from: [0, 1.63, 0.17],
+            to: [0, 1.63, 0.245],
+            r0: [0.19, 0.035],
+            r1: [0.16, 0.03],
+            seg: 4,
+            phase: Math.PI / 4
+          }
+        }, {
+          name: 'horn',
+          joint: 'head',
+          colour: 'horn',
+          mirror: true,
+          shape: {
+            kind: 'sweep',
+            path: [[0.18, 1.72, 0], [0.25, 1.74, 0], [0.3, 1.78, 0.01], [0.32, 1.83, 0.02], [0.315, 1.865, 0.02]],
+            r: [[0.045, 0.045], [0.038, 0.038], [0.027, 0.027], [0.014, 0.014], [0, 0]],
+            seg: 6
+          }
+        }, {
+          name: 'horn ring',
+          joint: 'head',
+          colour: 'gold',
+          mirror: true,
+          shape: {
+            kind: 'tube',
+            from: [0.19, 1.72, 0],
+            to: [0.225, 1.728, 0],
+            r0: [0.052, 0.052],
+            r1: [0.05, 0.05],
+            seg: 8
+          }
+        }],
+        chest: [{
+          name: 'brigandine',
+          joint: 'torso',
+          colour: 'red',
+          shape: {
+            kind: 'sweep',
+            path: [[0, 0.86, 0], [0, 0.95, 0], [0, 1.18, 0], [0, 1.36, 0], [0, 1.47, 0]],
+            r: [[0.26, 0.22], [0.245, 0.205], [0.24, 0.2], [0.245, 0.2], [0.16, 0.14]],
+            seg: 10
+          }
+        }, {
+          name: 'hem',
+          joint: 'torso',
+          colour: 'gold',
+          shape: {
+            kind: 'tube',
+            from: [0, 0.85, 0],
+            to: [0, 0.89, 0],
+            r0: [0.272, 0.232],
+            r1: [0.262, 0.222],
+            seg: 10
+          }
+        }, {
+          name: 'collar',
+          joint: 'torso',
+          colour: 'gold',
+          shape: {
+            kind: 'tube',
+            from: [0, 1.43, 0],
+            to: [0, 1.49, 0],
+            r0: [0.19, 0.165],
+            r1: [0.14, 0.12],
+            seg: 10
+          }
+        }, {
+          name: 'breastplate',
+          joint: 'torso',
+          colour: 'steel',
+          shape: {
+            kind: 'ball',
+            at: [0, 1.24, 0.1],
+            r: [0.18, 0.16, 0.12],
+            seg: 8,
+            rings: 5
+          }
+        }].concat([1.1, 1.22, 1.34].map(function (y) {
+          return {
+            name: 'stud',
+            joint: 'torso',
+            colour: 'gold',
+            mirror: true,
+            noOutline: true,
+            shape: {
+              kind: 'ball',
+              at: [0.1, y, -0.198],
+              r: [0.022, 0.022, 0.018],
+              seg: 4,
+              rings: 3
+            }
+          };
+        })),
+        shoulders: [{
+          name: 'pauldron',
+          joint: 'torso',
+          colour: 'steel',
+          mirror: true,
+          shape: {
+            kind: 'ball',
+            at: [0.25, 1.41, 0],
+            r: [0.115, 0.09, 0.126],
+            seg: 8,
+            rings: 5
+          }
+        }, {
+          name: 'pauldron lame',
+          joint: 'torso',
+          colour: 'steel',
+          mirror: true,
+          shape: {
+            kind: 'ball',
+            at: [0.26, 1.335, 0],
+            r: [0.104, 0.052, 0.114],
+            seg: 8,
+            rings: 4
+          }
+        }, {
+          name: 'pauldron rim',
+          joint: 'torso',
+          colour: 'gold',
+          mirror: true,
+          shape: {
+            kind: 'tube',
+            from: [0.254, 1.36, 0],
+            to: [0.257, 1.377, 0],
+            r0: [0.115, 0.124],
+            r1: [0.118, 0.127],
+            seg: 8
+          }
+        }],
+        arms: [{
+          name: 'elbow cop',
+          joint: 'forearm_L',
+          colour: 'steel',
+          mirror: true,
+          shape: {
+            kind: 'ball',
+            at: arm(ELBOW),
+            r: [0.09, 0.09, 0.09],
+            seg: 8,
+            rings: 5
+          }
+        }, {
+          name: 'vambrace',
+          joint: 'forearm_L',
+          colour: 'steel',
+          mirror: true,
+          shape: {
+            kind: 'tube',
+            from: arm(ELBOW + 0.05),
+            to: arm(WRIST - 0.01),
+            r0: [0.076, 0.076],
+            r1: [0.08, 0.08],
+            seg: 8
+          }
+        }, {
+          name: 'cuff',
+          joint: 'forearm_L',
+          colour: 'gold',
+          mirror: true,
+          shape: {
+            kind: 'tube',
+            from: arm(WRIST - 0.03),
+            to: arm(WRIST),
+            r0: [0.085, 0.085],
+            r1: [0.085, 0.085],
+            seg: 8
+          }
+        }, {
+          name: 'gauntlet',
+          joint: 'hand_L',
+          colour: 'steel',
+          mirror: true,
+          shape: {
+            kind: 'ball',
+            at: arm(WRIST + 0.05),
+            r: [0.08, 0.075, 0.075],
+            seg: 8,
+            rings: 5
+          }
+        }],
+        belt: [{
+          name: 'belt',
+          joint: 'torso',
+          colour: 'leather',
+          shape: {
+            kind: 'tube',
+            from: [0, 0.94, 0],
+            to: [0, 1.02, 0],
+            r0: [0.262, 0.222],
+            r1: [0.258, 0.218],
+            seg: 10
+          }
+        }, {
+          name: 'buckle',
+          joint: 'torso',
+          colour: 'gold',
+          shape: {
+            kind: 'tube',
+            from: [0, 0.98, 0.21],
+            to: [0, 0.98, 0.24],
+            r0: [0.06, 0.05],
+            r1: [0.055, 0.045],
+            seg: 4,
+            phase: Math.PI / 4
+          }
+        }, {
+          name: 'pouch',
+          joint: 'torso',
+          colour: 'leather',
+          shape: {
+            kind: 'tube',
+            from: [0.15, 0.9, -0.2],
+            to: [0.15, 1.01, -0.21],
+            r0: [0.07, 0.045],
+            r1: [0.065, 0.04],
+            seg: 4,
+            phase: Math.PI / 4
+          }
+        }],
+        legs: [{
+          name: 'knee cop',
+          joint: 'shin_L',
+          colour: 'steel',
+          mirror: true,
+          shape: {
+            kind: 'ball',
+            at: [LX, KNEE_Y, 0.03],
+            r: [0.088, 0.08, 0.078],
+            seg: 8,
+            rings: 5
+          }
+        }, {
+          name: 'greave',
+          joint: 'shin_L',
+          colour: 'steel',
+          mirror: true,
+          shape: {
+            kind: 'tube',
+            from: [LX, KNEE_Y - 0.05, 0],
+            to: [LX, ANKLE_Y + 0.05, 0],
+            r0: [0.086, 0.086],
+            r1: [0.08, 0.08],
+            seg: 8
+          }
+        }],
+        boots: [{
+          name: 'boot shaft',
+          joint: 'foot_L',
+          colour: 'leather',
+          mirror: true,
+          shape: {
+            kind: 'tube',
+            from: [LX, G + 0.04, 0],
+            to: [LX, ANKLE_Y + 0.07, 0],
+            r0: [0.098, 0.098],
+            r1: [0.095, 0.095],
+            seg: 8
+          }
+        }, {
+          name: 'boot cuff',
+          joint: 'foot_L',
+          colour: 'gold',
+          mirror: true,
+          shape: {
+            kind: 'tube',
+            from: [LX, ANKLE_Y + 0.05, 0],
+            to: [LX, ANKLE_Y + 0.085, 0],
+            r0: [0.104, 0.104],
+            r1: [0.104, 0.104],
+            seg: 8
+          }
+        }, {
+          name: 'boot toe',
+          joint: 'foot_L',
+          colour: 'leather',
+          mirror: true,
+          shape: {
+            kind: 'ball',
+            at: [LX, G + 0.06, 0.06],
+            r: [0.1, 0.06, 0.15],
+            seg: 8,
+            rings: 5
+          }
+        }],
+        weapon: [
+        // The sword: its grip's middle at the origin, the blade along +y, its edges along x (as knight-model-data.ts). The
+        // blade 0.12 m across (the classic's is about half that, and read thin on the screen: PLAYER-3D.md weak points).
+        {
+          name: 'blade',
+          joint: 'sword',
+          colour: 'steel',
+          shape: {
+            kind: 'sweep',
+            path: [[0, 0.1, 0], [0, 0.58, 0], [0, S.swordReach, 0]],
+            r: [[0.06, 0.016], [0.06, 0.016], [0, 0]],
+            seg: 4
+          }
+        }, {
+          name: 'crossguard',
+          joint: 'sword',
+          colour: 'gold',
+          shape: {
+            kind: 'tube',
+            from: [-0.13, 0.085, 0],
+            to: [0.13, 0.085, 0],
+            r0: [0.028, 0.028],
+            r1: [0.028, 0.028],
+            seg: 6
+          }
+        }, {
+          name: 'grip',
+          joint: 'sword',
+          colour: 'leather',
+          shape: {
+            kind: 'tube',
+            from: [0, -0.08, 0],
+            to: [0, 0.07, 0],
+            r0: [0.026, 0.026],
+            r1: [0.026, 0.026],
+            seg: 6
+          }
+        }, {
+          name: 'pommel',
+          joint: 'sword',
+          colour: 'gold',
+          shape: {
+            kind: 'ball',
+            at: [0, -0.11, 0],
+            r: [0.042, 0.042, 0.042],
+            seg: 6,
+            rings: 4
+          }
+        }]
+      });
+      cclegacy._RF.pop();
+    }
+  };
+});
+
 System.register("chunks:///_virtual/knight-model-data.ts", ['cc'], function (exports) {
   var cclegacy;
   return {
@@ -20260,7 +21360,7 @@ System.register("chunks:///_virtual/knight-model-data.ts", ['cc'], function (exp
 });
 
 System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './knight-model-data.ts'], function (exports) {
-  var cclegacy, FIGHT_FIGURE, FIGHT_FEEL, KNIGHT_PARTS;
+  var cclegacy, FIGHT_FIGURE, FIGHT_FEEL, KNIGHT_PARTS, SWORD_PART;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -20269,12 +21369,14 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
       FIGHT_FEEL = module.FIGHT_FEEL;
     }, function (module) {
       KNIGHT_PARTS = module.KNIGHT_PARTS;
+      SWORD_PART = module.SWORD_PART;
     }],
     execute: function () {
       exports({
         bladeOnScreen: bladeOnScreen,
         createKnightBlend: createKnightBlend,
         createKnightPose: createKnightPose,
+        fittedHand: fittedHand,
         knightCropShare: knightCropShare,
         knightPose: knightPose,
         partOffset: partOffset,
@@ -20478,6 +21580,28 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
       });
       var K = KNIGHT_3D;
       var PART_COUNT = exports('PART_COUNT', KNIGHT_PARTS.length);
+
+      /**
+       * A body the puppet can wear (build 55): its 14 parts (the classic knight's names and order, its own joints), its
+       * sword, its limbs. The poses are made for the classic knight; `fit` fits their targets to another body: each hand's
+       * target is taken from the classic shoulder, scaled by armScale and put at this body's shoulder (raised handLift
+       * metres), the feet and the pelvis move by the legs' length from this body's hips and ankles. The blade's
+       * direction, the turns of the torso and head and the camera are the same for every body.
+       */
+
+      /** Eric's horned knight as he made it (knight-model-data.ts), the poses' own body. */
+      var CLASSIC_RIG = exports('CLASSIC_RIG', {
+        name: 'classic',
+        parts: KNIGHT_PARTS,
+        sword: SWORD_PART,
+        pelvis: K.pelvis,
+        upperArm: K.upperArm,
+        foreArm: K.foreArm,
+        thigh: K.thigh,
+        shin: K.shin,
+        swordReach: K.swordReach,
+        fit: null
+      });
       var idx = function idx(name) {
         return KNIGHT_PARTS.findIndex(function (p) {
           return p.name === name;
@@ -20505,16 +21629,27 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
       var KNIGHT_PART_INDEX = exports('KNIGHT_PART_INDEX', P);
 
       /** A part's node position relative to its parent's joint (the pelvis for root parts), metres. */
-      function partOffset(i, out) {
-        var p = KNIGHT_PARTS[i].pivot,
-          q = PARENT[i] >= 0 ? KNIGHT_PARTS[PARENT[i]].pivot : K.pelvis;
+      function partOffset(i, out, rig) {
+        if (rig === void 0) {
+          rig = CLASSIC_RIG;
+        }
+        var parts = rig.parts,
+          p = parts[i].pivot,
+          q = PARENT[i] >= 0 ? parts[PARENT[i]].pivot : rig.pelvis;
         out[0] = p[0] - q[0];
         out[1] = p[1] - q[1];
         out[2] = p[2] - q[2];
         return out;
       }
-      function createKnightPose() {
+      function createKnightPose(rig) {
+        if (rig === void 0) {
+          rig = CLASSIC_RIG;
+        }
+        if (rig.parts.length !== PART_COUNT || rig.parts.some(function (p, i) {
+          return p.name !== KNIGHT_PARTS[i].name || p.parent !== KNIGHT_PARTS[i].parent;
+        })) throw new Error('knight rig: parts differ from the classic layout');
         return {
+          rig: rig,
           root: new Float64Array(7),
           local: new Float64Array(PART_COUNT * 4),
           world: new Float64Array(PART_COUNT * 4),
@@ -21061,8 +22196,10 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
         var lean = Math.max(-1, Math.min(1, slide / FIGHT_FEEL.dodge.travelPx));
         if (lean !== 0) {
           // Screen right is the knight's -x: leaning right rolls the top toward -x.
-          want.rootRoll += K.dodge.lean * lean;
-          want.roll -= K.dodge.lean * 0.4 * lean;
+          // Build 55: a body with a big head leans less (KnightRig.fit.leanScale), so the helmet stays off the status words.
+          var ln = K.dodge.lean * lean * (out.rig.fit ? out.rig.fit.leanScale : 1);
+          want.rootRoll += ln;
+          want.roll -= ln * 0.4;
           var step = K.dodge.stepM * Math.abs(lean);
           if (lean > 0) {
             want.footR[0] -= step;
@@ -21238,7 +22375,7 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
       /** World rotation and joint position of part i from its parent's (or the root's) and its local rotation. */
       function place(out, i) {
         var p = PARENT[i];
-        partOffset(i, off3);
+        partOffset(i, off3, out.rig);
         if (p < 0) {
           qMul(out.root, 3, out.local, i * 4, out.world, i * 4);
           qRot(out.root, 3, off3, vd);
@@ -21290,7 +22427,54 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
       }
       var edgeX = new Float64Array(3),
         bladeZ = new Float64Array(3);
+
+      /** Where the classic knight's shoulders, hips and ankles are (the poses' targets are made for them). */
+      var CLASSIC_AT = {
+        shR: KNIGHT_PARTS[P.upR].pivot,
+        shL: KNIGHT_PARTS[P.upL].pivot,
+        hipL: KNIGHT_PARTS[P.thighL].pivot,
+        ankleL: KNIGHT_PARTS[P.footL].pivot
+      };
+
+      /** Moves a hand's target from the classic shoulder `from` to the rig's `to`, scaled by k, raised by lift. */
+      function fitHand(h, from, to, k, lift) {
+        h[0] = to[0] + (h[0] - from[0]) * k;
+        h[1] = to[1] + (h[1] - from[1]) * k + lift;
+        h[2] = to[2] + (h[2] - from[2]) * k;
+      }
+
+      /** Fits the classic pose's targets to the rig's body (KnightRig.fit); nothing for the classic knight. */
+      function fitWant(rig) {
+        var f = rig.fit;
+        if (!f) return;
+        var C = CLASSIC_AT,
+          parts = rig.parts;
+        var arm = f.armScale,
+          leg = (rig.thigh + rig.shin) / (K.thigh + K.shin);
+        fitHand(want.hand, C.shR, parts[P.upR].pivot, arm, f.handLift);
+        fitHand(want.off, C.shL, parts[P.upL].pivot, arm, f.handLift);
+        // The feet: as far out from the hips as the classic stance, at this body's ankle height, steps shortened by the legs.
+        var hipX = parts[P.thighL].pivot[0] - C.hipL[0],
+          ankleY = parts[P.footL].pivot[1];
+        want.footL[0] += hipX;
+        want.footR[0] -= hipX;
+        want.footL[1] = ankleY + (want.footL[1] - C.ankleL[1]) * leg;
+        want.footL[2] *= leg;
+        want.footR[1] = ankleY + (want.footR[1] - C.ankleL[1]) * leg;
+        want.footR[2] *= leg;
+        // The pelvis sinks (stance, a hit, the fall) by the legs' share; its steps forward and back stay the classic's.
+        want.rootY = rig.pelvis[1] + (want.rootY - K.pelvis[1]) * leg;
+      }
+
+      /** A sword-hand target of the classic poses (model metres) as the rig reaches for it (tests, browser checks). */
+      function fittedHand(rig, h) {
+        var o = [h[0], h[1], h[2]];
+        if (rig.fit) fitHand(o, CLASSIC_AT.shR, rig.parts[P.upR].pivot, rig.fit.armScale, rig.fit.handLift);
+        return o;
+      }
       function solve(out) {
+        var rig = out.rig;
+        fitWant(rig);
         // The root: pelvis place and turn.
         out.root[0] = want.rootX;
         out.root[1] = want.rootY;
@@ -21301,14 +22485,14 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
         place(out, P.torso);
         qEuler(out.local, P.head * 4, want.headPitch - want.pitch * 0.5, want.headYaw - want.yaw * 0.6, -want.roll * 0.5);
         place(out, P.head);
-        reach(out, P.upR, P.foreR, K.upperArm, K.foreArm, want.hand, want.armPole, REST_ARM_R);
+        reach(out, P.upR, P.foreR, rig.upperArm, rig.foreArm, want.hand, want.armPole, REST_ARM_R);
         qSet(out.local, P.handR * 4, 0, 0, 0, 1);
         place(out, P.handR);
-        reach(out, P.upL, P.foreL, K.upperArm, K.foreArm, want.off, ARM_POLE_L, REST_ARM_L);
+        reach(out, P.upL, P.foreL, rig.upperArm, rig.foreArm, want.off, ARM_POLE_L, REST_ARM_L);
         qSet(out.local, P.handL * 4, 0, 0, 0, 1);
         place(out, P.handL);
-        reach(out, P.thighL, P.shinL, K.thigh, K.shin, want.footL, LEG_POLE_L, REST_LEG);
-        reach(out, P.thighR, P.shinR, K.thigh, K.shin, want.footR, LEG_POLE_R, REST_LEG);
+        reach(out, P.thighL, P.shinL, rig.thigh, rig.shin, want.footL, LEG_POLE_L, REST_LEG);
+        reach(out, P.thighR, P.shinR, rig.thigh, rig.shin, want.footR, LEG_POLE_R, REST_LEG);
         // Feet flat on the floor, pointing where the pelvis points (turned a little out).
         for (var k = 0; k < 2; k++) {
           var foot = k === 0 ? P.footL : P.footR,
@@ -21331,14 +22515,15 @@ System.register("chunks:///_virtual/knight-pose.ts", ['cc', './config.ts', './kn
         norm3(edgeX);
         set3(bladeZ, edgeX[1] * b[2] - edgeX[2] * b[1], edgeX[2] * b[0] - edgeX[0] * b[2], edgeX[0] * b[1] - edgeX[1] * b[0]);
         qFromBasis(edgeX, b, bladeZ, out.sword, 3);
-        out.tip[0] = out.sword[0] + b[0] * K.swordReach;
-        out.tip[1] = out.sword[1] + b[1] * K.swordReach;
-        out.tip[2] = out.sword[2] + b[2] * K.swordReach;
+        var sr = rig.swordReach;
+        out.tip[0] = out.sword[0] + b[0] * sr;
+        out.tip[1] = out.sword[1] + b[1] * sr;
+        out.tip[2] = out.sword[2] + b[2] * sr;
       }
 
       /** The rest (A-) pose: every part unturned, the pelvis at its place (tests: each joint is then its pivot). */
       function restPose(out) {
-        out.root.set(K.pelvis);
+        out.root.set(out.rig.pelvis);
         qSet(out.root, 3, 0, 0, 0, 1);
         for (var i = 0; i < PART_COUNT; i++) {
           qSet(out.local, i * 4, 0, 0, 0, 1);
@@ -22632,9 +23817,9 @@ System.register("chunks:///_virtual/lines-view.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './guide-arrow.ts', './hint-model.ts', './impact-hold.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-motion.ts', './monster-tell.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
+System.register("chunks:///_virtual/main", ['./boot.ts', './balance.ts', './bots.ts', './burst.ts', './character.ts', './climb2.ts', './combat2.ts', './curve.ts', './bots2.ts', './changes.ts', './character2.ts', './climb.ts', './combat.ts', './floors.ts', './gear2.ts', './guild.ts', './home2.ts', './monster-parts.ts', './monsters-abyss.ts', './monsters.ts', './rules-test.ts', './run2.ts', './skills.ts', './targets.ts', './text-en.ts', './text-zh.ts', './tuning.ts', './tutorial.ts', './floors2.ts', './gear.ts', './guild2.ts', './home-state.ts', './home.ts', './i18n.ts', './monster.ts', './names.ts', './rng.ts', './rules.ts', './run-state.ts', './run.ts', './save.ts', './town.ts', './training.ts', './types.ts', './flow.ts', './main.ts', './blacksmith-model.ts', './blacksmith-page.ts', './blacksmith-text.ts', './charsheet-model.ts', './charsheet-page.ts', './day.ts', './figure-look.ts', './gear-text.ts', './gear-view.ts', './hit.ts', './portrait.ts', './rarity-color.ts', './rules-text.ts', './ui-page.ts', './upright-cover.ts', './upright.ts', './whats-new-text.ts', './whats-new.ts', './create-model.ts', './create-page.ts', './arena-looks.ts', './chibi-knight.ts', './config.ts', './dodge-buttons-view.ts', './dodge-buttons.ts', './feel-model.ts', './feel-view.ts', './fight-page.ts', './fight-sounds-view.ts', './fight-sounds.ts', './frame.ts', './gestures.ts', './guide-arrow.ts', './hint-model.ts', './impact-hold.ts', './knight-gear.ts', './knight-model-data.ts', './knight-pose.ts', './limb-pose.ts', './lines-model.ts', './lines-view.ts', './monster-art.ts', './monster-body-view.ts', './monster-motion.ts', './monster-tell.ts', './monster-view.ts', './pause-menu.ts', './player-3d-view.ts', './player-look.ts', './player-pose.ts', './player-view.ts', './practice-list.ts', './rest-cue.ts', './scene-model.ts', './scene-projection.ts', './scene-view.ts', './gate-model.ts', './gate-page.ts', './gate-text.ts', './board-page.ts', './guild-model.ts', './guild-page.ts', './home-model.ts', './home-page.ts', './house-model.ts', './house-page.ts', './training-model.ts', './training-page.ts', './inventory-model.ts', './inventory-page.ts', './inventory-text.ts', './merchant-model.ts', './merchant-page.ts', './merchant-text.ts', './result-model.ts', './result-page.ts', './result-text.ts', './run-model.ts', './run-page.ts', './run-text.ts', './town-header.ts', './town-model.ts', './town-page.ts', './town-text.ts', './config2.ts', './tune-panel.ts', './tune-store.ts', './tune-values.ts', './tutorial-model.ts', './tutorial-page.ts', './audio-settings.ts', './audio.ts', './clipboard.ts', './lang.ts', './rules-setting.ts', './save-slot.ts', './storage.ts', './tutorial-seen.ts'], function () {
   return {
-    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    setters: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     execute: function () {}
   };
 });
@@ -31525,8 +32710,8 @@ System.register("chunks:///_virtual/pause-menu.ts", ['./rollupPluginModLoBabelHe
   };
 });
 
-System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './config.ts', './feel-model.ts', './impact-hold.ts', './gestures.ts', './combat.ts', './player-pose.ts', './player-look.ts', './scene-projection.ts', './player-view.ts', './knight-model-data.ts', './knight-pose.ts'], function (exports) {
-  var _createClass, cclegacy, MeshRenderer, utils, Node, Layers, UITransform, Sprite, Color, Graphics, Camera, RenderTexture, SpriteFrame, Material, guardCharged, FIGHT_LAYOUT, FIGHT_FIGURE, FIGHT_FEEL, FIGHT_FEEL_TEST, FIGHT_SCENE, approach, contactDelayMs, dirVector, PLAYER_TIMING, chainReadiness, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint, PlayerView, KNIGHT_PARTS, SWORD_PART, KNIGHT_PALETTE, KNIGHT_3D, partOffset, resetKnightBlend, knightPose, PART_COUNT, bladeOnScreen, pipRadius, knightCropShare, createKnightPose, createKnightBlend, KNIGHT_CAMERA_ROTATION;
+System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './combat2.ts', './config.ts', './feel-model.ts', './impact-hold.ts', './gestures.ts', './combat.ts', './player-pose.ts', './player-look.ts', './scene-projection.ts', './player-view.ts', './knight-model-data.ts', './knight-pose.ts', './chibi-knight.ts'], function (exports) {
+  var _createClass, cclegacy, MeshRenderer, utils, Node, Layers, UITransform, Sprite, Color, Graphics, Camera, RenderTexture, SpriteFrame, Material, guardCharged, FIGHT_LAYOUT, FIGHT_FIGURE, FIGHT_FEEL, FIGHT_FEEL_TEST, FIGHT_SCENE, approach, contactDelayMs, dirVector, PLAYER_TIMING, chainReadiness, playerLook, DEFAULT_LOOK, monsterDepth, playerDepth, travel, axisPoint, PlayerView, KNIGHT_PALETTE, CLASSIC_RIG, KNIGHT_3D, partOffset, createKnightPose, resetKnightBlend, knightPose, PART_COUNT, bladeOnScreen, pipRadius, knightCropShare, createKnightBlend, KNIGHT_CAMERA_ROTATION, CHIBI_RIG, knightFigureFor, OUTLINE_COLOUR, toonShade, CHIBI_PALETTE_LIST;
   return {
     setters: [function (module) {
       _createClass = module.createClass;
@@ -31573,21 +32758,26 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
     }, function (module) {
       PlayerView = module.PlayerView;
     }, function (module) {
-      KNIGHT_PARTS = module.KNIGHT_PARTS;
-      SWORD_PART = module.SWORD_PART;
       KNIGHT_PALETTE = module.KNIGHT_PALETTE;
     }, function (module) {
+      CLASSIC_RIG = module.CLASSIC_RIG;
       KNIGHT_3D = module.KNIGHT_3D;
       partOffset = module.partOffset;
+      createKnightPose = module.createKnightPose;
       resetKnightBlend = module.resetKnightBlend;
       knightPose = module.knightPose;
       PART_COUNT = module.PART_COUNT;
       bladeOnScreen = module.bladeOnScreen;
       pipRadius = module.pipRadius;
       knightCropShare = module.knightCropShare;
-      createKnightPose = module.createKnightPose;
       createKnightBlend = module.createKnightBlend;
       KNIGHT_CAMERA_ROTATION = module.KNIGHT_CAMERA_ROTATION;
+    }, function (module) {
+      CHIBI_RIG = module.CHIBI_RIG;
+      knightFigureFor = module.knightFigureFor;
+      OUTLINE_COLOUR = module.OUTLINE_COLOUR;
+      toonShade = module.toonShade;
+      CHIBI_PALETTE_LIST = module.CHIBI_PALETTE_LIST;
     }],
     execute: function () {
       exports({
@@ -31601,8 +32791,10 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
       /** Tip positions kept for the slash trail (screen, design px). */
       var TRAIL = 8;
 
-      /** The meshes and materials, made once and shared by every fight (and the render texture: one figure at a time). */
+      /** The materials and the render texture, made once and shared by every fight (one figure at a time); the meshes per
+       * style, made the first time that style is shown. */
       var shared = null;
+      var styleMeshes = {};
       var now = function now() {
         return typeof performance !== 'undefined' ? performance.now() : Date.now();
       };
@@ -31612,8 +32804,11 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
         return typeof MeshRenderer === 'function' && !!utils && !!utils.MeshUtils;
       }
 
-      /** One part's mesh: three corners per triangle (flat shading), each triangle's colour shaded by its facing. */
-      function partMesh(p) {
+      /**
+       * One part's mesh: three corners per triangle (flat shading), each triangle's colour shaded by its facing: the classic
+       * knight's smooth light, or (toon) the chibi's flat bands, its outline triangles unshaded brown.
+       */
+      function partMesh(p, toon) {
         var n = p.tri.length,
           pos = new Array(n * 3),
           col = new Array(n * 4),
@@ -31634,8 +32829,9 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
             ny = uz * vx - ux * vz,
             nz = ux * vy - uy * vx,
             nl = Math.hypot(nx, ny, nz) || 1;
-          var lit = KNIGHT_3D.shade.ambient + KNIGHT_3D.shade.diffuse * Math.max(0, (nx * l[0] + ny * l[1] + nz * l[2]) / (nl * ll));
-          var rgb = KNIGHT_PALETTE[p.col[t / 3]];
+          var ci = p.col[t / 3];
+          var lit = toon ? ci === OUTLINE_COLOUR ? 1 : toonShade(nx / nl, ny / nl, nz / nl) : KNIGHT_3D.shade.ambient + KNIGHT_3D.shade.diffuse * Math.max(0, (nx * l[0] + ny * l[1] + nz * l[2]) / (nl * ll));
+          var rgb = toon ? CHIBI_PALETTE_LIST[ci] : KNIGHT_PALETTE[ci];
           for (var k = 0; k < 3; k++) {
             var v = p.tri[t + k] * 3;
             pos[(t + k) * 3] = p.pos[v] / 1000;
@@ -31676,8 +32872,6 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
         var frame = new SpriteFrame();
         frame.texture = rt;
         shared = {
-          meshes: KNIGHT_PARTS.map(partMesh),
-          sword: partMesh(SWORD_PART),
           body: unlit(),
           blade: unlit(),
           rt: rt,
@@ -31685,8 +32879,30 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
         };
         return shared;
       }
+
+      /** A style's body and its meshes (made once per style). */
+      function rigOf(style) {
+        return style === 'chibi' ? CHIBI_RIG : CLASSIC_RIG;
+      }
+      function meshesOf(style) {
+        if (!styleMeshes[style]) {
+          var rig = rigOf(style),
+            toon = style === 'chibi';
+          styleMeshes[style] = {
+            meshes: rig.parts.map(function (p) {
+              return partMesh(p, toon);
+            }),
+            sword: partMesh(rig.sword, toon)
+          };
+        }
+        return styleMeshes[style];
+      }
       var Player3DView = exports('Player3DView', /*#__PURE__*/function () {
-        function Player3DView() {
+        /** @param style the chibi knight (build 55, the test version's default) or the classic model (builds 43-54). */
+        function Player3DView(style) {
+          if (style === void 0) {
+            style = 'chibi';
+          }
           /** The drawn figure, used instead when the build has no 3D module. */
           this.fallback = null;
           this.node = void 0;
@@ -31697,7 +32913,9 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           this.parts = [];
           this.swordNode = void 0;
           this.g = void 0;
-          this.pose = createKnightPose();
+          this.pose = void 0;
+          /** Where the figure was built (setStyle rebuilds it there, in the same place among the arena's children). */
+          this.parent = null;
           /** What the figure showed last, so a change of pose is blended in (knight-pose.ts blendWant). */
           this.blend = createKnightBlend();
           this.look = DEFAULT_LOOK;
@@ -31748,7 +32966,11 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
             updateMs: 0,
             triangles: 0
           };
+          this.style = style;
+          this.pose = createKnightPose(rigOf(style));
         }
+
+        /** Which body is shown ('chibi' or 'classic'). */
         var _proto = Player3DView.prototype;
         _proto.build = function build(parent) {
           if (has3D()) {
@@ -31766,7 +32988,10 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
         };
         _proto.build3D = function build3D(parent) {
           var _this = this;
-          var sh = makeShared();
+          var sh = makeShared(),
+            rig = rigOf(this.style),
+            ms = meshesOf(this.style);
+          this.parent = parent;
           this.node = new Node('player-3d');
           this.node.layer = Layers.Enum.UI_2D;
           this.node.addComponent(UITransform).setContentSize(FIGHT_LAYOUT.halfW * 2, FIGHT_LAYOUT.halfH * 2);
@@ -31821,18 +33046,18 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           this.rootNode.layer = KNIGHT_LAYER;
           stage.addChild(this.rootNode);
           var off = [0, 0, 0];
-          this.parts = KNIGHT_PARTS.map(function (p, i) {
+          this.parts = rig.parts.map(function (p, i) {
             var n = new Node(p.name);
             n.layer = KNIGHT_LAYER;
             var mr = n.addComponent(MeshRenderer);
-            mr.mesh = sh.meshes[i];
+            mr.mesh = ms.meshes[i];
             mr.setSharedMaterial(sh.body, 0);
-            partOffset(i, off);
+            partOffset(i, off, rig);
             n.setPosition(off[0], off[1], off[2]);
             return n;
           });
-          KNIGHT_PARTS.forEach(function (p, i) {
-            var pi = KNIGHT_PARTS.findIndex(function (q) {
+          rig.parts.forEach(function (p, i) {
+            var pi = rig.parts.findIndex(function (q) {
               return q.name === p.parent;
             });
             (pi >= 0 ? _this.parts[pi] : _this.rootNode).addChild(_this.parts[i]);
@@ -31840,12 +33065,31 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           this.swordNode = new Node('sword');
           this.swordNode.layer = KNIGHT_LAYER;
           var smr = this.swordNode.addComponent(MeshRenderer);
-          smr.mesh = sh.sword;
+          smr.mesh = ms.sword;
           smr.setSharedMaterial(sh.blade, 0);
           stage.addChild(this.swordNode);
-          this.stats.triangles = KNIGHT_PARTS.reduce(function (s, p) {
+          this.stats.triangles = rig.parts.reduce(function (s, p) {
             return s + p.col.length;
-          }, 0) + SWORD_PART.col.length;
+          }, 0) + rig.sword.col.length;
+        }
+
+        /**
+         * Build 55: shows the other body (Tune, Attack, "Knight"): the figure is made again in the same place among the
+         * arena's children, the fight's state untouched (drawing only). Nothing for the drawn fallback or the same style.
+         */;
+        _proto.setStyle = function setStyle(style) {
+          if (style === this.style) return;
+          this.style = style;
+          this.pose = createKnightPose(rigOf(style));
+          if (this.fallback || !this.parent || !this.node || !this.node.isValid) return;
+          var parent = this.parent,
+            at = this.node.getSiblingIndex();
+          this.node.destroy();
+          this.build3D(parent);
+          this.node.setSiblingIndex(at);
+          resetKnightBlend(this.blend);
+          this.cropStart = -1;
+          this.bladeKey = -1;
         }
 
         /** The saved character's look: the knight is always Eric's knight; only the weapon's rarity glow is taken. */;
@@ -32132,6 +33376,11 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
           if (this.node && this.node.isValid) this.node.destroy();
         };
         _createClass(Player3DView, [{
+          key: "knightStyle",
+          get: function get() {
+            return this.style;
+          }
+        }, {
           key: "offsetX",
           get: function get() {
             return this.fallback ? this.fallback.offsetX : this.dodgeX;
@@ -32145,9 +33394,14 @@ System.register("chunks:///_virtual/player-3d-view.ts", ['./rollupPluginModLoBab
         return Player3DView;
       }());
 
-      /** The fight page's player figure for a rules version: the knight for the test version, else the drawn back. */
-      function playerViewFor(testRules) {
-        return testRules ? new Player3DView() : new PlayerView();
+      /** The fight page's player figure for a rules version: the knight for the test version (the Tune switch's chibi or
+       * classic), else the drawn back (knightFigureFor in chibi-knight.ts). */
+      function playerViewFor(testRules, style) {
+        if (style === void 0) {
+          style = 'chibi';
+        }
+        var f = knightFigureFor(testRules, style);
+        return f === 'drawn' ? new PlayerView() : new Player3DView(f);
       }
       cclegacy._RF.pop();
     }
@@ -39432,6 +40686,9 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "tune.animsRow": "Monster animations (test version): {state}   (tap here: {action})",
         "tune.animsNew": "New",
         "tune.animsClassic": "Classic",
+        "tune.knightRow": "Knight (test version): {state}   (tap here: {action})",
+        "tune.knightChibi": "Chibi",
+        "tune.knightClassic": "Classic",
         "tune.rulesHeading": "Practice only",
         "tune.rulesNote": "Practice and the tutorial use these; Abyss fights keep the normal rules.",
         "tune.rulesLocked": "Greyed: this fight gives rewards, so it keeps the normal rules.",
@@ -40653,6 +41910,9 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "tune.animsRow": "怪物动作（测试版）：{state}（点这里：{action}）",
         "tune.animsNew": "新",
         "tune.animsClassic": "经典",
+        "tune.knightRow": "骑士（测试版）：{state}（点这里：{action}）",
+        "tune.knightChibi": "Q 版",
+        "tune.knightClassic": "经典",
         "tune.rulesHeading": "仅限练习",
         "tune.rulesNote": "练习和教程用这些数值；深渊战斗保持正常规则。",
         "tune.rulesLocked": "灰色：这场战斗有奖励，所以保持正常规则。",
@@ -42967,7 +44227,7 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
 });
 
 System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './clipboard.ts', './audio.ts', './audio-settings.ts', './config2.ts', './tune-store.ts', './tune-values.ts', './config.ts', './i18n.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_TAB_ORDER, TUNE_SLIDERS, TUNE_TEXT, perfectGuardSetting, tuneValues, resetTuneValues, setTuneValue, setPerfectGuardSetting, setGuideLinesSetting, guideLinesSetting, setMonsterAnimsSetting, monsterAnimsSetting, setImpactStrengthSetting, setThirdStrikeSetting, impactStrengthSetting, thirdStrikeSetting, tunePages, defaultTuneValues, tuneTabAt, tuneRowAt, impactStepAt, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, coreNoteSentence, cappedLines, impactStepX, tuneTabX, FIGHT_FEEL_TEST, t, language;
+  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_TAB_ORDER, TUNE_SLIDERS, TUNE_TEXT, perfectGuardSetting, tuneValues, resetTuneValues, setTuneValue, setPerfectGuardSetting, setGuideLinesSetting, guideLinesSetting, setMonsterAnimsSetting, monsterAnimsSetting, setKnightStyleSetting, knightStyleSetting, setImpactStrengthSetting, setThirdStrikeSetting, impactStrengthSetting, thirdStrikeSetting, tunePages, defaultTuneValues, tuneTabAt, tuneRowAt, impactStepAt, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, coreNoteSentence, cappedLines, impactStepX, tuneTabX, FIGHT_FEEL_TEST, t, language;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -43007,6 +44267,8 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       guideLinesSetting = module.guideLinesSetting;
       setMonsterAnimsSetting = module.setMonsterAnimsSetting;
       monsterAnimsSetting = module.monsterAnimsSetting;
+      setKnightStyleSetting = module.setKnightStyleSetting;
+      knightStyleSetting = module.knightStyleSetting;
       setImpactStrengthSetting = module.setImpactStrengthSetting;
       setThirdStrikeSetting = module.setThirdStrikeSetting;
       impactStrengthSetting = module.impactStrengthSetting;
@@ -43058,6 +44320,12 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       }).rows.find(function (r) {
         return r.kind === 'impact';
       });
+      /** Build 55: the "Knight" switch's name line (Attack page, test-version fights only). */
+      var KNIGHT_Y = LAYOUT_TEST.pages.find(function (p) {
+        return p.tab === 'attack';
+      }).rows.find(function (r) {
+        return r.kind === 'knight';
+      }).y;
       /** Name-line y of every slider (by TUNE_SLIDERS index; each is on one page), of the volume row (at SOUND_ROW) and
        * of the sound switch. */
       var ROW_Y = [];
@@ -43119,6 +44387,8 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           this.linesRowLabel = void 0;
           /** Build 54: the "Monster animations" switch (Monster page, test-version fights only). */
           this.animsRowLabel = void 0;
+          /** Build 55: the "Knight" switch (Attack page, test-version fights only). */
+          this.knightRowLabel = void 0;
           /** Build 51: the "Impact strength" row (Comfort page, test-version fights only): its name and its five steps. */
           this.impactRowLabel = void 0;
           this.impactStepLabels = [];
@@ -43158,6 +44428,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           this.guardRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, GUARD_Y - TUNE_LAYOUT.hitDy, C_TEXT);
           this.linesRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, LINES_Y - TUNE_LAYOUT.hitDy, C_TEXT);
           this.animsRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, ANIMS_Y - TUNE_LAYOUT.hitDy, C_TEXT);
+          this.knightRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, KNIGHT_Y - TUNE_LAYOUT.hitDy, C_TEXT);
           this.impactRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, IMPACT_ROW.y, C_TEXT);
           FIGHT_FEEL_TEST.impact.steps.forEach(function (step, i) {
             return _this.impactStepLabels.push(makeLabel(_this.panel, t('tune.unit.x', {
@@ -43301,6 +44572,14 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             };
             return;
           }
+          if (row && row.kind === 'knight') {
+            this.fingers[id] = {
+              slider: -1,
+              button: null,
+              knightSwitch: this.test
+            };
+            return;
+          }
           var slider = !row ? -1 : row.kind === 'slider' ? row.index : SOUND_ROW;
           this.fingers[id] = {
             slider: slider,
@@ -43353,6 +44632,10 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             this.toggleAnims();
             return;
           }
+          if (f && f.knightSwitch && this.knightSwitchAt(x, y)) {
+            this.toggleKnight();
+            return;
+          }
           if (f && f.impactStep !== undefined && this.impactStepUnder(x, y) === f.impactStep) {
             this.setImpact(f.impactStep);
             return;
@@ -43403,6 +44686,14 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
          * restarts: it is drawing only). Also the debug handle's way in (karayaFightPage.tune.toggleAnims()). */;
         _proto.toggleAnims = function toggleAnims() {
           setMonsterAnimsSetting(monsterAnimsSetting() === 'new' ? 'classic' : 'new');
+          playSound('tap');
+          if (this.isOpen) this.redraw();
+        }
+
+        /** The "Knight" switch (build 55): Chibi / Classic, saved; the fight shows it from Close on (nothing restarts: it is
+         * drawing only). Also the debug handle's way in (karayaFightPage.tune.toggleKnight()). */;
+        _proto.toggleKnight = function toggleKnight() {
+          setKnightStyleSetting(knightStyleSetting() === 'chibi' ? 'classic' : 'chibi');
           playSound('tap');
           if (this.isOpen) this.redraw();
         };
@@ -43486,6 +44777,13 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           if (this.tab !== 'monster' || !this.test) return false;
           var r = tuneRowAt(MONSTER_PAGE, x, y);
           return !!r && r.kind === 'anims';
+        }
+
+        /** The "Knight" switch row (Attack page, test-version fights only). */;
+        _proto.knightSwitchAt = function knightSwitchAt(x, y) {
+          if (this.tab !== 'attack' || !this.test) return false;
+          var r = tuneRowAt(this.page(), x, y);
+          return !!r && r.kind === 'knight';
         };
         _proto.bottomAt = function bottomAt(x, y) {
           for (var i = 0; i < BOTTOM.length; i++) {
@@ -43601,6 +44899,9 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           var animsShown = this.tab === 'monster' && this.test;
           this.animsRowLabel.node.active = animsShown;
           if (animsShown) this.drawAnimsRow(g);
+          var knightShown = this.tab === 'attack' && this.test;
+          this.knightRowLabel.node.active = knightShown;
+          if (knightShown) this.drawKnightRow(g);
           var heading = this.page().heading;
           this.headingLabel.node.active = heading;
           this.headingNote.node.active = heading;
@@ -43761,6 +45062,24 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           g.roundRect(-TUNE_LAYOUT.trackHalfW, sy - TUNE_LAYOUT.trackHitH / 2 + 6, 2 * TUNE_LAYOUT.trackHalfW, TUNE_LAYOUT.trackHitH - 12, 14);
           g.fill();
           g.stroke();
+        }
+
+        /** The "Knight" switch (build 55), drawn as a button like the monster animations: "Knight (test version): Chibi
+         * (tap here: Classic)"; its rim gold while Chibi is on. */;
+        _proto.drawKnightRow = function drawKnightRow(g) {
+          var on = knightStyleSetting() === 'chibi';
+          this.knightRowLabel.string = t('tune.knightRow', {
+            state: t(on ? 'tune.knightChibi' : 'tune.knightClassic'),
+            action: t(on ? 'tune.knightClassic' : 'tune.knightChibi')
+          });
+          this.knightRowLabel.color = C_TEXT;
+          var sy = KNIGHT_Y - TUNE_LAYOUT.hitDy;
+          g.fillColor = rgba(40, 40, 54);
+          g.strokeColor = on ? rgba(255, 222, 95) : rgba(110, 110, 130);
+          g.lineWidth = on ? 3 : 2;
+          g.roundRect(-TUNE_LAYOUT.trackHalfW, sy - TUNE_LAYOUT.trackHitH / 2 + 6, 2 * TUNE_LAYOUT.trackHalfW, TUNE_LAYOUT.trackHitH - 12, 14);
+          g.fill();
+          g.stroke();
         };
         _proto.addNode = function addNode(parent, name) {
           var n = new Node(name);
@@ -43783,7 +45102,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
 });
 
 System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tune-values.ts'], function (exports) {
-  var cclegacy, storage, loadTuneValues, snapToSlider, sliderDef, saveTuneValues, defaultTuneValues, loadPerfectGuard, savePerfectGuard, loadGuideLines, saveGuideLines, loadImpactStrength, saveImpactStrength, loadThirdStrike, saveThirdStrike, loadMonsterAnims, saveMonsterAnims;
+  var cclegacy, storage, loadTuneValues, snapToSlider, sliderDef, saveTuneValues, defaultTuneValues, loadPerfectGuard, savePerfectGuard, loadGuideLines, saveGuideLines, loadImpactStrength, saveImpactStrength, loadThirdStrike, saveThirdStrike, loadMonsterAnims, saveMonsterAnims, loadKnightStyle, saveKnightStyle;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -43805,16 +45124,20 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
       saveThirdStrike = module.saveThirdStrike;
       loadMonsterAnims = module.loadMonsterAnims;
       saveMonsterAnims = module.saveMonsterAnims;
+      loadKnightStyle = module.loadKnightStyle;
+      saveKnightStyle = module.saveKnightStyle;
     }],
     execute: function () {
       exports({
         guideLinesSetting: guideLinesSetting,
         impactStrengthSetting: impactStrengthSetting,
+        knightStyleSetting: knightStyleSetting,
         monsterAnimsSetting: monsterAnimsSetting,
         perfectGuardSetting: perfectGuardSetting,
         resetTuneValues: resetTuneValues,
         setGuideLinesSetting: setGuideLinesSetting,
         setImpactStrengthSetting: setImpactStrengthSetting,
+        setKnightStyleSetting: setKnightStyleSetting,
         setMonsterAnimsSetting: setMonsterAnimsSetting,
         setPerfectGuardSetting: setPerfectGuardSetting,
         setThirdStrikeSetting: setThirdStrikeSetting,
@@ -43901,6 +45224,18 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
         anims = style;
         saveMonsterAnims(storage, style);
       }
+      var knight = null;
+
+      /** The "Knight" switch (build 55): Chibi unless set to Classic; only test-version fights read it. */
+      function knightStyleSetting() {
+        if (knight === null) knight = loadKnightStyle(storage);
+        return knight;
+      }
+      function setKnightStyleSetting(style) {
+        if (knightStyleSetting() === style) return;
+        knight = style;
+        saveKnightStyle(storage, style);
+      }
       cclegacy._RF.pop();
     }
   };
@@ -43947,12 +45282,14 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         impactStepX: impactStepX,
         loadGuideLines: loadGuideLines,
         loadImpactStrength: loadImpactStrength,
+        loadKnightStyle: loadKnightStyle,
         loadMonsterAnims: loadMonsterAnims,
         loadPerfectGuard: loadPerfectGuard,
         loadThirdStrike: loadThirdStrike,
         loadTuneValues: loadTuneValues,
         saveGuideLines: saveGuideLines,
         saveImpactStrength: saveImpactStrength,
+        saveKnightStyle: saveKnightStyle,
         saveMonsterAnims: saveMonsterAnims,
         savePerfectGuard: savePerfectGuard,
         saveThirdStrike: saveThirdStrike,
@@ -44149,6 +45486,12 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
             kind: 'third',
             y: y
           });
+          // Build 55: over a test-version fight the "Knight" switch (chibi / classic) under it: eight rows, as many as the
+          // test version's Controls page, so the change list does not move; v0.3's panel is laid out as before.
+          if (tab === 'attack' && test) rows.push({
+            kind: 'knight',
+            y: y - T.rowGap
+          });
           // Build 51: the "Guide lines" switch (test version) ends the Monster page; it does not grow the longest page.
           if (tab === 'monster') rows.push({
             kind: 'lines',
@@ -44200,7 +45543,7 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         var T = TUNE_LAYOUT;
         for (var _iterator2 = _createForOfIteratorHelperLoose(page.rows), _step2; !(_step2 = _iterator2()).done;) {
           var r = _step2.value;
-          var toggle = r.kind === 'sound' || r.kind === 'guard' || r.kind === 'lines' || r.kind === 'anims' || r.kind === 'impact' || r.kind === 'third';
+          var toggle = r.kind === 'sound' || r.kind === 'guard' || r.kind === 'lines' || r.kind === 'anims' || r.kind === 'impact' || r.kind === 'third' || r.kind === 'knight';
           var half = toggle ? TUNE_SOUND_ROW.toggleHitHalfH : T.trackHitH / 2;
           var halfW = toggle ? T.trackHalfW : T.trackHalfW + T.trackHitH / 2;
           if (Math.abs(y - (r.y - T.hitDy)) <= half && Math.abs(x) <= halfW) return r;
@@ -44326,6 +45669,22 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
       /** New (the default) = the entry is removed; Classic = 'classic'. */
       function saveMonsterAnims(storage, style) {
         if (style === 'new') storage.remove(MONSTER_ANIMS_KEY);else storage.set(MONSTER_ANIMS_KEY, 'classic');
+      }
+
+      /**
+       * The "Knight" switch (build 55; pages/fight/chibi-knight.ts, Eric R-20261209-1717 and R-20261209-1758): Chibi (the
+       * toon-shaded chibi knight) or Classic (Eric's low-poly knight as in builds 43-54), read by test-version fights only
+       * (v0.3 always draws its drawn back). Saved apart like the monster animations; 'classic' = Classic, anything else (or
+       * nothing saved) = Chibi, the test version's default.
+       */
+      var KNIGHT_STYLE_KEY = exports('KNIGHT_STYLE_KEY', 'karaya.knightStyle.v1');
+      function loadKnightStyle(storage) {
+        return storage.get(KNIGHT_STYLE_KEY) === 'classic' ? 'classic' : 'chibi';
+      }
+
+      /** Chibi (the default) = the entry is removed; Classic = 'classic'. */
+      function saveKnightStyle(storage, style) {
+        if (style === 'chibi') storage.remove(KNIGHT_STYLE_KEY);else storage.set(KNIGHT_STYLE_KEY, 'classic');
       }
 
       /**
