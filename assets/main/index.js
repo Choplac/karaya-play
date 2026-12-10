@@ -4156,6 +4156,13 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- The heavy third strike toned down (Eric, R-20261209-1718) ----
+      {
+        build: 53,
+        date: '2026-12-09 17:50',
+        text: 'Test version: the heavy third strike hits a little softer: shorter freeze, smaller shake, shorter knock-back, the monster attacks again 0.25 s later (boss 0.1 s). Still x1.5 damage. Tune, Attack: Third strike impact.',
+        zh: '测试版：第三刀的冲击稍微轻了一点：停顿更短、震屏更小、怪物被打退得更近，下一次攻击推后 0.25 秒（首领 0.1 秒）。伤害仍是 1.5 倍。“调节”的“攻击”页可调“第三刀冲击”。'
+      },
       // ---- Subtle arrow instead of the 8-line star (Jonathan's play test, helper of 2026-12-09) ----
       {
         build: 52,
@@ -8904,6 +8911,20 @@ System.register("chunks:///_virtual/config.ts", ['cc', './monsters.ts', './scene
           yieldBeforeStrikeMs: 150
         },
         /**
+         * The heavy third strike's extra (build 53; Eric, 2026-12-09, R-20261209-1718: "Now the impact is too strong ... lower
+         * the impact alittle bit"; keep it clearly heavier than strikes 1 and 2). The share of the extra over a light strike
+         * (hitStop.heavy - light, shake.heavy - light, recoil.heavy px and awayM - light) that the heavy strike keeps in its
+         * hit pause, its shake (px and ms) and its knock-back distance (px and metres); 1 = builds 44 to 52, 0 = as strikes 1
+         * and 2. Its swing, flash, ring, trail, sparks, debris, zoom, tint, number, sounds and damage are untouched. Applied
+         * before the Impact strength, which multiplies the result as it does every hit. A boss's heavy strike: the share of
+         * its own (third-sized) extra. The Tune panel's "Third strike impact" (Attack page, test-version fights only) picks
+         * one of `steps`; default 0.5 = the request's "30-40 % less" at every strength (agent's choice, guesses.md 309).
+         */
+        thirdStrike: {
+          steps: [0, 0.25, 0.5, 0.75, 1],
+          defaultStep: 0.5
+        },
+        /**
          * How a body takes your hit (analysis 6.1; never the core's stagger): heavy bodies move less and stop longer,
          * floaters fly further, soft ones squash more. A boss's knock-back is bossRecoil of it (with its body's factor).
          */
@@ -9989,7 +10010,7 @@ System.register("chunks:///_virtual/dodge-buttons.ts", ['cc', './combat.ts', './
 });
 
 System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './config.ts', './gestures.ts', './player-pose.ts', './impact-hold.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _createClass, cclegacy, FIGHT_LAYOUT, FIGHT_FEEL_TEST, FIGHT_SCENE, FIGHT_FEEL, dirVector, guardPoint, bodyReaction, zoomPunch, testMomentStopMs, scaledShake, killSlowMs, hurtPush, testHitOf, strikePush, testHitStopMs, pushShake, heavyRecoil, DEFAULT_IMPACT;
+  var _createForOfIteratorHelperLoose, _createClass, cclegacy, FIGHT_LAYOUT, FIGHT_FEEL_TEST, FIGHT_SCENE, FIGHT_FEEL, dirVector, guardPoint, bodyReaction, zoomPunch, testMomentStopMs, scaledShake, killSlowMs, hurtPush, testHitOf, strikePush, testHitStopMs, heavyExtra, pushShake, heavyRecoil, DEFAULT_IMPACT;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -10015,6 +10036,7 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
       testHitOf = module.testHitOf;
       strikePush = module.strikePush;
       testHitStopMs = module.testHitStopMs;
+      heavyExtra = module.heavyExtra;
       pushShake = module.pushShake;
       heavyRecoil = module.heavyRecoil;
       DEFAULT_IMPACT = module.DEFAULT_IMPACT;
@@ -10501,21 +10523,26 @@ System.register("chunks:///_virtual/feel-model.ts", ['./rollupPluginModLoBabelHe
                 var B = this.body,
                   R = T.recoil,
                   M = FF.monster;
-                // A boss's heavy strike gets build 48's share of the extra over a light one.
+                // A boss's heavy strike gets build 48's share of the extra over a light one. Build 53: its pause, shake and
+                // knock-back distance get the Third strike impact's share of that (heavyExtra); the rest of its look does not.
                 var k = hit === 'heavy' && e.heavy === 'boss' ? FF.heavy.bossShare : 1;
-                var mix = function mix(a, b) {
-                  return a + (b - a) * k;
+                var kx = heavyExtra(e, hit, S);
+                var mix = function mix(a, b, share) {
+                  if (share === void 0) {
+                    share = k;
+                  }
+                  return a + (b - a) * share;
                 };
                 var heavyKind = hit === 'heavy' || hit === 'perfectCounter';
                 var r = hit === 'heavy' ? {
-                  px: mix(R.light.px, R.heavy.px),
+                  px: mix(R.light.px, R.heavy.px, kx),
                   ms: mix(R.light.ms, R.heavy.ms),
                   squash: mix(R.light.squash, R.heavy.squash),
-                  awayM: mix(R.light.awayM, R.heavy.awayM)
+                  awayM: mix(R.light.awayM, R.heavy.awayM, kx)
                 } : R[hit];
                 var sh = hit === 'heavy' ? {
-                  px: mix(T.shake.light.px, T.shake.heavy.px),
-                  ms: mix(T.shake.light.ms, T.shake.heavy.ms)
+                  px: mix(T.shake.light.px, T.shake.heavy.px, kx),
+                  ms: mix(T.shake.light.ms, T.shake.heavy.ms, kx)
                 } : T.shake[hit];
                 this.addShake(scaledShake(sh, S), nowMs, vec);
                 var m = S.motion;
@@ -11300,7 +11327,7 @@ System.register("chunks:///_virtual/feel-view.ts", ['./rollupPluginModLoBabelHel
 });
 
 System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './rules.ts', './rules-text.ts', './boot.ts', './combat2.ts', './combat.ts', './monsters.ts', './config.ts', './feel-model.ts', './feel-view.ts', './frame.ts', './fight-sounds-view.ts', './fight-sounds.ts', './impact-hold.ts', './gestures.ts', './lines-view.ts', './tune-store.ts', './guide-arrow.ts', './monster-view.ts', './player-view.ts', './player-3d-view.ts', './player-pose.ts', './scene-model.ts', './scene-view.ts', './upright-cover.ts', './pause-menu.ts', './rest-cue.ts', './tune-panel.ts', './whats-new.ts', './dodge-buttons.ts', './dodge-buttons-view.ts', './tune-values.ts', './hit.ts', './hint-model.ts', './practice-list.ts', './i18n.ts', './names.ts'], function (exports) {
-  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, impactScale, planImpacts, freezeYields, breaksFreeze, testNumberStyle, testHitOf, numberPopScale, ImpactQueue, Gestures, dirVector, LinesView, setTuneValue, tuneValues, guideLinesSetting, perfectGuardSetting, impactStrengthSetting, guideLinesFor, MonsterView, PlayerView, playerViewFor, Player3DView, guardPoint, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, fightHintText, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
+  var _extends, _createForOfIteratorHelperLoose, _createClass, cclegacy, Color, Node, Layers, UITransform, Label, input, Input, Graphics, isTestRules, rulesOf, fightStampRules, fightHeaderText, makeLabel, createFight, chainOpen, COMBAT, MONSTERS, FIGHT_LAYOUT, FIGHT_SPEED, FIGHT_INPUT, FIGHT_FEEL, FIGHT_SCENE, FIGHT_MONSTERS, FIGHT_PICKER, strikeTier, FightFeel, FeelView, speedButtonDrawRect, skillRowText, runFightFrame, speedButtonAt, fightNameFit, COMBO_ARROW, playCues, playFightEvent, testFightSounds, darkTellOf, darkTellNow, impactScale, planImpacts, freezeYields, breaksFreeze, testNumberStyle, testHitOf, numberPopScale, ImpactQueue, Gestures, dirVector, LinesView, setTuneValue, tuneValues, guideLinesSetting, perfectGuardSetting, thirdStrikeSetting, impactStrengthSetting, guideLinesFor, MonsterView, PlayerView, playerViewFor, Player3DView, guardPoint, playerHitPoint, cameraNow, SceneView, uprightShown, PauseMenu, restWordsShown, restWordsEnd, restCueShown, restCueShape, REST_CUE, TunePanel, WhatsNew, fightDodgeFrame, DodgeButtonsView, coreChanged, fightTuning, inside, textWidthUnits, wrapText, FIGHT_HINT, fightHintText, hintAlpha, practiceGroups, practiceGroupOf, practiceMostButtons, t, stageName, skillName, monsterName, monsterDescription;
   return {
     setters: [function (module) {
       _extends = module.extends;
@@ -11377,6 +11404,7 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
       tuneValues = module.tuneValues;
       guideLinesSetting = module.guideLinesSetting;
       perfectGuardSetting = module.perfectGuardSetting;
+      thirdStrikeSetting = module.thirdStrikeSetting;
       impactStrengthSetting = module.impactStrengthSetting;
     }, function (module) {
       guideLinesFor = module.guideLinesFor;
@@ -11914,8 +11942,9 @@ System.register("chunks:///_virtual/fight-page.ts", ['./rollupPluginModLoBabelHe
           var tv = tuneValues();
           this.feel.shakeStrength = tv.screenShake;
           this.feel.pauseStrength = tv.hitPause;
-          // Test version (build 51): the Tune panel's Impact strength scales the whole hit feel.
-          if (this.test) this.feel.impact = impactScale(impactStrengthSetting());
+          // Test version (build 51): the Tune panel's Impact strength scales the whole hit feel; build 53: its Third strike
+          // impact sets how much of the heavy third strike's extra pause, shake and knock-back is kept.
+          if (this.test) this.feel.impact = impactScale(impactStrengthSetting(), thirdStrikeSetting());
           this.frameStrikes = 0;
           if (!this.fight.winner && !this.picking && !this.tune.isOpen && !this.news.isOpen && !this.pause.isOpen && !sideways) {
             var _events = runFightFrame(this.fight, this.gestures, this.pending, this.log, this.clockMs, dt * 1000, tv.gameSpeed * this.feel.timeScale(this.clockMs), FIGHT_LAYOUT.maxFrameMs);
@@ -13669,8 +13698,8 @@ System.register("chunks:///_virtual/floors2.ts", ['./rollupPluginModLoBabelHelpe
   };
 });
 
-System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', './floors2.ts', './rules.ts', './guild2.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './day.ts', './board-page.ts', './guild-page.ts', './house-page.ts', './training-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './run-model.ts', './town-page.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
-  var cclegacy, showPage, t, zoneOf, rulesSetting, setRulesInPlay, rulesOf, noteRunEnd, startRun, duelInProgress, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, startDuel, winDuel, loseDuel, duelHpToSave, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, localDay, BoardPage, GuildPage, HousePage, TrainingPage, HomePage, InventoryPage, MerchantPage, saveFailedText, ResultPage, RunPage, duelFightTexts, TownPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
+System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', './floors2.ts', './rules-setting.ts', './rules.ts', './guild2.ts', './run.ts', './blacksmith-page.ts', './charsheet-page.ts', './create-page.ts', './fight-page.ts', './config.ts', './gate-page.ts', './day.ts', './board-page.ts', './guild-page.ts', './house-page.ts', './training-page.ts', './home-page.ts', './inventory-page.ts', './merchant-page.ts', './result-model.ts', './result-page.ts', './run-page.ts', './run-model.ts', './town-page.ts', './tutorial-page.ts', './tutorial-model.ts', './save-slot.ts', './tutorial-seen.ts'], function (exports) {
+  var cclegacy, showPage, t, zoneOf, chooseRules, rulesSetting, setRulesInPlay, rulesOf, noteRunEnd, startRun, duelInProgress, leaveRun, giveUpRun, drinkPotion, nextDuel, duelFightOptions, startDuel, winDuel, loseDuel, duelHpToSave, BlacksmithPage, CharSheetPage, CreatePage, FightPage, FIGHT_MONSTERS, GatePage, localDay, BoardPage, GuildPage, HousePage, TrainingPage, HomePage, InventoryPage, MerchantPage, saveFailedText, ResultPage, RunPage, duelFightTexts, TownPage, TutorialPage, firstSkillToLearn, loadCharacter, saveCharacter, tutorialSeen, markTutorialSeen;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -13680,6 +13709,8 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
       t = module.t;
     }, function (module) {
       zoneOf = module.zoneOf;
+    }, function (module) {
+      chooseRules = module.chooseRules;
     }, function (module) {
       rulesSetting = module.rulesSetting;
       setRulesInPlay = module.setRulesInPlay;
@@ -14166,6 +14197,10 @@ System.register("chunks:///_virtual/flow.ts", ['cc', './boot.ts', './i18n.ts', '
 
       // Debug handle for the browser build (checks drive the loop from the console). Never read by game code.
       globalThis.karaya = flow;
+      // Debug handle for the simulator check (tools/wx-run.sh): pick the rules version as the title-screen switch does.
+      globalThis.karayaRules = function (v) {
+        return chooseRules(v);
+      };
       cclegacy._RF.pop();
     }
   };
@@ -19200,6 +19235,7 @@ System.register("chunks:///_virtual/impact-hold.ts", ['./rollupPluginModLoBabelH
         breaksFreeze: breaksFreeze,
         contactDelayMs: contactDelayMs,
         freezeYields: freezeYields,
+        heavyExtra: heavyExtra,
         heavyRecoil: heavyRecoil,
         heavyShare: heavyShare,
         hurtPush: hurtPush,
@@ -19215,6 +19251,7 @@ System.register("chunks:///_virtual/impact-hold.ts", ['./rollupPluginModLoBabelH
         testHitStopMs: testHitStopMs,
         testMomentStopMs: testMomentStopMs,
         testNumberStyle: testNumberStyle,
+        thirdShare: thirdShare,
         zoomPunch: zoomPunch
       });
       cclegacy._RF.push({}, "989d1cg5tdI/aeH/9AAFSkx", "impact-hold", undefined); // The test version's held impact and its feel numbers, without the engine (tested by
@@ -19331,10 +19368,15 @@ System.register("chunks:///_virtual/impact-hold.ts", ['./rollupPluginModLoBabelH
 
       /**
        * The Tune panel's "Impact strength" (build 51, test version): a step of FIGHT_FEEL_TEST.impact.steps and what it
-       * multiplies (pause, motion, count, flash, sound). An unknown value is read as the default step.
+       * multiplies (pause, motion, count, flash, sound); and (build 53) its "Third strike impact": `third`, the share of the
+       * heavy third strike's extra over a light strike kept in its pause, shake and knock-back distance
+       * (FIGHT_FEEL_TEST.thirdStrike). An unknown value is read as the default step.
        */
 
-      function impactScale(step) {
+      function impactScale(step, third) {
+        if (third === void 0) {
+          third = FIGHT_FEEL_TEST.thirdStrike.defaultStep;
+        }
         var I = FIGHT_FEEL_TEST.impact;
         var i = I.steps.indexOf(step);
         if (i < 0) i = I.steps.indexOf(I.defaultStep);
@@ -19345,12 +19387,28 @@ System.register("chunks:///_virtual/impact-hold.ts", ['./rollupPluginModLoBabelH
           motion: S.motion[i],
           count: S.count[i],
           flash: S.flash[i],
-          sound: S.sound[i]
+          sound: S.sound[i],
+          third: thirdShare(third)
         };
       }
 
-      /** The default strength (2x), for a feel that was never told. */
+      /** A "Third strike impact" step (FIGHT_FEEL_TEST.thirdStrike.steps); anything else is the default. */
+      function thirdShare(step) {
+        var T = FIGHT_FEEL_TEST.thirdStrike;
+        return T.steps.indexOf(step) >= 0 ? step : T.defaultStep;
+      }
+
+      /** The default strength (2x) and third strike share, for a feel that was never told. */
       var DEFAULT_IMPACT = exports('DEFAULT_IMPACT', impactScale(FIGHT_FEEL_TEST.impact.defaultStep));
+
+      /**
+       * How much of the heavy-over-light extra a heavy strike's pause, shake and knock-back distance get: 0 for any other
+       * hit; a boss's share (FIGHT_FEEL.heavy.bossShare) of it; times the "Third strike impact" (build 53).
+       */
+      function heavyExtra(e, hit, s) {
+        if (hit !== 'heavy') return 0;
+        return (e.heavy === 'boss' ? FIGHT_FEEL.heavy.bossShare : 1) * s.third;
+      }
 
       /** A 1x pause (ms) at this strength and Hit pause slider, never above impact.maxPauseMs. */
       function scaledPauseMs(ms1x, s, pause) {
@@ -19367,8 +19425,8 @@ System.register("chunks:///_virtual/impact-hold.ts", ['./rollupPluginModLoBabelH
 
       /**
        * Real ms of a strike's hit pause (picture freeze) from contact, at strength `s` and the Hit pause slider `pause`:
-       * the 1x table; crits and skill hits keep v0.3's formula but never under the light one; a boss's heavy strike keeps
-       * build 48's share of the extra; a heavy body adds its stop to every hit that lands; never above hitStop.maxMs at 1x,
+       * the 1x table; crits and skill hits keep v0.3's formula but never under the light one; a heavy strike gets
+       * heavyExtra of its extra over a light one (a boss's: build 48's third; build 53: x the Third strike impact); a heavy body adds its stop to every hit that lands; never above hitStop.maxMs at 1x,
        * never above impact.maxPauseMs in all.
        */
       function testHitStopMs(e, hit, body, pause, s) {
@@ -19378,7 +19436,7 @@ System.register("chunks:///_virtual/impact-hold.ts", ['./rollupPluginModLoBabelH
         var H = FIGHT_FEEL_TEST.hitStop,
           V = FIGHT_FEEL.hitStop;
         var ms;
-        if (hit === 'guarded') ms = H.guarded;else if (hit === 'crit' || hit === 'skill') ms = Math.max(H.light, Math.min(V.maxMs, (V.baseMs + V.perDamageMs * Math.max(0, e.damage)) * (hit === 'crit' ? V.critScale : V.skillScale)));else if (hit === 'heavy') ms = H.light + (H.heavy - H.light) * (e.heavy === 'boss' ? FIGHT_FEEL.heavy.bossShare : 1);else ms = hit === 'perfectCounter' ? H.perfectCounter : hit === 'counter' ? H.counter : H.light;
+        if (hit === 'guarded') ms = H.guarded;else if (hit === 'crit' || hit === 'skill') ms = Math.max(H.light, Math.min(V.maxMs, (V.baseMs + V.perDamageMs * Math.max(0, e.damage)) * (hit === 'crit' ? V.critScale : V.skillScale)));else if (hit === 'heavy') ms = H.light + (H.heavy - H.light) * heavyExtra(e, hit, s);else ms = hit === 'perfectCounter' ? H.perfectCounter : hit === 'counter' ? H.counter : H.light;
         if (hit !== 'guarded') ms += body.stopMs;
         return scaledPauseMs(ms, s, pause);
       }
@@ -34066,11 +34124,13 @@ System.register("chunks:///_virtual/rules-test.ts", ['cc'], function (exports) {
        * three heavy third strikes in one 2 s rest had made it 3.2 s); later ones keep their x1.5 and their look. Into a
        * guard: nothing. A skill fired as the third input: its own damage x skillMult (measured,
        * docs/design-notes/v03-test-compare.md: x1.5 moved no win share by more than 6 points, so skills get it too). All numbers are guesses (guesses.md 248).
+       * Build 53 (Eric, 2026-12-09, R-20261209-1718: "Now the impact is too strong ... lower the impact alittle bit"; his
+       * request's suggested values): pushMs 400 -> 250, bossPushMs 150 -> 100 (guesses.md 309).
        */
       var THIRD_STRIKE = exports('THIRD_STRIKE', {
         damageMult: 1.5,
-        pushMs: 400,
-        bossPushMs: 150,
+        pushMs: 250,
+        bossPushMs: 100,
         skillMult: 1.5,
         onePushPerRest: true
       });
@@ -38924,6 +38984,7 @@ System.register("chunks:///_virtual/text-en.ts", ['cc'], function (exports) {
         "tune.turnOn": "on",
         "tune.turnOff": "off",
         "tune.impactRow": "Impact strength (test version): {value}",
+        "tune.thirdRow": "Third strike impact (test version): {value}",
         "tune.guardRow": "Perfect guard (test version): {state}   (tap here: {action})",
         "tune.guardOn": "on",
         "tune.guardOff": "off",
@@ -40141,6 +40202,7 @@ System.register("chunks:///_virtual/text-zh.ts", ['cc'], function (exports) {
         "tune.turnOn": "开",
         "tune.turnOff": "关",
         "tune.impactRow": "打击感强度（测试版）：{value}",
+        "tune.thirdRow": "第三刀冲击（测试版）：{value}",
         "tune.guardRow": "完美格挡（测试版）：{state}（点这里：{action}）",
         "tune.guardOn": "开",
         "tune.guardOff": "关",
@@ -42461,7 +42523,7 @@ System.register("chunks:///_virtual/training.ts", ['./rollupPluginModLoBabelHelp
 });
 
 System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './boot.ts', './clipboard.ts', './audio.ts', './audio-settings.ts', './config2.ts', './tune-store.ts', './tune-values.ts', './config.ts', './i18n.ts'], function (exports) {
-  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_TAB_ORDER, TUNE_SLIDERS, TUNE_TEXT, perfectGuardSetting, tuneValues, resetTuneValues, setTuneValue, setPerfectGuardSetting, setGuideLinesSetting, guideLinesSetting, setImpactStrengthSetting, impactStrengthSetting, tunePages, defaultTuneValues, tuneTabAt, tuneRowAt, impactStepAt, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, coreNoteSentence, cappedLines, impactStepX, tuneTabX, FIGHT_FEEL_TEST, t, language;
+  var _createForOfIteratorHelperLoose, _extends, _createClass, cclegacy, Color, Node, Layers, UITransform, Graphics, makeLabel, copyText, toggleMuted, playSound, setVolume, audioSettings, volumeAtFraction, soundLabel, TUNE_LAYOUT, TUNE_TAB_ORDER, TUNE_SLIDERS, TUNE_TEXT, perfectGuardSetting, tuneValues, resetTuneValues, setTuneValue, setPerfectGuardSetting, setGuideLinesSetting, guideLinesSetting, setImpactStrengthSetting, setThirdStrikeSetting, impactStrengthSetting, thirdStrikeSetting, tunePages, defaultTuneValues, tuneTabAt, tuneRowAt, impactStepAt, valueAtFraction, changesText, changedLines, formatValue, fractionOf, coreChanged, coreNote, coreNoteSentence, cappedLines, impactStepX, tuneTabX, FIGHT_FEEL_TEST, t, language;
   return {
     setters: [function (module) {
       _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
@@ -42500,7 +42562,9 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       setGuideLinesSetting = module.setGuideLinesSetting;
       guideLinesSetting = module.guideLinesSetting;
       setImpactStrengthSetting = module.setImpactStrengthSetting;
+      setThirdStrikeSetting = module.setThirdStrikeSetting;
       impactStrengthSetting = module.impactStrengthSetting;
+      thirdStrikeSetting = module.thirdStrikeSetting;
     }, function (module) {
       tunePages = module.tunePages;
       defaultTuneValues = module.defaultTuneValues;
@@ -42556,11 +42620,13 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       var GUARD_Y = 0;
       /** The "Guide lines" switch's name line (Monster page; build 51). */
       var LINES_Y = 0;
+      /** The "Third strike impact" row's name line (Attack page; build 53). */
+      var THIRD_Y = 0;
       for (var _iterator = _createForOfIteratorHelperLoose(LAYOUT.pages), _step; !(_step = _iterator()).done;) {
         var p = _step.value;
-        for (var _iterator3 = _createForOfIteratorHelperLoose(p.rows), _step3; !(_step3 = _iterator3()).done;) {
-          var r = _step3.value;
-          if (r.kind === 'slider') ROW_Y[r.index] = r.y;else if (r.kind === 'volume') ROW_Y[SOUND_ROW] = r.y;else if (r.kind === 'guard') GUARD_Y = r.y;else if (r.kind === 'lines') LINES_Y = r.y;else SWITCH_Y = r.y;
+        for (var _iterator4 = _createForOfIteratorHelperLoose(p.rows), _step5; !(_step5 = _iterator4()).done;) {
+          var r = _step5.value;
+          if (r.kind === 'slider') ROW_Y[r.index] = r.y;else if (r.kind === 'volume') ROW_Y[SOUND_ROW] = r.y;else if (r.kind === 'guard') GUARD_Y = r.y;else if (r.kind === 'lines') LINES_Y = r.y;else if (r.kind === 'third') THIRD_Y = r.y;else SWITCH_Y = r.y;
         }
       }
       var COMFORT_PAGE = LAYOUT.pages.find(function (p) {
@@ -42572,6 +42638,11 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
       var MONSTER_PAGE = LAYOUT.pages.find(function (p) {
         return p.tab === 'monster';
       });
+      var THIRD_STEPS = FIGHT_FEEL_TEST.thirdStrike.steps;
+      /** A "Third strike impact" step as shown: the share of the extra kept, in per cent. */
+      var thirdText = function thirdText(step) {
+        return Math.round(step * 100) + '%';
+      };
       var TunePanel = exports('TunePanel', /*#__PURE__*/function () {
         /**
          * @param halfW, halfH half the screen in design pixels.
@@ -42601,6 +42672,9 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           /** Build 51: the "Impact strength" row (Comfort page, test-version fights only): its name and its five steps. */
           this.impactRowLabel = void 0;
           this.impactStepLabels = [];
+          /** Build 53: the "Third strike impact" row (Attack page, test-version fights only): its name and its steps. */
+          this.thirdRowLabel = void 0;
+          this.thirdStepLabels = [];
           this.notice = null;
           this.fightRunning = true;
           /** Opened from a fight that gives rewards: the rule sliders are greyed and do not move. */
@@ -42638,6 +42712,10 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             return _this.impactStepLabels.push(makeLabel(_this.panel, t('tune.unit.x', {
               v: String(step)
             }), 24, impactStepX(i), IMPACT_ROW.y - TUNE_LAYOUT.trackDy, C_TEXT));
+          });
+          this.thirdRowLabel = makeLabel(this.panel, '', rowFont + 2, 0, THIRD_Y, C_TEXT);
+          THIRD_STEPS.forEach(function (step, i) {
+            return _this.thirdStepLabels.push(makeLabel(_this.panel, thirdText(step), 24, impactStepX(i, THIRD_STEPS.length), THIRD_Y - TUNE_LAYOUT.trackDy, C_TEXT));
           });
           this.headingLabel = makeLabel(this.panel, TUNE_TEXT.rulesHeading, 24, 0, TUNE_LAYOUT.headingY, C_GOLD);
           this.headingNote = makeLabel(this.panel, '', language() === 'zh' ? 20 : 18, 0, TUNE_LAYOUT.headingNoteY, C_DIM);
@@ -42747,6 +42825,15 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
             };
             return;
           }
+          if (row && row.kind === 'third') {
+            var _step2 = impactStepAt(x, THIRD_STEPS);
+            this.fingers[id] = {
+              slider: -1,
+              button: null,
+              thirdStep: this.test && _step2 !== null ? _step2 : undefined
+            };
+            return;
+          }
           if (row && row.kind === 'lines') {
             this.fingers[id] = {
               slider: -1,
@@ -42805,6 +42892,10 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           }
           if (f && f.impactStep !== undefined && this.impactStepUnder(x, y) === f.impactStep) {
             this.setImpact(f.impactStep);
+            return;
+          }
+          if (f && f.thirdStep !== undefined && this.thirdStepUnder(x, y) === f.thirdStep) {
+            this.setThirdStrike(f.thirdStep);
             return;
           }
           if (!f || !f.button || this.bottomAt(x, y) !== f.button) return;
@@ -42893,6 +42984,21 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
          * Also the debug handle's way in (karayaFightPage.tune.setImpact(3)). */;
         _proto.setImpact = function setImpact(step) {
           setImpactStrengthSetting(step);
+          playSound('tap');
+          if (this.isOpen) this.redraw();
+        }
+
+        /** The "Third strike impact" step under (x, y) on its row (Attack page, test-version fights only), or null. */;
+        _proto.thirdStepUnder = function thirdStepUnder(x, y) {
+          if (this.tab !== 'attack' || !this.test) return null;
+          var r = tuneRowAt(this.page(), x, y);
+          return r && r.kind === 'third' ? impactStepAt(x, THIRD_STEPS) : null;
+        }
+
+        /** The "Third strike impact" (build 53): one of its steps, saved; the fight uses it at once (drawing only). Also the
+         * debug handle's way in (karayaFightPage.tune.setThirdStrike(1)). */;
+        _proto.setThirdStrike = function setThirdStrike(step) {
+          setThirdStrikeSetting(step);
           playSound('tap');
           if (this.isOpen) this.redraw();
         }
@@ -42993,14 +43099,21 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
           var comfort = this.tab === 'comfort';
           var impact = comfort && this.test;
           this.impactRowLabel.node.active = impact;
-          for (var _iterator2 = _createForOfIteratorHelperLoose(this.impactStepLabels), _step2; !(_step2 = _iterator2()).done;) {
-            var l = _step2.value;
+          for (var _iterator2 = _createForOfIteratorHelperLoose(this.impactStepLabels), _step3; !(_step3 = _iterator2()).done;) {
+            var l = _step3.value;
             l.node.active = impact;
           }
           if (impact) this.drawImpactRow(g);
           this.soundRowLabel.node.active = comfort;
           this.volumeLabel.node.active = comfort;
           if (comfort) this.drawSoundRow(g);
+          var third = this.tab === 'attack' && this.test;
+          this.thirdRowLabel.node.active = third;
+          for (var _iterator3 = _createForOfIteratorHelperLoose(this.thirdStepLabels), _step4; !(_step4 = _iterator3()).done;) {
+            var _l = _step4.value;
+            _l.node.active = third;
+          }
+          if (third) this.drawThirdRow(g);
           var guard = this.tab === 'defence' && this.test;
           this.guardRowLabel.node.active = guard;
           if (guard) this.drawGuardRow(g);
@@ -43096,27 +43209,40 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
         /** The "Impact strength" row (build 51): "Impact strength (test version): 2x" over five step buttons; the chosen one
          * gold. */;
         _proto.drawImpactRow = function drawImpactRow(g) {
-          var _this5 = this;
           var now = impactStrengthSetting();
           this.impactRowLabel.string = t('tune.impactRow', {
             value: t('tune.unit.x', {
               v: String(now)
             })
           });
-          var steps = FIGHT_FEEL_TEST.impact.steps;
+          this.drawSteps(g, FIGHT_FEEL_TEST.impact.steps, now, IMPACT_ROW.y, this.impactStepLabels);
+        }
+
+        /** The "Third strike impact" row (build 53): "Third strike impact (test version): 50%" over its step buttons; the
+         * chosen one gold. */;
+        _proto.drawThirdRow = function drawThirdRow(g) {
+          var now = thirdStrikeSetting();
+          this.thirdRowLabel.string = t('tune.thirdRow', {
+            value: thirdText(now)
+          });
+          this.drawSteps(g, THIRD_STEPS, now, THIRD_Y, this.thirdStepLabels);
+        }
+
+        /** Step buttons side by side under a row's name line at rowY; the chosen one gold. */;
+        _proto.drawSteps = function drawSteps(g, steps, now, rowY, labels) {
           var w = 2 * TUNE_LAYOUT.trackHalfW / steps.length,
-            y = IMPACT_ROW.y - TUNE_LAYOUT.trackDy,
+            y = rowY - TUNE_LAYOUT.trackDy,
             h = 40;
           steps.forEach(function (step, i) {
             var on = step === now,
-              x = impactStepX(i);
+              x = impactStepX(i, steps.length);
             g.fillColor = on ? rgba(80, 70, 40) : rgba(40, 40, 54);
             g.strokeColor = on ? C_GOLD : rgba(110, 110, 130);
             g.lineWidth = on ? 4 : 2;
             g.roundRect(x - w / 2 + 4, y - h / 2, w - 8, h, 10);
             g.fill();
             g.stroke();
-            _this5.impactStepLabels[i].color = on ? C_GOLD : C_TEXT;
+            labels[i].color = on ? C_GOLD : C_TEXT;
           });
         }
 
@@ -43158,7 +43284,7 @@ System.register("chunks:///_virtual/tune-panel.ts", ['./rollupPluginModLoBabelHe
 });
 
 System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tune-values.ts'], function (exports) {
-  var cclegacy, storage, loadTuneValues, snapToSlider, sliderDef, saveTuneValues, defaultTuneValues, loadPerfectGuard, savePerfectGuard, loadGuideLines, saveGuideLines, loadImpactStrength, saveImpactStrength;
+  var cclegacy, storage, loadTuneValues, snapToSlider, sliderDef, saveTuneValues, defaultTuneValues, loadPerfectGuard, savePerfectGuard, loadGuideLines, saveGuideLines, loadImpactStrength, saveImpactStrength, loadThirdStrike, saveThirdStrike;
   return {
     setters: [function (module) {
       cclegacy = module.cclegacy;
@@ -43176,6 +43302,8 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
       saveGuideLines = module.saveGuideLines;
       loadImpactStrength = module.loadImpactStrength;
       saveImpactStrength = module.saveImpactStrength;
+      loadThirdStrike = module.loadThirdStrike;
+      saveThirdStrike = module.saveThirdStrike;
     }],
     execute: function () {
       exports({
@@ -43186,7 +43314,9 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
         setGuideLinesSetting: setGuideLinesSetting,
         setImpactStrengthSetting: setImpactStrengthSetting,
         setPerfectGuardSetting: setPerfectGuardSetting,
+        setThirdStrikeSetting: setThirdStrikeSetting,
         setTuneValue: setTuneValue,
+        thirdStrikeSetting: thirdStrikeSetting,
         tuneValues: tuneValues
       });
       cclegacy._RF.push({}, "ff534I2G9BGfaRGJXYSJWFU", "tune-store", undefined);
@@ -43243,6 +43373,19 @@ System.register("chunks:///_virtual/tune-store.ts", ['cc', './storage.ts', './tu
         impact = step;
         saveImpactStrength(storage, step);
       }
+      var third = null;
+
+      /** The "Third strike impact" of the test version (build 53): a step of FIGHT_FEEL_TEST.thirdStrike.steps, 0.5 unless
+       * changed; only test-version fights read it. */
+      function thirdStrikeSetting() {
+        if (third === null) third = loadThirdStrike(storage);
+        return third;
+      }
+      function setThirdStrikeSetting(step) {
+        if (thirdStrikeSetting() === step) return;
+        third = step;
+        saveThirdStrike(storage, step);
+      }
       cclegacy._RF.pop();
     }
   };
@@ -43290,10 +43433,12 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         loadGuideLines: loadGuideLines,
         loadImpactStrength: loadImpactStrength,
         loadPerfectGuard: loadPerfectGuard,
+        loadThirdStrike: loadThirdStrike,
         loadTuneValues: loadTuneValues,
         saveGuideLines: saveGuideLines,
         saveImpactStrength: saveImpactStrength,
         savePerfectGuard: savePerfectGuard,
+        saveThirdStrike: saveThirdStrike,
         saveTuneValues: saveTuneValues,
         sliderDef: sliderDef,
         snapToSlider: snapToSlider,
@@ -43482,6 +43627,11 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
             kind: 'guard',
             y: y
           });
+          // Build 53: the "Third strike impact" row (test version) ends the Attack page; it does not grow the longest page.
+          if (tab === 'attack') rows.push({
+            kind: 'third',
+            y: y
+          });
           // Build 51: the "Guide lines" switch (test version) ends the Monster page; it does not grow the longest page.
           if (tab === 'monster') rows.push({
             kind: 'lines',
@@ -43528,7 +43678,7 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
         var T = TUNE_LAYOUT;
         for (var _iterator2 = _createForOfIteratorHelperLoose(page.rows), _step2; !(_step2 = _iterator2()).done;) {
           var r = _step2.value;
-          var toggle = r.kind === 'sound' || r.kind === 'guard' || r.kind === 'lines' || r.kind === 'impact';
+          var toggle = r.kind === 'sound' || r.kind === 'guard' || r.kind === 'lines' || r.kind === 'impact' || r.kind === 'third';
           var half = toggle ? TUNE_SOUND_ROW.toggleHitHalfH : T.trackHitH / 2;
           var halfW = toggle ? T.trackHalfW : T.trackHalfW + T.trackHitH / 2;
           if (Math.abs(y - (r.y - T.hitDy)) <= half && Math.abs(x) <= halfW) return r;
@@ -43537,21 +43687,25 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
       }
 
       /**
-       * The "Impact strength" row (build 51): its five steps (FIGHT_FEEL_TEST.impact.steps) as buttons side by side across
-       * the track's width; the step under x, or null.
+       * A row of step buttons (build 51 "Impact strength": FIGHT_FEEL_TEST.impact.steps; build 53 "Third strike impact":
+       * FIGHT_FEEL_TEST.thirdStrike.steps) side by side across the track's width; the step under x, or null.
        */
-      function impactStepAt(x) {
-        var T = TUNE_LAYOUT,
+      function impactStepAt(x, steps) {
+        if (steps === void 0) {
           steps = FIGHT_FEEL_TEST.impact.steps;
+        }
+        var T = TUNE_LAYOUT;
         var w = 2 * T.trackHalfW / steps.length;
         var i = Math.floor((x + T.trackHalfW) / w);
         return i >= 0 && i < steps.length ? steps[i] : null;
       }
 
-      /** The x of the middle of step button i of the "Impact strength" row. */
-      function impactStepX(i) {
-        var T = TUNE_LAYOUT,
+      /** The x of the middle of step button i of a row of n step buttons (default: the "Impact strength" row). */
+      function impactStepX(i, n) {
+        if (n === void 0) {
           n = FIGHT_FEEL_TEST.impact.steps.length;
+        }
+        var T = TUNE_LAYOUT;
         return -T.trackHalfW + 2 * T.trackHalfW / n * (i + 0.5);
       }
 
@@ -43653,6 +43807,25 @@ System.register("chunks:///_virtual/tune-values.ts", ['./rollupPluginModLoBabelH
       function saveImpactStrength(storage, step) {
         var I = FIGHT_FEEL_TEST.impact;
         if (step === I.defaultStep || I.steps.indexOf(step) < 0) storage.remove(IMPACT_KEY);else storage.set(IMPACT_KEY, String(step));
+      }
+
+      /**
+       * The "Third strike impact" of the test version (build 53; FIGHT_FEEL_TEST.thirdStrike): the share of the heavy third
+       * strike's extra pause, shake and knock-back it keeps, one of its steps, 0.5 unless the player chose another. Saved
+       * apart like the Impact strength; nothing saved or anything not a step = the default.
+       */
+      var THIRD_STRIKE_KEY = exports('THIRD_STRIKE_KEY', 'karaya.thirdStrike.v1');
+      function loadThirdStrike(storage) {
+        var T = FIGHT_FEEL_TEST.thirdStrike;
+        var raw = storage.get(THIRD_STRIKE_KEY);
+        var v = raw === null ? NaN : Number(raw);
+        return T.steps.indexOf(v) >= 0 ? v : T.defaultStep;
+      }
+
+      /** The default = the entry is removed; another step = its number. */
+      function saveThirdStrike(storage, step) {
+        var T = FIGHT_FEEL_TEST.thirdStrike;
+        if (step === T.defaultStep || T.steps.indexOf(step) < 0) storage.remove(THIRD_STRIKE_KEY);else storage.set(THIRD_STRIKE_KEY, String(step));
       }
 
       /** Saves only the changed values; nothing changed = the saved entry is removed. */
