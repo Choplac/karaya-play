@@ -4158,6 +4158,13 @@ System.register("chunks:///_virtual/changes.ts", ['cc'], function (exports) {
       // the same commit, with the next build number, the Pacific time of the commit and one or two sentences in
       // plain player words (no code names), in English (`text`) and Chinese (`zh`). See games/karaya/docs/components/whatsnew/USE.md.
       var CHANGES = exports('CHANGES', [
+      // ---- Title page: save warnings fit (found in build 59) ----
+      {
+        build: 60,
+        date: '2026-12-12 07:33',
+        text: 'Title page: a "could not save" warning now wraps and fits the screen (it ran off both edges), and it no longer sits on the volume slider.',
+        zh: '标题页：“无法保存”的提示现在会换行，不再超出屏幕两边，也不再压在音量条上。'
+      },
       // ---- Fifteen small fixes (Astra work list, 2026-12-11/12) ----
       {
         build: 59,
@@ -18124,13 +18131,16 @@ System.register("chunks:///_virtual/hit.ts", ['./rollupPluginModLoBabelHelpers.j
   };
 });
 
-System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names.ts', './audio-settings.ts', './hit.ts', './result-model.ts'], function (exports) {
-  var cclegacy, t, raceName, volumeAtFraction, textWidthEm, saveFailedText;
+System.register("chunks:///_virtual/home-model.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './names.ts', './audio-settings.ts', './hit.ts', './result-model.ts'], function (exports) {
+  var _createForOfIteratorHelperLoose, cclegacy, t, language, raceName, volumeAtFraction, textWidthEm, saveFailedText;
   return {
     setters: [function (module) {
+      _createForOfIteratorHelperLoose = module.createForOfIteratorHelperLoose;
+    }, function (module) {
       cclegacy = module.cclegacy;
     }, function (module) {
       t = module.t;
+      language = module.language;
     }, function (module) {
       raceName = module.raceName;
     }, function (module) {
@@ -18143,6 +18153,7 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
     execute: function () {
       exports({
         homeButtonY: homeButtonY,
+        homeNoticeLayout: homeNoticeLayout,
         homeSave: homeSave,
         homeView: homeView,
         homeVolumeAt: homeVolumeAt,
@@ -18151,7 +18162,7 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
       });
       cclegacy._RF.push({}, "e336aqu2kFCXrizKAdgir16", "home-model", undefined); // The home page's choices without the engine. Tested by games/karaya/tests/pages.test.ts and save.test.ts.
 
-      /** The existing notice keeps its line. A refused rules choice goes above it when both apply. */
+      /** A refused rules choice goes above the existing notice when both apply. */
       function homeNotice(existing, rulesSaved) {
         if (rulesSaved) return existing;
         var warning = t('home.rulesSaveFailed');
@@ -18280,15 +18291,17 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
         knobRadius: 17
       });
 
-      /** "How to play" between the main buttons and the sound switch, and the red notice line between the volume track
-       * and the language buttons (agent's layout; every button 88 px tall since build 30). */
+      /** "How to play" between the main buttons and the sound switch. */
       var HOME_HOW_TO_PLAY_BUTTON = exports('HOME_HOW_TO_PLAY_BUTTON', {
         y: -175,
         w: 420,
         h: 88
       });
       var HOME_NOTICE_Y = exports('HOME_NOTICE_Y', -460);
-      var HOME_NOTICE_STEP = exports('HOME_NOTICE_STEP', 30);
+      var NOTICE_FONT = {
+        en: 20,
+        zh: 22
+      };
 
       /** The language buttons (中文 / English, each written in its own language) under the notice line; the chosen one
        * is drawn selected (agent's layout). */
@@ -18299,6 +18312,10 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
         gap: 24,
         font: 26
       });
+      var LANG_ASIDE = {
+        firstX: -175,
+        y: -557
+      };
 
       /** Where the main buttons (Continue / New game, or the two answers to the question) are: centre heights. Build 33:
        * Continue, New game and How to play stand at least HOME_BUTTON_GAP apart (New game sat 14 px over How to play). */
@@ -18317,6 +18334,59 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
       });
       var LANG_ORDER = exports('LANG_ORDER', ['zh', 'en']);
 
+      /** Keep each notice on its own line or lines, top first. Centre a stack between the track's touch area
+       * and the lowered language buttons, which move left to clear What's new (agent's layout). */
+      function homeNoticeLayout(notice) {
+        var lang = language();
+        var font = NOTICE_FONT[lang];
+        var lineHeight = Math.round(font * 1.25); // boot.makeLabel
+        var texts = [];
+        for (var _iterator = _createForOfIteratorHelperLoose(notice.split('\n')), _step; !(_step = _iterator()).done;) {
+          var paragraph = _step.value;
+          var words = lang === 'zh' ? Array.from(paragraph) : paragraph.split(' ');
+          var line = '';
+          for (var _iterator2 = _createForOfIteratorHelperLoose(words), _step2; !(_step2 = _iterator2()).done;) {
+            var word = _step2.value;
+            var next = line && lang === 'en' ? line + ' ' + word : line + word;
+            if (line && textWidthEm(next) * font > HOME_SAVE_LINE.maxWidth) {
+              texts.push(line);
+              line = word;
+            } else line = next;
+          }
+          if (line) texts.push(line);
+        }
+        var L = HOME_LANG_BUTTONS;
+        var moved = texts.length > 1;
+        var step = L.w + L.gap;
+        var firstX = moved ? LANG_ASIDE.firstX : -(LANG_ORDER.length - 1) * step / 2;
+        var y = moved ? LANG_ASIDE.y : L.y;
+        var buttons = LANG_ORDER.map(function (lang, i) {
+          return {
+            lang: lang,
+            x: firstX + i * step,
+            y: y,
+            w: L.w,
+            h: L.h
+          };
+        });
+        var trackBottom = HOME_SOUND.trackY - HOME_SOUND.trackHitH / 2;
+        var rowTop = y + L.h / 2;
+        var firstY = moved ? (trackBottom + rowTop + (texts.length - 1) * lineHeight) / 2 : HOME_NOTICE_Y;
+        var lines = texts.map(function (text, i) {
+          return {
+            text: text,
+            x: 0,
+            y: firstY - i * lineHeight
+          };
+        });
+        return {
+          lines: lines,
+          font: font,
+          firstY: firstY,
+          buttons: buttons
+        };
+      }
+
       /** The volume for a touch at x on the track, or null when (x, y) is not on it. */
       function homeVolumeAt(x, y) {
         var H = HOME_SOUND;
@@ -18329,7 +18399,7 @@ System.register("chunks:///_virtual/home-model.ts", ['cc', './i18n.ts', './names
 });
 
 System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHelpers.js', 'cc', './i18n.ts', './lang.ts', './rules-setting.ts', './rules.ts', './rules-text.ts', './audio.ts', './audio-settings.ts', './ui-page.ts', './home-model.ts'], function (exports) {
-  var _inheritsLoose, _createForOfIteratorHelperLoose, cclegacy, input, Input, t, language, chooseLanguage, chooseRules, rulesSetting, rulesButtons, runKeepsText, HOME_RULES, preloadSounds, audioSettings, playSound, toggleMuted, setVolume, soundLabel, UI, rgba, UiPage, homeView, saveLineSize, HOME_SAVE_LINE, homeButtonY, HOME_MAIN_BUTTON, HOME_NOTICE_Y, HOME_NOTICE_STEP, LANG_ORDER, LANG_LABELS, homeVolumeAt, onNewGame, HOME_HOW_TO_PLAY_BUTTON, HOME_SOUND, HOME_LANG_BUTTONS;
+  var _inheritsLoose, _createForOfIteratorHelperLoose, cclegacy, input, Input, t, language, chooseLanguage, chooseRules, rulesSetting, rulesButtons, runKeepsText, HOME_RULES, preloadSounds, audioSettings, playSound, toggleMuted, setVolume, soundLabel, UI, rgba, UiPage, homeView, saveLineSize, HOME_SAVE_LINE, homeButtonY, HOME_MAIN_BUTTON, homeNoticeLayout, homeVolumeAt, onNewGame, HOME_HOW_TO_PLAY_BUTTON, HOME_SOUND, LANG_LABELS, HOME_LANG_BUTTONS;
   return {
     setters: [function (module) {
       _inheritsLoose = module.inheritsLoose;
@@ -18369,14 +18439,12 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
       HOME_SAVE_LINE = module.HOME_SAVE_LINE;
       homeButtonY = module.homeButtonY;
       HOME_MAIN_BUTTON = module.HOME_MAIN_BUTTON;
-      HOME_NOTICE_Y = module.HOME_NOTICE_Y;
-      HOME_NOTICE_STEP = module.HOME_NOTICE_STEP;
-      LANG_ORDER = module.LANG_ORDER;
-      LANG_LABELS = module.LANG_LABELS;
+      homeNoticeLayout = module.homeNoticeLayout;
       homeVolumeAt = module.homeVolumeAt;
       onNewGame = module.onNewGame;
       HOME_HOW_TO_PLAY_BUTTON = module.HOME_HOW_TO_PLAY_BUTTON;
       HOME_SOUND = module.HOME_SOUND;
+      LANG_LABELS = module.LANG_LABELS;
       HOME_LANG_BUTTONS = module.HOME_LANG_BUTTONS;
     }],
     execute: function () {
@@ -18466,21 +18534,27 @@ System.register("chunks:///_virtual/home-page.ts", ['./rollupPluginModLoBabelHel
           }, {
             size: 28
           });
-          if (this.notice) {
-            this.notice.split('\n').reverse().forEach(function (line, i) {
-              return _this2.label(line, 22, 0, HOME_NOTICE_Y + i * HOME_NOTICE_STEP, UI.red);
-            });
+          var _homeNoticeLayout = homeNoticeLayout(this.notice),
+            lines = _homeNoticeLayout.lines,
+            font = _homeNoticeLayout.font,
+            buttons = _homeNoticeLayout.buttons;
+          for (var _iterator2 = _createForOfIteratorHelperLoose(lines), _step2; !(_step2 = _iterator2()).done;) {
+            var line = _step2.value;
+            this.label(line.text, font, line.x, line.y, UI.red);
           }
           var L = HOME_LANG_BUTTONS;
-          LANG_ORDER.forEach(function (l, i) {
-            var x = (i - (LANG_ORDER.length - 1) / 2) * (L.w + L.gap);
-            _this2.button(x, L.y, L.w, L.h, LANG_LABELS[l], function () {
-              return _this2.pickLanguage(l);
+          var _loop2 = function _loop2() {
+            var b = _step3.value;
+            _this2.button(b.x, b.y, L.w, L.h, LANG_LABELS[b.lang], function () {
+              return _this2.pickLanguage(b.lang);
             }, {
               size: L.font,
-              selected: language() === l
+              selected: language() === b.lang
             });
-          });
+          };
+          for (var _iterator3 = _createForOfIteratorHelperLoose(buttons), _step3; !(_step3 = _iterator3()).done;) {
+            _loop2();
+          }
         };
         _proto.pickRules = function pickRules(v) {
           playSound('tap');
