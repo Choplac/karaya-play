@@ -16,6 +16,9 @@
         "1f703d61-80a4-4a3a-aa44-56d5e95f985a@6c48a",
         "1f703d61-80a4-4a3a-aa44-56d5e95f985a@f9941",
         "2025268e-f123-4b3a-85eb-3205f476cd6c",
+        "27c68314-16d1-4d17-a69e-e23abe550b58",
+        "2922a121-d038-45e2-ae76-40597086f41d",
+        "2a9e189d-d858-4021-a4ce-345f2ccc8952",
         "2d5edb4d-64e3-486f-bf5d-5888394dfa23",
         "2d5edb4d-64e3-486f-bf5d-5888394dfa23@6c48a",
         "2d5edb4d-64e3-486f-bf5d-5888394dfa23@f9941",
@@ -23,17 +26,22 @@
         "32cc34ce-e874-4cd0-afbd-37919c1b8a93",
         "339077a4-3644-495b-ac42-32cecbbc0654",
         "3b8037a0-b081-4226-8b33-4f4884f98af4",
+        "43f884ab-2dfe-4ccc-a69d-146552cd2f8a",
+        "548ad0b6-da50-4f45-a7b6-675abf9cc28a",
         "675940ec-b574-4d25-b964-5ff6dfb75465",
         "724de2cf-e0c3-4542-bbf6-690daf7c2fba",
         "724de2cf-e0c3-4542-bbf6-690daf7c2fba@6c48a",
         "724de2cf-e0c3-4542-bbf6-690daf7c2fba@f9941",
         "7601743d-ac4d-4092-a647-e81346c60d90",
         "781ce8cc-0c9e-4aa9-87e9-3ebf64a4624f",
+        "7b42a264-d20a-4dda-92eb-507c3c4a165c",
         "7d7d26ad-f0c4-4a1f-8257-469f0e39fa50",
         "7f9c7a8a-f856-4c62-97e7-7d78b49f5f6e",
+        "7fb3609f-43cb-40a7-bbb4-a42409dfc342",
         "83b02ded-26cb-4a19-b77b-eb3990d02fe7",
         "8b20fbed-31ab-49ab-85de-046021b13753",
         "8fbd7f72-02ee-43b7-895d-44fa41f1c86a",
+        "90401382-18dc-482c-b700-5af0f69a2ce0",
         "9644aedb-3641-443d-a0a8-d4855ae5012f",
         "97cdbcfd-a708-4b03-a004-56376dc97a00",
         "9a6380a5-852a-4a48-a1de-121c25bcc7d6",
@@ -46,6 +54,7 @@
         "a3176837-6625-44d0-815e-b360c564c478",
         "a3a2be3a-d0e6-45ce-8b75-c9bb680cc9d2",
         "a6c76179-1ec3-4408-b720-1482eb7580ef",
+        "af21dbba-5e6b-442c-9416-fb6093dd7028",
         "b17185ec-7507-4401-97b1-148c8121b650",
         "bf489943-1334-4301-a307-e83a6a7ba8de",
         "c3905b5f-106e-46f3-a036-e737daf40708",
@@ -71,6 +80,16 @@
         ],
         "3b8037a0-b081-4226-8b33-4f4884f98af4": [
             "audio/block_2",
+            "cc.AudioClip",
+            1
+        ],
+        "43f884ab-2dfe-4ccc-a69d-146552cd2f8a": [
+            "audio/block_dull_1",
+            "cc.AudioClip",
+            1
+        ],
+        "af21dbba-5e6b-442c-9416-fb6093dd7028": [
+            "audio/block_dull_2",
             "cc.AudioClip",
             1
         ],
@@ -221,6 +240,41 @@
         ],
         "094aa936-c6ec-4213-9b5c-a1cff343b68f": [
             "audio/stab",
+            "cc.AudioClip",
+            1
+        ],
+        "2922a121-d038-45e2-ae76-40597086f41d": [
+            "audio/step_grass_1",
+            "cc.AudioClip",
+            1
+        ],
+        "2a9e189d-d858-4021-a4ce-345f2ccc8952": [
+            "audio/step_grass_2",
+            "cc.AudioClip",
+            1
+        ],
+        "7fb3609f-43cb-40a7-bbb4-a42409dfc342": [
+            "audio/step_grass_3",
+            "cc.AudioClip",
+            1
+        ],
+        "27c68314-16d1-4d17-a69e-e23abe550b58": [
+            "audio/step_grass_4",
+            "cc.AudioClip",
+            1
+        ],
+        "7b42a264-d20a-4dda-92eb-507c3c4a165c": [
+            "audio/step_stone_1",
+            "cc.AudioClip",
+            1
+        ],
+        "548ad0b6-da50-4f45-a7b6-675abf9cc28a": [
+            "audio/step_stone_2",
+            "cc.AudioClip",
+            1
+        ],
+        "90401382-18dc-482c-b700-5af0f69a2ce0": [
+            "audio/step_stone_3",
             "cc.AudioClip",
             1
         ],
