@@ -12,6 +12,7 @@
         "12a0a037-7a61-4f5e-a788-285cdca53bcf",
         "19102de6-ec63-4853-b9fc-01fd823b9e48",
         "1aed6d07-a668-488f-a15f-d0e7b778ccb9",
+        "1c56b2bf-9f3d-4663-bc46-499cab32848d",
         "1f703d61-80a4-4a3a-aa44-56d5e95f985a",
         "1f703d61-80a4-4a3a-aa44-56d5e95f985a@6c48a",
         "1f703d61-80a4-4a3a-aa44-56d5e95f985a@f9941",
@@ -25,9 +26,13 @@
         "2f7d102e-f26a-4d20-9ae1-54146ea35a8e",
         "32cc34ce-e874-4cd0-afbd-37919c1b8a93",
         "339077a4-3644-495b-ac42-32cecbbc0654",
+        "33a1e3c2-a68b-440d-b77b-c7c12206da2c",
         "3b8037a0-b081-4226-8b33-4f4884f98af4",
+        "43ab656e-e6b9-451f-bf91-3f3f6bd85192",
         "43f884ab-2dfe-4ccc-a69d-146552cd2f8a",
         "548ad0b6-da50-4f45-a7b6-675abf9cc28a",
+        "555da9c6-fba9-4449-be04-f87bdb2f26c7",
+        "606e67bb-27e6-414f-b926-cb429d26f0ac",
         "675940ec-b574-4d25-b964-5ff6dfb75465",
         "724de2cf-e0c3-4542-bbf6-690daf7c2fba",
         "724de2cf-e0c3-4542-bbf6-690daf7c2fba@6c48a",
@@ -56,10 +61,12 @@
         "a6c76179-1ec3-4408-b720-1482eb7580ef",
         "af21dbba-5e6b-442c-9416-fb6093dd7028",
         "b17185ec-7507-4401-97b1-148c8121b650",
+        "b8736e31-43a3-4741-b66b-6f31c92fda6d",
         "bf489943-1334-4301-a307-e83a6a7ba8de",
         "c3905b5f-106e-46f3-a036-e737daf40708",
         "c3c59910-2b11-42a1-ba1a-d67dbd8afce2",
         "cd27db7f-422b-477b-bcbf-9fa2f73bbe1c",
+        "cdb6a2c9-17a1-44e5-938c-f3815fb37fd9",
         "d259d91b-3104-460c-a84f-a88413ea517c",
         "d259d91b-3104-460c-a84f-a88413ea517c@6c48a",
         "d259d91b-3104-460c-a84f-a88413ea517c@f9941",
@@ -93,8 +100,38 @@
             "cc.AudioClip",
             1
         ],
+        "cdb6a2c9-17a1-44e5-938c-f3815fb37fd9": [
+            "audio/bone_knock",
+            "cc.AudioClip",
+            1
+        ],
+        "1c56b2bf-9f3d-4663-bc46-499cab32848d": [
+            "audio/bone_scatter",
+            "cc.AudioClip",
+            1
+        ],
         "a3a2be3a-d0e6-45ce-8b75-c9bb680cc9d2": [
             "audio/boss_roar",
+            "cc.AudioClip",
+            1
+        ],
+        "33a1e3c2-a68b-440d-b77b-c7c12206da2c": [
+            "audio/bush_shake",
+            "cc.AudioClip",
+            1
+        ],
+        "555da9c6-fba9-4449-be04-f87bdb2f26c7": [
+            "audio/cloth_open",
+            "cc.AudioClip",
+            1
+        ],
+        "606e67bb-27e6-414f-b926-cb429d26f0ac": [
+            "audio/coins_out",
+            "cc.AudioClip",
+            1
+        ],
+        "b8736e31-43a3-4741-b66b-6f31c92fda6d": [
+            "audio/coin_in",
             "cc.AudioClip",
             1
         ],
@@ -215,6 +252,11 @@
         ],
         "9d6b0f70-5878-43c7-b683-c7452a7318f5": [
             "audio/player_hurt",
+            "cc.AudioClip",
+            1
+        ],
+        "43ab656e-e6b9-451f-bf91-3f3f6bd85192": [
+            "audio/sack_hop",
             "cc.AudioClip",
             1
         ],
