@@ -32,6 +32,7 @@
         "43f884ab-2dfe-4ccc-a69d-146552cd2f8a",
         "548ad0b6-da50-4f45-a7b6-675abf9cc28a",
         "555da9c6-fba9-4449-be04-f87bdb2f26c7",
+        "5be58631-79b3-4e42-a8f0-7281acdfc163",
         "606e67bb-27e6-414f-b926-cb429d26f0ac",
         "675940ec-b574-4d25-b964-5ff6dfb75465",
         "724de2cf-e0c3-4542-bbf6-690daf7c2fba",
@@ -59,6 +60,8 @@
         "a3176837-6625-44d0-815e-b360c564c478",
         "a3a2be3a-d0e6-45ce-8b75-c9bb680cc9d2",
         "a6c76179-1ec3-4408-b720-1482eb7580ef",
+        "a90a5023-b0d0-4aeb-b4f6-5040a8b64819",
+        "ad034341-0fe0-4ae2-80ea-270d69a82acd",
         "af21dbba-5e6b-442c-9416-fb6093dd7028",
         "b17185ec-7507-4401-97b1-148c8121b650",
         "b8736e31-43a3-4741-b66b-6f31c92fda6d",
@@ -100,6 +103,11 @@
             "cc.AudioClip",
             1
         ],
+        "ad034341-0fe0-4ae2-80ea-270d69a82acd": [
+            "audio/body_fall",
+            "cc.AudioClip",
+            1
+        ],
         "cdb6a2c9-17a1-44e5-938c-f3815fb37fd9": [
             "audio/bone_knock",
             "cc.AudioClip",
@@ -122,6 +130,11 @@
         ],
         "555da9c6-fba9-4449-be04-f87bdb2f26c7": [
             "audio/cloth_open",
+            "cc.AudioClip",
+            1
+        ],
+        "a90a5023-b0d0-4aeb-b4f6-5040a8b64819": [
+            "audio/cloth_tear",
             "cc.AudioClip",
             1
         ],
@@ -237,6 +250,11 @@
         ],
         "1aed6d07-a668-488f-a15f-d0e7b778ccb9": [
             "audio/lose",
+            "cc.AudioClip",
+            1
+        ],
+        "5be58631-79b3-4e42-a8f0-7281acdfc163": [
+            "audio/monster_growl",
             "cc.AudioClip",
             1
         ],
